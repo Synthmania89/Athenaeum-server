@@ -10,8 +10,8 @@
 name: Release
 on:
   workflow_dispatch:
+  # Not on tags: publishing the draft makes the tag, and would build and replace the files that were just published.
   push:
-    tags: ['v*']
     branches: ['try/**']
 permissions:
   contents: read
@@ -27,7 +27,6 @@ jobs:
       - id: read
         run: |
           tag="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/AthenaeumServer/AthenaeumServer.csproj | head -n 1)"
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$tag" != "$GITHUB_REF_NAME" ]; then echo "::error::The tag is $GITHUB_REF_NAME, the server is $tag"; exit 1; fi
           echo "tag=$tag" | tee -a "$GITHUB_OUTPUT"
 
   server:
@@ -95,7 +94,7 @@ jobs:
 
   publish:
     name: Draft release
-    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    if: github.event_name == 'workflow_dispatch'
     needs: [version, server, desktop, android]
     runs-on: ubuntu-24.04
     permissions:
