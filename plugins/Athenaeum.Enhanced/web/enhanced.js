@@ -586,7 +586,7 @@
           <div class="ae-reviews">
             ${data.others.length === 0 ? `<p class="ae-dim">${esc(mine ? '' : tr('Pas encore d\'avis.'))}</p>` : data.others.map(r => `
               <div class="ae-review">
-                <div class="ae-review-head"><span class="ae-avatar">${esc((r.userName || '?')[0].toUpperCase())}</span><b>${esc(r.userName)}</b>
+                <div class="ae-review-head"><img class="ae-avatar" src="api/users/${Number(r.userId)}/avatar" alt=""><b>${esc(r.userName)}</b>
                   <span class="ae-stars-small">${stars(r.stars, 13)}</span><span class="ae-dim ae-date">${new Date(r.updatedAt).toLocaleDateString()}</span>
                   ${A.me()?.isAdmin ? `<button class="ae-icon-btn ae-admin-del" data-uid="${r.userId}" title="${esc(tr('Supprimer cet avis'))}">${icon('trash')}</button>` : ''}</div>
                 ${r.text ? `<p>${esc(r.text)}</p>` : ''}

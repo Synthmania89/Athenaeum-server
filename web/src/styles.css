@@ -150,3 +150,18 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 .ath-header-icon svg { width: 20px; height: 20px; }
 .ath-menu-icon svg { width: 16px; height: 16px; }
 .ath-ext-btn .ath-badge-svg svg { width: 18px; height: 18px; }
+
+/* "Buy us a coffee": an owl with its mug, looking over the edge of the card. */
+.coffee {
+  position: relative; display: flex; align-items: center; gap: .9rem; width: fit-content; max-width: 100%; margin-inline: auto; padding: .85rem 1.6rem .85rem .9rem;
+  border-radius: 1.4rem; color: #fff8ee; background: linear-gradient(100deg, #3a1d6e, #7a2a63 62%, #b8433f); box-shadow: 0 10px 30px -12px rgba(122, 42, 99, .8), inset 0 1px 0 rgba(255, 255, 255, .18);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.coffee:hover { transform: translateY(-2px); box-shadow: 0 16px 36px -12px rgba(122, 42, 99, .95), inset 0 1px 0 rgba(255, 255, 255, .18); }
+.coffee-owl { position: relative; flex: none; align-self: stretch; width: 7.2rem; min-height: 3.6rem; }
+.coffee-owl img { position: absolute; left: .2rem; bottom: -.85rem; width: 7rem; height: 7rem; max-width: none; transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.coffee:hover .coffee-owl img { transform: scale(1.07); }
+.coffee b { display: flex; align-items: center; gap: .45rem; font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
+.coffee b svg { color: #ff8f8b; flex: none; }
+.coffee b + span { display: block; margin-top: .25rem; font-size: .875rem; line-height: 1.35; color: #f3dcea; }
+@media (prefers-reduced-motion: reduce) { .coffee, .coffee-owl img { transition: none; } .coffee:hover, .coffee:hover .coffee-owl img { transform: none; } }

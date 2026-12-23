@@ -32,6 +32,13 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind}` |
 | Forget what came from the Internet | `DELETE …/metadata` |
 
+## People
+
+| Action | |
+|---|---|
+| My picture | `POST /api/me/avatar` (a file), `PUT /api/me/avatar` `{"owl": "owl:wizard-blue-night"}`, `DELETE /api/me/avatar` (back to the usual owl) |
+| Someone's picture, as an image | `GET /api/users/{id}/avatar` |
+
 ## Administration
 
 Under `/api/admin`: libraries, scans, settings, people and their rights, API keys, plugins (`/plugins/installed`, `/updates`, `/upload`, `/link`,

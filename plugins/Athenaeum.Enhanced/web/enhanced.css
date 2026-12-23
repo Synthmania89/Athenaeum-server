@@ -65,7 +65,7 @@ button.ae-kbd:hover { border-color: var(--accent); color: var(--accent); }
 .ae-review { padding: .8rem 1rem; border-radius: .8rem; background: rgba(0, 0, 0, .18); font-size: .9rem; line-height: 1.5; }
 .ae-review p { margin: .4rem 0 0; white-space: pre-wrap; }
 .ae-review-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.ae-avatar { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--accent); color: #000; font-size: .75rem; font-weight: 800; }
+.ae-avatar { width: 2rem; height: 2rem; border-radius: 999px; object-fit: cover; }
 .ae-date { margin-left: auto; }
 
 @media (max-width: 720px) {

@@ -105,6 +105,20 @@ public static class AccountEndpoints
             SetAvatar(id, file, db, images, users, ct)).DisableAntiforgery();
         admin.MapDelete("/accounts/{id:int}/avatar", (int id, AppDb db, UserService users, CancellationToken ct) => ClearAvatar(id, db, users, ct));
 
+        // One of the server's owls instead of a photo. Body: { "owl": "owl:wizard-blue-night" }
+        app.MapPut("/api/me/avatar", (OwlInput input, HttpContext ctx, AppDb db, Owls owls, UserService users, CancellationToken ct) =>
+            SetOwl(ctx.User.UserId(), input, db, owls, users, ct)).RequireAuthorization();
+        admin.MapPut("/accounts/{id:int}/avatar", (int id, OwlInput input, AppDb db, Owls owls, UserService users, CancellationToken ct) => SetOwl(id, input, db, owls, users, ct));
+        // Anyone's picture as an image, for plugins and other apps.
+        app.MapGet("/api/users/{id:int}/avatar", async (int id, HttpContext ctx, AppDb db, Owls owls, CancellationToken ct) =>
+        {
+            var who = await db.Users.AsNoTracking().Where(u => u.Id == id).Select(u => new { u.AvatarUrl, u.Username }).FirstOrDefaultAsync(ct);
+            var path = owls.FileOf(Owls.Of(who?.AvatarUrl, who?.Username ?? ""), 200);
+            if (path == null) return Results.NotFound();
+            ctx.Response.Headers.CacheControl = "private, max-age=300";
+            return Results.File(path, "image/webp");
+        }).RequireAuthorization();
+
         // Users change their own password (local accounts).
         app.MapPut("/api/me/password", async (OwnPasswordInput input, HttpContext ctx, AppDb db, CancellationToken ct) =>
         {
@@ -131,6 +145,16 @@ public static class AccountEndpoints
         await db.SaveChangesAsync(ct);
         users.Invalidate();
         return Results.Ok(new { avatar = key });
+    }
+
+    private record OwlInput(string? Owl);
+
+    private static async Task<IResult> SetOwl(int userId, OwlInput input, AppDb db, Owls owls, UserService users, CancellationToken ct)
+    {
+        if (input.Owl == null || !owls.Exists(input.Owl)) return Results.BadRequest(new { error = "Cette chouette n'existe pas." });
+        if (await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(u => u.SetProperty(x => x.AvatarUrl, input.Owl), ct) == 0) return Results.NotFound();
+        users.Invalidate();
+        return Results.Ok(new { avatar = input.Owl });
     }
 
     private static async Task<IResult> ClearAvatar(int userId, AppDb db, UserService users, CancellationToken ct)

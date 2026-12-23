@@ -106,7 +106,8 @@ tags, chapters of an M4B.
 | `plugins` | Enhanced, Requests, and Book of the Day, the example |
 | `deploy` | installers: NSIS and MSI for Windows, `.run` and `.deb` for Linux |
 
-The owl and the letters are drawn by `deploy/tools/logo` : one picture per theme, in `web/public/logo`.
+The owl and the letters are drawn by `deploy/tools/logo` : one picture per theme, in `web/public/logo`. The owls that people pick as their picture come from `avatars.js`
+in the same folder, and go to `web/public/avatars`.
 
 ## Building
 

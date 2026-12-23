@@ -16,7 +16,7 @@ public static class BrowseEndpoints
         {
             var id = ctx.User.UserId();
             return Results.Ok(new { id, name = ctx.User.Identity!.Name, role = ctx.User.IsAdmin() ? "admin" : "user", isAdmin = ctx.User.IsAdmin(),
-                avatar = users.State(id).Avatar, local = id >= 1_000_001, preferences = users.Preferences(id) });
+                avatar = Media.Owls.Of(users.State(id).Avatar, ctx.User.Identity!.Name ?? ""), local = id >= 1_000_001, preferences = users.Preferences(id) });
         });
 
         api.MapPut("/me/preferences", async (HttpContext ctx, UserService users, UserPreferences prefs) =>

@@ -7,7 +7,6 @@
   <img src="https://img.shields.io/badge/apps-Android%20%7C%20Windows%20%7C%20Linux-0e7490" alt="Apps: Android, Windows and Linux">
   <img src="https://img.shields.io/badge/languages-English%20%7C%20Fran%C3%A7ais-c2410c" alt="English and French">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-c8a84b" alt="Licence: GPL-3.0"></a>
-  <a href="https://ko-fi.com/L8H62CY64I"><img src="https://img.shields.io/badge/Ko--fi-support%20us-ff5e5b?logo=kofi&logoColor=white" alt="Support us on Ko-fi"></a>
 </p>
 
 <p align="center">
@@ -17,6 +16,10 @@
   <a href="#what-it-does"><b>What it does</b></a> &nbsp;|&nbsp;
   <a href="#how-it-works"><b>How it works</b></a> &nbsp;|&nbsp;
   <a href="#how-to-use-it"><b>How to use it</b></a>
+</p>
+
+<p align="center">
+  <a href="https://ko-fi.com/L8H62CY64I"><img width="420" src="docs/images/coffee-button.webp" alt="Buy this owl a coffee, on Ko-fi. Made late at night. Thank you!"></a>
 </p>
 
 ## In short
@@ -103,10 +106,15 @@ voice* brings the page to what is being read; *Listen from here* does the opposi
 
 <img src="docs/images/signin.webp" alt="The sign-in page: Who's reading today?">
 
-- **An account for each person**, with a picture to click on the sign-in page.
+- **An account for each person**, with a picture to click on the sign-in page: their own photo, or an owl.
 - The administrator chooses **who opens which library**, and **who may see 18+ content**. That content never appears in the
   banner of the home page unless it is turned on for the person.
 - Each person has their own theme, font, language, reading settings and places, on every device.
+
+<p align="center"><img src="docs/images/owls.webp" width="800" alt="Sixteen of the owls to choose from: a wizard, a pirate, a bookworm, a unicorn, a dinosaur, an astronaut"></p>
+
+**26 owls to be your picture**, each in 10 plumages and on 10 backgrounds. There is a wizard, a pirate, a bookworm and a rock
+star, and eleven for kids: a unicorn, a dinosaur, an astronaut, a robot, one still in its egg.
 
 ### Make it yours
 
@@ -308,9 +316,13 @@ because we love it and because we use it. So it moves in jumps, and we read ever
   started, and [Make your own plugin](docs/plugins.md) is the easiest first step.
 - **Bugs**: tell us your version and what you were doing. That is how it gets stable.
 - **A star** on this page costs nothing, and helps others find it.
-- **Donations** are very welcome. They go into the project, and into the coffee of those late nights.
 
-<a href="https://ko-fi.com/L8H62CY64I"><img height="36" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" alt="Buy us a coffee at ko-fi.com"></a>
+### Buy these owls a coffee
+
+<a href="https://ko-fi.com/L8H62CY64I"><img src="docs/images/coffee.webp" alt="Two owls with a mug of coffee each, at night, in front of their books. Buy these owls a coffee, on Ko-fi. Thank you!"></a>
+
+Donations are never needed, and always very welcome. They go into the project, and into the coffee of those late nights.
+**[ko-fi.com/L8H62CY64I](https://ko-fi.com/L8H62CY64I)**
 
 ## Credits
 

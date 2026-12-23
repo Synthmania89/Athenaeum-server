@@ -85,6 +85,7 @@ try
     s.AddSingleton<UserService>();
     s.AddSingleton<ApiKeyService>();
     s.AddSingleton<ImageService>();
+    s.AddSingleton<Owls>();
     s.AddSingleton<ArchiveService>();
     s.AddSingleton<PdfService>();
     s.AddSingleton<AudioProbe>();

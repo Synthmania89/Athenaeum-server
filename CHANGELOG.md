@@ -16,10 +16,11 @@ First public version.
 - Add the plugins of others by link: a `manifest.json`, a GitHub project, or a `.zip`.
 - Installing the .zip of a newer plugin replaces the old one at the next start.
 - [Make your own plugin](https://github.com/Synthmania89/athenaeum-server/blob/main/docs/plugins.md): a guide, and an example to copy.
+- An owl for everyone who has no picture, and 26 of them to choose from, eleven for kids, in 10 plumages and on 10 backgrounds.
 - The rainbow owl is the logo of everyone who has not picked another one.
 
 **Enhanced 1.1.1**
-- A logo, and sizes in MB in English.
+- A logo, sizes in MB in English, and the picture of the people who write a review.
 - Genre badges on series of books; their name slides out when the card is pointed at.
 - The right format on audiobooks kept in folders.
 

@@ -3,6 +3,11 @@ Puts the logo, the mascot and the icons where the web app, the program and the i
 import glob, os, sys
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, '..', '..', '..') + '/'; O = sys.argv[1].rstrip('/') + '/'
+if '--avatars' in sys.argv:  # after "node avatars.js ./out": the owls people pick as their picture
+    os.makedirs(R + 'web/public/avatars', exist_ok=True)
+    for f in glob.glob(O + '*.png'):
+        if os.path.basename(f) != 'sheet.png': Image.open(f).save(R + 'web/public/avatars/' + os.path.basename(f)[:-4] + '.webp', quality=82, alpha_quality=90, method=6)
+    sys.exit()
 if '--icons' not in sys.argv:
     os.makedirs(R + 'web/public/logo', exist_ok=True)
     for f in [f for f in glob.glob(O + '*-[ab]-*.png') if not f.endswith('-b-small.png')] + glob.glob(O + 'owl-*.png'):

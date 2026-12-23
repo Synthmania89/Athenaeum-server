@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Library as LibIcon, Check, Eye, EyeOff, X } from 'lucide-react'
 import { FONTS } from '../fonts'
 import { Avatar } from '../components/Avatar'
+import { Coffee } from '../components/Coffee'
+import { OwlPicker } from '../components/OwlPicker'
 import { LOGO_STYLES, logoUrl, type LogoStyle, Owl } from '../components/Logo'
 import { THEMES } from '../theme'
 import { useEffect, useState } from 'react'
@@ -59,14 +61,14 @@ export function AdminDashboard() {
             </div>
           ) : <p className="text-sm text-dim">{t('Aucun scan en cours')}{scan.data?.queued.length ? ` · ${t('{n} en attente', { n: scan.data.queued.length })}` : ''}.</p>}
           {(st?.errors.length ?? 0) > 0 && (
-            <details className="mt-3 text-xs"><summary className="cursor-pointer text-red-300">{st!.errors.length} erreur(s) récente(s)</summary>
+            <details className="mt-3 text-xs"><summary className="cursor-pointer text-red-300">{t('Erreurs récentes : {n}', { n: st!.errors.length })}</summary>
               <div className="mt-2 max-h-40 space-y-1 overflow-y-auto font-mono text-dim">{st!.errors.map((e, n) => <div key={n}>{e}</div>)}</div></details>
           )}
         </Card>
         <Card title={t('Métadonnées en ligne')}>
           {job ? (
             <div>
-              <div className="mb-2 flex justify-between text-sm"><span>{job.libraryName}</span><span className="tabular-nums text-dim">{job.done}/{job.total} · {job.matched} trouvées</span></div>
+              <div className="mb-2 flex justify-between text-sm"><span>{job.libraryName}</span><span className="tabular-nums text-dim">{job.done}/{job.total}, {t('{n} trouvées', { n: job.matched })}</span></div>
               <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-accent transition-all" style={{ width: `${job.total ? (job.done / job.total) * 100 : 0}%` }} /></div>
               {job.current && <div className="mt-2 truncate text-xs text-dim">{job.current}</div>}
             </div>
@@ -92,7 +94,7 @@ export function AdminDashboard() {
                   <div className="grid h-10 w-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={20} /></div>
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">{l.name} {!l.visible && <span className="chip ml-1 h-5 text-[10px]">{t('masquée')}</span>} {l.adult && <span className="chip ml-1 h-5 text-[10px]">{t('adulte')}</span>}</div>
-                    <div className="text-xs text-dim">{kindLabel(l.kind)} · {t('{n} séries', { n: l.series })} · {t('{n} éléments', { n: l.items })} · {t('scan {when}', { when: ago(l.lastScanAt) })}{last ? ` (${last.seconds.toFixed(1)} s, +${last.added} ~${last.updated} -${last.removed}${last.errors ? `, ${last.errors} erreurs` : ''})` : ''}</div>
+                    <div className="text-xs text-dim">{kindLabel(l.kind)} · {t('{n} séries', { n: l.series })} · {t('{n} éléments', { n: l.items })} · {t('scan {when}', { when: ago(l.lastScanAt) })}{last ? ` (${last.seconds.toFixed(1)} s, +${last.added} ~${last.updated} -${last.removed}${last.errors ? `, ${t('erreurs : {n}', { n: last.errors })}` : ''})` : ''}</div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void scanLib(l.id, false)}>{t('Scanner')}</button>
@@ -105,6 +107,7 @@ export function AdminDashboard() {
           </div>
         )}
       </Card>
+      <Coffee className="mt-14" />
       {node}
     </Page>
   )
@@ -199,10 +202,14 @@ export function AdminUsers() {
   const users = useQuery({ queryKey: ['admin', 'users'], queryFn: () => api.get<AdminUser[]>('api/admin/users') })
   const libs = useQuery({ queryKey: ['admin', 'libraries'], queryFn: () => api.get<AdminLibrary[]>('api/admin/libraries') })
   const [adding, setAdding] = useState(false)
-  const reload = () => void qc.invalidateQueries({ queryKey: ['admin', 'users'] })
+  const [picking, setPicking] = useState<AdminUser | null>(null)
+  const reload = () => { void qc.invalidateQueries({ queryKey: ['admin', 'users'] }); void qc.invalidateQueries({ queryKey: ['me'] }) }
   const setAvatar = async (u: AdminUser, file: File) => {
     const form = new FormData(); form.append('file', file)
     try { await api.post(`api/admin/accounts/${u.id}/avatar`, form); reload(); flash(t('Avatar enregistré.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
+  }
+  const setOwl = async (u: AdminUser, owl: string) => {
+    try { await api.put(`api/admin/accounts/${u.id}/avatar`, { owl }); reload(); flash(t('Avatar enregistré.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
   }
   const update = async (u: AdminUser, body: { role?: string; disabled?: boolean; hiddenOnLogin?: boolean; allowAdult?: boolean; adultInBanner?: boolean }) => {
     try { await api.put(`api/admin/accounts/${u.id}`, body); reload(); flash(t('Enregistré.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
@@ -228,10 +235,7 @@ export function AdminUsers() {
           {u.local && <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void resetPw(u)}>{t('Mot de passe')}</button>}
           {u.local && u.id !== me.id && <button className="btn btn-danger btn-icon h-8 w-8" onClick={() => void remove(u)}><Trash2 size={14} /></button>}</>}>
           <div className="-mt-2 mb-3 flex items-center gap-3">
-            <label className="cursor-pointer" title={t('Changer l\'avatar')}>
-              <Avatar name={u.username} k={u.avatar} size={40} />
-              <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void setAvatar(u, f); e.target.value = '' }} />
-            </label>
+            <button className="rounded-full" title={t('Changer l\'avatar')} aria-label={t('Changer l\'avatar')} onClick={() => setPicking(u)}><Avatar name={u.username} k={u.avatar} size={48} /></button>
             <div className="text-xs text-dim">{u.role === 'admin' ? t('Administrateur') : t('Utilisateur')} · {u.local ? t('compte local') : t('portail')} · {t('vu {when}', { when: ago(u.lastSeenAt) })}</div>
           </div>
           <div className="space-y-4">
@@ -258,6 +262,7 @@ export function AdminUsers() {
           </div>
         </Card>
       ))}
+      {picking && <OwlPicker value={picking.avatar} onPick={owl => setOwl(picking, owl)} onPhoto={f => setAvatar(picking, f)} onClose={() => setPicking(null)} />}
       {adding && <NewUserDialog onClose={() => setAdding(false)} onSaved={() => { reload(); flash(t('Compte créé.')) }} />}
       {node}
     </Page>

@@ -4,7 +4,9 @@ import { createContext, lazy, Suspense, useContext, useEffect, useState, type Fo
 import { api, ApiError, type AuthState, type Me } from './api'
 import { t } from './i18n'
 import { hydrate } from './userPrefs'
+import { OwlFace } from './components/Avatar'
 import { Spinner } from './components/Modal'
+import { isPhoto, parseOwl } from './owls'
 import { LogoMark, Owl, setServerDefaultLogo, SiteName, Wordmark, type OwlPose } from './components/Logo'
 import { LanguagePicker } from './components/LanguagePicker'
 import { setServerDefaultFont } from './fonts'
@@ -122,14 +124,10 @@ function useSubmit(url: string) {
 interface Profile { id: number; name: string; avatar: string | null }
 const LAST = 'ath.lastProfile'
 
-/** One colour per person, the same on every device, when they have no picture. */
-const hueOf = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
-
 function Face({ p, size }: { p: Profile; size: number }) {
-  const style = { width: size, height: size }
-  return p.avatar
-    ? <img src={`api/auth/profiles/${p.id}/avatar?v=${p.avatar}`} alt="" className="rounded-full object-cover" style={style} />
-    : <span aria-hidden="true" className="grid place-items-center rounded-full font-bold uppercase text-white" style={{ ...style, fontSize: size * 0.42, background: `linear-gradient(160deg, hsl(${hueOf(p.name)} 48% 52%), hsl(${hueOf(p.name)} 52% 34%))` }}>{p.name.trim().slice(0, 1)}</span>
+  return isPhoto(p.avatar)
+    ? <img src={`api/auth/profiles/${p.id}/avatar?v=${p.avatar}`} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />
+    : <OwlFace owl={parseOwl(p.avatar)} size={size} />
 }
 
 /**

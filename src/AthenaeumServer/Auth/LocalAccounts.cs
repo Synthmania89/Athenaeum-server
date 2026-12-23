@@ -85,15 +85,15 @@ public static class LocalAccountEndpoints
         {
             if (!settings.GetBool("login.showProfiles")) return Results.Ok(Array.Empty<object>());
             return Results.Ok((await db.Users.AsNoTracking().Where(u => !u.Disabled && !u.HiddenOnLogin).Select(u => new { u.Id, u.Username, u.AvatarUrl }).ToListAsync(ct))
-                .OrderBy(u => u.Username, StringComparer.CurrentCultureIgnoreCase).Select(u => new { u.Id, name = u.Username, avatar = u.AvatarUrl }));
+                .OrderBy(u => u.Username, StringComparer.CurrentCultureIgnoreCase).Select(u => new { u.Id, name = u.Username, avatar = Media.Owls.Of(u.AvatarUrl, u.Username) }));
         }).AllowAnonymous();
 
         // Pictures of the members shown there (other images need a signed-in user).
-        app.MapGet("/api/auth/profiles/{id:int}/avatar", async (int id, HttpContext ctx, AppDb db, SettingsService settings, Media.ImageService images, CancellationToken ct) =>
+        app.MapGet("/api/auth/profiles/{id:int}/avatar", async (int id, HttpContext ctx, AppDb db, SettingsService settings, Media.Owls owls, CancellationToken ct) =>
         {
             if (!settings.GetBool("login.showProfiles")) return Results.NotFound();
-            var key = await db.Users.AsNoTracking().Where(u => u.Id == id && !u.Disabled && !u.HiddenOnLogin).Select(u => u.AvatarUrl).FirstOrDefaultAsync(ct);
-            var path = key == null ? null : images.Resolve(key, 200);
+            var who = await db.Users.AsNoTracking().Where(u => u.Id == id && !u.Disabled && !u.HiddenOnLogin).Select(u => new { u.AvatarUrl, u.Username }).FirstOrDefaultAsync(ct);
+            var path = who == null ? null : owls.FileOf(Media.Owls.Of(who.AvatarUrl, who.Username), 200);
             if (path == null) return Results.NotFound();
             ctx.Response.Headers.CacheControl = "public, max-age=604800";
             return Results.File(path, "image/webp");

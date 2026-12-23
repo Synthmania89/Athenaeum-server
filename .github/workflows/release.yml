@@ -111,6 +111,8 @@ jobs:
       # The notes are the part of the changelog about this version.
       - run: |
           awk -v v="## ${TAG#v}" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          # A draft that is still there is made again: its files, its notes and the commit it points to.
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null)" = true ]; then gh release delete "$TAG" --yes; fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" files/* --clobber
           else

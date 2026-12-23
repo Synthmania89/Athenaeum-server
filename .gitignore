@@ -33,3 +33,4 @@ token-secret.txt
 .idea/
 .vscode/
 .DS_Store
+*.tsbuildinfo

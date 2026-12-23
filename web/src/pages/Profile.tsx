@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Feather, Camera, Images, Home as HomeIcon, KeyRound, Languages, Palette, Type, User } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { type AuthState, api, ApiError, type Home, isSquare } from '../api'
 import { applyCardSize, CARD_MAX, CARD_MIN, saveCardSize, useCardSize } from '../cardSize'
 import { SeriesPoster } from '../components/Cards'
@@ -11,6 +11,8 @@ import { FONTS, savedFont } from '../fonts'
 import { saveFont, savePref, saveTheme } from '../userPrefs'
 import { SPOTLIGHT_SOURCES } from '../admin/System'
 import { Avatar } from '../components/Avatar'
+import { Coffee } from '../components/Coffee'
+import { OwlPicker } from '../components/OwlPicker'
 import { t } from '../i18n'
 import { LogoPicker } from '../admin/Admin'
 import { savedLogo, type LogoStyle } from '../components/Logo'
@@ -28,13 +30,16 @@ export function ProfilePage() {
   const [next, setNext] = useState('')
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const flash = (text: string, tone?: 'ok' | 'error') => { setToast({ text, tone }); setTimeout(() => setToast(null), 3000) }
-  const avatarInput = useRef<HTMLInputElement>(null)
+  const [picking, setPicking] = useState(false)
   const uploadAvatar = async (file: File) => {
     const form = new FormData(); form.append('file', file)
     try { await api.post('api/me/avatar', form); await qc.invalidateQueries({ queryKey: ['me'] }); flash(t('Avatar enregistré.')) }
     catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
   }
-  const removeAvatar = async () => { await api.del('api/me/avatar'); await qc.invalidateQueries({ queryKey: ['me'] }) }
+  const pickOwl = async (owl: string) => {
+    try { await api.put('api/me/avatar', { owl }); await qc.invalidateQueries({ queryKey: ['me'] }); flash(t('Avatar enregistré.')) }
+    catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
+  }
 
   const changePassword = async () => {
     try { await api.put('api/me/password', { current, password: next }); setCurrent(''); setNext(''); flash(t('Mot de passe changé.')) }
@@ -44,16 +49,14 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-20 sm:px-8">
       <div className="mb-8 flex items-center gap-4">
-        <button onClick={() => avatarInput.current?.click()} className="group relative" title={t('Changer l\'avatar')}>
+        <button onClick={() => setPicking(true)} className="group relative" title={t('Changer l\'avatar')}>
           <Avatar name={me.name} k={me.avatar} size={88} />
           <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 opacity-0 transition-opacity group-hover:opacity-100"><Camera size={24} /></span>
         </button>
-        <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void uploadAvatar(f); e.target.value = '' }} />
         <div>
           <h1 className="text-2xl font-extrabold">{me.name}</h1><p className="text-sm text-dim">{me.isAdmin ? t('Administrateur') : t('Utilisateur')}</p>
           <div className="mt-2 flex gap-2">
-            <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => avatarInput.current?.click()}><Camera size={14} />{t('Changer l\'avatar')}</button>
-            {me.avatar && <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void removeAvatar()}>{t('Retirer')}</button>}
+            <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => setPicking(true)}><Feather size={14} />{t('Changer l\'avatar')}</button>
           </div>
         </div>
       </div>
@@ -107,7 +110,9 @@ export function ProfilePage() {
           </div>
         ) : <p className="flex items-center gap-2 text-sm text-dim"><User size={15} />{t('Ce compte se connecte par un portail externe : le mot de passe se change dans ce portail.')}</p>}
       </Section>
+      <Coffee className="mt-14" />
       <p className="mt-8 text-center text-xs text-dim">Athenaeum Server {qc.getQueryData<AuthState>(['auth'])?.version ?? ''}<br />{t('Construit par Synthmania et Nyx.')}</p>
+      {picking && <OwlPicker value={me.avatar} onPick={pickOwl} onPhoto={uploadAvatar} onClose={() => setPicking(false)} />}
       {toast && <Toast text={toast.text} tone={toast.tone} />}
     </div>
   )

@@ -5,7 +5,7 @@
   "description": "Badges on posters (format, genres, language, rating, new), keyboard shortcuts, a Random button, hidden content, bookmarks, reviews, a sleep timer and links to stores.",
   "owner": "Synthmania",
   "category": "Interface",
-  "targetAbi": "1.6.1",
+  "targetAbi": "1.6.2",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "A logo. Sizes in MB in English. Genre badges on series of books, and their name slides out when the card is pointed at. Right format on audiobooks kept in folders."
+  "changelog": "A logo. The picture of the people who write a review. Sizes in MB in English. Genre badges on series of books, and their name slides out when the card is pointed at. Right format on audiobooks kept in folders."
 }
