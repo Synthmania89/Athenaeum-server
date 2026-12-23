@@ -133,8 +133,59 @@ public static class EpubService
             if (href != null) coverEntry = NormalizePath(baseDir + Uri.UnescapeDataString(href));
         }
 
+        coverEntry ??= FirstPicture(zip, manifest, spine, baseDir);
+
         var spineCount = spine?.Elements().Count(e => e.Name.LocalName == "itemref") ?? 0;
         return new EpubInfo(title, authors, summary, Dcv("publisher"), Dcv("language"), year, isbn, subjects, series, seriesIndex, coverEntry, spineCount);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Picture = new(@"<(?:img|image)\b[^>]*?\b(?:src|href)\s*=\s*[""']([^""'#?]+\.(?:jpe?g|png|webp|gif))[""']", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>A book that names no cover often opens on it: a picture in the shape of one, alone on one of its first three pages.</summary>
+    private static string? FirstPicture(ZipArchive zip, XElement? manifest, XElement? spine, string baseDir)
+    {
+        if (manifest == null || spine == null) return null;
+        var hrefs = manifest.Elements().Where(e => e.Name.LocalName == "item").GroupBy(e => (string?)e.Attribute("id") ?? "").ToDictionary(g => g.Key, g => (string?)g.First().Attribute("href"));
+        foreach (var id in spine.Elements().Where(e => e.Name.LocalName == "itemref").Select(e => (string?)e.Attribute("idref") ?? "").Take(3))
+        {
+            if (hrefs.GetValueOrDefault(id) is not { } href) continue;
+            var page = NormalizePath(baseDir + Uri.UnescapeDataString(href));
+            if (zip.GetEntry(page) is not { Length: < 400_000 } entry) continue;
+            string html;
+            using (var r = new StreamReader(entry.Open())) html = r.ReadToEnd();
+            var found = Picture.Matches(html);
+            // A page with several pictures, or with a text, is not a cover.
+            if (found.Count != 1 || Metadata.ProviderBase.Plain(System.Text.RegularExpressions.Regex.Replace(html, @"<head\b.*?</head>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline)) is { Length: > 200 }) continue;
+            var file = NormalizePath((page.Contains('/') ? page[..(page.LastIndexOf('/') + 1)] : "") + Uri.UnescapeDataString(found[0].Groups[1].Value));
+            if (zip.GetEntry(file) is { } picture && Size(picture) is var (w, h) && w >= 300 && h >= 400 && w / (double)h is > .5 and < .95) return file;
+        }
+        return null;
+    }
+
+    /// <summary>The pictures inside a book that are large enough to be shown, in the order of the file.</summary>
+    public static List<Metadata.InsidePicture> Pictures(string book)
+    {
+        try
+        {
+            using var zip = ZipFile.OpenRead(book);
+            var list = new List<Metadata.InsidePicture>();
+            foreach (var e in zip.Entries.Where(e => Path.GetExtension(e.FullName).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".webp" or ".gif"))
+            {
+                if (Size(e) is var (w, h) && w >= 200 && h >= 200) list.Add(new(e.FullName, w, h));
+                if (list.Count == 600) break;
+            }
+            return list;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    private static (int Width, int Height)? Size(ZipArchiveEntry e)
+    {
+        if (e.Length is 0 or > 60_000_000) return null;
+        using var ms = new MemoryStream((int)e.Length);
+        using (var s = e.Open()) s.CopyTo(ms);
+        ms.Position = 0;
+        return ImageService.SizeOf(ms);
     }
 
     public static byte[]? ReadEntry(string path, string entry)

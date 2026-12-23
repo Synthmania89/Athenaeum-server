@@ -18,6 +18,10 @@
 
 **Pictures**
 - Banners for wide screens, posters for phones, covers of audiobooks and portraits, next to covers and backdrops.
+- **Pictures from your own books**, when nothing online fits: the cover of one of them, any page of a comic or a PDF, or a picture inside an EPUB,
+  whole or in part, as a cover, a backdrop, a banner or a poster. In **⋮ › Images**, and in the reader: *Use this page as a picture*.
+- On a phone, the cover of the book can be its poster when no source has one: **Administration › Metadata › Rights and pictures**.
+- An EPUB that names no cover takes the picture on its first page.
 - **Cinema**, another drawing for books without a banner: the cover in a dark room. What Athenaeum draws is always marked as such.
 - **Sources and credits** on every page: where each picture and text comes from, its author and its licence.
 - [Make pictures for everybody](artwork/README.md): banners, backdrops and posters under a free licence reach every Athenaeum server.

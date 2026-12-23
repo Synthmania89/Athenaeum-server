@@ -37,6 +37,7 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Refresh | `POST …/metadata/refresh?mode=missing\|replaceAll&images=true` |
 | External ids | `PUT …/ids` `{"anilist": "105778", "isbn": ""}` (empty removes it) |
 | Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind, provider, author, license, licenseUrl, page}` |
+| A picture from a book | `GET /api/admin/items/{id}/pictures` lists what is inside, `POST …/images/book` `{itemId, page or path, kind, crop: [left, top, width, height]}` takes it. Without `page` or `path`: the cover of that book. `crop` goes from 0 to 1 |
 | Send a picture | `POST …/art/{cover\|backdrop\|banner\|poster}`, a form with `file`, and `author`, `license`, `licenseUrl`, `page` if you wish |
 | Forget what came from the Internet | `DELETE …/metadata` |
 

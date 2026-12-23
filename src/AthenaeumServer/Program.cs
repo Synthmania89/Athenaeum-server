@@ -198,6 +198,7 @@ try
     app.MapAdmin();
     app.MapMetadata();
     app.MapCatalog();
+    app.MapBookPictures();
     AthenaeumServer.Podcasts.PodcastEndpoints.MapPodcasts(app);
     AthenaeumServer.OtherApps.Opds.MapOpds(app);
     AthenaeumServer.OtherApps.Komga.MapKomga(app);

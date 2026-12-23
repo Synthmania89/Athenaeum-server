@@ -187,6 +187,7 @@ public static class CatalogEndpoints
             {
                 if (await db.Items.FindAsync([id], ct) is not { } i) return Results.NotFound();
                 (i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.CoverLocked) = (t.Key, t.Blurhash, t.Aspect, true);
+                if (await db.Series.FindAsync([i.SeriesId], ct) is { } s) await BookPictures.LeadAsync(db, s, i, ct);
             }
             await MetadataService.CreditAsync(db, t.Key, "upload", FromForm(form, k), ct);
             await db.SaveChangesAsync(ct);

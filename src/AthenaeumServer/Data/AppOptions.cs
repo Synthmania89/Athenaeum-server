@@ -116,6 +116,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["banners.glass"] = "true",
         // What the server draws: "glass", a stained-glass window, or "cinema", the cover out of focus in a dark room.
         ["banners.style"] = "glass",
+        // On a phone, the cover of the book instead of a drawing, when no source has a tall picture.
+        ["posters.cover"] = "false",
         // Per cent: 0 is sharp glass, 100 only its colours.
         ["banners.glassBlur"] = "50",
         // Sources that came with a new version are added once to the orders already saved: the ones known so far.

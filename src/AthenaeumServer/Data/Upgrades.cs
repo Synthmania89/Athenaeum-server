@@ -62,6 +62,8 @@ public static class Upgrades
                     if (await db.Settings.FindAsync($"metadata.order.{kind}") == null) db.Settings.Add(new Setting { Key = $"metadata.order.{kind}", Value = order });
             // Series of books, narrators and credits are new: every book that was found is looked at once more, by its ids, without a search.
             await db.Items.Where(i => i.MetadataFetchedAt != null && db.Libraries.Any(l => l.Id == i.LibraryId && (l.Kind == LibraryKind.Book || l.Kind == LibraryKind.Audiobook))).ExecuteUpdateAsync(u => u.SetProperty(i => i.MetadataCheckedAt, (DateTime?)null));
+            // A book that names no cover: its first page may show one. The next scan reads it again; what was corrected stays.
+            await db.Items.Where(i => i.CoverKey == null && i.Format == ItemFormat.Epub).ExecuteUpdateAsync(u => u.SetProperty(i => i.Signature, ""));
             db.Settings.Add(new Setting { Key = "upgrade.engine", Value = "2.2.0" });
         }
         await db.SaveChangesAsync();

@@ -331,6 +331,7 @@ export function BannersCard({ values, flash }: { values: Record<string, string>;
   const [search, setSearch] = useState(values['banners.search'] !== 'false')
   const [glass, setGlass] = useState(values['banners.glass'] !== 'false')
   const [style, setStyle] = useState(values['banners.style'] === 'cinema' ? 'cinema' : 'glass')
+  const [tall, setTall] = useState(values['posters.cover'] === 'true')
   const [blur, setBlur] = useState(Math.min(100, Math.max(0, Number(values['banners.glassBlur'] ?? 50))))
   const save = async (k: string, v: boolean | number | string) => { await api.put('api/admin/settings', { [k]: String(v) }); await api.post('api/admin/metadata/banners/wake', {}); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }) }
   const again = useMutation({ mutationFn: () => api.post('api/admin/metadata/banners/search', {}), onSuccess: () => { flash(t('Recherche lancée.')); void state.refetch() } })
@@ -355,6 +356,7 @@ export function BannersCard({ values, flash }: { values: Record<string, string>;
         <Toggle checked={search} onChange={v => { setSearch(v); void save('banners.search', v) }} label={t('Chercher les bannières en ligne')}
           help={tmdb?.configured ? t('Avec Wikidata, TMDB et TVmaze.') : t('Avec Wikidata et TVmaze, qui ne connaît que les séries. Ajoutez une clé TMDB gratuite dans « Sources » pour avoir aussi les films.')} />
         <Toggle checked={glass} onChange={v => { setGlass(v); void save('banners.glass', v) }} label={t('En dessiner une quand il n\'y en a pas')} help={t('À partir de la couverture, et signalé comme un dessin d\'Athenaeum. Une vraie bannière prend sa place dès qu\'une source en a une.')} />
+        <Toggle checked={tall} onChange={v => { setTall(v); void save('posters.cover', v) }} label={t('Sur un téléphone, la couverture du livre comme affiche')} help={t('Quand aucune source n\'a d\'affiche. Sinon, le dessin est montré là aussi.')} />
       </div>
       {glass && (
         <div className="mt-4 max-w-md">

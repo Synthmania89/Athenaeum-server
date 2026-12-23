@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink as LinkIcon, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, Trash2, MoreVertical, Sparkles } from 'lucide-react'
+import { BookImage, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, Trash2, MoreVertical, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, ApiError, isSquare, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
+import { FromBooks, type ArtKind } from './BookPictures'
 import { Modal, Spinner, Toast } from './Modal'
 import { t } from '../i18n'
 
@@ -267,7 +268,6 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
 
 // ------------------------------------------------------------------ images
 
-type ArtKind = 'cover' | 'backdrop' | 'banner' | 'poster'
 const ART: { k: ArtKind; name: string; help: string; ratio: string; grid: string }[] = [
   { k: 'cover', name: 'Couvertures', help: '', ratio: '2 / 3', grid: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' },
   { k: 'backdrop', name: 'Fonds', help: 'L\u2019image large derrière la page et dans le carrousel.', ratio: '16 / 9', grid: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' },
@@ -287,10 +287,14 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
   const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [where, setWhere] = useState<'online' | 'books' | null>(null)
+  const books = series ? series.items : [(target.data as ItemDetail).card]
   const { data, isLoading } = useQuery({ queryKey: ['remote-images', target.type, base(target)], queryFn: () => api.get<RemoteImage[]>(`${base(target)}/images/remote`) })
   const of = (k: ArtKind) => (data ?? []).filter(i => i.kind === k || (k === 'cover' && i.kind === 'audiobookCover'))
   const art = ART.find(x => x.k === type)!
   const list = of(type)
+  // Nothing online: the books are shown at once.
+  const place = where ?? (data && list.length === 0 && kind !== 'podcast' ? 'books' : 'online')
   const run = async (what: string, act: () => Promise<unknown>) => {
     setBusy(what); setError(null)
     try { await act(); onSet(); onClose() } catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) } finally { setBusy(null) }
@@ -303,7 +307,7 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
   return (
     <Modal title={t('Images')} onClose={onClose} wide>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {series && ART.map(x => <button key={x.k} className={`chip ${type === x.k ? 'chip-accent' : ''}`} aria-pressed={type === x.k} onClick={() => { setType(x.k); setFile(null) }}>{t(x.name)}{data && <span className="opacity-60">{of(x.k).length}</span>}</button>)}
+        {series && ART.map(x => <button key={x.k} className={`chip ${type === x.k ? 'chip-accent' : ''}`} aria-pressed={type === x.k} onClick={() => { setType(x.k); setFile(null); setWhere(null) }}>{t(x.name)}{data && <span className="opacity-60">{of(x.k).length}</span>}</button>)}
         <div className="flex-1" />
         {type === 'backdrop' && <button className="btn btn-ghost h-9 text-sm" disabled={!!busy} onClick={() => void drawn()}><Sparkles size={16} />{t('Dessiner depuis la couverture')}</button>}
         {has && <button className="btn btn-ghost h-9 text-sm" disabled={!!busy} onClick={() => void run('del', () => api.del(`api/admin/series/${series!.id}/art/${type}`))}><Trash2 size={16} />{t('Retirer')}</button>}
@@ -316,6 +320,11 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
       {file ? <SendPicture file={file} ratio={type === 'cover' && isSquare(kind) ? '1 / 1' : art.ratio} busy={!!busy} onCancel={() => setFile(null)}
         onSend={form => void run('upload', () => api.post(`api/admin/${target.type === 'series' ? 'series' : 'items'}/${series ? series.id : (target.data as ItemDetail).card.id}/art/${type}`, form))} /> : (
         <>
+          <div className="segments mb-4" role="tablist">
+            <button role="tab" aria-selected={place === 'online'} onClick={() => setWhere('online')}><Globe size={16} />{t('En ligne')}{data && list.length > 0 && <span className="opacity-60">{list.length}</span>}</button>
+            <button role="tab" aria-selected={place === 'books'} onClick={() => setWhere('books')}><BookImage size={16} />{books.length > 1 ? t('Dans les livres') : t('Dans le livre')}</button>
+          </div>
+          {place === 'books' ? <FromBooks key={type} books={books} kind={kind} art={type} busy={!!busy} onUse={(itemId, p, crop) => void run('book', () => api.post(`${base(target)}/images/book`, { itemId, page: p.page, path: p.path, kind: type, crop }))} /> : <>
           <form className="mb-4 flex gap-2" onSubmit={e => { e.preventDefault(); if (/^https?:\/\//.test(link.trim())) void pickLink() }}>
             <input className="input h-9" value={link} onChange={e => setLink(e.target.value)} placeholder={t('Ou collez l\'adresse d\'une image')} aria-label={t('Ou collez l\'adresse d\'une image')} />
             <button className="btn btn-ghost h-9 text-sm" disabled={!!busy || !/^https?:\/\//.test(link.trim())}>{t('Utiliser')}</button>
@@ -334,6 +343,7 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
               ))}
             </div>
           )}
+          </>}
         </>
       )}
     </Modal>

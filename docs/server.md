@@ -126,8 +126,12 @@ What the server draws is the window of glass, or **Cinema**: the cover out of fo
 | Poster (tall) | instead of the backdrop on a phone |
 | Portrait | authors and narrators |
 
-**⋮ › Images** lists what each source has, with its size, its author and its licence, and lets you send your own. People who make pictures can
-[give them to every server](../artwork/README.md).
+**⋮ › Images** has two sides. **Online** lists what each source has, with its size, its author and its licence. **In the books** takes a picture from
+your own files: the cover of any volume, a page of a comic or a PDF, or a picture inside an EPUB, whole or only a part of it (the front of an
+unfolded jacket, one panel as a backdrop). In the reader, an administrator finds the same under the settings: *Use this page as a picture*. The
+files of the books are never changed.
+
+You can also send your own picture. People who make pictures can [give them to every server](../artwork/README.md).
 
 ### Books, works and people
 

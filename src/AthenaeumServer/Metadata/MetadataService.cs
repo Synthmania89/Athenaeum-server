@@ -454,6 +454,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (t == null) return false;
         await CreditAsync(db, t.Key, input.Provider ?? "link", input.Image, ct);
         i.CoverKey = t.Key; i.CoverBlurhash = t.Blurhash; i.CoverAspect = t.Aspect; i.CoverLocked = true;
+        if (await db.Series.FindAsync([i.SeriesId], ct) is { } s) await BookPictures.LeadAsync(db, s, i, ct);
         await db.SaveChangesAsync(ct);
         return true;
     }

@@ -121,7 +121,7 @@ public static class BrowseEndpoints
             return Results.Ok(new PagedDto<SeriesCardDto>(total, await Cards(db, ctx.User.UserId(), page, ct)));
         });
 
-        api.MapGet("/series/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CancellationToken ct) =>
+        api.MapGet("/series/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, SettingsService settings, CancellationToken ct) =>
         {
             var s = await db.Series.AsNoTracking().Include(x => x.Library).Include(x => x.Items).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null || !users.CanOpen(ctx.User.UserId(), s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
@@ -137,12 +137,12 @@ public static class BrowseEndpoints
                 s.BackdropKey, s.BackdropBlurhash, s.Rating, meta.LinksFor(s.ProviderIds), s.MetadataFetchedAt, items.Select(i => Map.Card(i, progress.GetValueOrDefault(i.Id))).ToList(), cont,
                 await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats)
             {
-                Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Banner = s.BannerKey, Poster = s.PosterKey,
+                Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Banner = s.BannerKey, Poster = PosterOf(s, settings),
                 Reading = Media.Reading.Drawn(s.Library.Kind) ? Media.Reading.ModeOf(s.Library.Kind, s.Origin, s.LongStrip, s.ReadingMode, s.Library.ReadingMode) : null,
             });
         });
 
-        api.MapGet("/items/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CancellationToken ct) =>
+        api.MapGet("/items/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, SettingsService settings, CancellationToken ct) =>
         {
             var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library)
                 .Include(x => x.Tracks).Include(x => x.Chapters).FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -160,7 +160,7 @@ public static class BrowseEndpoints
                 ImageVersion(i), i.ProviderIds, i.LockedFields, i.CoverLocked, meta.LinksFor(i.ProviderIds), i.MetadataFetchedAt, i.PublishedAt,
                 (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating)
             {
-                Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, SeriesBanner = i.Series.BannerKey, SeriesPoster = i.Series.PosterKey,
+                Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
                 Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
             });
         });
@@ -232,7 +232,7 @@ public static class BrowseEndpoints
                 _ => q,
             };
             var preferBanner = settings.GetBool("home.spotlightRequireBanner") && source != "continue";
-            var spot = source == "off" ? [] : await Spotlight(q, source, pool, count, preferBanner, ct);
+            var spot = source == "off" ? [] : await Spotlight(q, source, pool, count, preferBanner, settings.GetBool("posters.cover"), ct);
             if (source == "continue") spot = spot.OrderBy(s => readingSeries.IndexOf(s.Id)).ToList();
 
             return Results.Ok(new
@@ -275,6 +275,11 @@ public static class BrowseEndpoints
     public static string ImageVersion(Item i) => ImageServiceKey(i.Signature);
     private static string ImageServiceKey(string s) => Media.ImageService.KeyFor(s)[..8];
 
+    /// <summary>Wider than this, a cover is not a poster: those of audiobooks are square.</summary>
+    private const float TallCover = .85f;
+    /// <summary>The tall picture for a phone. When no source has one, the cover of the book can take its place, rather than a drawing.</summary>
+    private static string? PosterOf(Series s, SettingsService settings) => s.PosterKey ?? (settings.GetBool("posters.cover") && s.CoverAspect < TallCover && (s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true) ? s.CoverKey : null);
+
     public record SpotlightDto(int Id, int LibraryId, string Name, string? Summary, int? Year, string? Genres, double? Rating, string? Authors, string? Cover, string? CoverBlurhash,
         float CoverAspect, string? Backdrop, string? BackdropBlurhash, int ItemCount, LibraryKind Kind, string? Banner = null, string? Poster = null);
 
@@ -282,7 +287,7 @@ public static class BrowseEndpoints
     /// The banner of the home page: each library in turn gives one, so that manga, which nearly all have a wide picture, do not take
     /// every place. Within a library, those with a banner (when they are preferred) and a summary come first; the others fill in.
     /// </summary>
-    private static async Task<List<SpotlightDto>> Spotlight(IQueryable<Series> q, string source, List<int> libraries, int count, bool preferBanner, CancellationToken ct)
+    private static async Task<List<SpotlightDto>> Spotlight(IQueryable<Series> q, string source, List<int> libraries, int count, bool preferBanner, bool coverAsPoster, CancellationToken ct)
     {
         var shelves = new List<Queue<SpotlightDto>>();
         foreach (var lib in libraries)
@@ -299,7 +304,7 @@ public static class BrowseEndpoints
             var found = await mine.Take(count).Select(s => new SpotlightDto(s.Id, s.LibraryId, s.Name,
                 // Books carry their summary themselves: the first one that has one speaks for the series.
                 s.Summary ?? s.Items.Where(i => i.Summary != null).OrderBy(i => i.SortKey).Select(i => i.Summary).FirstOrDefault(),
-                s.Year, s.Genres, s.Rating, s.Authors, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, s.PosterKey)).ToListAsync(ct);
+                s.Year, s.Genres, s.Rating, s.Authors, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))) ? s.CoverKey : null))).ToListAsync(ct);
             if (found.Count > 0) shelves.Add(new(found));
         }
         // One from each, in a new order at every round.

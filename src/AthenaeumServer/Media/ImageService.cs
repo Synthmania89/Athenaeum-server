@@ -90,6 +90,32 @@ public class ImageService(AppOptions options, SettingsService settings, ILogger<
         }
     }
 
+    /// <summary>A part of a picture, given from 0 to 1. Null: not a picture.</summary>
+    public byte[]? Cut(byte[] source, double x, double y, double w, double h)
+    {
+        try
+        {
+            using var whole = DecodeScaled(source, 3000);
+            if (whole == null) return null;
+            int At(double part, int size) => (int)Math.Round(Math.Clamp(double.IsFinite(part) ? part : 0, 0, 1) * size);
+            var box = new SKRectI(Math.Min(At(x, whole.Width), whole.Width - 8), Math.Min(At(y, whole.Height), whole.Height - 8), 0, 0);
+            box.Right = Math.Clamp(box.Left + At(w, whole.Width), box.Left + 8, whole.Width); box.Bottom = Math.Clamp(box.Top + At(h, whole.Height), box.Top + 8, whole.Height);
+            using var part = new SKBitmap();
+            if (!whole.ExtractSubset(part, box)) return null;
+            using var image = SKImage.FromBitmap(part);
+            using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+            return data?.ToArray();
+        }
+        catch (Exception ex) { log.LogWarning(ex, "A picture could not be cut"); return null; }
+    }
+
+    /// <summary>Width and height, read from the first bytes. Null: not a picture that can be drawn.</summary>
+    public static (int Width, int Height)? SizeOf(Stream source)
+    {
+        using var codec = SKCodec.Create(source);
+        return codec == null ? null : (codec.Info.Width, codec.Info.Height);
+    }
+
     /// <summary>True when a page can be sent as it is in the file: about the width asked for, light enough, and in a format every browser knows.</summary>
     public static bool Fits(byte[] source, string mime, int width)
     {

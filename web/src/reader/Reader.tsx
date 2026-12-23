@@ -1,8 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, Maximize, MonitorSmartphone, RectangleVertical, Settings2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, ImagePlus, Maximize, MonitorSmartphone, RectangleVertical, Settings2 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { itemLabel, pageUrl, type ItemDetail } from '../api'
+import { useMe } from '../auth'
+import { PageAsPicture } from '../components/BookPictures'
+import { Modal, Toast } from '../components/Modal'
 import { freshItem, useProgressSaver } from '../progress'
 import { savePref } from '../userPrefs'
 import { isRtl, t } from '../i18n'
@@ -115,6 +118,11 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const [jump, setJump] = useState<{ page: number } | null>(null)
   const [ui, setUi] = useState(true)
   const [settings, setSettings] = useState(false)
+  // An administrator can make a cover or a backdrop of the page on screen.
+  const me = useMe()
+  const qc = useQueryClient()
+  const [taken, setTaken] = useState<number | null>(null)
+  const [said, setSaid] = useState<string | null>(null)
   const opened = useRef<number | null>(null)
 
   // Each type keeps its own settings; those of the library, from before, until they are changed.
@@ -317,8 +325,18 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
           )}
           {mode === 'paged' && <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />}
           {mode === 'paged' && <SoundToggle />}
+          {me.isAdmin && (mode === 'paged' ? shown : [page]).map((n, _, all) => (
+            <button key={n} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-white/10" onClick={() => { setSettings(false); setTaken(n) }}><ImagePlus size={16} className="shrink-0" />{all.length > 1 ? t('Prendre la page {n} comme image', { n: n + 1 }) : t('Prendre cette page comme image')}</button>
+          ))}
         </div>
       )}
+      {taken != null && (
+        <Modal title={t('Page {n}', { n: taken + 1 })} onClose={() => setTaken(null)} wide>
+          <PageAsPicture itemId={item.card.id} seriesId={item.card.seriesId} kind={item.kind} single={!item.prevId && !item.nextId} src={pageUrl(item.card.id, taken, item.version, 1200)} page={taken}
+            onDone={text => { setTaken(null); if (text) { setSaid(text); window.setTimeout(() => setSaid(null), 3000) }; void qc.invalidateQueries({ queryKey: ['item'] }); void qc.invalidateQueries({ queryKey: ['series'] }); void qc.invalidateQueries({ queryKey: ['home'] }); void qc.invalidateQueries({ queryKey: ['series-list'] }) }} />
+        </Modal>
+      )}
+      {said && <Toast text={said} />}
 
       <div className={`absolute inset-x-0 bottom-0 flex items-center gap-3 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-10 transition-opacity ${ui ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
         <button className="btn btn-icon hover:bg-white/10" disabled={dir === 'ltr' ? !item.prevId : !item.nextId}
