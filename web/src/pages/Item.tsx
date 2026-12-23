@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw, Star } from 'lucide-react'
 import { useState } from 'react'
 import { api, fileUrl, formatDuration, formatHours, isSquare, itemLabel, type ItemDetail } from '../api'
 import { useMe } from '../auth'
@@ -59,6 +59,8 @@ export function ItemPage() {
             <div className="facts mt-3.5 justify-center md:justify-start">
               {d.authors && <span className="font-semibold text-fg">{d.authors.split(',').slice(0, 2).join(',')}</span>}
               {i.year && <span>{i.year}</span>}
+              {d.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{d.rating.toFixed(1)}</span>}
+              {d.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{d.ageRating}</span></span>}
               {audio ? <span>{formatHours(i.duration)}</span> : i.pageCount > 0 && <span>{t('{n} pages', { n: i.pageCount })}</span>}
               <span className="uppercase">{i.format === 'imageFolder' ? t('images') : i.format === 'archive' ? d.path.split('.').pop() : i.format}</span>
               <span>{(d.size / 1048576).toFixed(d.size > 1073741824 ? 0 : 1)} {t('Mo')}</span>
@@ -116,7 +118,7 @@ export function ItemPage() {
             <ExtSections detail={detail} />
           </div>
           <Details detail={detail} rows={[
-            [t('Auteurs'), d.authors], [t('Narrateurs'), d.narrators], [t('Éditeur'), d.publisher], [t('Langue'), d.language], ['ISBN', d.isbn],
+            [t('Auteurs'), d.authors], [t('Narrateurs'), d.narrators], [t('Éditeur'), d.publisher], [t('Langue'), d.language], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
             [t('Publié'), d.publishedAt ? new Date(d.publishedAt).toLocaleDateString(locale()) : null],
             [t('Fichier'), me.isAdmin ? d.path : null],
           ]} links={d.links} />

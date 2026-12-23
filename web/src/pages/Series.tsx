@@ -14,9 +14,12 @@ import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
 import { playItem, usePlayer } from '../player/Player'
+import { FeedSection } from '../podcasts/Podcasts'
 import { locale, t } from '../i18n'
 
 const STATUS: Record<string, string> = { ongoing: 'En cours', ended: 'Terminée', completed: 'Terminée', hiatus: 'En pause', cancelled: 'Annulée' }
+
+const ids = (json: string) => { try { return JSON.parse(json) as Record<string, string | undefined> } catch { return {} } }
 
 export function SeriesPage() {
   const { id } = useParams({ strict: false }) as { id: string }
@@ -126,6 +129,7 @@ export function SeriesPage() {
 
         <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />
         {specials.length > 0 && <ItemSection title={t('Hors-série')} items={specials} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
+        {s.kind === 'podcast' && <FeedSection seriesId={s.id} library={s.libraryId} rss={ids(s.providerIds).rss} />}
         {/* The volumes first, then what plugins add (reviews, bookmarks). */}
         {s.items.length > 1 && <ExtSections detail={detail} />}
       </div>

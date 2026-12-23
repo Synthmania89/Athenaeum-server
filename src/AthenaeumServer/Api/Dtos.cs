@@ -37,7 +37,7 @@ public record ItemDetailDto(ItemCardDto Card, int LibraryId, LibraryKind Kind, s
     string? Summary, string? Authors, string? Narrators, string? Genres, string? Publisher, string? Language, string? Isbn,
     long Size, string Path, List<TrackDto> Tracks, List<ChapterDto> Chapters, int? PrevId, int? NextId, string Version,
     string ProviderIds, string LockedFields, bool CoverLocked, List<Metadata.ExternalLink> Links, DateTime? MetadataFetchedAt, DateTime? PublishedAt,
-    List<CompanionDto> Companions, string? SeriesBackdrop);
+    List<CompanionDto> Companions, string? SeriesBackdrop, string? Tags, string? AgeRating, double? Rating);
 
 /// <summary>The other form of the same book: the text of an audiobook, or the audiobook of a text.</summary>
 public record CompanionDto(ItemCardDto Card, string SeriesName, string LibraryName, int LibraryId, LibraryKind Kind, string? Authors, string? Narrators);

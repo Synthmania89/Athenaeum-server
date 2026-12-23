@@ -115,6 +115,9 @@ public class Item
     public string? Language { get; set; }
     public string? Isbn { get; set; }
     public int? Year { get; set; }
+    public string? Tags { get; set; }
+    public string? AgeRating { get; set; }
+    public double? Rating { get; set; }
     public long Size { get; set; }
     /// <summary>Change detector: size + last write ticks of the file (or newest file of a folder).</summary>
     public string Signature { get; set; } = "";
@@ -227,6 +230,60 @@ public class Progress
     public bool Finished { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? FinishedAt { get; set; }
+}
+
+/// <summary>What a subscription downloads by itself.</summary>
+public enum FeedMode { Nothing = 0, New = 1, Everything = 2 }
+
+/// <summary>A podcast the server follows: its feed is read every few hours and its episodes are put in a folder of a podcast library.</summary>
+public class PodcastFeed
+{
+    public int Id { get; set; }
+    public int LibraryId { get; set; }
+    public string Url { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string? Author { get; set; }
+    public string? Summary { get; set; }
+    public string? Image { get; set; }
+    /// <summary>Folder of the show, inside a folder of the library.</summary>
+    public string Folder { get; set; } = "";
+    /// <summary>The show in the library, once a first episode has been scanned.</summary>
+    public int? SeriesId { get; set; }
+    public FeedMode Mode { get; set; } = FeedMode.New;
+    /// <summary>How many downloaded episodes to keep; 0: all of them.</summary>
+    public int Keep { get; set; }
+    /// <summary>With <see cref="FeedMode.New"/>, episodes out after this are downloaded.</summary>
+    public DateTime Since { get; set; } = DateTime.UtcNow;
+    public DateTime? CheckedAt { get; set; }
+    public string? Error { get; set; }
+    public string? ETag { get; set; }
+    public DateTimeOffset? Modified { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public enum EpisodeState { Listed = 0, Waiting = 1, Downloaded = 2, Failed = 3, Removed = 4 }
+
+/// <summary>An episode a feed talks about, downloaded or not.</summary>
+public class PodcastEpisode
+{
+    public int Id { get; set; }
+    public int FeedId { get; set; }
+    public string Guid { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string? Summary { get; set; }
+    public DateTime? PublishedAt { get; set; }
+    public string AudioUrl { get; set; } = "";
+    public double? Duration { get; set; }
+    public long Size { get; set; }
+    public int? Number { get; set; }
+    public EpisodeState State { get; set; }
+    public string? Path { get; set; }
+    /// <summary>The file came from this subscription (and not from the folder as it was before): only those are ever deleted.</summary>
+    public bool Mine { get; set; }
+    public int? ItemId { get; set; }
+    public string? Error { get; set; }
+    public int Tries { get; set; }
+    public DateTime? DownloadedAt { get; set; }
 }
 
 public class Setting

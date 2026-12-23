@@ -242,8 +242,9 @@ public class GoogleBooksProvider(IHttpClientFactory http, IPluginSettings settin
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider
 {
     public string Key => "googlebooks";
-    public override string Description => "Livres et BD avec ISBN : résumés, éditeurs, couvertures. La clé est facultative et évite les limites partagées.";
-    public override KeyNeed KeyNeed => KeyNeed.Optional;
+    public override string Description => "Livres et BD avec ISBN : résumés, éditeurs, notes et couvertures. Google ne répond plus sans clé ; elle est gratuite.";
+    public override KeyNeed KeyNeed => KeyNeed.Required;
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(Setting("googlebooks.apiKey"));
     public override string? SignupUrl => "https://console.cloud.google.com/apis/library/books.googleapis.com";
     public override IReadOnlyList<string> SettingKeys => ["googlebooks.apiKey"];
     protected override HttpRequestMessage? CheckRequest() => Get($"https://www.googleapis.com/books/v1/volumes?q=isbn:9780441013593{KeyParam}");
@@ -257,7 +258,7 @@ public class GoogleBooksProvider(IHttpClientFactory http, IPluginSettings settin
         var term = q.Isbn != null ? $"isbn:{q.Isbn}" : $"intitle:{q.Title}" + (q.Author != null ? $"+inauthor:{q.Author}" : "");
         var doc = await GetJsonAsync($"https://www.googleapis.com/books/v1/volumes?q={EscapeDataString(term)}&maxResults=10&printType=books{KeyParam}", ct);
         if (doc == null) return [];
-        return Arr(doc.RootElement, "items").Select(b =>
+        return Arr(doc.RootElement, "items").Where(b => q.Kind != MediaKind.Comic || b.TryGetProperty("volumeInfo", out var i) && Arr(i, "categories").Any(c => (c.GetString() ?? "").Contains("Comic", StringComparison.OrdinalIgnoreCase))).Select(b =>
         {
             var v = b.GetProperty("volumeInfo");
             var title = Str(v, "title") ?? "?";
@@ -319,6 +320,22 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
         }).ToList();
     }
 
+    /// <summary>Out of ten, when at least three people gave their opinion.</summary>
+    private async Task<double?> Stars(string id, CancellationToken ct) =>
+        await GetJsonAsync($"https://openlibrary.org/works/{id}/ratings.json", ct) is { } doc && Int(doc.RootElement, "summary", "count") >= 3
+            && Json.Number(Str(doc.RootElement, "summary", "average")) is { } average ? Math.Round(average * 2, 1) : null;
+
+    /// <summary>Descriptions are written in Markdown, often with their source and a list of other editions under a line.</summary>
+    private static string? Markdown(string? s)
+    {
+        if (s == null) return null;
+        s = System.Text.RegularExpressions.Regex.Split(s, @"\n\s*-{4,}")[0];
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\(\s*\[?source:?\]?[^)]*\)?(\[\d+\]|\([^)]*\))?\)?", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"^\s*\[\d+\]:.*$", "", System.Text.RegularExpressions.RegexOptions.Multiline);
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\[([^\]]+)\](\[\d+\]|\([^)]*\))", "$1");
+        return s.Replace("**", "").Replace("__", "").Trim();
+    }
+
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
         var doc = await GetJsonAsync($"https://openlibrary.org/works/{id}.json", ct);
@@ -336,8 +353,8 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
         var covers = Arr(w, "covers").Select(c => c.GetInt32()).Where(c => c > 0).ToList();
         return new MetadataResult
         {
-            Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Str(w, "title"), Summary = Plain(desc?.Replace("\n", "<br>")), Authors = authors,
-            Genres = Arr(w, "subjects").Select(s => s.GetString()!).Take(6).ToList(), Year = YearOf(Str(w, "first_publish_date")),
+            Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Str(w, "title"), Summary = Plain(Markdown(desc)?.Replace("\n", "<br>")), Authors = authors,
+            Genres = GenreNames.FromSubjects(Arr(w, "subjects").Select(s => s.GetString() ?? "")), Rating = await Stars(id, ct), Year = YearOf(Str(w, "first_publish_date")),
             Images = covers.Select(c => new RemoteImage($"https://covers.openlibrary.org/b/id/{c}-L.jpg")).Take(3).ToList(),
         };
     }
@@ -397,45 +414,74 @@ public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, 
     private static string? Image(JsonElement p, string size) => p.TryGetProperty("product_images", out var imgs) && imgs.ValueKind == JsonValueKind.Object ? Str(imgs, size) : null;
 }
 
-// ============================================================================ iTunes (audiobooks and podcasts, no key)
+// ============================================================================ iTunes (books, audiobooks and podcasts, no key)
 
-public class ITunesProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<ITunesProvider> log)
+public partial class ITunesProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<ITunesProvider> log)
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(3000)), IMetadataProvider
 {
     public string Key => "itunes";
-    public override string Description => "Apple Books et Apple Podcasts : livres audio et podcasts, pochettes haute résolution. Sans clé.";
+    public override string Description => "Apple Books et Apple Podcasts : livres, livres audio et podcasts, avec résumés, notes et couvertures haute résolution. Sans clé.";
     public string Name => "Apple (iTunes)";
     public string IdLabel => "Apple id";
-    public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Audiobook, MediaKind.Podcast };
+    public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Book, MediaKind.Comic, MediaKind.Audiobook, MediaKind.Podcast };
+    private static string Service => Environment.GetEnvironmentVariable("ATHENAEUM_ITUNES") is { Length: > 0 } other ? other : "https://itunes.apple.com";
+    /// <summary>The shop that has books in this language.</summary>
+    private string Country => Language.Split('-')[0] switch { "fr" => "fr", "en" => "us", "es" => "es", "it" => "it", "pt" => "br", "de" => "de", "ru" => "ru", "ja" => "jp", "ar" => "ae", _ => "us" };
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
-        var media = q.Kind == MediaKind.Podcast ? "podcast" : "audiobook";
-        var doc = await GetJsonAsync($"https://itunes.apple.com/search?term={EscapeDataString(q.Title)}&media={media}&limit=10&country=ca", ct);
-        if (doc == null) return [];
-        return Arr(doc.RootElement, "results").Select(r =>
+        var media = q.Kind switch { MediaKind.Podcast => "podcast", MediaKind.Audiobook => "audiobook", _ => "ebook" };
+        var term = media == "podcast" || q.Author == null ? q.Title : $"{q.Title} {q.Author}";
+        var list = await Shop(Country);
+        // Books in another language than the interface: the American shop has nearly everything.
+        if (Country != "us" && !list.Any(c => c.Score >= 0.85)) list.AddRange(await Shop("us"));
+        return list;
+
+        async Task<List<MetadataCandidate>> Shop(string country)
         {
-            var title = Str(r, "collectionName") ?? "?";
+        var doc = await GetJsonAsync($"{Service}/search?term={EscapeDataString(term)}&media={media}&limit=15&country={country}", ct);
+        if (doc == null) return [];
+        // 9026 is the shelf of comics, in every shop. A name alone would bring back novels and study guides.
+        return Arr(doc.RootElement, "results").Where(r => q.Kind != MediaKind.Comic || Arr(r, "genreIds").Any(g => g.GetString() == "9026")).Select(r =>
+        {
+            var title = Str(r, "collectionName") ?? Str(r, "trackName") ?? "?";
             var year = YearOf(Str(r, "releaseDate"));
-            return new MetadataCandidate(Key, Str(r, "collectionId")!, title, year, Str(r, "artistName"), Big(Str(r, "artworkUrl100"), 300),
-                Plain(Str(r, "description")), Str(r, "collectionViewUrl"), Score(q, title, year));
+            if (q.Kind == MediaKind.Comic)
+            {
+                // "Saga, Vol. 1" is how the series Saga begins; its first volume is the one that tells what it is about.
+                var v = Volume().Match(title);
+                var number = !v.Success ? 1 : int.TryParse(v.Groups[1].Value, out var n) ? n : 1;
+                var whole = v.Success ? title[..v.Index].TrimEnd(' ', ',', ':', '-', '(') : title;
+                var points = Math.Max(Score(q with { Year = null }, title, null), Score(q with { Year = null }, whole, null)) - Math.Min(number - 1, 40) * 0.001;
+                return new MetadataCandidate(Key, $"{Str(r, "trackId")}@{country}", title, year, Str(r, "artistName"), Big(Str(r, "artworkUrl100"), 300), Plain(Str(r, "description")), Str(r, "trackViewUrl"), points);
+            }
+            return new MetadataCandidate(Key, $"{Str(r, "collectionId") ?? Str(r, "trackId")}@{country}", title, year, Str(r, "artistName"), Big(Str(r, "artworkUrl100"), 300),
+                Plain(Str(r, "description")), Str(r, "collectionViewUrl") ?? Str(r, "trackViewUrl"), Score(q, title, year));
         }).ToList();
+        }
     }
 
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
-        var doc = await GetJsonAsync($"https://itunes.apple.com/lookup?id={id}&country=ca", ct);
+        // "597944491@us": each shop has its own books. The ids from before 2.0 have no shop, and came from the Canadian one.
+        var parts = id.Split('@');
+        var doc = await GetJsonAsync($"{Service}/lookup?id={parts[0]}&country={(parts.Length > 1 ? parts[1] : "ca")}", ct);
         var r = doc == null ? default : Arr(doc.RootElement, "results").FirstOrDefault();
         if (r.ValueKind != JsonValueKind.Object) return null;
         var others = new Dictionary<string, string>();
         if (Str(r, "feedUrl") is { } feed) others["rss"] = feed;
         return new MetadataResult
         {
-            Provider = Key, ExternalId = id, Url = Str(r, "collectionViewUrl"), Title = Str(r, "collectionName"), Summary = Plain(Str(r, "description")),
-            Authors = Str(r, "artistName") is { } a ? [a] : [], Genres = Str(r, "primaryGenreName") is { } g ? [g] : [],
+            Provider = Key, ExternalId = id, Url = Str(r, "collectionViewUrl") ?? Str(r, "trackViewUrl"), Title = Str(r, "collectionName") ?? Str(r, "trackName"), Summary = Plain(Str(r, "description")),
+            Authors = Str(r, "artistName") is { } a ? a.Split([',', '&'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [], Genres = Str(r, "primaryGenreName") is { } g ? [g] : Arr(r, "genres").Select(x => x.GetString()).OfType<string>().Where(x => x is not ("Books" or "Livres" or "Libros" or "Libri" or "Livros" or "Bücher" or "Книги" or "ブック" or "الكتب")).Take(5).ToList(),
+            // Out of five, and only when enough people gave their opinion.
+            Rating = Json.Number(Str(r, "averageUserRating")) is { } stars && Int(r, "userRatingCount") >= 3 ? Math.Round(stars * 2, 1) : null,
             Year = YearOf(Str(r, "releaseDate")), Images = Big(Str(r, "artworkUrl100"), 1400) is { } img ? [new RemoteImage(img)] : [], OtherIds = others,
         };
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"[\s,:\-(]+(?:vol(?:ume)?\.?|tome|t\.?|book|livre|band|tomo|#|n°|issue|том)\s*(\d+|one|un|first)\b.*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex Volume();
 
     private static string? Big(string? url, int size) => url?.Replace("100x100bb", $"{size}x{size}bb");
 }

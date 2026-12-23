@@ -610,6 +610,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         src.Language = Pick("language", src.Language, target.Language);
         src.Isbn = Pick("isbn", src.Isbn, target.Isbn);
         src.Year = Pick("year", src.Year, target.Year);
+        src.Tags = target.Tags; src.AgeRating = target.AgeRating; src.Rating = target.Rating;
         if (locked.Contains("number")) { src.Number = target.Number; src.NumberKind = target.NumberKind; src.NumberLabel = target.NumberLabel; }
         if (target.CoverLocked) { src.CoverKey = target.CoverKey; src.CoverBlurhash = target.CoverBlurhash; src.CoverAspect = target.CoverAspect; }
         var ids = Metadata.MetadataService.ParseIds(target.ProviderIds);

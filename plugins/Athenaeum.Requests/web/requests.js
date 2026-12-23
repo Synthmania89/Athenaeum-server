@@ -229,7 +229,7 @@ function page(root) {
 function row(r, everyone, admin, reload) {
   const act = (method, path, text, ic, kind = 'btn-ghost') => h('button', { class: `btn ${kind} rq-small`, svg: ic, onclick: busy(async () => { await A.api[method](`${API}/${r.id}${path}`); await reload() }) }, text)
   const words = { deleted: tr('supprimée là-bas'), awaiting_purchase: tr('à acheter') }
-  const date = new Date(r.createdAt).toLocaleDateString(A.lang() === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'long' })
+  const date = new Date(/Z$/.test(r.createdAt) ? r.createdAt : `${r.createdAt}Z`).toLocaleDateString(A.lang() === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'long' })
   const buttons = []
   if (r.itemId) buttons.push(h('button', { class: 'btn btn-primary rq-small', svg: 'book-open', onclick: () => A.navigate(`/item/${r.itemId}`) }, tr('Ouvrir')))
   if (admin && everyone && r.status === 'waiting') buttons.push(act('post', '/approve', tr('Accepter'), 'check', 'btn-primary'), act('post', '/decline', tr('Refuser'), 'x'))

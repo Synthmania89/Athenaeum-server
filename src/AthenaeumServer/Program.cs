@@ -98,6 +98,9 @@ try
     s.AddSingleton<MetadataService>();
     s.AddHostedService(sp => sp.GetRequiredService<MetadataService>());
     s.AddHostedService<ScanWorker>();
+    s.AddSingleton<AthenaeumServer.Podcasts.FeedReader>();
+    s.AddSingleton<AthenaeumServer.Podcasts.PodcastService>();
+    s.AddHostedService(sp => sp.GetRequiredService<AthenaeumServer.Podcasts.PodcastService>());
 
     // Plugins: built-in metadata providers first, then DLLs from data/plugins.
     var plugins = new PluginManager();
@@ -114,6 +117,7 @@ try
     s.AddAuthorizationBuilder().AddPolicy("admin", p => p.RequireRole("admin"));
     s.ConfigureHttpJsonOptions(o =>
     {
+        o.SerializerOptions.Converters.Add(new UtcDates());
         o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase));
         o.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
     });
@@ -174,6 +178,7 @@ try
     app.MapLinks();
     app.MapAdmin();
     app.MapMetadata();
+    AthenaeumServer.Podcasts.PodcastEndpoints.MapPodcasts(app);
     plugins.MapEndpoints(app, app.Logger);
     WebUi.MapWebUiFallback(app);
 

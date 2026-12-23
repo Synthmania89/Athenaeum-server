@@ -60,6 +60,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
     {
         ["thumb.widths"] = "200,400,800",
         ["thumb.quality"] = "80",
+        // Podcast feeds are read again after this many hours.
+        ["podcasts.hours"] = "2",
         ["scan.intervalHours"] = "6",
         ["scan.watchFolders"] = "true",
         ["scan.threads"] = "4",
@@ -90,9 +92,9 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         // The owl and the letters: rainbow, or in the theme colours a (uncial) or b (royal).
         ["ui.logo"] = "rainbow",
         ["metadata.custom"] = "[]",
-        ["metadata.order.comic"] = "comicvine,metron,gcd",
+        ["metadata.order.comic"] = "comicvine,metron,gcd,itunes,googlebooks",
         ["metadata.order.manga"] = "mangadex,anilist,mangaupdates,mal",
-        ["metadata.order.book"] = "googlebooks,openlibrary,hardcover",
+        ["metadata.order.book"] = "googlebooks,itunes,openlibrary,hardcover",
         ["metadata.order.audiobook"] = "audible,audnexus,itunes,googlebooks,openlibrary",
         ["metadata.order.podcast"] = "itunes,podcastindex,fyyd,rss",
         ["metadata.autoAfterScan"] = "true",

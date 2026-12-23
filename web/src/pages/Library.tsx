@@ -9,6 +9,7 @@ import { useCardSize } from '../cardSize'
 import { SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { kindIcon, useLibraries } from '../components/Layout'
 import { Spinner } from '../components/Modal'
+import { SubscribeButton, WaitingShows } from '../podcasts/Podcasts'
 import { t, tn } from '../i18n'
 
 const SORTS = [['name', 'Nom'], ['added', 'Date d\u2019ajout'], ['updated', 'Mise à jour'], ['year', 'Année'], ['count', 'Nombre de tomes'], ['random', 'Aléatoire']] as const
@@ -49,6 +50,7 @@ export function LibraryPage() {
             <div className="mt-0.5 text-[.95rem] text-dim">{lib && lib.name !== kindLabel(lib.kind) && <span className="me-2.5">{kindLabel(lib.kind)}</span>}{data ? tn('{n} série', '{n} séries', data.total) : '\u00a0'}</div>
           </div>
         </div>
+        {lib?.kind === 'podcast' && <SubscribeButton library={lib.id} />}
         <div className="flex w-full gap-2 sm:w-auto">
           <div className="find min-w-0 flex-1 sm:w-60 sm:flex-none"><ListFilter size={16} /><input className="input" placeholder={t('Filtrer…')} aria-label={t('Filtrer…')} value={filter} onChange={e => setFilter(e.target.value)} /></div>
           <select className="input h-[2.35rem] w-36 shrink-0 rounded-full text-[.9rem] sm:w-44" value={sort} onChange={e => setSort(e.target.value)} aria-label={t('Ordre')}>
@@ -62,6 +64,7 @@ export function LibraryPage() {
         <button aria-pressed={letter == null} onClick={() => setLetter(null)}>{t('Tout')}</button>
         {LETTERS.map(l => <button key={l} aria-pressed={letter === l} onClick={() => setLetter(letter === l ? null : l)}>{l}</button>)}
       </div>
+      {lib?.kind === 'podcast' && <WaitingShows library={lib.id} />}
       {isLoading && !data ? <Spinner /> : <VirtualGrid items={(data?.items ?? []).filter(s => visible(seriesInfo(s, 'library')))} square={square} kind={lib?.kind} />}
     </div>
   )

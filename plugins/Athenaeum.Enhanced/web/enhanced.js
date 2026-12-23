@@ -69,6 +69,8 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
   const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const q = s => encodeURIComponent(s ?? '')
+  // Servers before 2.0 send their dates in universal time without saying so.
+  const time = s => Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(s) ? s : `${s}Z`)
 
   // ================================================================== settings: admin defaults, then the user's own
 
@@ -177,7 +179,7 @@
     const out = []
     const pos = k => get(`pos.${k}`)
     const series = card.type === 'series'
-    if (get('tags.new') && Date.now() - Date.parse(card.addedAt) < get('tags.newDays') * 86400000)
+    if (get('tags.new') && Date.now() - time(card.addedAt) < get('tags.newDays') * 86400000)
       out.push({ pos: pos('new'), text: tr('NOUVEAU'), bg: 'var(--accent)', color: '#000', order: 0 })
     if (get('tags.read') && get('tags.replaceBuiltIn')) {
       const done = series ? card.readPercent >= 0.999 : !!card.progress?.finished
@@ -232,7 +234,8 @@
     const sid = card.type === 'series' ? card.id : card.seriesId
     if (card.context === 'continue') {
       const h = contHidden().find(x => x.id === card.id)
-      if (h && (!card.progress || Date.parse(card.progress.updatedAt) <= Date.parse(h.at))) return false
+      // Hidden until it is read or listened to again. The last reading is compared with itself, not with the clock of this device.
+      if (h && (!card.progress || time(card.progress.updatedAt) <= (h.seen ?? time(h.at)))) return false
     }
     if (!isHidden(sid)) return true
     switch (card.context) {
@@ -247,7 +250,7 @@
     return [{
       label: tr('Retirer de Continuer'), icon: icon('x'), run: () => {
         const list = contHidden().filter(x => x.id !== card.id)
-        list.push({ id: card.id, name: card.seriesName ? `${card.seriesName} · ${card.title ?? card.numberLabel ?? ''}` : card.title ?? card.fileName, at: new Date().toISOString() })
+        list.push({ id: card.id, name: card.seriesName ? `${card.seriesName} · ${card.title ?? card.numberLabel ?? ''}` : card.title ?? card.fileName, at: new Date().toISOString(), seen: card.progress ? time(card.progress.updatedAt) : Date.now() })
         A.prefs.set('continueHidden', JSON.stringify(list)); A.refresh(); A.toast(tr('Retiré de Continuer.'))
       },
     }]
@@ -458,7 +461,7 @@
           const left = c.pageCount * (1 - (c.progress?.finished ? 1 : c.progress?.percent ?? 0))
           if (left > 0) rows.push({ label: tr('Temps de lecture estimé'), value: tr('environ {t}', { t: hours(left * pageSeconds(d.kind)) }), icon: icon('hourglass') })
         }
-        if (c.progress?.updatedAt) rows.push({ label: tr('Dernière lecture'), value: new Date(c.progress.updatedAt).toLocaleDateString(A.lang() === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }), icon: icon('book-open') })
+        if (c.progress?.updatedAt) rows.push({ label: tr('Dernière lecture'), value: new Date(time(c.progress.updatedAt)).toLocaleDateString(A.lang() === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }), icon: icon('book-open') })
       }
       if (c.format === 'audio' && endTime && c.duration > 0) {
         const left = Math.max(0, c.duration - (c.progress?.finished ? c.duration : c.progress?.position ?? 0))
@@ -597,7 +600,7 @@
             ${data.others.length === 0 ? `<p class="ae-dim">${esc(mine ? '' : tr('Pas encore d\'avis.'))}</p>` : data.others.map(r => `
               <div class="ae-review">
                 <div class="ae-review-head"><img class="ae-avatar" src="api/users/${Number(r.userId)}/avatar" alt=""><b>${esc(r.userName)}</b>
-                  <span class="ae-stars-small">${stars(r.stars, 13)}</span><span class="ae-dim ae-date">${new Date(r.updatedAt).toLocaleDateString()}</span>
+                  <span class="ae-stars-small">${stars(r.stars, 13)}</span><span class="ae-dim ae-date">${new Date(time(r.updatedAt)).toLocaleDateString()}</span>
                   ${A.me()?.isAdmin ? `<button class="ae-icon-btn ae-admin-del" data-uid="${r.userId}" title="${esc(tr('Supprimer cet avis'))}">${icon('trash')}</button>` : ''}</div>
                 ${r.text ? `<p>${esc(r.text)}</p>` : ''}
               </div>`).join('')}
@@ -633,7 +636,7 @@
     return `<div class="ae-bm" data-id="${b.id}">
       <button class="ae-bm-open" title="${esc(tr('Ouvrir'))}">${icon(b.type === 'audio' ? 'play' : 'book-open')}</button>
       <div class="ae-bm-text"><div class="ae-bm-label">${esc(b.label || where)}</div>
-        <div class="ae-dim">${esc([showTitle ? b.title : null, where, new Date(b.createdAt).toLocaleDateString()].filter(Boolean).join(' · '))}</div></div>
+        <div class="ae-dim">${esc([showTitle ? b.title : null, where, new Date(time(b.createdAt)).toLocaleDateString()].filter(Boolean).join(' · '))}</div></div>
       <button class="ae-icon-btn ae-bm-rename" title="${esc(tr('Renommer'))}">${icon('pencil')}</button>
       <button class="ae-icon-btn ae-bm-del" title="${esc(tr('Supprimer'))}">${icon('trash')}</button></div>`
   }

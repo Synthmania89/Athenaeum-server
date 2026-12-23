@@ -23,7 +23,7 @@ public record RemoteImageDto(string Provider, string ProviderName, string Url, I
 /// own ISBN or ASIN), and a one-book series takes its book's data.
 /// Known ids are always used before any search, so a refresh never drifts to another entry.
 /// </summary>
-public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadataProvider> builtIn, CustomProviderRegistry custom, RssPodcastProvider rss,
+public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadataProvider> builtIn, CustomProviderRegistry custom, RssPodcastProvider rss,
     SettingsService settings, IPluginSettings pluginSettings, ImageService images, IHttpClientFactory http, ILogger<MetadataService> log) : BackgroundService
 {
     private readonly Channel<(int LibraryId, RefreshMode Mode, bool Images)> _queue = Channel.CreateUnbounded<(int, RefreshMode, bool)>();
@@ -348,10 +348,15 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
         var retry = DateTime.UtcNow.AddDays(-Math.Max(1, settings.GetInt("metadata.retryDays")));
         var all = mode == RefreshMode.ReplaceAll;
 
+        // An entry that was found without a summary or a genre is looked at again after a week: a source may have been out of reach that day.
+        var week = DateTime.UtcNow.AddDays(-7);
+        if (PerItem(lib.Kind)) await CatchUpAsync(db, libraryId, ct);
         List<int> ids = PerItem(lib.Kind)
-            ? await db.Items.Where(i => i.LibraryId == libraryId && (all || (i.MetadataFetchedAt == null && (i.MetadataCheckedAt == null || i.MetadataCheckedAt < retry))))
+            ? await db.Items.Where(i => i.LibraryId == libraryId && (all || (i.MetadataFetchedAt == null && (i.MetadataCheckedAt == null || i.MetadataCheckedAt < retry))
+                    || (i.MetadataFetchedAt != null && (i.MetadataCheckedAt == null || (i.MetadataCheckedAt < week && (i.Summary == null || i.Genres == null))))))
                 .OrderBy(i => i.SeriesId).ThenBy(i => i.SortKey).Select(i => i.Id).ToListAsync(ct)
-            : await db.Series.Where(s => s.LibraryId == libraryId && (all || (s.MetadataFetchedAt == null && (s.MetadataCheckedAt == null || s.MetadataCheckedAt < retry))))
+            : await db.Series.Where(s => s.LibraryId == libraryId && (all || (s.MetadataFetchedAt == null && (s.MetadataCheckedAt == null || s.MetadataCheckedAt < retry))
+                    || (s.MetadataFetchedAt != null && (s.MetadataCheckedAt == null || (s.MetadataCheckedAt < week && (s.Summary == null || s.Genres == null))))))
                 .OrderBy(s => s.SortName).Select(s => s.Id).ToListAsync(ct);
         if (ids.Count == 0) return;
 
@@ -406,7 +411,27 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
         log.LogInformation("Metadata pass for {Library} done: {Matched}/{Total} matched", lib.Name, status.Matched, status.Total);
     }
 
+    /// <summary>Series of books that lack what their own books know, from before the two were kept together.</summary>
+    private async Task CatchUpAsync(AppDb db, int libraryId, CancellationToken ct)
+    {
+        var late = await db.Series.Where(s => s.LibraryId == libraryId && db.Items.Any(i => i.SeriesId == s.Id && i.MetadataFetchedAt != null
+                && ((s.Summary == null && i.Summary != null) || (s.Genres == null && i.Genres != null) || (s.Authors == null && i.Authors != null) || (s.Rating == null && i.Rating != null))))
+            .Select(s => s.Id).ToListAsync(ct);
+        foreach (var id in late)
+        {
+            var i = await db.Items.Include(x => x.Series).FirstAsync(x => x.SeriesId == id, ct);
+            await FollowItem(db, i, true, ct);
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
     // ================================================================== matching
+
+    private static bool Complete(Item i, Library lib) => i.Summary != null && i.Genres != null && i.Authors != null && i.Rating != null && (lib.Kind != LibraryKind.Audiobook || i.Narrators != null);
+    private static bool Complete(Series s) => s.Summary != null && s.Genres != null && s.Authors != null && s.Rating != null;
+    /// <summary>When something is missing and a source was refusing to answer, the entry comes back with the next pass and not in a week.</summary>
+    private static DateTime Checked(bool complete, IEnumerable<IMetadataProvider> asked) =>
+        complete || !asked.Any(p => p is ProviderBase { Paused: true }) ? DateTime.UtcNow : DateTime.UtcNow.AddDays(-400);
 
     private async Task<bool> MatchSeries(AppDb db, Series s, Library lib, RefreshMode mode, bool replaceImages, CancellationToken ct)
     {
@@ -424,6 +449,7 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
         var fill = mode == RefreshMode.Missing && s.MetadataFetchedAt != null;
         await ApplyToSeries(s, h.Result, fill, replaceImages, ct);
         if (settings.GetBool("metadata.aggregate")) await AggregateSeries(s, h.Provider, h.Result, ct);
+        s.MetadataCheckedAt = Checked(Complete(s), order);
         if (lib.Kind == LibraryKind.Podcast) await RefreshEpisodes(db, s, mode, ct);
         await SaveSeries(db, s, ct);
         return true;
@@ -436,16 +462,63 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
         var hit = await FindByIds(order, ids, ct);
         var q = ItemQuery(i, i.Series!, lib);
         if (hit == null && q.Isbn != null) hit = await FindBySearch(order, q, ct);           // ISBN search is exact
-        if (hit == null) hit = await FindBySearch(order, q with { Isbn = null }, ct);
-        i.MetadataCheckedAt = DateTime.UtcNow;
+        if (hit == null)
+            foreach (var title in ItemTitles(q.Title))
+                if ((hit = await FindBySearch(order, q with { Isbn = null, Title = title }, ct)) != null) break;
+        i.MetadataCheckedAt = Checked(false, order);
         if (hit is not { } h) return false;
 
         // Files with their own metadata (metadata.json, OPF, ComicInfo) keep it on the first match when the library prefers local metadata.
         var fill = mode == RefreshMode.Missing && (i.MetadataFetchedAt != null || (lib.UseLocalMetadata && i.Summary != null));
         await ApplyToItem(i, h.Result, fill, replaceImages, ct);
         if (settings.GetBool("metadata.aggregate")) await AggregateItem(i, h.Provider, h.Result, ct);
+        i.MetadataCheckedAt = Checked(Complete(i, lib), order);
         await FollowItem(db, i, fill, ct);
         return true;
+    }
+
+    /// <summary>The title as it is, then without what a file name adds: "Dune (Retail) [v5]", "Dune: a novel".</summary>
+    private static IEnumerable<string> ItemTitles(string title)
+    {
+        yield return title;
+        var bare = Bare(title);
+        if (bare.Length > 1 && !bare.Equals(title, StringComparison.OrdinalIgnoreCase)) yield return bare;
+    }
+
+    private static string Bare(string title)
+    {
+        var t = System.Text.RegularExpressions.Regex.Replace(title, @"\s*[\(\[][^\)\]]*[\)\]]", "").Trim();
+        var cut = t.IndexOf(':');
+        if (cut > 2) t = t[..cut].Trim();
+        return t.Length > 1 ? t : title.Trim();
+    }
+
+    /// <summary>
+    /// What the source thinks of the title, corrected by the author. The same title by somebody else is another book; the same author with a
+    /// longer title ("Dune: Deluxe Edition") is the same one. Between two equal entries, the one with a description wins.
+    /// </summary>
+    private static double Weigh(MetadataQuery q, MetadataCandidate c)
+    {
+        var score = c.Score;
+        // A book about the book.
+        if (About().IsMatch(c.Title) && !About().IsMatch(q.Title)) score -= 0.3;
+        if (q.Kind is MediaKind.Book or MediaKind.Audiobook && q.Isbn == null && SameAuthor(q.Author, c.Author) is { } same)
+        {
+            if (!same) score -= 0.25;
+            else score = Math.Max(score, 0.96 * ProviderBase.TitleScore(Bare(q.Title), Bare(c.Title)));
+        }
+        return score + (string.IsNullOrWhiteSpace(c.Description) ? 0 : 0.004) + (c.CoverUrl == null ? 0 : 0.002);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(study guide|summary of|sparknotes|cliffsnotes|analysis of|analyse de|fiche de lecture|résumé de|companion to|workbook|conversation starters)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex About();
+
+    /// <summary>Null when it cannot be told: no author on one side, or two alphabets.</summary>
+    private static bool? SameAuthor(string? a, string? b)
+    {
+        static HashSet<string> Words(string? s) => NameParser.Normalize(s).Split(' ').Where(w => w.Length > 2 && w.All(c => c is >= 'a' and <= 'z')).ToHashSet();
+        var x = Words(a); var y = Words(b);
+        return x.Count == 0 || y.Count == 0 ? null : x.Overlaps(y);
     }
 
     private async Task<(IMetadataProvider Provider, MetadataResult Result)?> FindByIds(List<IMetadataProvider> order, Dictionary<string, string> ids, CancellationToken ct)
@@ -463,8 +536,8 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
         if (string.IsNullOrWhiteSpace(q.Title) && q.Isbn == null) return null;
         foreach (var p in order)
         {
-            var best = (await SafeSearch(p, q, ct)).OrderByDescending(c => c.Score).FirstOrDefault();
-            if (best == null || best.Score < MinScore) continue;
+            var best = (await SafeSearch(p, q, ct)).OrderByDescending(c => Weigh(q, c)).FirstOrDefault();
+            if (best == null || Weigh(q, best) < MinScore) continue;
             if (await SafeGet(p, best.ExternalId, ct) is { } r) return (p, r);
         }
         return null;
@@ -483,11 +556,23 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
 
     private async Task AggregateItem(Item i, IMetadataProvider primary, MetadataResult first, CancellationToken ct)
     {
+        var lib = i.Series!.Library!;
         var ids = ParseIds(i.ProviderIds);
-        foreach (var p in ProvidersFor(i.Series!.Library!).Where(p => p.Key != primary.Key))
+        foreach (var p in ProvidersFor(lib).Where(p => p.Key != primary.Key))
         {
-            // Only providers that already know this exact book: a second title search on single books mismatches too often.
+            // One source after the other, until nothing is missing.
+            if (Complete(i, lib)) return;
             var r = await Secondary(p, first, ids, null, ct);
+            if (r == null)
+            {
+                // It does not know the ids: searched by ISBN, or by title and author, and then the author has to be the right one.
+                var q = ItemQuery(i, i.Series, lib);
+                foreach (var ask in new[] { q.Isbn != null ? q : null, q.Author != null ? q with { Isbn = null, Title = Bare(q.Title) } : null }.OfType<MetadataQuery>())
+                {
+                    var best = (await SafeSearch(p, ask, ct)).Where(c => ask.Isbn != null || SameAuthor(ask.Author, c.Author) == true).OrderByDescending(c => Weigh(ask, c)).FirstOrDefault();
+                    if (best != null && Weigh(ask, best) >= MinScore && (r = await SafeGet(p, best.ExternalId, ct)) != null) break;
+                }
+            }
             if (r != null) await ApplyToItem(i, r, fill: true, replaceImages: false, ct);
         }
     }
@@ -566,7 +651,7 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
         var people = r.Authors.Concat(r.Artists).ToList();
         if (people.Count > 0 && Can("authors", s.Authors)) s.Authors = Join(people);
         if (r.Narrators.Count > 0 && Can("narrators", s.Narrators)) s.Narrators = Join(r.Narrators);
-        if (r.Genres.Count > 0 && Can("genres", s.Genres)) s.Genres = Join(r.Genres.Take(8));
+        if (r.Genres.Count > 0 && Can("genres", s.Genres)) s.Genres = Join(GenreNames.Clean(r.Genres).Take(8));
         if (r.Tags.Count > 0 && Can("tags", s.Tags)) s.Tags = Join(r.Tags.Take(12));
         if (r.Publisher != null && Can("publisher", s.Publisher)) s.Publisher = r.Publisher;
         if (r.Year != null && Can("year", s.Year)) s.Year = r.Year;
@@ -600,9 +685,14 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
 
         if (r.Title != null && Can("title", i.Title) && (!fill || i.Title == null)) i.Title = r.Title;
         if (r.Summary != null && Can("summary", i.Summary)) i.Summary = r.Summary;
-        if (r.Authors.Count > 0 && Can("authors", i.Authors)) i.Authors = Join(r.Authors.Concat(r.Artists));
+        // Shops name the translator, the narrator and the preface along with the author: when the file already knows the author, a longer list is not better.
+        var names = r.Authors.Concat(r.Artists).ToList();
+        if (names.Count > 0 && Can("authors", i.Authors) && !(SameAuthor(i.Authors, string.Join(' ', names)) == true && names.Count > i.Authors!.Split(',').Length)) i.Authors = Join(names);
         if (r.Narrators.Count > 0 && Can("narrators", i.Narrators)) i.Narrators = Join(r.Narrators);
-        if (r.Genres.Count > 0 && Can("genres", i.Genres)) i.Genres = Join(r.Genres.Take(8));
+        if (r.Genres.Count > 0 && Can("genres", i.Genres)) i.Genres = Join(GenreNames.Clean(r.Genres).Take(6));
+        if (r.Tags.Count > 0 && Can("tags", i.Tags)) i.Tags = Join(r.Tags.Take(12));
+        if (r.Rating != null && (!fill || i.Rating == null)) i.Rating = Math.Round(r.Rating.Value, 1);
+        if (r.AgeRating != null && Can("ageRating", i.AgeRating)) i.AgeRating = r.AgeRating;
         if (r.Publisher != null && Can("publisher", i.Publisher)) i.Publisher = r.Publisher;
         if (r.Language != null && Can("language", i.Language)) i.Language = r.Language;
         // Book providers give the edition date (Audible: the audiobook's release); a year from the files is the better one.
@@ -619,24 +709,34 @@ public class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadata
         i.MetadataFetchedAt = DateTime.UtcNow;
     }
 
-    /// <summary>A one-book series shows its book's summary, genres and cover; any series follows its first book's cover unless locked.</summary>
+    /// <summary>
+    /// What the page of a series of books shows comes from its books. With one book, everything is that book's. With several: the summary and
+    /// the publisher of the first one, everybody who wrote or reads them, their genres, and the average of their ratings.
+    /// </summary>
     private async Task FollowItem(AppDb db, Item i, bool fill, CancellationToken ct)
     {
         var s = i.Series!;
-        var count = await db.Items.CountAsync(x => x.SeriesId == s.Id, ct);
+        var books = await db.Items.Where(x => x.SeriesId == s.Id).OrderBy(x => x.IsSpecial).ThenBy(x => x.SortKey).ToListAsync(ct);
+        var count = books.Count;
         var locked = Locks(s.LockedFields);
-        bool Can(string f, object? cur) => !locked.Contains(f) && (!fill || Empty(cur));
-        if (count == 1)
-        {
-            if (Can("summary", s.Summary)) s.Summary = i.Summary;
-            if (i.Genres != null && Can("genres", s.Genres)) s.Genres = i.Genres;
-            if (i.Authors != null && Can("authors", s.Authors)) s.Authors = i.Authors;
-            if (i.Narrators != null && Can("narrators", s.Narrators)) s.Narrators = i.Narrators;
-            if (i.Year != null && Can("year", s.Year)) s.Year = i.Year;
-            if (i.Publisher != null && Can("publisher", s.Publisher)) s.Publisher = i.Publisher;
-            s.MetadataFetchedAt = DateTime.UtcNow;
-        }
-        else if (Can("genres", s.Genres) && s.Genres == null) s.Genres = i.Genres;
+        bool Can(string f, object? cur) => !locked.Contains(f) && (Empty(cur) || (count == 1 && !fill));
+        string? First(Func<Item, string?> of) => books.Select(of).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        string? All(Func<Item, string?> of, int max) => string.Join(", ", books.SelectMany(b => (of(b) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .GroupBy(v => v, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(max).Select(g => g.Key)) is { Length: > 0 } joined ? joined : null;
+
+        if (Can("summary", s.Summary) && First(b => b.Summary) is { } summary) s.Summary = summary;
+        if (Can("genres", s.Genres) && All(b => b.Genres, 8) is { } genres) s.Genres = genres;
+        if (Can("tags", s.Tags) && All(b => b.Tags, 12) is { } tags) s.Tags = tags;
+        if (Can("authors", s.Authors) && All(b => b.Authors, 6) is { } authors) s.Authors = authors;
+        if (Can("narrators", s.Narrators) && All(b => b.Narrators, 6) is { } narrators) s.Narrators = narrators;
+        if (Can("publisher", s.Publisher) && First(b => b.Publisher) is { } publisher) s.Publisher = publisher;
+        if (Can("language", s.Language) && First(b => b.Language) is { } language) s.Language = language;
+        if (Can("ageRating", s.AgeRating) && First(b => b.AgeRating) is { } age) s.AgeRating = age;
+        if (Can("year", s.Year) && books.Min(b => b.Year) is { } year) s.Year = year;
+        // The average moves with each book, unless the series itself was identified and has its own.
+        if (!locked.Contains("rating") && (s.Rating == null || s.ProviderIds is "{}" or "") && books.Where(b => b.Rating != null).Select(b => b.Rating!.Value).DefaultIfEmpty(-1).Average() is >= 0 and var rating)
+            s.Rating = Math.Round(rating, 1);
+        if (count == 1) s.MetadataFetchedAt = DateTime.UtcNow;
         var lead = await db.Items.Where(x => x.SeriesId == s.Id && !x.IsSpecial).OrderBy(x => x.SortKey).Select(x => x.Id).FirstOrDefaultAsync(ct);
         if (!s.CoverLocked && (lead == i.Id || count == 1) && i.CoverKey != null)
         {
