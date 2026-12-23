@@ -38,6 +38,8 @@
 - The volume really goes above 100 %, up to 150 %.
 - The × of "Continue" takes the book out of the row, whatever the time zone of the server.
 - Windows installer: the end of the last page was cut off, and so was a box of the settings page.
+- Linux installer: it could believe that the ICU library was missing, and sort names without the rules of the language. The
+  update puts this right by itself.
 - The names of the metadata sources were cut off in narrow windows.
 
 **Good to know before you update**

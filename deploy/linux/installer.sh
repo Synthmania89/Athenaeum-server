@@ -138,7 +138,7 @@ if [ "$MODE" = uninstall ]; then
     rm -f "$UNIT_FILE"; systemctl daemon-reload || true
   fi
   if [ -n "$port" ]; then
-    if have ufw && ufw status 2>/dev/null | grep -q "^Status: active"; then ufw delete allow "$port/tcp" >/dev/null 2>&1 || true; fi
+    if have ufw && ufw status 2>/dev/null | grep "^Status: active" > /dev/null; then ufw delete allow "$port/tcp" >/dev/null 2>&1 || true; fi
     if have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then firewall-cmd --permanent --remove-port="$port/tcp" >/dev/null 2>&1 && firewall-cmd --reload >/dev/null 2>&1 || true; fi
   fi
   rm -rf "$PREFIX" /usr/local/bin/athenaeum
@@ -160,7 +160,7 @@ case "$(uname -m)" in
   *) machine="$(uname -m)" ;;
 esac
 [ "$machine" = "$ARCH" ] || die "$(t packagefor) linux-$ARCH, $(t machineis) $(uname -m)."
-if have dpkg-query && dpkg-query -W -f='${Status}' athenaeum-server 2>/dev/null | grep -q "install ok installed"; then
+if have dpkg-query && dpkg-query -W -f='${Status}' athenaeum-server 2>/dev/null | grep "install ok installed" > /dev/null; then
   die "$(t isdeb)"
 fi
 
@@ -217,12 +217,14 @@ pkg_install() {
   esac
 }
 INVARIANT=0
-if ! ldconfig -p 2>/dev/null | grep -q "libicuuc\.so"; then
+# (Never "| grep -q" here: with pipefail, grep leaving early makes the whole line fail, and what is there looks missing.)
+has_icu() { ldconfig -p 2>/dev/null | grep "libicuuc\.so" > /dev/null; }
+if ! has_icu; then
   if [ -n "$pm" ] && yesno "$(t askicu)" Y; then
     case "$pm" in apt-get) apt-get update -qq || true; pkg_install libicu-dev || pkg_install 'libicu[0-9]*' || true ;;
                   apk) pkg_install icu-libs || true ;; *) pkg_install libicu || pkg_install icu || true ;; esac
   fi
-  ldconfig -p 2>/dev/null | grep -q "libicuuc\.so" || { INVARIANT=1; warn "$(t noicu)"; }
+  has_icu || { INVARIANT=1; warn "$(t noicu)"; }
 else say "ICU: ok"; fi
 
 # ------------------------------------------------------------------ user
@@ -273,7 +275,7 @@ chmod 750 "$CONF_DIR"
 
 # ------------------------------------------------------------------ firewall
 if [ "$MODE" != update ] && [ "$FIREWALL" = 1 ]; then
-  if have ufw && ufw status 2>/dev/null | grep -q "^Status: active"; then
+  if have ufw && ufw status 2>/dev/null | grep "^Status: active" > /dev/null; then
     ufw allow "$PORT/tcp" comment 'Athenaeum Server' >/dev/null && say "ufw: $PORT/tcp $(t open)"
   elif have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then
     firewall-cmd --permanent --add-port="$PORT/tcp" >/dev/null && firewall-cmd --reload >/dev/null && say "firewalld: $PORT/tcp $(t open)"
@@ -301,8 +303,8 @@ fi
 if [ "$START" = 1 ]; then
   ok=0
   for _ in $(seq 1 60); do
-    if have curl; then curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep -q Athenaeum && { ok=1; break; }
-    elif have wget; then wget -qO- "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep -q Athenaeum && { ok=1; break; }
+    if have curl; then curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep Athenaeum > /dev/null && { ok=1; break; }
+    elif have wget; then wget -qO- "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep Athenaeum > /dev/null && { ok=1; break; }
     else sleep 5; ok=1; break; fi
     sleep 1
   done
