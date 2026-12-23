@@ -1032,5 +1032,8 @@ const de: Record<string, string> = {
   'Flou des vitraux': 'Unschärfe der Glasfenster',
   'Les vitraux sont dessinés de nouveau, peu à peu.': 'Die Fenster werden nach und nach neu gezeichnet.',
   'Montre sur votre profil Discord ce que vous lisez ou écoutez : couverture, page, chapitre, temps. Rien à installer sur un ordinateur ; chacun relie son compte et choisit ce qui se voit.': 'Zeigt in deinem Discord-Profil, was du liest oder hörst: Cover, Seite, Kapitel, Zeit. Nichts auf einem Computer zu installieren; jeder verbindet sein Konto und wählt, was zu sehen ist.',
+  'Configurer': 'Einrichten',
+  'Comptes liés': 'Verbundene Konten',
+  'Relié': 'Verbunden',
 }
 export default de

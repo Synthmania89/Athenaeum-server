@@ -1032,5 +1032,8 @@ const ar: Record<string, string> = {
   'Flou des vitraux': 'ضبابية الزجاج المعشّق',
   'Les vitraux sont dessinés de nouveau, peu à peu.': 'تُرسم النوافذ من جديد شيئًا فشيئًا.',
   'Montre sur votre profil Discord ce que vous lisez ou écoutez : couverture, page, chapitre, temps. Rien à installer sur un ordinateur ; chacun relie son compte et choisit ce qui se voit.': 'يعرض على ملفك في Discord ما تقرأه أو تستمع إليه: الغلاف والصفحة والفصل والوقت. لا شيء يُثبَّت على الحاسوب؛ كل شخص يربط حسابه ويختار ما يظهر.',
+  'Configurer': 'إعداد',
+  'Comptes liés': 'الحسابات المرتبطة',
+  'Relié': 'مرتبط',
 }
 export default ar

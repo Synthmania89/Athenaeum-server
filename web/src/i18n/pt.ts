@@ -1032,5 +1032,8 @@ const pt: Record<string, string> = {
   'Flou des vitraux': 'Desfoque dos vitrais',
   'Les vitraux sont dessinés de nouveau, peu à peu.': 'Os vitrais são redesenhados aos poucos.',
   'Montre sur votre profil Discord ce que vous lisez ou écoutez : couverture, page, chapitre, temps. Rien à installer sur un ordinateur ; chacun relie son compte et choisit ce qui se voit.': 'Mostra no seu perfil do Discord o que você lê ou ouve: capa, página, capítulo, tempo. Nada para instalar no computador; cada pessoa vincula sua conta e escolhe o que aparece.',
+  'Configurer': 'Configurar',
+  'Comptes liés': 'Contas vinculadas',
+  'Relié': 'Vinculada',
 }
 export default pt

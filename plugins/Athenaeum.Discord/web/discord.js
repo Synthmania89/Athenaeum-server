@@ -1,5 +1,5 @@
 /*
- * Athenaeum Discord 1.0: tells the server what is being read or played here, and draws the page where each person links their
+ * Athenaeum Discord 1.0.1: tells the server what is being read or played here, and draws the page where each person links their
  * account and arranges their card (/p/discord/me). Runs on window.Athenaeum 2.1; ICONS comes from icons.js, LANGS from lang.js.
  */
 'use strict'
@@ -7,6 +7,7 @@ if (!window.Athenaeum || window.__athDiscord) return
 window.__athDiscord = true
 const A = window.Athenaeum.plugin('discord')
 const API = 'api/plugins/discord'
+const ID = '9c4e2b71-0d5a-4f83-b6e9-51c7a8f2d034'
 
 const tr = (s, vars) => {
   const l = A.lang()
@@ -79,7 +80,12 @@ async function load() {
   const show = state.may && (state.ready || A.me()?.isAdmin) || state.linked
   if (show) {
     A.menu.register('me', { label: 'Discord', icon: ICONS['message-circle-heart'], run: () => A.navigate('/p/discord/me') })
-    A.pages.register('me', { title: 'Discord', icon: ICONS['message-circle-heart'], render: page })
+    // The card of the plugin in the administration leads here, and so does "Linked accounts" in everybody's profile (server 2.1.2).
+    A.pages.register('me', {
+      title: 'Discord', icon: ICONS['message-circle-heart'], render: page,
+      configures: ID, todo: state.ready ? null : tr('Il reste à créer l\'application Discord et à coller son Application ID. Après, chacun relie son compte depuis son profil.'),
+      account: state.ready || state.linked ? { linked: state.linked, button: tr(state.linked ? 'Régler ma carte' : 'Relier mon compte Discord'), text: tr(state.linked ? 'Votre compte est relié. Choisissez ce que vos amis voient.' : 'Montrez sur votre profil ce que vous lisez ou écoutez.') } : null,
+    })
   }
   A.details.registerActions('hide', d => {
     if (!state?.linked) return null
@@ -205,7 +211,7 @@ function page(root) {
     if (me.link) return box('link-2', 'Votre compte',
       h('div', { class: 'dp-linked' }, h('img', { src: me.link.avatar || `api/users/${A.me()?.id}/avatar`, alt: '', referrerPolicy: 'no-referrer' }),
         h('div', {}, h('b', {}, me.link.name || tr('Compte Discord relié')), h('small', {}, tr('Relié le {d}', { d: new Date(me.link.since).toLocaleDateString(A.locale(), { day: 'numeric', month: 'long', year: 'numeric' }) }))),
-        h('button', { class: 'btn btn-ghost', svg: 'unlink', onclick: busy(async () => { if (!confirmed(tr('Délier votre compte Discord ? La carte disparaît tout de suite.'))) return; await A.api.del(`${API}/me/link`); await fetchAll() }) }, tr('Délier'))),
+        h('button', { class: 'btn btn-ghost', svg: 'unlink', onclick: busy(async () => { if (!confirmed(tr('Délier votre compte Discord ? La carte disparaît tout de suite.'))) return; await A.api.del(`${API}/me/link`); await load(); await fetchAll() }) }, tr('Délier'))),
       toggle(choices.on, 'Montrer ce que je lis', 'Coupez-le quand vous voulez rester tranquille : le compte reste relié.', v => { change({ on: v }) }))
     const place = h('div', {})
     const start = busy(async () => { follow(await A.api.post(`${API}/me/link`)) })
@@ -241,7 +247,7 @@ function page(root) {
     const out = h('div', {})
     const tellAddress = () => out.replaceChildren(setup.used ? h('p', { class: setup.reached ? 'dp-good' : 'dp-bad', svg: setup.reached ? 'check' : 'triangle-alert' }, tr(setup.reached ? 'Discord peut prendre les couvertures ici : {u}' : 'Cette adresse ne mène pas à ce serveur depuis l\'extérieur : {u}', { u: setup.used }))
       : h('p', { class: 'dp-p' }, tr('Ce serveur n\'est pas sur Internet : les couvertures viendront d\'Open Library quand le livre a un ISBN, sinon d\'une chouette.')))
-    const put = async text => { setup = await A.api.put(`${API}/setup`, d); me.ready = !!setup.app; tellAddress(); if (text) A.toast(tr(text), 'ok'); if (state) state.ready = me.ready }
+    const put = async text => { setup = await A.api.put(`${API}/setup`, d); me.ready = !!setup.app; tellAddress(); if (text) A.toast(tr(text), 'ok'); if (state && state.ready !== me.ready) void load() }
     tellAddress()
     return h('section', { class: 'surface dp-box dp-admin' }, h('h2', { svg: 'server' }, tr('Préparer le plugin'), h('small', {}, tr('administrateur'))),
       h('details', { open: !setup.app }, h('summary', {}, tr('Créer l\'application Discord, une seule fois')),

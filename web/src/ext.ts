@@ -28,9 +28,15 @@ export interface ExtAction { label: string; icon?: string; run: () => void; titl
 export type Scope = 'browse' | 'player' | 'reader' | 'any'
 export interface Shortcut { id: string; keys: string; label: string; scope?: Scope; run: (e: KeyboardEvent) => void | boolean }
 /** `badge`: a small number on a header button (things that wait), 0 or absent for none. */
-export interface MenuEntry { label: string; icon?: string; run: () => void; badge?: number }
+/**
+ * Where a plugin is set up (server 2.1.2). `configures`: the id of the plugin; its card in Administration › Plugins then has a "Configure"
+ * button that leads here. `todo`: what is still missing before it works, shown on that card.
+ */
+export interface Configures { configures?: string; todo?: string | null }
+export interface MenuEntry extends Configures { label: string; icon?: string; run: () => void; badge?: number }
 /** A page of its own at /p/<plugin>/<id>, drawn by the plugin into `el`; listed in the side menu unless `menu` is false. */
-export interface PluginPage { title: string; icon?: string; menu?: boolean; badge?: number; render: (el: HTMLElement) => void | (() => void) }
+/** `account`: something each person links or arranges for themselves; it is listed in "Linked accounts", in their profile (server 2.1.2). */
+export interface PluginPage extends Configures { title: string; icon?: string; menu?: boolean; badge?: number; account?: { text: string; button: string; linked?: boolean } | null; render: (el: HTMLElement) => void | (() => void) }
 /** A section under the search results; `found` is how many the libraries gave. */
 export type SearchSection = (el: HTMLElement, search: { q: string; found: number }) => void | (() => void)
 export interface Marker { time: number; label?: string }
@@ -89,6 +95,14 @@ export const ext = {
   menu: () => [...registry.menu.values()],
   header: () => [...registry.header.values()],
   pages: () => [...registry.pages.entries()].map(([id, p]) => ({ path: `/p/${id.replace(':', '/')}`, ...p })),
+  /** Where the plugin of that id is set up: a page of its own, or what its menu entry opens. */
+  setup: (id: string): { path?: string; run?: () => void; todo?: string | null } | null => {
+    const mine = (x: Configures) => x.configures?.toLowerCase() === id.toLowerCase()
+    const page = [...registry.pages.entries()].find(([, p]) => mine(p))
+    if (page) return { path: `/p/${page[0].replace(':', '/')}`, todo: page[1].todo }
+    const entry = [...registry.menu.values()].find(mine)
+    return entry ? { run: entry.run, todo: entry.todo } : null
+  },
   page: (plugin: string, id: string) => registry.pages.get(`${plugin}:${id}`),
   search: () => [...registry.search.entries()],
   markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),

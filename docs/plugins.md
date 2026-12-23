@@ -180,6 +180,8 @@ return in its own style, so everything follows the theme.
 | `A.details.registerInfo`, `registerLinks`, `registerActions` | rows, links and buttons on the pages of series and books |
 | `A.details.registerSection(id, (el, detail) => …)` | a section of your own on those pages |
 | `A.pages.register(id, { title, icon, render })` | a page of your own, at `/p/<plugin>/<id>`, listed in the side menu |
+| `configures: '<id of the plugin>'`, in a page or a menu entry | the card of your plugin in **Administration › Plugins** gets a **Configure** button that leads there. With `todo: 'text'`, the card says what is still missing (server 2.1.2) |
+| `account: { text, button, linked }`, in a page | your page is listed in **Linked accounts**, in the profile of each person (server 2.1.2) |
 | `A.search.registerSection(id, (el, { q, found }) => …)` | a section under the search results |
 | `A.header.register(id, { label, icon, run, badge })` | a button at the top |
 | `A.menu.register(id, { label, icon, run })` | an entry in the account menu |
