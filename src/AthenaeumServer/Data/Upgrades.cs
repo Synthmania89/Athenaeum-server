@@ -24,10 +24,19 @@ public static class Upgrades
             foreach (var l in await db.Libraries.Where(l => !l.Adult).ToListAsync()) if (AdultContent.Named(l.Name)) l.Adult = true;
             db.Settings.Add(new Setting { Key = "upgrade.adultLibraries", Value = "1.6.1" });
         }
-        // 1.6.2: the project's own plugins are in the catalog. An empty list saved before then is not a refusal of them.
+        // 1.6.2: the project's own plugins are in the catalog. A list saved before then did not know them: added once, and
+        // whoever takes the repository out afterwards is obeyed.
         if (await db.Settings.FindAsync("upgrade.repositories") == null)
         {
-            if (await db.Settings.FindAsync("plugins.repositories") is { Value: "[]" } none) db.Settings.Remove(none);
+            if (await db.Settings.FindAsync("plugins.repositories") is { } saved && SettingsService.Defaults.TryGetValue("plugins.repositories", out var ours))
+                try
+                {
+                    var list = System.Text.Json.Nodes.JsonNode.Parse(ours)!.AsArray();
+                    foreach (var r in System.Text.Json.Nodes.JsonNode.Parse(saved.Value) as System.Text.Json.Nodes.JsonArray ?? [])
+                        if (r != null && (string?)r["url"] != (string?)list[0]!["url"]) list.Add(r.DeepClone());
+                    saved.Value = list.ToJsonString();
+                }
+                catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException) { db.Settings.Remove(saved); }
             db.Settings.Add(new Setting { Key = "upgrade.repositories", Value = "1.6.2" });
         }
         await db.SaveChangesAsync();

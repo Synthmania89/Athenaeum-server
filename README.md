@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/apps-Android%20%7C%20Windows%20%7C%20Linux-0e7490" alt="Apps: Android, Windows and Linux">
   <img src="https://img.shields.io/badge/languages-English%20%7C%20Fran%C3%A7ais-c2410c" alt="English and French">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-c8a84b" alt="Licence: GPL-3.0"></a>
+  <a href="https://ko-fi.com/L8H62CY64I"><img src="https://img.shields.io/badge/Ko--fi-support%20us-ff5e5b?logo=kofi&logoColor=white" alt="Support us on Ko-fi"></a>
 </p>
 
 <p align="center">
@@ -306,8 +307,10 @@ because we love it and because we use it. So it moves in jumps, and we read ever
 - **Contributions**: code, a translation, a plugin, a better sentence in the guides. [CONTRIBUTING.md](CONTRIBUTING.md) gets you
   started, and [Make your own plugin](docs/plugins.md) is the easiest first step.
 - **Bugs**: tell us your version and what you were doing. That is how it gets stable.
-- **Donations** are very welcome. They go into the project, and into the coffee of those late nights.
 - **A star** on this page costs nothing, and helps others find it.
+- **Donations** are very welcome. They go into the project, and into the coffee of those late nights.
+
+<a href="https://ko-fi.com/L8H62CY64I"><img height="36" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" alt="Buy us a coffee at ko-fi.com"></a>
 
 ## Credits
 
