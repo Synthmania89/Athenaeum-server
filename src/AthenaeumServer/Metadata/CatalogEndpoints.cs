@@ -206,7 +206,7 @@ public static class CatalogEndpoints
 
     private static RemoteImage FromForm(IFormCollection f, ImageKind kind) => new("", kind)
     {
-        Author = MetadataEndpoints.Short(f["author"]), License = MetadataEndpoints.Short(f["license"]), Page = MetadataEndpoints.Link(f["page"]),
+        Author = MetadataEndpoints.Short(f["author"]), License = MetadataEndpoints.Short(f["license"]), LicenseUrl = MetadataEndpoints.Link(f["licenseUrl"]), Page = MetadataEndpoints.Link(f["page"]),
     };
 
     private static async Task<ThumbResult?> SaveAsync(IFormFile file, string use, int[]? sizes, ImageService images, CancellationToken ct)
@@ -241,6 +241,7 @@ public static class CatalogEndpoints
         // ---- the series of books it belongs to, and the same book in its other forms
         var libs = users.AllowedLibraryIds(uid); var adult = users.SeesAdult(uid);
         object? saga = null;
+        static bool ByHand(Item x) => x.LockedFields.Split(',').Contains("saga");
         var same = new List<ContinueDto>();
         async Task<List<ContinueDto>> CardsOf(List<Item> list)
         {
@@ -254,8 +255,8 @@ public static class CatalogEndpoints
             var names = (await db.Items.AsNoTracking().Where(x => x.Saga != null).Select(x => x.Saga!).Distinct().ToListAsync(ct)).Where(n => MetadataService.SagaKey(n) == key).ToList();
             var author = Names.Split(i.Authors ?? s.Authors, true).Select(Names.KeyOf).ToHashSet();
             var books = (await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(x => x!.Library).Where(x => x.Saga != null && names.Contains(x.Saga) && libs.Contains(x.LibraryId)).For(adult).ToListAsync(ct))
-                // "Foundation" is the name of more than one series.
-                .Where(x => x.Id == i.Id || author.Count == 0 || Names.Split(x.Authors ?? x.Series!.Authors, true).Select(Names.KeyOf).Any(author.Contains))
+                // "Foundation" is the name of more than one series. What an administrator wrote is right, whoever the authors are.
+                .Where(x => x.Id == i.Id || author.Count == 0 || ByHand(i) || ByHand(x) || Names.Split(x.Authors ?? x.Series!.Authors, true).Select(Names.KeyOf).Any(author.Contains))
                 .Where(x => x.Format == ItemFormat.Audio == (i.Format == ItemFormat.Audio)).OrderBy(x => x.SagaNumber ?? 999).ThenBy(x => x.Year).ThenBy(x => x.SortKey).Take(100).ToList();
             // When they are all in one folder, the page of the series shows them already.
             var elsewhere = books.Any(b => b.SeriesId != s.Id);

@@ -181,7 +181,9 @@ type MetaTab = 'sources' | 'pictures' | 'people' | 'rules'
 
 export function AdminMetadata() {
   const qc = useQueryClient()
-  const [tab, setTab] = useState<MetaTab>(() => (['pictures', 'people', 'rules'] as const).find(x => location.hash === `#${x}`) ?? 'sources')
+  const asked = () => (['pictures', 'people', 'rules'] as const).find(x => location.hash === `#${x}`) ?? 'sources'
+  const [tab, setTab] = useState<MetaTab>(asked)
+  useEffect(() => { const go = () => setTab(asked()); window.addEventListener('hashchange', go); return () => window.removeEventListener('hashchange', go) }, [])
   const show = (k: MetaTab) => { setTab(k); history.replaceState(history.state, '', `${location.pathname}#${k}`) }
   const { flash, node } = useFlash()
   const settings = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api.get<Record<string, string>>('api/admin/settings') })
