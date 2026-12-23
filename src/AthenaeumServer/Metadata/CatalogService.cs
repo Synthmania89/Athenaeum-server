@@ -239,9 +239,13 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
                     }));
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogDebug(ex, "Editions from {Provider}", p.Key); }
-            await db.Editions.Where(e => e.WorkId == id).ExecuteDeleteAsync(ct);
-            db.Editions.AddRange(Distinct(all));
-            work.EditionsAt = DateTime.UtcNow;
+            if (all.Count > 0)
+            {
+                await db.Editions.Where(e => e.WorkId == id).ExecuteDeleteAsync(ct);
+                db.Editions.AddRange(Distinct(all));
+            }
+            // Nothing at all is more often a line that was cut than a book without editions: asked again in an hour, and the old ones stay.
+            work.EditionsAt = all.Count > 0 ? DateTime.UtcNow : DateTime.UtcNow.AddDays(-60).AddHours(1);
             await db.SaveChangesAsync(ct);
         }
         return await db.Editions.AsNoTracking().Where(e => e.WorkId == id).OrderBy(e => e.Format == "audiobook" ? 0 : 1).ThenByDescending(e => e.Year).ToListAsync(ct);

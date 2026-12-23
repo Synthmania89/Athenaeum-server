@@ -31,7 +31,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
         // Without the names of the accounts: an answer does not depend on them, except for the sources that keep nothing.
         var request = kept == null ? "" : post == null ? url : url + "\n" + await post.ReadAsStringAsync(ct);
         if (kept != null && !MetadataContext.Fresh.Value && kept.Get(Source, request) is { Found: true } known) return known.Body == null ? null : JsonDocument.Parse(known.Body);
-        if (DateTime.UtcNow < _blockedUntil) return null;
+        if (DateTime.UtcNow < _blockedUntil) { _trouble = ("limited", 429, null); return null; }
         for (var attempt = 0; attempt < 2; attempt++)
         {
             await _gate.WaitAsync(ct);
@@ -44,7 +44,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
             finally { _gate.Release(); }
 
             using var client = http.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(20);
+            client.Timeout = Patience;
             using var req = new HttpRequestMessage(post == null ? HttpMethod.Get : HttpMethod.Post, url) { Content = post };
             req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
             if (headers == null || !headers.ContainsKey("Accept")) req.Headers.Accept.ParseAdd("application/json");
@@ -60,6 +60,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
                     {
                         // Circuit breaker: stop calling a provider that keeps refusing; the others carry on.
                         _blockedUntil = DateTime.UtcNow + (retry > TimeSpan.FromMinutes(5) ? retry : TimeSpan.FromMinutes(5));
+                        _trouble = ("limited", 429, null);
                         log.LogWarning("{Provider} is rate limiting this server; paused until {Until:HH:mm}", GetType().Name, _blockedUntil.ToLocalTime());
                         return null;
                     }
@@ -68,15 +69,23 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
                     post = post == null ? null : await Clone(post);
                     continue;
                 }
+                // MusicBrainz and others say so when they are asked too quickly.
+                if (res.StatusCode == HttpStatusCode.ServiceUnavailable && attempt == 0)
+                {
+                    await Task.Delay(res.Headers.RetryAfter?.Delta is { } later && later < TimeSpan.FromSeconds(10) ? later : TimeSpan.FromSeconds(2), ct);
+                    post = post == null ? null : await Clone(post);
+                    continue;
+                }
                 if (!res.IsSuccessStatusCode)
                 {
                     log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url);
                     // "I do not have it" is an answer too, for a day.
                     if (res.StatusCode == HttpStatusCode.NotFound) kept?.Put(Source, request, null, TimeSpan.FromHours(20));
-                    else ResponseCache.Current?.Failed(Source, $"HTTP {(int)res.StatusCode}");
+                    else { _trouble = ("http", (int)res.StatusCode, null); ResponseCache.Current?.Failed(Source, $"HTTP {(int)res.StatusCode}"); }
                     return null;
                 }
                 var body = await res.Content.ReadAsByteArrayAsync(ct);
+                _late = 0;
                 var doc = JsonDocument.Parse(body);
                 kept?.Put(Source, request, body, Keep);
                 return doc;
@@ -85,6 +94,11 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
                 log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
+                // A line that is cut now and then: one more go. A source that takes twenty seconds would take them again.
+                if (ex is HttpRequestException && attempt == 0) { await Task.Delay(1200, ct); post = post == null ? null : await Clone(post); continue; }
+                _trouble = ("unreachable", null, ex is TaskCanceledException ? "timeout" : ex.Message);
+                // Too slow twice in a row: the books that wait behind it would wait as long, each time.
+                if (ex is TaskCanceledException && ++_late >= 2) { _late = 0; _blockedUntil = DateTime.UtcNow.AddMinutes(10); log.LogInformation("{Provider} does not answer in time; left alone for 10 minutes", GetType().Name); }
                 ResponseCache.Current?.Failed(Source, ex is TaskCanceledException ? "timeout" : ex.Message);
                 return null;
             }
@@ -130,6 +144,14 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
     /// <summary>The request the "Test" button sends. Null: run a sample search instead.</summary>
     protected virtual HttpRequestMessage? CheckRequest() => null;
 
+    /// <summary>What went wrong last, so that the "Test" button does not say "found nothing" of a source that refused to answer.</summary>
+    private (string Code, int? Status, string? Detail)? _trouble;
+    private int _late;
+    /// <summary>How long to wait for an answer.</summary>
+    protected virtual TimeSpan Patience => TimeSpan.FromSeconds(20);
+    /// <summary>What the "Test" button looks for, when the usual title is not one that this source would have.</summary>
+    protected virtual (string Title, string Author)? Sample => null;
+
     private static readonly Dictionary<MediaKind, string> Samples = new()
     {
         [MediaKind.Comic] = "Batman", [MediaKind.Manga] = "One Piece", [MediaKind.Book] = "Dune",
@@ -147,15 +169,16 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
         if (req == null)
         {
             if (self == null) return new ProviderCheck(false, "http");
-            _blockedUntil = DateTime.MinValue;
+            (_blockedUntil, _trouble) = (DateTime.MinValue, null);
             var kind = self.Supports.Order().First();
-            var found = await self.SearchAsync(new MetadataQuery(kind, Samples[kind]), ct);
+            var found = await self.SearchAsync(Sample is { } sample ? new MetadataQuery(kind, sample.Title, Author: sample.Author) : new MetadataQuery(kind, Samples[kind]), ct);
+            if (found.Count == 0 && _trouble is { } bad) return new ProviderCheck(false, bad.Code, bad.Status, watch.ElapsedMilliseconds, bad.Detail);
             return found.Count > 0 ? new ProviderCheck(true, "ok", 200, watch.ElapsedMilliseconds, found[0].Title) : new ProviderCheck(false, "empty", null, watch.ElapsedMilliseconds);
         }
         try
         {
             using var client = http.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(20);
+            client.Timeout = Patience;
             req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
             if (req.Headers.Accept.Count == 0) req.Headers.Accept.ParseAdd("application/json");
             using var res = await client.SendAsync(req, ct);

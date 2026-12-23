@@ -139,7 +139,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         : providers.Where(p => p.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase) && p.IsConfigured && Allowed(p)).ToList();
 
     /// <summary>Which recording this is, for the sources that know several of the same book.</summary>
-    private static void UseRecordingOf(Item? i) => MetadataContext.Recording.Value = (i?.Duration ?? 0, i?.Narrators);
+    private static void UseRecordingOf(Item? i) => (MetadataContext.Recording.Value, MetadataContext.Isbn.Value) = ((i?.Duration ?? 0, i?.Narrators), Isbn.Clean(i?.Isbn));
 
     /// <summary>Ids first (direct lookups, score 100 %), then a name search on every provider in parallel.</summary>
     private async Task<List<MetadataCandidate>> IdentifyAsync(List<IMetadataProvider> list, MetadataQuery q, CancellationToken ct)
@@ -613,8 +613,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var q = ItemQuery(i, i.Series!, lib);
         if (hit == null && q.Isbn != null) hit = await FindBySearch(order, q, ct);           // ISBN search is exact
         if (hit == null)
-            foreach (var title in ItemTitles(q.Title))
-                if ((hit = await FindBySearch(order, q with { Isbn = null, Title = title }, ct)) != null) break;
+            foreach (var one in Tries(q with { Isbn = null }))
+                if ((hit = await FindBySearch(order, one, ct)) != null) break;
         i.MetadataCheckedAt = Checked(false, order);
         if (hit is not { } h) return false;
 
@@ -627,12 +627,28 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         return true;
     }
 
-    /// <summary>The title as it is, then without what a file name adds: "Dune (Retail) [v5]", "Dune: a novel".</summary>
-    private static IEnumerable<string> ItemTitles(string title)
+    /// <summary>
+    /// The title as it is, then without what a file name adds: "Dune (Retail) [v5]", "Dune: a novel". A folder is often named after more than the
+    /// book: "Andy Weir - Project Hail Mary", "Mistborn 01 - The Final Empire".
+    /// </summary>
+    internal static IEnumerable<MetadataQuery> Tries(MetadataQuery q)
     {
-        yield return title;
-        var bare = Bare(title);
-        if (bare.Length > 1 && !bare.Equals(title, StringComparison.OrdinalIgnoreCase)) yield return bare;
+        var list = new List<MetadataQuery>();
+        void Add(string title, string? author) { title = title.Trim(); if (title.Length > 1 && !list.Any(x => x.Title.Equals(title, StringComparison.OrdinalIgnoreCase) && x.Author == author)) list.Add(q with { Title = title, Author = author }); }
+        var parts = System.Text.RegularExpressions.Regex.Split(System.Text.RegularExpressions.Regex.Replace(q.Title, @"\s*[\(\[\{][^\)\]\}]*[\)\]\}]", ""), @"\s+[-–—]\s+").Select(p => p.Trim())
+            .Where(p => p.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(p, @"^(book|tome|vol(ume)?\.?|part|livre|band|#)?\s*\d+([.,]\d+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
+        if (parts.Count > 1 && q.Author != null)
+        {
+            // The author is known: what is left is the book, or its series and the book.
+            var who = NameParser.Normalize(q.Author).Split(' ').ToHashSet();
+            var rest = parts.Where(p => !NameParser.Normalize(p).Split(' ').All(who.Contains)).ToList();
+            if (rest.Count > 0 && rest.Count < parts.Count) { Add(string.Join(" - ", rest), q.Author); Add(rest[^1], q.Author); }
+        }
+        Add(q.Title, q.Author); Add(Bare(q.Title), q.Author);
+        if (parts.Count > 1 && q.Author != null) Add(parts[^1], q.Author);
+        // Nobody says who wrote it: the name does, on one side or on the other.
+        if (parts.Count is 2 or 3 && q.Author == null) { Add(parts[^1], parts[0]); Add(parts[0], parts[^1]); }
+        return list.Take(5);
     }
 
     internal static string Bare(string title)

@@ -259,10 +259,8 @@ public static class CatalogEndpoints
                 // "Foundation" is the name of more than one series. What an administrator wrote is right, whoever the authors are.
                 .Where(x => x.Id == i.Id || author.Count == 0 || ByHand(i) || ByHand(x) || Names.Split(x.Authors ?? x.Series!.Authors, true).Select(Names.KeyOf).Any(author.Contains))
                 .Where(x => x.Format == ItemFormat.Audio == (i.Format == ItemFormat.Audio)).OrderBy(x => x.SagaNumber ?? 999).ThenBy(x => x.Year).ThenBy(x => x.SortKey).Take(100).ToList();
-            // When they are all in one folder, the page of the series shows them already.
-            var elsewhere = books.Any(b => b.SeriesId != s.Id);
             var numbers = books.ToDictionary(b => b.Id, b => b.SagaNumber);
-            saga = new { name = i.Saga, number = i.SagaNumber, books = elsewhere ? (await CardsOf(books)).Select(b => new { number = numbers[b.Item.Id], book = b }) : [] };
+            saga = new { name = i.Saga, number = i.SagaNumber, books = (await CardsOf(books)).Select(b => new { number = numbers[b.Item.Id], book = b }) };
         }
         if (i?.WorkId != null)
             same = await CardsOf(await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(x => x!.Library).Where(x => x.WorkId == i.WorkId && x.Id != i.Id && libs.Contains(x.LibraryId)).For(adult).OrderBy(x => x.Format == ItemFormat.Audio ? 1 : 0).Take(24).ToListAsync(ct));

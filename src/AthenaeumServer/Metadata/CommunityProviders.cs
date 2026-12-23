@@ -398,7 +398,7 @@ public class AudioSiloProvider(IHttpClientFactory http, IPluginSettings settings
         {
             Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Str(w, "subtitle") is { Length: > 0 } sub ? $"{Str(w, "title")} : {sub}" : Str(w, "title"), Summary = text,
             Authors = Arr(w, "authors").Select(a => Str(a, "name")).OfType<string>().ToList(), Narrators = known ? Readers(best) : [],
-            Genres = Arr(w, "genres").Select(g => g.GetString()).OfType<string>().Take(6).ToList(), Language = Str(w, "language"), Year = YearOf(Str(w, "first_published")),
+            Genres = GenreNames.FromSlugs(Arr(w, "genres").Select(g => g.GetString()).OfType<string>()), Language = Str(w, "language"), Year = YearOf(Str(w, "first_published")),
             Publisher = known ? Str(best, "publisher") : null, OtherIds = others,
             InSeries = Arr(w, "series").Where(s => Str(s, "name") != null).Select(s => new SeriesPlace(Str(s, "name")!, Read.Number(Str(s, "position")), Str(s, "id"))).ToList(),
             Images = known && Str(best, "cover_url") is { } cover ? [new RemoteImage(cover, ImageKind.AudiobookCover) { Page = UrlFor(id) }] : [],
@@ -420,6 +420,7 @@ public partial class MusicBrainzProvider(IHttpClientFactory http, IPluginSetting
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1100)), IMetadataProvider
 {
     public string Key => "musicbrainz";
+    protected override (string Title, string Author)? Sample => ("The Hobbit", "J. R. R. Tolkien");
     protected override TimeSpan Keep => TimeSpan.FromDays(14);
     public string Name => "MusicBrainz";
     public string IdLabel => "MusicBrainz release id";
@@ -472,6 +473,7 @@ public class LibriVoxProvider(IHttpClientFactory http, IPluginSettings settings,
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(600)), IMetadataProvider
 {
     public string Key => "librivox";
+    protected override (string Title, string Author)? Sample => ("Dracula", "Bram Stoker");
     protected override TimeSpan Keep => TimeSpan.FromDays(14);
     public string Name => "LibriVox";
     public string IdLabel => "LibriVox id";

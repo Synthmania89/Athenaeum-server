@@ -175,11 +175,19 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
 
 // ------------------------------------------------------------------ identify
 
+/** "Andy Weir - Project Hail Mary" is the name of a folder: the book is the part that is not its author. */
+function withoutAuthor(name: string, authors: string | null) {
+  const words = (x: string) => x.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Boolean)
+  const who = new Set(words((authors ?? '').split(',')[0]))
+  const parts = name.split(/\s+[-–—]\s+/), rest = parts.filter(p => !words(p).every(w => who.has(w)))
+  return who.size > 0 && rest.length > 0 ? rest.join(' - ') : name
+}
+
 function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClose: () => void; onApplied: () => void }) {
   const kind = kindOf(target)
   const providers = useProviders()
   const known = parseIds(target.data.providerIds)
-  const initialName = target.type === 'series' ? target.data.name : (target.data.card.title ?? target.data.seriesName)
+  const initialName = withoutAuthor(target.type === 'series' ? target.data.name : (target.data.card.title ?? target.data.seriesName), target.data.authors)
   const [name, setName] = useState(initialName)
   const [year, setYear] = useState(String((target.type === 'series' ? target.data.year : target.data.card.year) ?? ''))
   const [author, setAuthor] = useState((target.data.authors ?? '').split(',')[0]?.trim() ?? '')

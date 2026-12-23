@@ -328,10 +328,20 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
         }).ToList();
     }
 
-    /// <summary>Out of ten, when at least three people gave their opinion.</summary>
-    private async Task<double?> Stars(string id, CancellationToken ct) =>
-        await GetJsonAsync($"{Services.OpenLibrary}/works/{id}/ratings.json", ct) is { } doc && Int(doc.RootElement, "summary", "count") >= 3
-            && Json.Number(Str(doc.RootElement, "summary", "average")) is { } average ? Math.Round(average * 2, 1) : null;
+    /// <summary>Year of the first edition, and the rating out of ten when at least three people gave their opinion: the page of a work has neither.</summary>
+    private async Task<(int? Year, double? Rating, SeriesPlace? Series)> Facts(string id, CancellationToken ct)
+    {
+        var doc = await GetJsonAsync($"{Services.OpenLibrary}/search.json?q=key:/works/{EscapeDataString(id)}&fields=key,first_publish_year,ratings_average,ratings_count,series_name,series_position&limit=1", ct);
+        if (doc == null || Arr(doc.RootElement, "docs").FirstOrDefault() is not { ValueKind: JsonValueKind.Object } d) return (null, null, null);
+        var series = Arr(d, "series_name").Select(s => s.GetString()).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
+        return (Int(d, "first_publish_year"), Int(d, "ratings_count") >= 3 && Json.Number(Str(d, "ratings_average")) is { } average ? Math.Round(average * 2, 1) : null,
+            series == null ? null : new SeriesPlace(series, Json.Number(Arr(d, "series_position").Select(s => s.ValueKind == JsonValueKind.String ? s.GetString() : s.ToString()).FirstOrDefault())));
+    }
+
+    /// <summary>The publisher of the edition that is here, when its ISBN is known and it is one of this work.</summary>
+    private async Task<string?> PublisherOf(string id, CancellationToken ct) =>
+        MetadataContext.Isbn.Value is { } isbn && await GetJsonAsync($"{Services.OpenLibrary}/isbn/{isbn}.json", ct) is { } doc && Arr(doc.RootElement, "works").Any(w => Str(w, "key") == $"/works/{id}")
+            ? Arr(doc.RootElement, "publishers").Select(p => p.GetString()).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p)) : null;
 
     /// <summary>Descriptions are written in Markdown, often with their source and a list of other editions under a line.</summary>
     private static string? Markdown(string? s)
@@ -359,10 +369,16 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
             if (ad != null && Str(ad.RootElement, "name") is { } n) authors.Add(n);
         }
         var covers = Arr(w, "covers").Select(c => c.GetInt32()).Where(c => c > 0).ToList();
+        var (year, rating, series) = await Facts(id, ct);
+        // The two do not always agree: a book does not come out twice for the first time.
+        year = new[] { YearOf(Str(w, "first_publish_date")), year }.Min();
+        // Its number at Wikidata, when somebody wrote it down: no need to look for it there by the title.
+        var others = new Dictionary<string, string>();
+        if (w.TryGetProperty("identifiers", out var known) && known.ValueKind == JsonValueKind.Object && Arr(known, "wikidata").Select(x => x.GetString()).FirstOrDefault(x => x?.StartsWith('Q') == true) is { } wikidata) others["wikidata"] = wikidata;
         return new MetadataResult
         {
             Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Str(w, "title"), Summary = Plain(Markdown(desc)?.Replace("\n", "<br>")), Authors = authors,
-            Genres = GenreNames.FromSubjects(Arr(w, "subjects").Select(s => s.GetString() ?? "")), Rating = await Stars(id, ct), Year = YearOf(Str(w, "first_publish_date")),
+            Genres = GenreNames.FromSubjects(Arr(w, "subjects").Select(s => s.GetString() ?? "")), Rating = rating, Year = year, InSeries = series == null ? [] : [series], Publisher = await PublisherOf(id, ct), OtherIds = others,
             Images = covers.Select(c => Cover(c, id)).Take(3).ToList(),
         };
     }

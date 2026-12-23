@@ -19,6 +19,8 @@ public static class MetadataContext
     public static readonly AsyncLocal<bool> Fresh = new();
     /// <summary>Length and reader of the recording being worked on: the same book is often read by several people.</summary>
     public static readonly AsyncLocal<(double Duration, string? Narrators)> Recording = new();
+    /// <summary>ISBN of the file being worked on: tells its publisher, when the source answers about the work.</summary>
+    public static readonly AsyncLocal<string?> Isbn = new();
 
     /// <summary>Which of the recordings of a book is this one: the reader first, then the length, then a complete one with a picture.</summary>
     public static T? Best<T>(IEnumerable<T> all, Func<T, double> duration, Func<T, IEnumerable<string>> narrators, Func<T, bool> abridged, Func<T, bool> picture) where T : struct
@@ -209,6 +211,7 @@ public class AudnexusProvider(IHttpClientFactory http, IPluginSettings settings,
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(300)), IMetadataProvider
 {
     public string Key => "audnexus";
+    protected override HttpRequestMessage? CheckRequest() => Get("https://api.audnex.us/books/B08G9PRS1K?region=us");
     public override string Description => "Livres audio par ASIN : narrateurs, genres, séries (miroir communautaire d'Audible). Sans clé.";
     public string Name => "Audnexus";
     public string IdLabel => "ASIN (Audnexus)";

@@ -381,6 +381,9 @@ public class GutenbergProvider(IHttpClientFactory http, IPluginSettings settings
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1500)), IMetadataProvider
 {
     public string Key => "gutenberg";
+    // Gutendex is one volunteer's server: it can take twenty seconds.
+    protected override TimeSpan Patience => TimeSpan.FromSeconds(35);
+    protected override (string Title, string Author)? Sample => ("Dracula", "Bram Stoker");
     public string Name => "Project Gutenberg";
     public string IdLabel => "Gutenberg id";
     public override string Description => "Livres du domaine public : auteurs, sujets, résumés et une petite couverture. Sans clé.";
@@ -426,6 +429,7 @@ public class InternetArchiveProvider(IHttpClientFactory http, IPluginSettings se
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1200)), IMetadataProvider
 {
     public string Key => "archive";
+    protected override (string Title, string Author)? Sample => ("Dracula", "Bram Stoker");
     public string Name => "Internet Archive";
     public string IdLabel => "Internet Archive id";
     public override string Description => "Livres anciens numérisés et enregistrements libres : couvertures, dates et licence de chaque document. Sans clé.";

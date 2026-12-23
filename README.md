@@ -140,14 +140,27 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 
 <img src="docs/images/library.webp" alt="A library of books, with badges on the covers">
 
-- **31 sources of covers, summaries and banners**, among them Google Books, Open Library, Hardcover, Audible, ComicVine, Metron,
-  MangaDex, AniList, MyAnimeList and Apple Podcasts, and the ones that people write together: Wikidata, Inventaire,
-  MusicBrainz, LibriVox, AudioSilo. A main source and fallbacks for each library, your own keys, and a button to test them.
+- **39 sources of covers, summaries and banners.** The open ones that people write together come first: Open Library, Wikidata,
+  AudioSilo, BookBrainz, Inventaire, MusicBrainz, LibriVox, Project Gutenberg. Then Google Books, Hardcover, ComicVine, Metron,
+  MangaDex, AniList, MyAnimeList, Apple Podcasts and others. A main source and fallbacks for each library, your own keys, and a
+  button to test them. **You never need a paid one.**
 - **Every book keeps its numbers**: ISBN, Goodreads, LibraryThing, Open Library, Audible, AniList and others, with a link to its page there.
 - **What one source does not have, the next ones fill in**: the summary from here, the genres from there, the rating from a third.
 - What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags. A field
   that you edit by hand stays yours.
-- Search that forgives accents and word order.
+- Search that forgives accents and word order, and finds people too.
+
+### Every book has its page
+
+<img src="docs/images/book.webp" alt="The page of a book, with its author, the other books of its series in their order, and the audiobook of the same story">
+
+The kind of page that films have, for books and audiobooks:
+
+- **Who wrote it, who reads it**: authors and narrators have their own page, with a portrait, a few words, and all that you have of them.
+- **Its series**, every volume in its place, even when they are in different folders.
+- **The same book, another way**: the text, the recording and the translation find each other.
+- **Its other editions**, in print, as an ebook or read aloud, with publisher, year, language and ISBN.
+- **Where everything comes from**: each picture keeps its author and its licence, one click away.
 
 ### A banner for everything
 
@@ -156,6 +169,13 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 Films have banners. Books mostly do not. So when no source has one, Athenaeum **makes a stained-glass window in the colours of
 the cover**. When a film or a series was made from the book, its picture can take that place: from TVmaze, without a key, and from
 TMDB, with a free one. Or put your own.
+
+<img src="docs/images/from-page.webp" alt="A part of a manga page, framed to become the backdrop of its series">
+
+**The best picture is sometimes on page 12.** Take the cover of any volume, a page, or just one panel of it, and make it the cover or the
+backdrop. The files of your books are never touched.
+
+Do you draw? [Give your banner to everybody](artwork/README.md): every Athenaeum server will show it, with your name.
 
 ### Share
 
@@ -217,7 +237,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 
 | | Plugin | What it brings |
 |---|---|---|
-| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 31 sources of covers, summaries, genres and banners. |
+| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 39 sources of covers, summaries, genres, portraits and banners. |
 | <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
@@ -326,7 +346,7 @@ On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
 ```mermaid
 flowchart LR
   F["Your folders<br>books, comics, manga, audiobooks"] -->|scan, then watch| S
-  M["31 online sources"] -->|covers, summaries| S
+  M["39 online sources"] -->|covers, summaries| S
   P["Plugins"] --- S
   S["Athenaeum Server"] --> D[("Library<br>one SQLite file")]
   S --> W["Browser"]
@@ -393,8 +413,10 @@ more folders. Make as many as you like, they all appear in the menu.
 
 <img src="docs/images/admin-metadata.webp" alt="The sources of each type of library, with their order">
 
-**Administration › Metadata.** Most sources work right away. ComicVine, Google Books, Metron, Hardcover and ISBNdb want a key or an
-account; paste it, press *Test*. If a book was taken for another, open it, then **⋮ › Identify**.
+**Administration › Metadata.** Most sources work right away. ComicVine, Google Books, Metron, Hardcover and AudiobookDB want a free
+key or an account; paste it, press *Test*. If a book was taken for another, open it, then **⋮ › Identify**.
+
+Is your server for a business? Say so under **Rights and pictures**: it then asks only the sources that allow it.
 
 ### 4. Invite people
 
