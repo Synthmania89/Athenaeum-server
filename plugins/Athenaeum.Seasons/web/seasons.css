@@ -1,0 +1,124 @@
+/* Athenaeum Seasons. The pictures of the piles and of the string are made by the script and come in variables of :root. */
+
+/* ------------------------------------------------ what falls: between the bar and the player */
+.fete-sky { position: fixed; z-index: 24; inset-inline: 0; top: calc(var(--bar-gap, .75rem) + var(--bar-h, 3.75rem) - .3rem); width: 100%; height: calc(100% - var(--bar-gap, .75rem) - var(--bar-h, 3.75rem) + .3rem - var(--player-h, 0px) - var(--nav-h, 0px)); pointer-events: none; }
+
+/* ------------------------------------------------ what gathers on the boxes */
+[data-seasons-still] { position: relative; }
+[data-seasons=before]::before, [data-seasons=after]::after {
+  content: ""; position: absolute; z-index: 3; pointer-events: none;
+  top: calc(var(--fete-up, 0px) * -1); left: var(--fete-l, 6px); right: var(--fete-r, 6px); height: calc(var(--fete-up, 0px) + 7px);
+  /* The picture is 32 high, its edge at 20: that line stays on the top of the box, whatever room there is above it. */
+  background: var(--fete-pile) var(--fete-x, 0) bottom / auto 19.2px repeat-x;
+  border-radius: 34px 34px 9px 9px / 88% 88% 38% 38%;
+  transform-origin: 50% calc(100% - 5px); transition: transform 9s cubic-bezier(.2, .7, .3, 1), opacity .5s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-seasons=before]::before, [data-seasons=after]::after { animation: fete-gather 12s steps(16) backwards; }
+  [data-seasons-shaken]::before, [data-seasons-shaken]::after { transform: scaleY(.38); transition: transform .16s ease-out; }
+}
+@keyframes fete-gather { from { transform: scaleY(.1); opacity: 0; } 25% { opacity: 1; } }
+/* A cover rises when it is pointed at: its pile goes with it. */
+@media (hover: hover) {
+  .card[data-seasons-lift]:hover::before, .card[data-seasons-lift]:hover::after { transform: translateY(-5px) scaleY(.45); transition: transform .22s cubic-bezier(.3, 1.2, .5, 1); }
+}
+
+/* ------------------------------------------------ what hangs under the bar */
+.fete-string { position: fixed; z-index: 29; pointer-events: none; height: 27px; top: calc(var(--bar-gap, .75rem) + var(--bar-h, 3.75rem) - 1px); left: calc(max(var(--bar-gap, .75rem), env(safe-area-inset-left)) + 1.1rem); right: calc(max(var(--bar-gap, .75rem), env(safe-area-inset-right)) + 1.1rem); max-width: calc(1880px - 2.2rem); margin-inline: auto; background: var(--fete-string) 0 0 / auto 100% repeat-x; transition: opacity .35s, translate .35s; }
+.fete-string i { position: absolute; inset: 0; background: 0 0 / auto 100% repeat-x; opacity: .15; transition: opacity .5s; }
+.fete-string i[data-lit] { opacity: 1; }
+[data-tone=light] .fete-string i { opacity: 0; }
+.fete-string[data-away] { opacity: 0; translate: 0 -1.2rem; }
+@media (max-width: 639px) { .fete-string { height: 20px; left: 1.2rem; right: 1.2rem; } }
+
+.fete-hat { position: fixed; z-index: 31; pointer-events: none; rotate: -14deg; filter: drop-shadow(0 2px 2px #0007); }
+
+/* ------------------------------------------------ the little scene in the corner */
+.fete-friend { position: fixed; z-index: 25; pointer-events: none; inset-inline-end: .6rem; bottom: calc(var(--player-h, 0px) + var(--nav-h, 0px) + .35rem); width: var(--fete-size, 7.8rem); aspect-ratio: 1; transition: opacity .3s, translate .45s cubic-bezier(.3, 1.2, .5, 1); animation: fete-come .8s cubic-bezier(.2, 1.1, .4, 1) both; }
+.fete-friend[data-side=start] { inset-inline: .6rem auto; }
+.fete-friend[data-away] { opacity: .1; }
+.fete-friend[data-low] { translate: 0 72%; opacity: .3; }
+.fete-friend > img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 5px #0006); }
+.fete-friend > i { position: absolute; border-radius: 50%; translate: -50% -50%; }
+.fete-lid { opacity: 0; border: 2px solid #1c1626; box-sizing: border-box; }
+.fete-lid::after { content: ""; position: absolute; inset: 8% 6% 34%; border: solid #1c1626; border-width: 0 0 2.5px; border-radius: 50%; }
+.fete-friend[data-blink] .fete-lid { opacity: 1; }
+.fete-lamp { opacity: 0; transition: opacity .45s; mix-blend-mode: screen; }
+.fete-lamp[data-lit] { opacity: .8; }
+@keyframes fete-come { from { opacity: 0; translate: 0 60%; } }
+.fete-hello { position: absolute; bottom: 84%; inset-inline-end: 42%; width: max-content; max-width: min(15rem, 60vw); padding: .55rem .95rem; border-radius: 1.1rem; border-end-end-radius: .2rem; background: #fffaf0; color: #2a2136; font-weight: 700; font-size: .92rem; line-height: 1.35; box-shadow: 0 8px 22px -8px #000a; animation: fete-say .35s cubic-bezier(.3, 1.4, .5, 1) both; }
+.fete-friend[data-side=start] .fete-hello { inset-inline: 42% auto; border-radius: 1.1rem; border-end-start-radius: .2rem; }
+.fete-hello[data-bye] { opacity: 0; transition: opacity .5s; }
+@keyframes fete-say { from { opacity: 0; scale: .7; } }
+@media (max-width: 639px) { .fete-friend { width: calc(var(--fete-size, 7.8rem) * .62); inset-inline-end: .3rem; } .fete-hello { font-size: .82rem; } }
+@media (prefers-reduced-motion: reduce) { .fete-friend, .fete-hello, .fete-string, .fete-friend * { animation: none; transition: none; } }
+@media print { .fete-sky, .fete-friend, .fete-string, .fete-hat { display: none; } }
+
+/* ------------------------------------------------ the page of the plugin */
+.fp { display: grid; gap: 1.6rem; }
+.fp > *, .fp-feasts > *, .fp-box > * { min-width: 0; }
+.fp svg { width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
+.fp-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
+.fp-lead { max-width: 44rem; margin: .6rem 0 0; color: var(--dim); line-height: 1.55; }
+.fp-p { margin: 0; color: var(--dim); font-size: .9rem; line-height: 1.5; }
+.fp-kicker { margin: 0; color: var(--accent-text, var(--accent)); font-size: .9rem; font-weight: 650; }
+.fp-line { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin-top: .5rem; }
+
+.fp-now { display: flex; align-items: center; gap: 1rem 2rem; padding: 1.4rem 2rem; }
+.fp-now h2 { margin: .1rem 0 .25rem; font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem); font-weight: 750; line-height: 1.15; }
+.fp-scene { flex: none; width: clamp(7rem, 20vw, 12.5rem); aspect-ratio: 1; }
+.fp-scene img { width: 100%; height: 100%; }
+.fp-scene[data-off] { opacity: .35; filter: grayscale(1); }
+.fp-none { display: grid; place-items: center; color: var(--dim); }
+.fp-none svg { width: 3.4rem; height: 3.4rem; opacity: .6; }
+.fp-words { min-width: 0; }
+@media (max-width: 519px) { .fp-now { flex-direction: column; text-align: center; padding: 1.2rem; } .fp-now .fp-line { justify-content: center; } }
+
+.fp-ahead { display: grid; gap: .8rem; min-width: 0; }
+.fp-row { display: flex; gap: .7rem; overflow-x: auto; scrollbar-width: none; margin-inline: -.3rem; padding: .3rem; }
+.fp-row::-webkit-scrollbar { display: none; }
+.fp-next { flex: none; display: grid; justify-items: center; align-content: start; gap: .15rem; width: 8.6rem; text-align: center; line-height: 1.3; }
+.fp-next img { width: 5.2rem; height: 5.2rem; }
+.fp-next b { font-size: .88rem; font-weight: 650; }
+.fp-next span { font-size: .8rem; color: var(--dim); }
+
+.fp-box { display: grid; gap: 1.2rem; padding: 1.4rem 1.6rem 1.5rem; }
+.fp-box h2 { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: 1.15rem; font-weight: 700; }
+.fp-box h2 svg { color: var(--accent-text, var(--accent)); }
+.fp-shows { display: grid; gap: 1.2rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr)); align-items: start; }
+.fp-choose { min-width: 0; }
+.fp-choose .segments { width: 100%; }
+.fp-choose .segments button { flex: 1 1 auto; justify-content: center; padding-inline: .5rem; font-size: .86rem; }
+.fp-switch { display: flex; gap: .85rem; align-items: flex-start; cursor: pointer; font-weight: 600; font-size: .95rem; line-height: 1.4; }
+.fp-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.fp-switch i { position: relative; flex-shrink: 0; width: 2.6rem; height: 1.45rem; border-radius: 1rem; background: color-mix(in srgb, var(--text) 20%, transparent); transition: background .18s; }
+.fp-switch i::after { content: ""; position: absolute; inset-block-start: .19rem; inset-inline-start: .2rem; width: 1.07rem; height: 1.07rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0006; transition: inset-inline-start .18s; }
+.fp-switch input:checked + i { background: var(--accent); }
+.fp-switch input:checked + i::after { inset-inline-start: 1.32rem; }
+.fp-switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fp-switch small { display: block; margin-top: .15rem; font-weight: 400; font-size: .84rem; color: var(--dim); }
+
+.fp-feasts { display: grid; gap: 2rem; }
+.fp-feasts > section { display: grid; gap: .8rem; }
+.fp-feasts > section > .fp-p { max-width: 46rem; margin-top: -.5rem; }
+.fp-place label { display: block; width: min(100%, 24rem); }
+.fp-grid { display: grid; gap: 1.2rem 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.5rem), 1fr)); }
+.fp-feast { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); gap: .4rem 1rem; align-items: center; padding: 1.1rem 1.2rem; }
+.fp-feast[data-now] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.fp-art img { display: block; width: 6.4rem; height: 6.4rem; transition: opacity .2s, filter .2s; }
+.fp-feast[data-off] .fp-art img { opacity: .38; filter: grayscale(.8); }
+.fp-text { display: grid; gap: .3rem; align-content: center; min-width: 0; }
+.fp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
+.fp-head h3 { margin: 0; min-width: 0; font-size: 1.02rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.fp-around { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin-top: .25rem; }
+.fp-days { display: grid; gap: .2rem; font-size: .82rem; color: var(--dim); }
+.fp-days .input { width: 5rem; height: 2.1rem; padding-inline: .6rem .3rem; font-size: .9rem; }
+.fp-span { display: flex; align-items: flex-start; gap: .4rem; font-size: .84rem; }
+.fp-span svg { width: .95rem; height: .95rem; margin-top: .16rem; }
+.fp-feast .btn { height: 2.2rem; padding-inline: .9rem; font-size: .86rem; }
+.fp-feast .btn-icon { width: 2.2rem; padding: 0; }
+.fp-feast .fp-line { gap: .5rem; }
+@media (max-width: 430px) { .fp-feast { grid-template-columns: 4.6rem minmax(0, 1fr); padding: .9rem; } .fp-art img { width: 4.6rem; height: 4.6rem; } }
+.fp-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .9rem; padding: 1.1rem 1.2rem 1.2rem; }
+.fp-field { flex: 1 1 12rem; min-width: 0; }
+.fp-world { margin-top: .2rem; }

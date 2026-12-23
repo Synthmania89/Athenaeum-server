@@ -241,11 +241,16 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
+| <img src="plugins/Athenaeum.Seasons/logo.webp" width="84" alt=""> | **[Seasons](plugins/Athenaeum.Seasons)**<br>`Athenaeum.Seasons-….zip` | Snow that settles on the covers at Christmas, pumpkins, lanterns, petals, confetti: thirty-seven holidays from around the world. No sound, nothing in the readers. Each person picks theirs, and the days around them. |
 | <img src="plugins/Athenaeum.BookOfTheDay/logo.webp" width="84" alt=""> | **[Book of the Day](plugins/Athenaeum.BookOfTheDay)**<br>`Athenaeum.BookOfTheDay-….zip` | One book from your shelves, picked each day. Also the example to start your own plugin from. |
 
 <img src="docs/images/requests.webp" alt="The Requests page, with three books to ask for">
 
 <img src="docs/images/discord.webp" alt="The Discord page: the styles of the card, and the card as friends see it">
+
+<img src="docs/images/seasons.webp" alt="The home page at Christmas: snow on the covers and the boxes, a string of lights under the bar, an owl and its tree in the corner">
+
+<img src="docs/images/seasons-feasts.webp" alt="Halloween, Easter, Lunar New Year, Day of the Dead, Tanabata and Diwali, each with its garland, its owl and what gathers on the covers">
 
 **Our repository of plugins** is already in every server. This is its link, should you need it:
 

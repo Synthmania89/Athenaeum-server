@@ -1,0 +1,11 @@
+{
+  "guid": "6b1f0e94-2c7d-4a58-9f3e-d15a8c60b7e2",
+  "name": "Athenaeum Seasons",
+  "overview": "Snow on the covers, a garland, an owl in the corner: the feasts of the year.",
+  "description": "Snow at Christmas, leaves in autumn, petals, lanterns, confetti... Thirty-seven feasts from around the world gather in small piles on the covers and boxes of the page. No sound, nothing in the readers, no work for the server. Each person picks their own, and the days around them.",
+  "owner": "Synthmania",
+  "category": "Interface",
+  "targetAbi": "2.1.2",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version."
+}

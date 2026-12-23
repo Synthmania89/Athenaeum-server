@@ -1204,5 +1204,6 @@ const en: Record<string, string> = {
   'Quand aucune source n\'a d\'affiche. Sinon, le dessin est montré là aussi.': 'When no source has a poster. Otherwise the drawing is shown there too.',
   'Ce livre n\'a pas de couverture.': 'This book has no cover.',
   'Cette page ne se lit pas.': 'This page cannot be read.',
+  'Les fêtes de l\'année dans l\'interface : de la neige, des petits tas sur les couvertures, une guirlande, un hibou dans le coin. Sans bruit, réglable par chacun, et sans travail pour le serveur.': 'The holidays of the year in the interface: snow, small piles on the covers, a garland, an owl in the corner. No sound, each person\'s own choice, and no work for the server.',
 }
 export default en

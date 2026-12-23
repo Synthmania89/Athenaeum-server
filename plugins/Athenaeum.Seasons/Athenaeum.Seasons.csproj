@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Seasons: snow, small piles on the covers and a scene in the corner, for the feasts of the year. Build: dotnet build -c Release, then
+    zip the DLL (deploy/build-plugins.sh does both) and install it from Administration > Plugins. Needs Athenaeum Server 2.1.2.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+    <RootNamespace>Athenaeum.Seasons</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The contracts come from the server: not copied next to the plugin. -->
+    <ProjectReference Include="../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="web/*.js" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="web/seasons.css" LogicalName="seasons.css" />
+    <EmbeddedResource Include="web/art/*.webp" LogicalName="art/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

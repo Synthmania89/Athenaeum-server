@@ -1213,5 +1213,6 @@ const ar: Record<string, string> = {
   'Quand aucune source n\'a d\'affiche. Sinon, le dessin est montré là aussi.': 'عندما لا يملك أي مصدر ملصقًا. وإلا تُعرض الصورة المرسومة هناك أيضًا.',
   'Ce livre n\'a pas de couverture.': 'ليس لهذا الكتاب غلاف.',
   'Cette page ne se lit pas.': 'تتعذر قراءة هذه الصفحة.',
+  'Les fêtes de l\'année dans l\'interface : de la neige, des petits tas sur les couvertures, une guirlande, un hibou dans le coin. Sans bruit, réglable par chacun, et sans travail pour le serveur.': 'أعياد السنة في الواجهة: ثلج، وأكوام صغيرة فوق الأغلفة، وزينة معلّقة، وبومة في الزاوية. بلا صوت، يضبطها كل شخص كما يشاء، ودون عمل على الخادم.',
 }
 export default ar

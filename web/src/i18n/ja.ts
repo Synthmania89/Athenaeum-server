@@ -1213,5 +1213,6 @@ const ja: Record<string, string> = {
   'Quand aucune source n\'a d\'affiche. Sinon, le dessin est montré là aussi.': 'どのソースにもポスターがないとき。オフなら、そこでも描いた画像を表示します。',
   'Ce livre n\'a pas de couverture.': 'この本には表紙がありません。',
   'Cette page ne se lit pas.': 'このページを読み込めません。',
+  'Les fêtes de l\'année dans l\'interface : de la neige, des petits tas sur les couvertures, une guirlande, un hibou dans le coin. Sans bruit, réglable par chacun, et sans travail pour le serveur.': '一年のお祝いをインターフェースに。雪、表紙の上の小さな積もり、ガーランド、隅のフクロウ。音はなく、各自で設定でき、サーバーに負荷をかけません。',
 }
 export default ja

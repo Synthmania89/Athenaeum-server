@@ -33,6 +33,13 @@
   the others aside.
 - A page *Sources*, for everybody, thanks those who keep these databases.
 
+**New plugin: Seasons 1.0.0**
+- Snow that settles on the covers at Christmas, a string of lights under the bar, an owl and its tree in the corner. And pumpkins, lanterns, petals,
+  marigolds, eggs, confetti: thirty-seven holidays and seasons from around the world, each with its own drawings.
+- Turn each one on or off, choose the days before and after it, add your own dates, or put one up right now.
+- No sound, nothing in the readers, no work for the server. In **Administration › Plugins › Catalog**.
+  [More about it](https://github.com/Synthmania89/athenaeum-server/tree/main/plugins/Athenaeum.Seasons).
+
 **For administrators**
 - *Metadata* has four tabs instead of one very long page.
 - *Books held twice*: a list, with the paths. Nothing is deleted.

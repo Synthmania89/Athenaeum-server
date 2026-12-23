@@ -1213,5 +1213,6 @@ const it: Record<string, string> = {
   'Quand aucune source n\'a d\'affiche. Sinon, le dessin est montré là aussi.': 'Quando nessuna fonte ha una locandina. Altrimenti anche lì si vede il disegno.',
   'Ce livre n\'a pas de couverture.': 'Questo libro non ha una copertina.',
   'Cette page ne se lit pas.': 'Questa pagina non si può leggere.',
+  'Les fêtes de l\'année dans l\'interface : de la neige, des petits tas sur les couvertures, une guirlande, un hibou dans le coin. Sans bruit, réglable par chacun, et sans travail pour le serveur.': 'Le feste dell\'anno nell\'interfaccia: neve, mucchietti sulle copertine, una ghirlanda, un gufo nell\'angolo. Senza rumore, regolabile da ognuno e senza lavoro per il server.',
 }
 export default it

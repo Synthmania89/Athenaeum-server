@@ -1213,5 +1213,6 @@ const de: Record<string, string> = {
   'Quand aucune source n\'a d\'affiche. Sinon, le dessin est montré là aussi.': 'Wenn keine Quelle ein Poster hat. Sonst wird auch dort die Zeichnung gezeigt.',
   'Ce livre n\'a pas de couverture.': 'Dieses Buch hat kein Cover.',
   'Cette page ne se lit pas.': 'Diese Seite lässt sich nicht lesen.',
+  'Les fêtes de l\'année dans l\'interface : de la neige, des petits tas sur les couvertures, une guirlande, un hibou dans le coin. Sans bruit, réglable par chacun, et sans travail pour le serveur.': 'Die Feste des Jahres in der Oberfläche: Schnee, kleine Häufchen auf den Covern, eine Girlande, eine Eule in der Ecke. Ohne Ton, für jeden einstellbar und ohne Arbeit für den Server.',
 }
 export default de

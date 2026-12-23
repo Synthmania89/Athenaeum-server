@@ -1213,5 +1213,6 @@ const pt: Record<string, string> = {
   'Quand aucune source n\'a d\'affiche. Sinon, le dessin est montré là aussi.': 'Quando nenhuma fonte tem um cartaz. Senão, o desenho aparece aí também.',
   'Ce livre n\'a pas de couverture.': 'Este livro não tem capa.',
   'Cette page ne se lit pas.': 'Esta página não se consegue ler.',
+  'Les fêtes de l\'année dans l\'interface : de la neige, des petits tas sur les couvertures, une guirlande, un hibou dans le coin. Sans bruit, réglable par chacun, et sans travail pour le serveur.': 'As festas do ano na interface: neve, montinhos sobre as capas, uma guirlanda, uma coruja no canto. Sem som, ao gosto de cada pessoa e sem trabalho para o servidor.',
 }
 export default pt
