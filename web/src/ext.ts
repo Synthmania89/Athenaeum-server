@@ -14,8 +14,9 @@ import { savePref } from './userPrefs'
 
 export type BadgePos = 'tl' | 'tr' | 'bl' | 'br'
 /** A badge on a poster. `icon` is SVG markup (24×24 viewBox), `color`/`bg` any CSS colour. */
+/** `tint`: the colour of the glass (server 2.0). `bg`, the older way, gives the same glass; with black letters it is lit from behind. */
 /** `label` (with an icon and no text): a name that slides out of the icon while the card is pointed at. */
-export interface Badge { pos: BadgePos; text?: string; icon?: string; label?: string; title?: string; color?: string; bg?: string; className?: string; order?: number }
+export interface Badge { pos: BadgePos; text?: string; icon?: string; label?: string; title?: string; color?: string; bg?: string; tint?: string; className?: string; order?: number }
 export type CardContext = 'library' | 'home' | 'continue' | 'upNext' | 'series' | 'search'
 export type CardInfo =
   | ({ type: 'series'; context: CardContext } & SeriesCard)
@@ -161,7 +162,7 @@ function toast(message: string, tone: 'ok' | 'error' | 'info' = 'info', ms = 260
   if (!host) {
     host = document.createElement('div')
     host.id = 'ath-ext-toasts'
-    host.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--player-h,0px) + 1.5rem);transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none'
+    host.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--player-h,0px) + var(--nav-h,0px) + 1.5rem);transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none'
     document.body.appendChild(host)
   }
   const el = document.createElement('div')
@@ -209,7 +210,7 @@ export function installGlobal() {
   if (w.Athenaeum) return
   window.addEventListener('keydown', onKey, true)
   w.Athenaeum = {
-    version: '1.5',
+    version: '2.0',
     /** One namespace per plugin: `const A = Athenaeum.plugin('enhanced')`. */
     plugin: (ns: string) => ({ ...base, ...makePublic(ns) }),
   }

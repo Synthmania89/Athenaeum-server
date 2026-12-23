@@ -29,6 +29,9 @@ public class EnhancedPlugin : IPlugin
     // Defaults for everyone; each user changes them in their own Enhanced panel.
     public IReadOnlyList<PluginSetting> Settings =>
     [
+        new("tags.look", "Verre des pastilles", SettingType.Select, "glass", null, ["glass", "crystal", "enamel"]),
+        new("tags.size", "Taille des pastilles (%)", SettingType.Number, "100"),
+        new("tags.glint", "Reflet quand on pointe une affiche", SettingType.Bool, "true"),
         new("tags.format", "Pastille de format (EPUB, CBZ, M4B…)", SettingType.Bool, "true"),
         new("tags.genre", "Icônes de genres", SettingType.Bool, "true"),
         new("tags.language", "Pastille de langue", SettingType.Bool, "true"),

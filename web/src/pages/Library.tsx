@@ -2,12 +2,12 @@ import { Owl } from '../components/Logo'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { ArrowDownAZ, ArrowUpZA } from 'lucide-react'
+import { ArrowDownAZ, ArrowUpZA, ListFilter } from 'lucide-react'
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { api, isSquare, kindLabel, type PagedSeries } from '../api'
+import { api, isSquare, kindLabel, type LibraryKind, type PagedSeries } from '../api'
 import { useCardSize } from '../cardSize'
 import { SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
-import { useLibraries } from '../components/Layout'
+import { kindIcon, useLibraries } from '../components/Layout'
 import { Spinner } from '../components/Modal'
 import { t, tn } from '../i18n'
 
@@ -38,30 +38,36 @@ export function LibraryPage() {
   })
   const square = lib ? isSquare(lib.kind) : false
 
+  const Icon = lib ? kindIcon(lib.kind) : null
   return (
-    <div className="mx-auto max-w-[1900px] px-4 pt-20 sm:px-8">
-      <div className="mb-5 flex flex-wrap items-end gap-3">
-        <div className="mr-auto">
-          <div className="text-xs font-semibold uppercase tracking-wider text-accent">{lib ? kindLabel(lib.kind) : ''}</div>
-          <h1 className="text-2xl font-extrabold sm:text-3xl">{lib?.name ?? '…'}</h1>
-          <div className="text-sm text-dim">{data ? tn('{n} série', '{n} séries', data.total) : '\u00a0'}</div>
+    <div className="page max-w-[1900px]">
+      <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-4">
+        <div className="me-auto flex items-center gap-4">
+          {Icon && <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={27} /></span>}
+          <div>
+            <h1 className="page-title">{lib?.name ?? '…'}</h1>
+            <div className="mt-0.5 text-[.95rem] text-dim">{lib && lib.name !== kindLabel(lib.kind) && <span className="me-2.5">{kindLabel(lib.kind)}</span>}{data ? tn('{n} série', '{n} séries', data.total) : '\u00a0'}</div>
+          </div>
         </div>
-        <input className="input h-9 w-full sm:w-56" placeholder={t('Filtrer…')} value={filter} onChange={e => setFilter(e.target.value)} />
-        <select className="input h-9 w-44" value={sort} onChange={e => setSort(e.target.value)}>
-          {SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
-        </select>
-        <button className="btn btn-ghost btn-icon h-9 w-9" onClick={() => setDir(d => (d === 'asc' ? 'desc' : 'asc'))} title={t('Ordre')}>{dir === 'asc' ? <ArrowDownAZ size={18} /> : <ArrowUpZA size={18} />}</button>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <div className="find min-w-0 flex-1 sm:w-60 sm:flex-none"><ListFilter size={16} /><input className="input" placeholder={t('Filtrer…')} aria-label={t('Filtrer…')} value={filter} onChange={e => setFilter(e.target.value)} /></div>
+          <select className="input h-[2.35rem] w-36 shrink-0 rounded-full text-[.9rem] sm:w-44" value={sort} onChange={e => setSort(e.target.value)} aria-label={t('Ordre')}>
+            {SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
+          </select>
+          <button className="btn btn-ghost btn-icon h-[2.35rem] w-[2.35rem] shrink-0" onClick={() => setDir(d => (d === 'asc' ? 'desc' : 'asc'))} title={t('Ordre')} aria-label={t('Ordre')}>{dir === 'asc' ? <ArrowDownAZ size={18} /> : <ArrowUpZA size={18} />}</button>
+        </div>
       </div>
-      <div className="mb-5 flex flex-wrap gap-1">
-        <button className={`chip ${letter == null ? 'chip-accent' : ''}`} onClick={() => setLetter(null)}>{t('Tout')}</button>
-        {LETTERS.map(l => <button key={l} className={`chip w-7 justify-center px-0 ${letter === l ? 'chip-accent' : ''}`} onClick={() => setLetter(letter === l ? null : l)}>{l}</button>)}
+      {/* The alphabet is written from left to right in every language of the interface. */}
+      <div dir="ltr" className="letters mb-7">
+        <button aria-pressed={letter == null} onClick={() => setLetter(null)}>{t('Tout')}</button>
+        {LETTERS.map(l => <button key={l} aria-pressed={letter === l} onClick={() => setLetter(letter === l ? null : l)}>{l}</button>)}
       </div>
-      {isLoading && !data ? <Spinner /> : <VirtualGrid items={(data?.items ?? []).filter(s => visible(seriesInfo(s, 'library')))} square={square} />}
+      {isLoading && !data ? <Spinner /> : <VirtualGrid items={(data?.items ?? []).filter(s => visible(seriesInfo(s, 'library')))} square={square} kind={lib?.kind} />}
     </div>
   )
 }
 
-function VirtualGrid({ items, square }: { items: PagedSeries['items']; square: boolean }) {
+function VirtualGrid({ items, square, kind }: { items: PagedSeries['items']; square: boolean; kind?: LibraryKind }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1200)
   const [offset, setOffset] = useState(0)
@@ -73,11 +79,11 @@ function VirtualGrid({ items, square }: { items: PagedSeries['items']; square: b
     return () => ro.disconnect()
   }, [])
   const cardW = (width < 640 ? (square ? 168 : 144) : square ? 184 : 164) * useCardSize()
-  const gap = 16
+  const gap = width < 640 ? 14 : 20
   const cols = Math.max(1, Math.floor((width + gap) / (cardW + gap)))
   // The posters fill the row, so they are a little wider than asked.
   const real = (width - gap * (cols - 1)) / cols
-  const rowH = (square ? real : real * 1.5) + 58
+  const rowH = (square ? real : real * 1.5) + 52
   const rows = useMemo(() => Math.ceil(items.length / cols), [items.length, cols])
   const v = useWindowVirtualizer({ count: rows, estimateSize: () => rowH + gap, overscan: 4, scrollMargin: offset })
   useEffect(() => { v.measure() }, [rowH, v])
@@ -88,7 +94,7 @@ function VirtualGrid({ items, square }: { items: PagedSeries['items']; square: b
       {v.getVirtualItems().map(r => (
         <div key={r.key} className="absolute inset-x-0 grid" style={{ transform: `translateY(${r.start - offset}px)`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap }}>
           {items.slice(r.index * cols, r.index * cols + cols).map(s => (
-            <div key={s.id} className="[&>a]:w-full"><SeriesPoster s={s} square={square} /></div>
+            <div key={s.id} className="[&>a]:w-full"><SeriesPoster s={s} square={square} kind={kind} /></div>
           ))}
         </div>
       ))}

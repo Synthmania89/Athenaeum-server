@@ -1,5 +1,5 @@
 /*
- * Athenaeum Enhanced 1.1
+ * Athenaeum Enhanced 1.2
  * For books, comics, audiobooks and podcasts:
  * poster badges, keyboard shortcuts, random, hidden content, bookmarks, reviews, sleep timer, links.
  * Runs on window.Athenaeum (the plugin API of the web interface); ICONS comes from icons.js.
@@ -9,7 +9,7 @@
   if (!window.Athenaeum || window.__athEnhanced) return
   window.__athEnhanced = true
   const A = window.Athenaeum.plugin('enhanced')
-  const VERSION = '1.1.1'
+  const VERSION = '1.2.0'
 
   // ================================================================== text (French source, English below)
 
@@ -57,6 +57,8 @@
     '{n} non lus sur {t}': '{n} unread of {t}', '{n} tomes': '{n} volumes', 'Raccourcis clavier': 'Keyboard shortcuts',
     'Liens personnalisés': 'Custom links', 'Signet': 'Bookmark', 'Supprimer cet avis': 'Delete this review', 'Moi': 'Me',
     'Version {v}': 'Version {v}', 'environ {t}': 'about {t}', 'h': 'h', 'min': 'min', 'Positions': 'Positions',
+    'Verre des pastilles': 'Glass of the badges', 'Vitrail': 'Stained glass', 'Cristal fumé': 'Smoked crystal', 'Émail': 'Enamel', 'Taille des pastilles': 'Size of the badges', 'Reflet quand on pointe une affiche': 'A glint when a poster is pointed at',
+
   }
   const tr = (s, vars) => {
     let r = A.lang() === 'en' ? (EN[s] ?? s) : s
@@ -73,7 +75,7 @@
   let admin = {}
   const DEFAULTS = {
     'tags.format': true, 'tags.genre': true, 'tags.language': true, 'tags.rating': true, 'tags.age': true, 'tags.status': false, 'tags.count': true,
-    'tags.new': true, 'tags.newDays': 14, 'tags.read': true, 'tags.genreMax': 3, 'tags.replaceBuiltIn': true,
+    'tags.new': true, 'tags.newDays': 14, 'tags.read': true, 'tags.genreMax': 3, 'tags.replaceBuiltIn': true, 'tags.look': 'glass', 'tags.size': 100, 'tags.glint': true,
     'pos.format': 'tl', 'pos.new': 'tl', 'pos.read': 'tl', 'pos.genre': 'tr', 'pos.count': 'tr', 'pos.language': 'bl', 'pos.status': 'bl', 'pos.rating': 'br', 'pos.age': 'br',
     'random.button': true, 'random.scope': 'current', 'random.unread': false,
     'details.fileInfo': true, 'details.endTime': true, 'details.links': true, 'details.elsewhere': true, 'details.region': 'CA', 'reviews.enabled': true,
@@ -98,9 +100,9 @@
   // ================================================================== formats, genres, languages
 
   const FORMATS = {
-    epub: ['EPUB', '#2f855a'], pdf: ['PDF', '#c53030'], cbz: ['CBZ', '#6b46c1'], cbr: ['CBR', '#805ad5'], cb7: ['CB7', '#805ad5'],
-    zip: ['ZIP', '#6b46c1'], rar: ['RAR', '#805ad5'], folder: ['IMG', '#4a5568'], m4b: ['M4B', '#dd6b20'], mp3: ['MP3', '#2b6cb0'],
-    m4a: ['M4A', '#2c7a7b'], aac: ['AAC', '#2c7a7b'], flac: ['FLAC', '#b7791f'], ogg: ['OGG', '#4a5568'], opus: ['OPUS', '#4a5568'], audio: ['AUDIO', '#2b6cb0'], mobi: ['MOBI', '#2f855a'], azw3: ['AZW3', '#2f855a'],
+    epub: ['EPUB', '#10b981'], pdf: ['PDF', '#ef4444'], cbz: ['CBZ', '#8b5cf6'], cbr: ['CBR', '#a855f7'], cb7: ['CB7', '#a855f7'],
+    zip: ['ZIP', '#8b5cf6'], rar: ['RAR', '#a855f7'], folder: ['IMG', '#64748b'], m4b: ['M4B', '#f97316'], mp3: ['MP3', '#3b82f6'],
+    m4a: ['M4A', '#14b8a6'], aac: ['AAC', '#14b8a6'], flac: ['FLAC', '#eab308'], ogg: ['OGG', '#64748b'], opus: ['OPUS', '#64748b'], audio: ['AUDIO', '#3b82f6'], mobi: ['MOBI', '#22c55e'], azw3: ['AZW3', '#22c55e'],
   }
   const ext = name => { const m = /\.([a-z0-9]+)$/i.exec(name || ''); return m ? m[1].toLowerCase() : 'folder' }
 
@@ -144,6 +146,14 @@
     return 'tag'
   }
 
+  // The colour of each drawing.
+  const TINTS = {
+    rocket: '#38bdf8', 'wand-sparkles': '#a78bfa', zap: '#facc15', ghost: '#a78bfa', skull: '#fb7185', search: '#fbbf24', heart: '#f472b6', smile: '#fbbf24', 'moon-star': '#818cf8', bot: '#22d3ee',
+    shield: '#94a3b8', compass: '#34d399', swords: '#fb7185', drama: '#c084fc', landmark: '#dba97a', 'user-round': '#7dd3fc', brain: '#f0abfc', briefcase: '#7dd3fc', atom: '#2dd4bf', baby: '#fda4af',
+    trophy: '#fcd34d', music: '#e879f9', coffee: '#d9a679', utensils: '#fb923c', 'graduation-cap': '#60a5fa', cat: '#86efac', feather: '#fde047', 'gamepad-2': '#4ade80', scale: '#cbd5e1', 'heart-pulse': '#f87171',
+    lightbulb: '#fde047', palette: '#f9a8d4', tag: '#cbd5e1',
+  }
+
   const LANGS = {
     fr: /^(fr|fre|fra|french|francais)/, en: /^(en|eng|english|anglais)/, ja: /^(ja|jp|jpn|japanese|japonais)/, es: /^(es|spa|spanish|espagnol)/,
     de: /^(de|ger|deu|german|allemand)/, it: /^(it|ita|italian|italien)/, ko: /^(ko|kor|korean|coreen)/, zh: /^(zh|chi|zho|chinese|chinois)/,
@@ -155,7 +165,7 @@
     for (const [code, re] of Object.entries(LANGS)) if (re.test(f)) return code.toUpperCase()
     return f.length >= 2 ? f.slice(0, 2).toUpperCase() : null
   }
-  const STATUS = { ended: ['Terminée', '#2f855a'], completed: ['Terminée', '#2f855a'], ongoing: ['En cours', '#2b6cb0'], hiatus: ['En pause', '#b7791f'], cancelled: ['Annulée', '#9b2c2c'] }
+  const STATUS = { ended: ['Terminée', '#10b981'], completed: ['Terminée', '#10b981'], ongoing: ['En cours', '#3b82f6'], hiatus: ['En pause', '#f59e0b'], cancelled: ['Annulée', '#ef4444'] }
   const adult = a => /adult|mature|erotic|porn|hentai|\bx\s*18|\br-?\s*18|18\s*\+|^x$|^18$/i.test(a || '')
   // A podcast marked "explicit" swears: it is not for adults only.
   const ageText = a => (adult(a) ? '18+' : /explicit/i.test(a) ? 'E' : String(a).slice(0, 6))
@@ -187,7 +197,7 @@
     // Series and books alike; the name slides out of the icon while the card is pointed at (server 1.6.1).
     if (get('tags.genre') && card.genres) {
       card.genres.split(',').map(g => g.trim()).filter(Boolean).slice(0, get('tags.genreMax'))
-        .forEach((g, i) => out.push({ pos: pos('genre'), icon: icon(genreIcon(g)), label: g, title: g, order: 10 + i }))
+        .forEach((g, i) => { const name = genreIcon(g); out.push({ pos: pos('genre'), icon: icon(name), tint: TINTS[name] ?? TINTS.tag, label: g, title: g, order: 10 + i }) })
     }
     if (series && get('tags.language')) {
       const code = langCode(card.language)
@@ -198,10 +208,10 @@
       out.push({ pos: pos('status'), text: tr(label), bg, order: 21 })
     }
     if (series && get('tags.rating') && card.rating != null && card.rating > 0)
-      out.push({ pos: pos('rating'), text: `★ ${Number(card.rating).toFixed(1)}`, color: '#f6c343', title: tr('Note'), order: 30 })
+      out.push({ pos: pos('rating'), icon: icon('star'), text: Number(card.rating).toFixed(1), tint: '#f59e0b', className: 'ae-rating', title: tr('Note'), order: 30 })
     if (series && get('tags.age') && card.ageRating) {
       const a = adult(card.ageRating)
-      out.push({ pos: pos('age'), text: ageText(card.ageRating), bg: a ? '#c53030' : undefined, title: card.ageRating, order: 31 })
+      out.push({ pos: pos('age'), text: ageText(card.ageRating), bg: a ? '#e11d48' : undefined, title: card.ageRating, order: 31 })
     }
     if (!series && card.format === 'audio' && card.duration > 0)
       out.push({ pos: 'br', text: hours(card.duration), order: 32 })
@@ -705,11 +715,19 @@
     }))
   }
 
+  const LOOKS = [['glass', 'Vitrail'], ['crystal', 'Cristal fumé'], ['enamel', 'Émail']]
   const POS = [['tl', 'Haut gauche'], ['tr', 'Haut droite'], ['bl', 'Bas gauche'], ['br', 'Bas droite']]
   function tabPosters(body) {
     const rows = [['new', 'tags.new', 'Nouveau'], ['read', 'tags.read', 'Lu'], ['format', 'tags.format', 'Format (EPUB, CBZ, M4B…)'], ['count', 'tags.count', 'Tomes non lus'],
       ['genre', 'tags.genre', 'Genres'], ['language', 'tags.language', 'Langue'], ['status', 'tags.status', 'Statut'], ['rating', 'tags.rating', 'Note'], ['age', 'tags.age', 'Âge']]
+    // Each glass is shown on a cover of its own library when there is one.
+    const sample = `<span class="ath-badge ath-badge-lit" style="--tint:var(--accent)">${esc(tr('NOUVEAU'))}</span><span class="ath-badge" style="--tint:#10b981">EPUB</span><span class="ath-badge" style="--tint:#f97316">M4B</span>
+      <span class="ath-badge ath-badge-icon" style="--tint:#38bdf8"><span class="ath-badge-svg">${icon('rocket')}</span></span><span class="ath-badge ath-badge-icon" style="--tint:#f472b6"><span class="ath-badge-svg">${icon('heart')}</span></span>`
     body.innerHTML = `
+      <h3 class="ae-h3">${esc(tr('Verre des pastilles'))}</h3>
+      <div class="ae-looks" role="radiogroup" aria-label="${esc(tr('Verre des pastilles'))}">${LOOKS.map(([id, label]) => `<button class="ae-look ${get('tags.look') === id ? 'on' : ''}" role="radio" aria-checked="${get('tags.look') === id}" data-look="${id}"><span class="ae-look-pic" data-badges="${id}">${sample}</span>${esc(tr(label))}</button>`).join('')}</div>
+      <div class="ae-inline"><span>${esc(tr('Taille des pastilles'))}</span><input type="range" class="slider ae-size" dir="ltr" min="80" max="160" step="5" value="${get('tags.size')}" aria-label="${esc(tr('Taille des pastilles'))}"><b class="ae-size-n">${get('tags.size')} %</b></div>
+      ${toggle('tags.glint', 'Reflet quand on pointe une affiche')}
       <h3 class="ae-h3">${esc(tr('Pastilles sur les affiches'))}</h3>
       <div class="ae-grid">${rows.map(([p, key, label]) => `<div class="ae-tag-row">${toggle(key, label)}${select(`pos.${p}`, POS)}</div>`).join('')}</div>
       <div class="ae-inline"><span>${esc(tr('Genres affichés'))}</span>${number('tags.genreMax', 1, 5)}<span>${esc(tr('« Nouveau » pendant (jours)'))}</span>${number('tags.newDays', 1, 365)}</div>
@@ -719,6 +737,12 @@
       <label class="ae-toggle"><input type="checkbox" class="ae-scope" ${get('random.scope') === 'current' ? 'checked' : ''}><span>${esc(tr('Au hasard : bibliothèque ouverte seulement'))}</span></label>
       ${toggle('random.unread', 'Au hasard : seulement les séries non lues')}`
     wire(body)
+    body.querySelectorAll('.ae-look').forEach(b => b.addEventListener('click', () => { set('tags.look', b.dataset.look); drawPanel() }))
+    const size = body.querySelector('.ae-size')
+    const fill = () => { size.style.setProperty('--fill', `${(size.value - 80) / 80 * 100}%`); body.querySelector('.ae-size-n').textContent = `${size.value} %` }
+    size.addEventListener('input', () => { fill(); document.documentElement.style.setProperty('--badge-scale', size.value / 100) })
+    size.addEventListener('change', () => set('tags.size', Number(size.value)))
+    fill()
     // Stored as 'current' / 'all'.
     const scope = body.querySelector('.ae-scope')
     scope.addEventListener('change', () => set('random.scope', scope.checked ? 'current' : 'all'))
@@ -829,6 +853,10 @@
 
   let unHeader = null
   function apply() {
+    const root = document.documentElement
+    root.dataset.badges = LOOKS.some(l => l[0] === get('tags.look')) ? get('tags.look') : 'glass'
+    root.dataset.badgeGlint = get('tags.glint') ? 'on' : 'off'
+    root.style.setProperty('--badge-scale', Math.min(1.6, Math.max(.8, (get('tags.size') || 100) / 100)))
     A.badges.hideBuiltIn(!!get('tags.replaceBuiltIn'))
     registerShortcuts()
     if (get('random.button') && !unHeader) unHeader = A.header.register('random', { label: `${tr('Au hasard')} (R)`, icon: icon('shuffle'), run: () => void random() })

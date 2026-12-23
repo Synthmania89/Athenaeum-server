@@ -19,7 +19,7 @@ export function OwlPicker({ value, onPick, onPhoto, onClose }: { value: string |
 
   return (
     <Modal wide title={t('Choisir une chouette')} onClose={onClose} footer={<>
-      <button className="btn btn-ghost mr-auto" disabled={busy} onClick={() => file.current?.click()}><Camera size={16} />{t('Mettre ma photo')}</button>
+      <button className="btn btn-ghost me-auto" disabled={busy} onClick={() => file.current?.click()}><Camera size={16} />{t('Mettre ma photo')}</button>
       <button className="btn btn-primary" disabled={busy || (!isPhoto(value) && value === owlKey(owl))} onClick={() => void run(onPick(owlKey(owl)))}><Check size={16} />{t('Prendre cette chouette')}</button>
       <input ref={file} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void run(onPhoto(f)); e.target.value = '' }} />
     </>}>

@@ -12,6 +12,8 @@ import { Backdrop, Details } from './Series'
 import { ExtActions, ExtSections } from '../components/ExtSlots'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
 import type { DetailInfo } from '../ext'
+import { useInLibrary } from '../here'
+import { binding } from '../components/Cards'
 import { locale, t } from '../i18n'
 
 export function ItemPage() {
@@ -23,6 +25,7 @@ export function ItemPage() {
   const together = useReadAndListen()
   const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => api.get<ItemDetail>(`api/items/${id}`) })
   const [more, setMore] = useState(false)
+  useInLibrary(d?.libraryId)
   if (isLoading || !d) return <div className="pt-24"><Spinner /></div>
 
   const i = d.card
@@ -41,24 +44,25 @@ export function ItemPage() {
 
   return (
     <div className="pb-12">
-      <Backdrop backdrop={null} cover={i.cover ?? d.seriesCover} />
-      <div className="relative mx-auto -mt-[22vh] max-w-[1600px] px-4 sm:px-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end">
-          <div className={`mx-auto shrink-0 md:mx-0 ${square ? 'w-56 md:w-64' : 'w-44 md:w-56'}`}>
-            <div className="card-img" style={{ aspectRatio: square ? '1' : `${Math.min(Math.max(i.aspect || 0.7, 0.5), 1)}` }}>
+      <Backdrop backdrop={d.seriesBackdrop} cover={i.cover ?? d.seriesCover} />
+      <div className="relative mx-auto -mt-[28vh] max-w-[1600px] px-4 sm:px-8">
+        <div className="over flex flex-col gap-6 md:flex-row md:items-end md:gap-9">
+          <div className={`mx-auto shrink-0 md:mx-0 ${square ? 'w-56 md:w-72' : 'w-44 md:w-64'}`}>
+            <div className={`card-img ${binding(square, d.kind)}`} style={{ aspectRatio: square ? '1' : `${Math.min(Math.max(i.aspect || 0.7, 0.5), 1)}` }}>
               <Img k={i.cover ?? (d.kind === 'podcast' ? d.seriesCover : null)} hash={i.blurhash} width={400} eager title={i.title || d.seriesName} className="h-full w-full" />
               {pct > 0 && pct < 1 && <div className="progress-track absolute inset-x-0 bottom-0"><div className="progress-bar" style={{ width: `${pct * 100}%` }} /></div>}
             </div>
           </div>
-          <div className="min-w-0 flex-1 pb-1 text-center md:text-left">
-            <Link to="/series/$id" params={{ id: String(i.seriesId) }} className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline">{d.seriesName}</Link>
-            <h1 className="mt-1 text-2xl font-extrabold leading-tight text-white drop-shadow sm:text-4xl">{itemLabel(i)}</h1>
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-fg/85 md:justify-start">
+          <div className="min-w-0 flex-1 pb-1 text-center md:text-start">
+            <Link to="/series/$id" params={{ id: String(i.seriesId) }} className="inline-flex items-center gap-1 text-[.95rem] font-semibold text-accent hover:underline"><ChevronLeft size={16} className="flip" />{d.seriesName}</Link>
+            <h1 className="mt-1.5 text-[1.8rem] font-extrabold leading-[1.12] tracking-[-.02em] sm:text-5xl">{itemLabel(i)}</h1>
+            <div className="facts mt-3.5 justify-center md:justify-start">
+              {d.authors && <span className="font-semibold text-fg">{d.authors.split(',').slice(0, 2).join(',')}</span>}
               {i.year && <span>{i.year}</span>}
               {audio ? <span>{formatHours(i.duration)}</span> : i.pageCount > 0 && <span>{t('{n} pages', { n: i.pageCount })}</span>}
               <span className="uppercase">{i.format === 'imageFolder' ? t('images') : i.format === 'archive' ? d.path.split('.').pop() : i.format}</span>
               <span>{(d.size / 1048576).toFixed(d.size > 1073741824 ? 0 : 1)} {t('Mo')}</span>
-              {pct > 0 && <span className="text-accent">{i.progress?.finished ? t('Terminé') : `${Math.round(pct * 100)} %`}</span>}
+              {pct > 0 && <span className="font-semibold text-accent">{i.progress?.finished ? t('Terminé') : `${Math.round(pct * 100)} %`}</span>}
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {/* With a linked book, play and resume open it too; "audio only" stays one click away. */}
@@ -72,34 +76,34 @@ export function ItemPage() {
               <button className="btn btn-ghost btn-icon" title={i.progress?.finished ? t('Marquer non lu') : t('Marquer comme lu')} onClick={() => void mark(!i.progress?.finished)}>
                 {i.progress?.finished ? <RotateCcw size={18} /> : <Check size={18} />}
               </button>
-              {d.prevId && <Link to="/item/$id" params={{ id: String(d.prevId) }} className="btn btn-ghost btn-icon" title={t('Précédent')}><ChevronLeft size={18} /></Link>}
-              {d.nextId && <Link to="/item/$id" params={{ id: String(d.nextId) }} className="btn btn-ghost btn-icon" title={t('Suivant')}><ChevronRight size={18} /></Link>}
+              {d.prevId && <Link to="/item/$id" params={{ id: String(d.prevId) }} className="btn btn-ghost btn-icon" title={t('Précédent')}><ChevronLeft size={18} className="flip" /></Link>}
+              {d.nextId && <Link to="/item/$id" params={{ id: String(d.nextId) }} className="btn btn-ghost btn-icon" title={t('Suivant')}><ChevronRight size={18} className="flip" /></Link>}
               <ExtActions detail={detail} />
               {me.isAdmin && <AdminMenu target={{ type: 'item', data: d }} />}
             </div>
           </div>
         </div>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
+        <div className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_22rem]">
           <div>
-            {d.genres && <div className="mb-4 flex flex-wrap gap-1.5">{d.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
+            {d.genres && <div className="mb-5 flex flex-wrap gap-2">{d.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
             {d.summary ? (
               <div>
                 <p className={`prose-summary ${more ? '' : 'line-clamp-4'}`}>{d.summary}</p>
-                {d.summary.length > 300 && <button className="mt-1 text-sm font-semibold text-accent" onClick={() => setMore(v => !v)}>{more ? t('Moins') : t('Plus')}</button>}
+                {d.summary.length > 300 && <button className="mt-2 text-[.95rem] font-semibold text-accent hover:underline" onClick={() => setMore(v => !v)}>{more ? t('Moins') : t('Plus')}</button>}
               </div>
             ) : <p className="text-dim">{t('Aucun résumé.')}</p>}
 
             {d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}
 
             {audio && d.chapters.length > 0 && (
-              <section className="mt-8">
-                <h2 className="mb-3 text-lg font-bold">{t('Chapitres')} <span className="text-sm font-normal text-dim">{d.chapters.length}</span></h2>
-                <div className="surface divide-y divide-[var(--border-dark)] overflow-hidden rounded-xl">
+              <section className="mt-10">
+                <h2 className="sect-title mb-4">{t('Chapitres')}<small>{d.chapters.length}</small></h2>
+                <div className="surface divide-y divide-[var(--hair)] overflow-hidden">
                   {d.chapters.map(c => {
                     const done = (i.progress?.position ?? 0) >= c.end - 1
                     return (
-                      <button key={c.index} onClick={() => player.play(d, c.start)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-white/5">
+                      <button key={c.index} onClick={() => player.play(d, c.start)} className="flex w-full items-center gap-3.5 px-4 py-3 text-start text-[.94rem] hover:bg-fg/6">
                         <Play size={14} className="shrink-0 text-accent" />
                         <span className={`flex-1 truncate ${done ? 'text-dim' : ''}`}>{c.title}</span>
                         <span className="shrink-0 tabular-nums text-xs text-dim">{formatDuration(c.end - c.start)}</span>

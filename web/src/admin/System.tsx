@@ -53,7 +53,7 @@ export function useRestart() {
   }
   const overlay = state === 'idle' ? null : (
     <div className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-6 text-center">
-      <div className="surface max-w-md rounded-2xl p-8">
+      <div className="surface max-w-md p-8">
         <Owl pose={state === 'waiting' ? 'searching' : state === 'shutdown' ? 'asleep' : 'oops'} size={190} className={`mb-4 ${state === 'waiting' ? 'owl-float' : ''}`} />
         <p className="font-semibold">{state === 'waiting' ? t('Redémarrage du serveur…') : state === 'late' ? t('Le serveur ne revient pas.') : t('Le serveur est arrêté.')}</p>
         <p className="mt-2 text-sm text-dim">{state === 'waiting' ? t('La page se rechargera toute seule.') : startHint(mode)}</p>
@@ -76,7 +76,7 @@ export function ServerCard() {
   const rows: [string, string][] = i ? [
     [t('Version'), `Athenaeum Server ${i.version}`],
     [t('Fonctionne comme'), t(MODE_LABEL[i.mode] ?? i.mode)],
-    [t('Machine'), `${i.machine} · ${i.os}`],
+    [t('Machine'), `${i.machine}, ${i.os}`],
     [t('Adresse locale'), `http://localhost:${i.port}${i.baseUrl || ''}`],
     [t('Dossier de données'), i.dataDir],
     [t('Fichier de configuration'), i.configFile],
@@ -87,9 +87,9 @@ export function ServerCard() {
       {/* In Docker, a server that stops by itself is started again: "docker stop" is the way. */}
       {i?.mode !== 'container' && <button className="btn btn-ghost h-9 text-red-300 hover:text-red-200" onClick={() => void shutdown()} disabled={!i}><Power size={15} />{t('Arrêter')}</button>}
     </>}>
-      <div className="grid gap-x-6 gap-y-2 text-sm md:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0"><div className="text-xs text-dim">{label}</div><div className="truncate" title={value}>{value}</div>{label === t('Version') && <div className="text-xs"><VersionState /></div>}</div>
+          <div key={label} className="min-w-0"><div className="text-sm text-dim">{label}</div><div className="truncate font-medium" title={value}>{value}</div>{label === t('Version') && <div className="text-sm"><VersionState /></div>}</div>
         ))}
       </div>
       {overlay}
@@ -102,7 +102,7 @@ export function RestartBanner() {
   const { restart, overlay } = useRestart()
   if (!info.data?.restartRequired) return overlay
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm">
+    <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[1.1rem] border border-amber-400/40 bg-amber-400/10 px-5 py-3.5">
       <Power size={18} className="text-amber-300" />
       <span className="flex-1">{t('Des changements prendront effet au prochain redémarrage du serveur.')}</span>
       <button className="btn btn-primary h-9" onClick={() => void restart()}>{t('Redémarrer maintenant')}</button>
@@ -126,7 +126,7 @@ export function CustomCss({ values, onSaved }: { values: Record<string, string>;
   const examples: [string, string][] = [
     [t('Coins carrés'), ':root { --radius: 4px; }\n.rounded-xl, .rounded-2xl { border-radius: 6px !important; }'],
     [t('Thème externe (@import)'), '@import url("https://example.com/theme.css");'],
-    [t('Masquer le carrousel'), 'section.relative.h-\\[68vh\\] { display: none; }'],
+    [t('Masquer le carrousel'), '.hero { display: none; }'],
   ]
   return (
     <Card title={t('CSS personnalisé')} actions={<button className="btn btn-primary h-9" disabled={busy} onClick={() => void save()}><Save size={15} />{t('Enregistrer')}</button>}>
@@ -192,7 +192,7 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
         <div>
           <label className="label">{t('Rangées, dans l\'ordre')}</label>
           {sections.map((k, i) => (
-            <div key={k} className="mb-1 flex items-center gap-2 rounded-lg bg-black/20 px-2 py-1.5 text-sm">
+            <div key={k} className="mb-1 flex items-center gap-2 rounded-lg bg-well px-2 py-1.5 text-sm">
               <input type="checkbox" className="accent-[var(--accent)]" checked={on.has(k)} onChange={e => setOn(s => { const n = new Set(s); if (e.target.checked) n.add(k); else n.delete(k); return n })} />
               <span className={`flex-1 ${on.has(k) ? '' : 'text-dim line-through'}`}>{t(SECTIONS.find(s => s[0] === k)![1])}</span>
               <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>

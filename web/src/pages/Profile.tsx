@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Feather, Camera, Images, Home as HomeIcon, KeyRound, Languages, Palette, Type, User } from 'lucide-react'
-import { useState } from 'react'
-import { type AuthState, api, ApiError, type Home, isSquare } from '../api'
+import { useEffect, useRef, useState } from 'react'
+import { type AuthState, api, ApiError, type Home, img, isSquare } from '../api'
 import { applyCardSize, CARD_MAX, CARD_MIN, saveCardSize, useCardSize } from '../cardSize'
 import { SeriesPoster } from '../components/Cards'
 import { useMe } from '../auth'
@@ -13,7 +13,8 @@ import { SPOTLIGHT_SOURCES } from '../admin/System'
 import { Avatar } from '../components/Avatar'
 import { Coffee } from '../components/Coffee'
 import { OwlPicker } from '../components/OwlPicker'
-import { t } from '../i18n'
+import { isPhoto, parseOwl } from '../owls'
+import { locale, t } from '../i18n'
 import { LogoPicker } from '../admin/Admin'
 import { savedLogo, type LogoStyle } from '../components/Logo'
 import { currentTheme, THEMES } from '../theme'
@@ -46,76 +47,124 @@ export function ProfilePage() {
     catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
   }
 
+  const stats = useQuery({ queryKey: ['me', 'stats'], queryFn: () => api.get<{ finished: number; current: number; hours: number; pages: number }>('api/me/stats') }).data
+  const counts: [string, number][] = stats ? [
+    [t('terminés'), stats.finished], [t('en cours'), stats.current], [t('heures écoutées'), Math.round(stats.hours)], [t('pages lues'), stats.pages],
+  ] : []
+  const [here, box] = useSection(SECTIONS.map(x => x.id))
+
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-20 sm:px-8">
-      <div className="mb-8 flex items-center gap-4">
-        <button onClick={() => setPicking(true)} className="group relative" title={t('Changer l\'avatar')}>
-          <Avatar name={me.name} k={me.avatar} size={88} />
-          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 opacity-0 transition-opacity group-hover:opacity-100"><Camera size={24} /></span>
-        </button>
-        <div>
-          <h1 className="text-2xl font-extrabold">{me.name}</h1><p className="text-sm text-dim">{me.isAdmin ? t('Administrateur') : t('Utilisateur')}</p>
-          <div className="mt-2 flex gap-2">
-            <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => setPicking(true)}><Feather size={14} />{t('Changer l\'avatar')}</button>
-          </div>
-        </div>
+    <div className="pb-6">
+      {/* The glass behind their owl, or their photo, lights the top of the page. */}
+      <div className="melt relative h-[17rem] overflow-hidden" aria-hidden>
+        <img src={isPhoto(me.avatar) ? img(me.avatar, 400) : `avatars/back-${parseOwl(me.avatar).backdrop}.webp`} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-55 blur-2xl saturate-150" />
       </div>
-
-      <Section icon={<Languages size={18} />} title={t('Langue')}><LanguagePicker compact save={me.preferences} /></Section>
-
-      <Section icon={<Type size={18} />} title={t('Police')}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {FONTS.map(f => (
-            <button key={f.id} onClick={() => { setFont(f.id); saveFont(f.id) }}
-              className={`rounded-xl border px-3 py-3 text-left ${font === f.id ? 'border-accent bg-accent-soft' : 'border-line-dark hover:bg-white/5'}`} style={{ fontFamily: f.family }}>
-              <div className="text-base font-semibold">{f.name}</div>
-              <div className="text-xs text-dim">{f.note ? t(f.note) : 'Aa Bb 123'}</div>
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section icon={<Palette size={18} />} title={t('Thème')}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {THEMES.map(th => (
-            <button key={th.id} onClick={() => { setTheme(th.id); saveTheme(th.id) }}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm ${theme === th.id ? 'border-accent' : 'border-line-dark hover:bg-white/5'}`}
-              style={{ background: th.cardGradient, color: th.text }}>
-              <span className="h-5 w-5 shrink-0 rounded-full" style={{ background: th.accent }} />{t(th.name)}
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section icon={<Feather size={18} />} title={t('Logo')}>
-        <LogoPicker theme={theme} value={logo} onPick={s => { setLogo(s); savePref('ath.logo', s); window.dispatchEvent(new Event('ath:look')) }} />
-      </Section>
-
-      <Section icon={<Images size={18} />} title={t('Taille des cartes')}><CardSize /></Section>
-
-      <Section icon={<HomeIcon size={18} />} title={t('Accueil')}>
-        <label className="label">{t('En tête de l\'accueil (carrousel)')}</label>
-        <select className="input max-w-sm" value={spot} onChange={e => { setSpot(e.target.value); savePref('ath.home.spotlight', e.target.value); void qc.invalidateQueries({ queryKey: ['home'] }) }}>
-          <option value="">{t('Choix du serveur')}</option>
-          {SPOTLIGHT_SOURCES.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
-        </select>
-      </Section>
-
-      <Section icon={<KeyRound size={18} />} title={t('Mot de passe')}>
-        {me.local ? (
-          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <div><label className="label">{t('Mot de passe actuel')}</label><input className="input" type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></div>
-            <div><label className="label">{t('Nouveau mot de passe')}</label><input className="input" type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></div>
-            <button className="btn btn-primary" disabled={!current || next.length < 6} onClick={() => void changePassword()}>{t('Changer')}</button>
+      <div className="relative mx-auto -mt-[8.5rem] max-w-[76rem] px-4 sm:px-8">
+        <header className="mb-10 flex flex-col items-center gap-x-7 gap-y-5 text-center sm:flex-row sm:items-end sm:text-start">
+          <button onClick={() => setPicking(true)} className="group relative shrink-0 rounded-full shadow-2xl ring-4 ring-[color-mix(in_srgb,var(--accent)_70%,transparent)]" title={t('Changer l\'avatar')} aria-label={t('Changer l\'avatar')}>
+            <Avatar name={me.name} k={me.avatar} size={136} />
+            <span className="absolute bottom-0 end-0 grid h-10 w-10 place-items-center rounded-full bg-accent text-on-accent shadow-lg transition group-hover:scale-110"><Camera size={19} /></span>
+          </button>
+          <div className="min-w-0 flex-1 sm:pb-3">
+            <h1 className="page-title [overflow-wrap:anywhere]">{me.name}</h1>
+            <p className="mt-1 text-dim">{me.isAdmin ? t('Administrateur') : t('Utilisateur')}</p>
           </div>
-        ) : <p className="flex items-center gap-2 text-sm text-dim"><User size={15} />{t('Ce compte se connecte par un portail externe : le mot de passe se change dans ce portail.')}</p>}
-      </Section>
-      <Coffee className="mt-14" />
-      <p className="mt-8 text-center text-xs text-dim">Athenaeum Server {qc.getQueryData<AuthState>(['auth'])?.version ?? ''}<br />{t('Construit par Synthmania et Nyx.')}</p>
+          {counts.length > 0 && (
+            <dl className="grid grid-cols-4 gap-x-6 text-center sm:pb-3 sm:text-start md:gap-x-9">
+              {counts.map(([what, n]) => <div key={what} className="flex flex-col-reverse"><dt className="text-sm leading-tight text-dim">{what}</dt><dd className="text-[1.7rem] font-bold tabular-nums leading-tight">{n.toLocaleString(locale())}</dd></div>)}
+            </dl>
+          )}
+        </header>
+
+        <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
+          <nav className="side mb-6 lg:sticky lg:top-[6.75rem] lg:mb-0 lg:self-start" aria-label={t('Mon profil')}>
+            {SECTIONS.map(({ id, name, Icon }) => <button key={id} aria-current={here === id ? 'page' : undefined} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}><Icon />{t(name)}</button>)}
+          </nav>
+          <div ref={box} className="min-w-0">
+            <Section id="look" icon={<Palette size={19} />} title={t('Thème')}>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                {THEMES.map(th => (
+                  <button key={th.id} aria-pressed={theme === th.id} onClick={() => { setTheme(th.id); saveTheme(th.id) }} className={`choice overflow-hidden !p-0 ${theme === th.id ? 'choice-on' : ''}`}>
+                    {/* A small room in the colours of the theme. */}
+                    <span aria-hidden className="relative block h-20 overflow-hidden" style={{ background: `radial-gradient(6rem 3rem at 50% -1rem, ${th.accentAlpha}, transparent), ${th.backgroundGradient}` }}>
+                      <span className="absolute inset-x-2.5 top-2.5 h-3 rounded-full" style={{ background: th.headerColor, border: `1px solid ${th.border}` }} />
+                      <span className="absolute start-7 top-[1.35rem] h-2 w-1.5" style={{ background: th.accent }} />
+                      {[0, 1, 2, 3].map(n => <span key={n} className="absolute bottom-0 h-9 w-6 rounded-t-[3px]" style={{ insetInlineStart: `${.7 + n * 1.85}rem`, background: n === 0 ? th.accent : th.border, opacity: n === 0 ? 1 : .85 - n * .15 }} />)}
+                    </span>
+                    <span className="block px-3 py-2.5 text-[.9rem]">{t(th.name)}</span>
+                  </button>
+                ))}
+              </div>
+            </Section>
+
+            <Section id="font" icon={<Type size={19} />} title={t('Police')}>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {FONTS.map(f => (
+                  <button key={f.id} aria-pressed={font === f.id} onClick={() => { setFont(f.id); saveFont(f.id) }} className={`choice ${font === f.id ? 'choice-on' : ''}`} style={{ fontFamily: f.family }}>
+                    <span className="block text-[1.05rem] leading-snug">{f.name}</span>
+                    <span className="mt-0.5 block text-sm font-normal text-dim">{f.note ? t(f.note) : 'Aa Bb 123'}</span>
+                  </button>
+                ))}
+              </div>
+            </Section>
+
+            <Section id="lang" icon={<Languages size={19} />} title={t('Langue')}><LanguagePicker save={me.preferences} /></Section>
+
+            <Section id="cards" icon={<Images size={19} />} title={t('Taille des cartes')}><CardSize /></Section>
+
+            <Section id="logo" icon={<Feather size={19} />} title={t('Logo')}>
+              <LogoPicker theme={theme} value={logo} onPick={s => { setLogo(s); savePref('ath.logo', s); window.dispatchEvent(new Event('ath:look')) }} />
+            </Section>
+
+            <Section id="home" icon={<HomeIcon size={19} />} title={t('Accueil')}>
+              <label className="label" htmlFor="spot">{t('En tête de l\'accueil (carrousel)')}</label>
+              <select id="spot" className="input max-w-sm" value={spot} onChange={e => { setSpot(e.target.value); savePref('ath.home.spotlight', e.target.value); void qc.invalidateQueries({ queryKey: ['home'] }) }}>
+                <option value="">{t('Choix du serveur')}</option>
+                {SPOTLIGHT_SOURCES.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
+              </select>
+            </Section>
+
+            <Section id="password" icon={<KeyRound size={19} />} title={t('Mot de passe')}>
+              {me.local ? (
+                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                  <div><label className="label">{t('Mot de passe actuel')}</label><input className="input" type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></div>
+                  <div><label className="label">{t('Nouveau mot de passe')}</label><input className="input" type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></div>
+                  <button className="btn btn-primary" disabled={!current || next.length < 6} onClick={() => void changePassword()}>{t('Changer')}</button>
+                </div>
+              ) : <p className="flex items-center gap-2 text-sm text-dim"><User size={15} />{t('Ce compte se connecte par un portail externe : le mot de passe se change dans ce portail.')}</p>}
+            </Section>
+          </div>
+        </div>
+        <Coffee className="mt-16" />
+        <p className="mt-8 text-center text-sm text-dim">Athenaeum Server {qc.getQueryData<AuthState>(['auth'])?.version ?? ''}<br />{t('Construit par Synthmania et Nyx.')}</p>
+      </div>
       {picking && <OwlPicker value={me.avatar} onPick={pickOwl} onPhoto={uploadAvatar} onClose={() => setPicking(false)} />}
       {toast && <Toast text={toast.text} tone={toast.tone} />}
     </div>
   )
+}
+
+const SECTIONS = [
+  { id: 'look', name: 'Thème', Icon: Palette }, { id: 'font', name: 'Police', Icon: Type }, { id: 'lang', name: 'Langue', Icon: Languages }, { id: 'cards', name: 'Taille des cartes', Icon: Images },
+  { id: 'logo', name: 'Logo', Icon: Feather }, { id: 'home', name: 'Accueil', Icon: HomeIcon }, { id: 'password', name: 'Mot de passe', Icon: KeyRound },
+]
+
+/** The section under the header while the page scrolls. */
+function useSection(ids: string[]) {
+  const [here, setHere] = useState(ids[0])
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const look = () => {
+      const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      let on = ids[0]
+      for (const id of ids) if ((document.getElementById(id)?.getBoundingClientRect().top ?? 1e9) < 190) on = id
+      setHere(bottom ? ids[ids.length - 1] : on)
+    }
+    window.addEventListener('scroll', look, { passive: true })
+    return () => window.removeEventListener('scroll', look)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return [here, box] as const
 }
 
 /** Bigger or smaller posters on the home page, in the libraries and in a series, shown on real ones while the slider moves. */
@@ -128,12 +177,12 @@ function CardSize() {
   return (
     <>
       <div className="flex items-center gap-4">
-        <span aria-hidden className="h-5 w-3.5 shrink-0 rounded-[3px] bg-white/25" />
+        <span aria-hidden className="h-5 w-3.5 shrink-0 rounded-[3px] bg-fg/25" />
         <input type="range" className="slider flex-1" min={CARD_MIN * 100} max={CARD_MAX * 100} step={5} value={percent} aria-label={t('Taille des cartes')} aria-valuetext={`${percent} %`}
           style={{ '--fill': `${(size - CARD_MIN) / (CARD_MAX - CARD_MIN) * 100}%` } as React.CSSProperties}
           onChange={e => applyCardSize(Number(e.target.value) / 100)} onPointerUp={() => saveCardSize(size)} onKeyUp={() => saveCardSize(size)} onBlur={() => saveCardSize(size)} />
-        <span aria-hidden className="h-9 w-6 shrink-0 rounded-[4px] bg-white/25" />
-        <span className="w-12 text-right text-sm font-semibold tabular-nums">{percent} %</span>
+        <span aria-hidden className="h-9 w-6 shrink-0 rounded-[4px] bg-fg/25" />
+        <span className="w-12 text-end font-semibold tabular-nums">{percent} %</span>
       </div>
       <p className="mt-3 text-sm text-dim">{t('Pour l\'accueil, les bibliothèques et les tomes d\'une série. Gardé avec votre compte, sur tous vos appareils.')}</p>
       {percent !== 100 && <button className="btn btn-ghost mt-3 h-8 px-3 text-xs" onClick={() => saveCardSize(1)}>{t('Taille normale')}</button>}
@@ -142,10 +191,10 @@ function CardSize() {
   )
 }
 
-function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function Section({ id, icon, title, children }: { id: string; icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <section className="surface mb-5 rounded-2xl p-5">
-      <h2 className="mb-4 flex items-center gap-2 font-bold"><span className="text-accent">{icon}</span>{title}</h2>
+    <section id={id} className="surface mb-5 scroll-mt-[6.75rem] p-5 sm:p-6">
+      <h2 className="sect-title mb-5 flex items-center gap-2.5"><span className="text-accent">{icon}</span>{title}</h2>
       {children}
     </section>
   )

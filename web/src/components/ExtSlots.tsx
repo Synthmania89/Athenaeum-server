@@ -55,9 +55,9 @@ export function ExtHeaderButtons() {
   return (
     <>
       {ext.header().map((b, i) => (
-        <button key={i} className={`btn btn-icon relative hover:bg-white/10 sm:inline-flex ${b.badge ? '' : 'hidden'}`} title={b.label} aria-label={b.label} onClick={() => b.run()}>
+        <button key={i} className={`btn btn-icon relative hover:bg-fg/10 sm:inline-flex ${b.badge ? '' : 'hidden'}`} title={b.label} aria-label={b.label} onClick={() => b.run()}>
           <Svg html={b.icon} className="ath-header-icon" />
-          {!!b.badge && <span className="absolute right-0 top-0 grid h-[1.1rem] min-w-[1.1rem] place-items-center rounded-full bg-accent px-1 text-[.65rem] font-bold text-black">{b.badge > 99 ? '99+' : b.badge}</span>}
+          {!!b.badge && <span className="absolute end-0 top-0 grid h-[1.1rem] min-w-[1.1rem] place-items-center rounded-full bg-accent px-1 text-[.65rem] font-bold text-on-accent">{b.badge > 99 ? '99+' : b.badge}</span>}
         </button>
       ))}
     </>

@@ -277,7 +277,7 @@ export function Steps({ current }: { current: number }) {
     <div className="mb-6 flex items-center justify-center gap-1.5">
       {names.map((n, i) => (
         <div key={n} className="flex items-center gap-1.5" title={n}>
-          <span className={`h-2 rounded-full transition-all ${i === current ? 'w-6 bg-accent' : i < current ? 'w-2 bg-accent/60' : 'w-2 bg-white/20'}`} />
+          <span className={`h-2 rounded-full transition-all ${i === current ? 'w-6 bg-accent' : i < current ? 'w-2 bg-accent/60' : 'w-2 bg-fg/20'}`} />
         </div>
       ))}
     </div>

@@ -4,8 +4,9 @@ import { BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw, Star } from
 import { useState } from 'react'
 import { api, formatHours, img, isSquare, type ItemCard, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
+import { useInLibrary } from '../here'
 import { useCardSize } from '../cardSize'
-import { ItemPoster } from '../components/Cards'
+import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
 import type { DetailInfo } from '../ext'
@@ -26,6 +27,7 @@ export function SeriesPage() {
   const together = useReadAndListen()
   const { data: s, isLoading } = useQuery({ queryKey: ['series', Number(id)], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
   const [more, setMore] = useState(false)
+  useInLibrary(s?.libraryId)
   if (isLoading || !s) return <div className="pt-24"><Spinner /></div>
 
   const detail: DetailInfo = { ...s, type: 'series' }
@@ -37,6 +39,7 @@ export function SeriesPage() {
   const finishedAll = s.items.length > 0 && s.items.every(i => i.progress?.finished)
   const paired = cont ? s.companions[cont.id] ?? [] : []
   const started = s.items.some(i => (i.progress?.percent ?? 0) > 0)
+  const read = s.items.reduce((n, i) => n + (i.progress?.finished ? 1 : i.progress?.percent ?? 0), 0)
   const unit = t(s.kind === 'podcast' ? 'épisodes' : audio || s.kind === 'book' ? 'livres' : main.some(i => i.numberKind === 'chapter') ? 'chapitres' : 'tomes')
 
   const unitOne = t(s.kind === 'podcast' ? 'épisode' : audio || s.kind === 'book' ? 'livre' : main.some(i => i.numberKind === 'chapter') ? 'chapitre' : 'tome')
@@ -53,22 +56,23 @@ export function SeriesPage() {
   return (
     <div className="pb-12">
       <Backdrop backdrop={s.backdrop} cover={s.cover} />
-      <div className="relative mx-auto -mt-[22vh] max-w-[1600px] px-4 sm:px-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end">
-          <div className={`mx-auto shrink-0 md:mx-0 ${square ? 'w-56 md:w-64' : 'w-44 md:w-60'}`}>
-            <div className="card-img" style={{ aspectRatio: square ? '1' : '2 / 3' }}><Img k={s.cover} hash={s.blurhash} width={400} eager title={s.name} className="h-full w-full" /></div>
+      <div className="relative mx-auto -mt-[28vh] max-w-[1600px] px-4 sm:px-8">
+        <div className="over flex flex-col gap-6 md:flex-row md:items-end md:gap-9">
+          <div className={`mx-auto shrink-0 md:mx-0 ${square ? 'w-56 md:w-72' : 'w-44 md:w-64'}`}>
+            <div className={`card-img ${binding(square, s.kind)}`} style={{ aspectRatio: square ? '1' : '2 / 3' }}><Img k={s.cover} hash={s.blurhash} width={400} eager title={s.name} className="h-full w-full" /></div>
           </div>
-          <div className="min-w-0 flex-1 pb-1 text-center md:text-left">
-            <Link to="/library/$id" params={{ id: String(s.libraryId) }} className="text-xs font-semibold uppercase tracking-wider text-accent hover:underline">{s.libraryName}</Link>
-            <h1 className="mt-1 text-3xl font-extrabold leading-tight text-white drop-shadow sm:text-4xl lg:text-5xl">{s.name}</h1>
-            {s.originalName && s.originalName !== s.name && <div className="mt-1 text-sm text-dim">{s.originalName}</div>}
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-fg/85 md:justify-start">
+          <div className="min-w-0 flex-1 pb-1 text-center md:text-start">
+            <Link to="/library/$id" params={{ id: String(s.libraryId) }} className="text-[.95rem] font-semibold text-accent hover:underline">{s.libraryName}</Link>
+            <h1 className="mt-1.5 text-[2rem] font-extrabold leading-[1.1] tracking-[-.025em] sm:text-5xl lg:text-[3.4rem]">{s.name}</h1>
+            {s.originalName && s.originalName !== s.name && <div className="mt-1.5 text-dim">{s.originalName}</div>}
+            <div className="facts mt-3.5 justify-center md:justify-start">
+              {s.authors && <span className="font-semibold text-fg">{s.authors.split(',').slice(0, 2).join(',')}</span>}
               {s.year && <span>{s.year}</span>}
               {s.status && <span>{STATUS[s.status] ? t(STATUS[s.status]) : s.status}</span>}
-              {s.rating != null && <span className="flex items-center gap-1"><Star size={14} className="fill-accent text-accent" />{s.rating.toFixed(1)}</span>}
+              {s.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{s.rating.toFixed(1)}</span>}
               <span>{s.itemCount} {s.itemCount === 1 ? unitOne : unit}</span>
               {audio ? s.totalDuration > 0 && <span>{formatHours(s.totalDuration)}</span> : s.totalPages > 0 && <span>{t('{n} pages', { n: s.totalPages.toLocaleString(locale()) })}</span>}
-              {s.ageRating && <span className="rounded border border-white/30 px-1.5 text-xs">{s.ageRating}</span>}
+              {s.ageRating && <span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{s.ageRating}</span>}
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {cont && audio && paired.length > 0 && (
@@ -93,16 +97,22 @@ export function SeriesPage() {
               <ExtActions detail={detail} />
               {me.isAdmin && <AdminMenu target={{ type: 'series', data: s }} />}
             </div>
+            {s.items.length > 1 && started && (
+              <div className="mx-auto mt-5 max-w-sm md:mx-0">
+                <div className="meter"><span style={{ width: `${read / s.items.length * 100}%` }} /></div>
+                <p className="mt-2 text-sm text-dim">{t('{n} sur {total} terminés', { n: s.items.filter(i => i.progress?.finished).length, total: s.items.length })}</p>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
+        <div className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_22rem]">
           <div>
-            {s.genres && <div className="mb-4 flex flex-wrap gap-1.5">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
+            {s.genres && <div className="mb-5 flex flex-wrap gap-2">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
             {s.summary ? (
               <div>
                 <p className={`prose-summary ${more ? '' : 'line-clamp-4'}`}>{s.summary}</p>
-                {s.summary.length > 300 && <button className="mt-1 text-sm font-semibold text-accent" onClick={() => setMore(v => !v)}>{more ? t('Moins') : t('Plus')}</button>}
+                {s.summary.length > 300 && <button className="mt-2 text-[.95rem] font-semibold text-accent hover:underline" onClick={() => setMore(v => !v)}>{more ? t('Moins') : t('Plus')}</button>}
               </div>
             ) : <p className="text-dim">{t('Aucun résumé.')}</p>}
             {/* A single book: link it from here. In a series each book has its own page for it. */}
@@ -125,12 +135,11 @@ export function SeriesPage() {
 
 export function Backdrop({ backdrop, cover }: { backdrop: string | null; cover: string | null }) {
   return (
-    <div className="relative h-[52vh] min-h-[320px] w-full overflow-hidden">
+    <div className="melt relative h-[60vh] min-h-[380px] w-full overflow-hidden">
       {backdrop
         ? <img src={img(backdrop, 1920)} alt="" className="absolute inset-0 h-full w-full object-cover fade-in" />
-        : cover && <img src={img(cover, 400)} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-3xl" />}
+        : cover && <img src={img(cover, 400)} alt="" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-70 blur-3xl saturate-150" />}
       <div className="scrim-bottom absolute inset-0" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 to-transparent" />
     </div>
   )
 }
@@ -144,24 +153,24 @@ export function Details({ rows, links, detail }: { rows: [string, string | null 
   const ownLinks = links.filter(l => !extra.links.some(x => x.url === l.url))
   if (shown.length === 0 && ownLinks.length === 0 && extra.rows.length === 0 && extra.links.length === 0) return null
   return (
-    <div className="surface h-fit space-y-3 rounded-xl p-4 text-sm">
-      {shown.map(([k, v]) => <div key={k}><div className="text-xs font-semibold uppercase tracking-wide text-muted">{k}</div><div className="mt-0.5 [overflow-wrap:anywhere]">{v}</div></div>)}
+    <div className="surface facts-panel h-fit">
+      {shown.map(([k, v]) => <div key={k}><h3>{k}</h3><div>{v}</div></div>)}
       {extra.rows.map(r => (
-        <div key={r.label} title={r.title}><div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted"><Svg html={r.icon} />{r.label}</div><div className="mt-0.5">{r.value}</div></div>
+        <div key={r.label} title={r.title}><h3><Svg html={r.icon} />{r.label}</h3><div>{r.value}</div></div>
       ))}
       {ownLinks.length > 0 && (
-        <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Liens')}</div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {ownLinks.map(l => <a key={l.provider} href={l.url} target="_blank" rel="noreferrer" className="chip hover:bg-white/15"><ExternalLink size={12} />{l.name}</a>)}
+        <div className="wide">
+          <h3>{t('Liens')}</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {ownLinks.map(l => <a key={l.provider} href={l.url} target="_blank" rel="noreferrer" className="chip"><ExternalLink size={12} />{l.name}</a>)}
           </div>
         </div>
       )}
       {[...groups.entries()].map(([g, list]) => (
-        <div key={g}>
-          <div className="text-xs font-semibold uppercase tracking-wide text-muted">{g}</div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {list.map(l => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" title={l.title} className="chip hover:bg-white/15">{l.icon ? <Svg html={l.icon} /> : <ExternalLink size={12} />}{l.label}</a>)}
+        <div key={g} className="wide">
+          <h3>{g}</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {list.map(l => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" title={l.title} className="chip">{l.icon ? <Svg html={l.icon} /> : <ExternalLink size={12} />}{l.label}</a>)}
           </div>
         </div>
       ))}
@@ -173,9 +182,9 @@ function ItemSection({ title, items, square, kind, seriesName, seriesCover }: { 
   const scale = useCardSize()
   if (items.length === 0) return null
   return (
-    <section className="mt-10">
-      <h2 className="mb-4 text-xl font-bold">{title} <span className="text-base font-normal text-dim">{items.length}</span></h2>
-      <div className="grid gap-x-4 gap-y-6" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${(square ? 168 : 144) * scale}px), 1fr))` }}>
+    <section className="mt-12">
+      <h2 className="sect-title mb-5">{title}<small>{items.length}</small></h2>
+      <div className="grid gap-x-5 gap-y-7" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${(square ? 168 : 144) * scale}px), 1fr))` }}>
         {items.map(i => <div key={i.id} className="[&>*]:w-full"><ItemPoster i={i} square={square} kind={kind} seriesName={seriesName} seriesCover={seriesCover} /></div>)}
       </div>
     </section>

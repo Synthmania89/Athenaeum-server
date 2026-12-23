@@ -13,7 +13,7 @@ import { api, ApiError, kindLabel } from '../api'
 import { kindIcon } from '../components/Layout'
 import { useMe } from '../auth'
 import { Modal, Spinner } from '../components/Modal'
-import { t } from '../i18n'
+import { locale, t } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
 import { CustomProviders, KindOrders, SourceCards } from './Sources'
@@ -58,7 +58,7 @@ export function AdminDashboard() {
             <div>
               <Owl pose="searching" size={110} className="-mt-2 mb-2" />
               <div className="mb-2 flex justify-between text-sm"><span>{st.libraryName} · {st.phase}</span><span className="tabular-nums text-dim">{st.done}/{st.total || '…'}</span></div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-accent transition-all" style={{ width: `${st.total ? (st.done / st.total) * 100 : 5}%` }} /></div>
+              <div className="meter"><span style={{ width: `${st.total ? (st.done / st.total) * 100 : 5}%` }} /></div>
               {st.currentPath && <div className="mt-2 truncate text-xs text-dim">{st.currentPath}</div>}
             </div>
           ) : <p className="text-sm text-dim">{t('Aucun scan en cours')}{scan.data?.queued.length ? ` · ${t('{n} en attente', { n: scan.data.queued.length })}` : ''}.</p>}
@@ -71,7 +71,7 @@ export function AdminDashboard() {
           {job ? (
             <div>
               <div className="mb-2 flex justify-between text-sm"><span>{job.libraryName}</span><span className="tabular-nums text-dim">{job.done}/{job.total}, {t('{n} trouvées', { n: job.matched })}</span></div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-accent transition-all" style={{ width: `${job.total ? (job.done / job.total) * 100 : 0}%` }} /></div>
+              <div className="meter"><span style={{ width: `${job.total ? (job.done / job.total) * 100 : 0}%` }} /></div>
               {job.current && <div className="mt-2 truncate text-xs text-dim">{job.current}</div>}
             </div>
           ) : <p className="text-sm text-dim">{t('Aucune recherche en cours.')}</p>}
@@ -87,21 +87,22 @@ export function AdminDashboard() {
       </div>
       <Card title={t('Bibliothèques')}>
         {libs.isLoading ? <Spinner /> : (
-          <div className="divide-y divide-[var(--border-dark)]">
+          <div className="divide-y divide-[var(--hair)]">
             {libs.data?.map(l => {
               const Icon = kindIcon(l.kind)
               const last = st?.last.find(r => r.libraryId === l.id)
               return (
-                <div key={l.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={20} /></div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-semibold">{l.name} {!l.visible && <span className="chip ml-1 h-5 text-[10px]">{t('masquée')}</span>} {l.adult && <span className="chip ml-1 h-5 text-[10px]">{t('adulte')}</span>}</div>
-                    <div className="text-xs text-dim">{kindLabel(l.kind)} · {t('{n} séries', { n: l.series })} · {t('{n} éléments', { n: l.items })} · {t('scan {when}', { when: ago(l.lastScanAt) })}{last ? ` (${last.seconds.toFixed(1)} s, +${last.added} ~${last.updated} -${last.removed}${last.errors ? `, ${t('erreurs : {n}', { n: last.errors })}` : ''})` : ''}</div>
+                <div key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
+                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={23} /></div>
+                  <div className="min-w-0 flex-[1_1_13rem]">
+                    <div className="flex flex-wrap items-center gap-2 text-[1.05rem] font-semibold"><Link to="/library/$id" params={{ id: String(l.id) }} className="hover:text-accent">{l.name}</Link>{!l.visible && <span className="chip h-6 text-xs">{t('masquée')}</span>}{l.adult && <span className="chip h-6 text-xs">{t('adulte')}</span>}</div>
+                    <div className="text-sm text-dim" title={last ? `${last.seconds.toFixed(1)} s, +${last.added} ~${last.updated} -${last.removed}` : undefined}>{t('scan {when}', { when: ago(l.lastScanAt) })}{last && last.errors > 0 && <span className="text-red-300">, {t('erreurs : {n}', { n: last.errors })}</span>}</div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void scanLib(l.id, false)}>{t('Scanner')}</button>
-                    <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void scanLib(l.id, true)} title={t('Relit tous les fichiers')}>{t('Scan complet')}</button>
-                    {l.fetchMetadata && <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void metaLib(l.id, 'missing')}>{t('Métadonnées')}</button>}
+                  <dl className="flex gap-6 text-sm"><Count n={l.series} what={t('séries')} /><Count n={l.items} what={t('éléments')} /></dl>
+                  <div className="flex flex-wrap gap-2 max-sm:w-full">
+                    <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void scanLib(l.id, false)}>{t('Scanner')}</button>
+                    <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void scanLib(l.id, true)} title={t('Relit tous les fichiers')}>{t('Scan complet')}</button>
+                    {l.fetchMetadata && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void metaLib(l.id, 'missing')}>{t('Métadonnées')}</button>}
                   </div>
                 </div>
               )
@@ -114,6 +115,8 @@ export function AdminDashboard() {
     </Page>
   )
 }
+
+const Count = ({ n, what }: { n: number; what: string }) => <div className="min-w-14"><dd className="text-xl font-bold tabular-nums leading-tight">{n.toLocaleString(locale())}</dd><dt className="text-dim">{what}</dt></div>
 
 // ------------------------------------------------------------------ libraries
 
@@ -137,7 +140,7 @@ export function AdminLibraries() {
     <Page title={t('Bibliothèques')} subtitle={t('Dossiers scannés, type de contenu et options. L\'ordre est celui des menus et de l\'accueil.')}
       actions={<button className="btn btn-primary" onClick={() => setEditing(emptyLib())}><Plus size={16} />{t('Ajouter')}</button>}>
       {libs.data?.length === 0 && (
-        <div className="surface rounded-2xl p-10 text-center">
+        <div className="surface p-10 text-center">
           <LibIcon size={36} className="mx-auto mb-3 text-accent" />
           <p className="mb-1 font-semibold">{t('Aucune bibliothèque pour l\'instant.')}</p>
           <p className="mb-5 text-sm text-dim">{t('Ajoutez-en autant que vous voulez : BD, mangas, livres, livres audio, podcasts. Chacune apparaît dans le menu du haut.')}</p>
@@ -147,15 +150,16 @@ export function AdminLibraries() {
       {libs.isLoading ? <Spinner /> : libs.data?.map((l, n) => {
         const Icon = kindIcon(l.kind)
         return (
-          <div key={l.id} className="surface mb-3 flex flex-wrap items-center gap-3 rounded-xl p-4">
+          <div key={l.id} className="surface mb-3 flex flex-wrap items-center gap-4 p-4">
             <div className="flex flex-col">
               <button className="text-dim hover:text-accent disabled:opacity-20" disabled={n === 0} onClick={() => void move(n, -1)}><ArrowUp size={16} /></button>
               <button className="text-dim hover:text-accent disabled:opacity-20" disabled={n === libs.data.length - 1} onClick={() => void move(n, 1)}><ArrowDown size={16} /></button>
             </div>
-            <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={22} /></div>
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={23} /></div>
             <div className="min-w-0 flex-1">
-              <div className="font-semibold">{l.name}</div>
-              <div className="text-xs text-dim">{kindLabel(l.kind)} · {t('{n} séries', { n: l.series })} · {l.paths.join(' · ')}{!l.visible && <> · <span className="text-amber-300">{t('masquée')}</span></>}</div>
+              <div className="flex flex-wrap items-center gap-2 text-[1.05rem] font-semibold">{l.name}{!l.visible && <span className="chip h-6 text-xs">{t('masquée')}</span>}</div>
+              <div className="text-sm text-dim">{kindLabel(l.kind)}, {t('{n} séries', { n: l.series })}</div>
+              {l.paths.map(x => <div key={x} className="truncate font-mono text-xs text-dim" title={x}>{x}</div>)}
             </div>
             <button className="btn btn-ghost h-9" onClick={() => setEditing({ ...l })}>{t('Modifier')}</button>
             <button className="btn btn-danger btn-icon h-9 w-9" onClick={() => void remove(l)} title={t('Supprimer')}><Trash2 size={16} /></button>
@@ -230,20 +234,25 @@ export function AdminUsers() {
     <Page title={t('Utilisateurs')} subtitle={t('Comptes de ce serveur et, si un portail est configuré, ceux qui s\'y connectent. Pour chacun : les bibliothèques ouvertes et le droit au contenu 18+.')}
       actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Plus size={16} />{t('Compte local')}</button>}>
       {users.isLoading || !libs.data ? <Spinner /> : users.data?.map(u => (
-        <Card key={u.id} title={`${u.username}${u.disabled ? ` · ${t('désactivé')}` : ''}`} actions={<>
-          {u.id !== me.id && <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void update(u, { role: u.role === 'admin' ? 'user' : 'admin' })}>{u.role === 'admin' ? t('Retirer admin') : t('Rendre admin')}</button>}
-          <button className="btn btn-ghost h-8 px-3 text-xs" title={t('Sur la page de connexion')} onClick={() => void update(u, { hiddenOnLogin: !u.hiddenOnLogin })}>{u.hiddenOnLogin ? <EyeOff size={14} /> : <Eye size={14} />}{u.hiddenOnLogin ? t('Caché à la connexion') : t('Visible à la connexion')}</button>
-          {u.id !== me.id && <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void update(u, { disabled: !u.disabled })}>{u.disabled ? t('Activer') : t('Désactiver')}</button>}
-          {u.local && <button className="btn btn-ghost h-8 px-3 text-xs" onClick={() => void resetPw(u)}>{t('Mot de passe')}</button>}
-          {u.local && u.id !== me.id && <button className="btn btn-danger btn-icon h-8 w-8" onClick={() => void remove(u)}><Trash2 size={14} /></button>}</>}>
-          <div className="-mt-2 mb-3 flex items-center gap-3">
-            <button className="rounded-full" title={t('Changer l\'avatar')} aria-label={t('Changer l\'avatar')} onClick={() => setPicking(u)}><Avatar name={u.username} k={u.avatar} size={48} /></button>
-            <div className="text-xs text-dim">{u.role === 'admin' ? t('Administrateur') : t('Utilisateur')} · {u.local ? t('compte local') : t('portail')} · {t('vu {when}', { when: ago(u.lastSeenAt) })}</div>
+        <section key={u.id} className={`surface mb-4 p-5 sm:p-6 ${u.disabled ? 'opacity-70' : ''}`}>
+          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-4">
+            <button className="rounded-full ring-2 ring-transparent transition hover:ring-accent" title={t('Changer l\'avatar')} aria-label={t('Changer l\'avatar')} onClick={() => setPicking(u)}><Avatar name={u.username} k={u.avatar} size={60} /></button>
+            <div className="min-w-0 flex-[1_1_12rem]">
+              <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold leading-tight">{u.username}{u.role === 'admin' && <span className="chip chip-accent h-6 text-xs">{t('Administrateur')}</span>}{u.disabled && <span className="chip h-6 text-xs">{t('désactivé')}</span>}</h2>
+              <p className="mt-0.5 text-sm text-dim">{u.local ? t('compte local') : t('portail')}, {t('vu {when}', { when: ago(u.lastSeenAt) })}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {u.id !== me.id && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void update(u, { role: u.role === 'admin' ? 'user' : 'admin' })}>{u.role === 'admin' ? t('Retirer admin') : t('Rendre admin')}</button>}
+              <button className="btn btn-ghost h-9 px-3.5 text-sm" title={t('Sur la page de connexion')} onClick={() => void update(u, { hiddenOnLogin: !u.hiddenOnLogin })}>{u.hiddenOnLogin ? <EyeOff size={15} /> : <Eye size={15} />}{u.hiddenOnLogin ? t('Caché à la connexion') : t('Visible à la connexion')}</button>
+              {u.id !== me.id && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void update(u, { disabled: !u.disabled })}>{u.disabled ? t('Activer') : t('Désactiver')}</button>}
+              {u.local && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void resetPw(u)}>{t('Mot de passe')}</button>}
+              {u.local && u.id !== me.id && <button className="btn btn-danger btn-icon h-9 w-9" title={t('Supprimer')} aria-label={t('Supprimer')} onClick={() => void remove(u)}><Trash2 size={15} /></button>}
+            </div>
           </div>
           <div className="space-y-4">
             <div>
             <Toggle checked={u.seesAdult} onChange={v => void update(u, { allowAdult: v })} label={t('Peut voir le contenu 18+')} help={t('Séries classées 18+ dans toutes les bibliothèques, et bibliothèques adultes. Sans ce droit, elles n\'apparaissent nulle part pour ce compte.')} />
-              {u.seesAdult && <div className="ml-6"><Toggle checked={u.adultInBanner} onChange={v => void update(u, { adultInBanner: v })} label={t('Aussi dans le carrousel de l\'accueil')} /></div>}
+              {u.seesAdult && <div className="ms-6"><Toggle checked={u.adultInBanner} onChange={v => void update(u, { adultInBanner: v })} label={t('Aussi dans le carrousel de l\'accueil')} /></div>}
             </div>
             <div>
               <div className="label">{t('Bibliothèques')}</div>
@@ -255,14 +264,14 @@ export function AdminUsers() {
                   return (
                     <button key={l.id} type="button" role="switch" aria-checked={allowed} onClick={() => void setAccess(u, l.id, !allowed === usual ? null : !allowed)}
                       className={`chip h-8 gap-1.5 px-3 ${allowed ? 'chip-accent' : 'text-dim line-through decoration-1 opacity-70'}`} title={allowed ? t('Ouverte : cliquez pour la fermer à ce compte') : t('Fermée : cliquez pour l\'ouvrir à ce compte')}>
-                      {allowed ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}{l.name}{l.adult && <span className="rounded bg-black/30 px-1 text-[10px] font-bold no-underline">18+</span>}
+                      {allowed ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}{l.name}{l.adult && <span className="rounded bg-well px-1 text-[10px] font-bold no-underline">18+</span>}
                     </button>
                   )
                 })}
               </div>
             </div>
           </div>
-        </Card>
+        </section>
       ))}
       {picking && <OwlPicker value={picking.avatar} onPick={owl => setOwl(picking, owl)} onPhoto={f => setAvatar(picking, f)} onClose={() => setPicking(null)} />}
       {adding && <NewUserDialog onClose={() => setAdding(false)} onSaved={() => { reload(); flash(t('Compte créé.')) }} />}
@@ -332,7 +341,7 @@ export function LogoPicker({ theme, value, onPick }: { theme: string; value: Log
   return (
     <div className="grid gap-2 sm:grid-cols-3">
       {LOGO_STYLES.map(s => (
-        <button key={s.id} onClick={() => onPick(s.id)} className={`rounded-xl border p-2 text-center text-xs ${value === s.id ? 'border-accent bg-accent-soft' : 'border-line-dark hover:bg-white/5'}`}>
+        <button key={s.id} onClick={() => onPick(s.id)} className={`choice !p-2.5 !text-center text-sm ${value === s.id ? 'choice-on' : ''}`}>
           <span className="mb-1.5 flex h-16 items-center justify-center rounded-lg" style={{ background: bg }}>
             <img src={logoUrl(theme, s.id, 'mark')} alt="" className="h-12 w-12" /><img src={logoUrl(theme, s.id, 'small')} alt="" className="h-9 min-w-0 object-contain" />
           </span>{t(s.name)}
@@ -394,7 +403,7 @@ export function AdminApiKeys() {
         <p className="mt-3 font-mono text-xs text-dim">curl -H "X-Api-Key: …" {base.origin}{base.pathname}api/libraries</p>
       </Card>
       {keys.isLoading ? <Spinner /> : (keys.data?.length ?? 0) === 0 ? <p className="py-8 text-center text-dim">{t('Aucune clé.')}</p> : keys.data!.map(k => (
-        <div key={k.id} className="surface mb-2 flex flex-wrap items-center gap-3 rounded-xl p-4">
+        <div key={k.id} className="surface mb-3 flex flex-wrap items-center gap-4 p-4">
           <KeyRound size={18} className="text-accent" />
           <div className="min-w-0 flex-1">
             <div className="font-semibold">{k.name}</div>
@@ -406,7 +415,7 @@ export function AdminApiKeys() {
       {created && (
         <Modal title={t('Clé créée : {name}', { name: created.name })} onClose={() => setCreated(null)} footer={<button className="btn btn-primary" onClick={() => setCreated(null)}>{t('Terminé')}</button>}>
           <p className="mb-3 text-sm text-dim">{t('Copiez-la maintenant : elle ne sera plus affichée.')}</p>
-          <div className="flex items-center gap-2 rounded-lg bg-black/30 p-3">
+          <div className="flex items-center gap-2 rounded-lg bg-well p-3">
             <code className="flex-1 break-all text-sm">{created.key}</code>
             <button className="btn btn-ghost btn-icon h-9 w-9" onClick={() => { void navigator.clipboard?.writeText(created.key); flash(t('Copiée.')) }}><Copy size={16} /></button>
           </div>

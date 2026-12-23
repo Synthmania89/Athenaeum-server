@@ -4,7 +4,7 @@ import en from './en'
 import fr from './fr'
 
 export type Lang = 'fr' | 'en'
-export const LANGUAGES: { id: Lang; name: string; locale: string }[] = [
+export const LANGUAGES: { id: Lang; name: string; locale: string; dir?: 'rtl' }[] = [
   { id: 'fr', name: 'Français', locale: 'fr-CA' },
   { id: 'en', name: 'English', locale: 'en-CA' },
 ]

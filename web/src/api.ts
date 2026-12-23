@@ -30,7 +30,7 @@ export interface SeriesDetail {
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
 export interface ItemDetail {
-  card: ItemCard; libraryId: number; kind: LibraryKind; seriesName: string; seriesCover: string | null; summary: string | null
+  card: ItemCard; libraryId: number; kind: LibraryKind; seriesName: string; seriesCover: string | null; seriesBackdrop: string | null; summary: string | null
   authors: string | null; narrators: string | null; genres: string | null; publisher: string | null; language: string | null; isbn: string | null
   size: number; path: string; tracks: Track[]; chapters: Chapter[]; prevId: number | null; nextId: number | null; version: string
   providerIds: string; lockedFields: string; coverLocked: boolean; links: ExternalLink[]; metadataFetchedAt: string | null; publishedAt: string | null

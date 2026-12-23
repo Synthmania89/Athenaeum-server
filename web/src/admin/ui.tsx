@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { ChevronRight, Folder, HardDrive, KeyRound, Save } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Link, useRouterState } from '@tanstack/react-router'
+import { Folder, HardDrive, KeyRound, Save } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ADMIN_LINKS } from './links'
 import { api, type LibraryKind } from '../api'
 import { Modal, Spinner, Toast } from '../components/Modal'
 import { t } from '../i18n'
@@ -16,23 +17,32 @@ export interface ProvidersInfo { providers: ProviderInfo[]; order: Record<string
 
 export const KINDS: LibraryKind[] = ['comic', 'manga', 'book', 'audiobook', 'podcast']
 
+/** A page of the administration: its menu on the side, a title, its buttons. */
 export function Page({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
+  const path = useRouterState({ select: x => x.location.pathname })
+  const strip = useRef<HTMLElement>(null)
+  // On a phone the menu is a strip: bring the page on screen into view.
+  useEffect(() => { const on = strip.current?.querySelector<HTMLElement>('[aria-current=page]'); if (on && strip.current) strip.current.scrollLeft = on.offsetLeft - 60 }, [path])
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-20 sm:px-8">
-      <div className="mb-4 flex items-center gap-1 text-xs text-dim"><Link to="/admin" className="hover:text-accent">{t('Administration')}</Link>{title !== t('Tableau de bord') && <><ChevronRight size={12} />{title}</>}</div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-extrabold sm:text-3xl">{title}</h1>{subtitle && <p className="mt-1 text-sm text-dim">{subtitle}</p>}</div>
-        <div className="flex flex-wrap gap-2">{actions}</div>
+    <div className="page max-w-[90rem] lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
+      <nav ref={strip} className="side mb-6 lg:sticky lg:top-[6.75rem] lg:mb-0 lg:self-start" aria-label={t('Administration')}>
+        {ADMIN_LINKS.map(({ to, name, Icon }) => <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={path === to ? 'page' : undefined}><Icon />{t(name)}</Link>)}
+      </nav>
+      <div className="min-w-0">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0 max-w-3xl"><h1 className="page-title">{title}</h1>{subtitle && <p className="mt-2 text-pretty text-[.97rem] leading-relaxed text-dim">{subtitle}</p>}</div>
+          <div className="flex flex-wrap gap-2">{actions}</div>
+        </div>
+        {children}
       </div>
-      {children}
     </div>
   )
 }
 
 export function Card({ title, children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="surface mb-5 rounded-2xl p-5">
-      {(title || actions) && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">{title}</h2><div className="flex gap-2">{actions}</div></div>}
+    <section className="surface mb-5 p-5 sm:p-6">
+      {(title || actions) && <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="sect-title">{title}</h2><div className="flex flex-wrap gap-2">{actions}</div></div>}
       {children}
     </section>
   )
@@ -42,10 +52,10 @@ export function Toggle({ checked, onChange, label, help }: { checked: boolean; o
   return (
     <label className="flex cursor-pointer items-start gap-3 py-1.5">
       <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-white/20'}`}>
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${checked ? 'left-[1.15rem]' : 'left-0.5'}`} />
+        className={`relative mt-px h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-fg/20'}`}>
+        <span className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow transition-all ${checked ? 'start-[23px]' : 'start-[3px]'}`} />
       </button>
-      <span><span className="text-sm font-medium">{label}</span>{help && <span className="block text-xs text-dim">{help}</span>}</span>
+      <span><span className="font-medium">{label}</span>{help && <span className="mt-0.5 block text-sm leading-snug text-dim">{help}</span>}</span>
     </label>
   )
 }
@@ -79,7 +89,7 @@ export function FolderPicker({ onClose, onPick }: { onClose: () => void; onPick:
       {isLoading ? <Spinner /> : error ? <p className="text-sm text-red-400">{t('Dossier inaccessible.')}</p> : (
         <div className="max-h-[50vh] overflow-y-auto rounded-lg border border-line-dark">
           {data?.map(d => (
-            <button key={d.path} onClick={() => setPath(d.path)} className="flex w-full items-center gap-2 border-b border-line-dark px-3 py-2 text-left text-sm last:border-0 hover:bg-white/5">
+            <button key={d.path} onClick={() => setPath(d.path)} className="flex w-full items-center gap-2 border-b border-line-dark px-3 py-2 text-start text-sm last:border-0 hover:bg-fg/5">
               {path ? <Folder size={15} className="text-accent" /> : <HardDrive size={15} className="text-accent" />}{d.name}
             </button>
           ))}

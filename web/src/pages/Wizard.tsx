@@ -47,7 +47,7 @@ export default function SetupWizard() {
               {libs.data?.map(l => {
                 const Icon = kindIcon(l.kind)
                 return (
-                  <div key={l.id} className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2.5">
+                  <div key={l.id} className="flex items-center gap-3 rounded-xl bg-well px-3 py-2.5">
                     <Icon size={18} className="text-accent" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold">{l.name}</div>
@@ -80,7 +80,7 @@ export default function SetupWizard() {
               <input type="checkbox" className="mt-1 accent-[var(--accent)]" checked={auto} onChange={e => setAuto(e.target.checked)} />
               <span className="text-sm">{t('Chercher les métadonnées après chaque scan')}<span className="block text-xs text-dim">{t('Les nouvelles séries sont identifiées automatiquement.')}</span></span>
             </label>
-            <p className="rounded-lg bg-black/20 p-3 text-xs leading-relaxed text-dim">{t('Certaines sources demandent une clé gratuite (ComicVine pour les comics, Hardcover, Podcast Index…). Ajoutez-les plus tard dans Administration › Métadonnées, avec un bouton pour les tester.')}</p>
+            <p className="rounded-lg bg-well p-3 text-xs leading-relaxed text-dim">{t('Certaines sources demandent une clé gratuite (ComicVine pour les comics, Hardcover, Podcast Index…). Ajoutez-les plus tard dans Administration › Métadonnées, avec un bouton pour les tester.')}</p>
           </div>
           <div className="mt-6 flex gap-2">
             <button className="btn btn-ghost" onClick={() => setStep(2)}>{t('Retour')}</button>
