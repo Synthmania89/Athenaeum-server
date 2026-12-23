@@ -55,7 +55,8 @@
     "T_UserExitText": "Votre système n'a pas été modifié. Relancez l'installation quand vous voulez.",
     "T_Newer": "Une version plus récente d'Athenaeum Server est déjà installée. Désinstallez-la d'abord pour installer celle-ci.",
     "T_Need64": "Athenaeum Server demande un Windows 64 bits.",
-    "T_ShortcutOpen": "Athenaeum"
+    "T_ShortcutOpen": "Athenaeum",
+    "T_ShortcutTray": "Démarrer, arrêter, redémarrer"
   },
   "en": {
     "Lang": "1033",
@@ -113,6 +114,7 @@
     "T_UserExitText": "Your system has not been modified. Run the setup again whenever you like.",
     "T_Newer": "A newer version of Athenaeum Server is already installed. Remove it first to install this one.",
     "T_Need64": "Athenaeum Server needs a 64-bit Windows.",
-    "T_ShortcutOpen": "Athenaeum"
+    "T_ShortcutOpen": "Athenaeum",
+    "T_ShortcutTray": "Start, stop, restart"
   }
 }

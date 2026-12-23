@@ -52,6 +52,9 @@ public static class SystemAdmin
             machine = Environment.MachineName,
         }));
 
+        // A newer Athenaeum Server on GitHub? Null when the administrator turned the question off.
+        admin.MapGet("/update", async (UpdateCheck updates, CancellationToken ct, bool refresh = false) => Results.Ok(await updates.Look(refresh, ct)));
+
         admin.MapGet("/paths", (AppOptions o) => Results.Ok(new
         {
             dataDir = o.DataDir, metadataDir = o.MetadataRoot, cacheDir = o.CacheRoot,
@@ -227,7 +230,7 @@ public static class SystemAdmin
             {
                 List<JsonObject> found;
                 try { found = (await FetchManifest(http, t, ct)).Where(p => Str(p, "guid") != null && p["versions"] is JsonArray { Count: > 0 }).ToList(); }
-                catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidDataException or TaskCanceledException && !ct.IsCancellationRequested) { detail = ex.Message; continue; }
+                catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidDataException or TaskCanceledException && !ct.IsCancellationRequested) { detail = UpdateCheck.Explain(ex); continue; }
                 if (found.Count == 0) continue;
                 // Other servers use the same format for their own plugins, which do not run here. Theirs ask for version 10 or later.
                 if (found.All(p => ((JsonArray)p["versions"]!).OfType<JsonObject>().All(v => PluginManager.Compare(Str(v, "targetAbi"), "10.0") >= 0)))
@@ -268,7 +271,7 @@ public static class SystemAdmin
                         });
                     }
                 }
-                catch (Exception ex) { errors.Add(new { repository = repo.Url, error = ex.Message }); }
+                catch (Exception ex) { errors.Add(new { repository = repo.Url, error = UpdateCheck.Explain(ex) }); }
             }
             return Results.Ok(new { plugins = result, errors });
         });
@@ -284,7 +287,7 @@ public static class SystemAdmin
                 var errors = new List<object>();
                 foreach (var repo in repos)
                     try { all.AddRange((await FetchManifest(http, repo.Url, ct)).Select(p => (repo.Url, p))); }
-                    catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { errors.Add(new { repository = repo.Url, error = ex.Message }); }
+                    catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { errors.Add(new { repository = repo.Url, error = UpdateCheck.Explain(ex) }); }
                 _found = (key, DateTime.UtcNow, all, errors);
             }
             var updates = new List<PluginUpdate>();

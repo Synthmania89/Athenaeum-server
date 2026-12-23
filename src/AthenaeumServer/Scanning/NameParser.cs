@@ -20,8 +20,8 @@ public record ParsedName
 }
 
 /// <summary>
-/// Turns file and folder names into series / number / title. Written against the real names in
-/// D:\Books ("Bob Morane - T13 - La Couronne De Golconde", "Tower of God Chapter 113",
+/// Turns file and folder names into series / number / title. Written against names as people have them
+/// ("Bob Morane - T13 - La Couronne De Golconde", "Tower of God Chapter 113",
 /// "Berserk v16 (2007) (Digital)", "017 - Nains T04 ...", "1990 - Nightfall (Weideman) 64k ...").
 /// </summary>
 public static partial class NameParser
@@ -30,7 +30,7 @@ public static partial class NameParser
     [GeneratedRegex(@"\][^\[\]]*\]")] private static partial Regex StrayBrackets();
     [GeneratedRegex(@"\{[^}]*\}")] private static partial Regex Braces();
     [GeneratedRegex(@"\(([^()]*)\)")] private static partial Regex Parens();
-    [GeneratedRegex(@"^(?<y>(?:19|20)\d{2})\s*[-–]\s*")] private static partial Regex LeadingYear();
+    [GeneratedRegex(@"^(?<y>(?:1[5-9]|20)\d{2})\s*[-–]\s*")] private static partial Regex LeadingYear();
     [GeneratedRegex(@"^(?<y>(?:19|20)\d{2})(?<s>[-_. ]?)(?<m>0[1-9]|1[0-2])\k<s>(?<d>0[1-9]|[12]\d|3[01])(?!\d)[\s\-–_.]*")] private static partial Regex LeadingDate();
     [GeneratedRegex(@"^(?<n>\d{1,4}(?:[.,]\d+)?)\s*[-–_]\s+|^(?<n>\d{1,4}(?:[.,]\d+)?)\s*[-–]\s*(?=\p{L})")] private static partial Regex LeadingOrder();
     [GeneratedRegex(@"^(?<n>\d{1,3})\s+(?=\p{L})")] private static partial Regex LeadingBareNumber();

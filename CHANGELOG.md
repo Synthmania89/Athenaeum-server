@@ -1,5 +1,19 @@
 # Changes
 
+## 1.7.0
+
+**New**
+- **Quick sign-in**: a short code in the account menu, or a QR code, signs a new device in without a password. A device can
+  also show a code that you approve.
+- **Windows: an owl next to the clock**, to open Athenaeum and to start, stop and restart the server.
+- The dashboard says when a newer version of the server is out, with what is new and the right file.
+- A guide: [how to name and arrange your files](https://github.com/Synthmania89/athenaeum-server/blob/main/docs/folders.md).
+- When a plugin repository or GitHub does not answer, the message says why.
+
+**Fixed**
+- Audiobooks named with a year before 1900 took it for a volume number.
+- The account menu was cut off on low screens.
+
 ## 1.6.2
 
 First public version.

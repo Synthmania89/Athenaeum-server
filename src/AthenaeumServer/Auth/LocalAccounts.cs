@@ -64,6 +64,7 @@ public static class LocalAccountEndpoints
                 siteName = settings.Get("site.name"),
                 ui = new { font = settings.Get("ui.font"), theme = settings.Get("ui.theme"), logo = settings.Get("ui.logo"), css = CssVersion(settings.Get("ui.customCss")) },
                 portal = settings.Get("auth.portalUrl") is { Length: > 0 } purl ? new { url = purl, name = settings.Get("auth.portalName") } : null,
+                quick = settings.GetBool("login.quick"),
                 version = SystemEndpoints.Version,
             });
         }).AllowAnonymous();
@@ -176,7 +177,7 @@ public static class LocalAccountEndpoints
         return null;
     }
 
-    private static IResult SignIn(HttpContext ctx, TokenService tokens, User user)
+    internal static IResult SignIn(HttpContext ctx, TokenService tokens, User user)
     {
         var token = tokens.Issue(user.Id, user.Username, user.Role, TimeSpan.FromDays(30));
         SystemEndpoints.SetCookie(ctx, token);

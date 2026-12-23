@@ -2,7 +2,7 @@
 # Builds every Athenaeum Server installer into dist/ (run on Linux):
 #   Windows: AthenaeumServer-<v>-win-x64-setup.exe (NSIS), AthenaeumServer-<v>-win-x64-<fr|en>.msi (wixl)
 #   Linux:   athenaeum-server-<v>-linux-x64.run (self-extracting), athenaeum-server_<v>_amd64.deb
-# Needs: dotnet 10 SDK, node/npm, nsis (makensis), msitools (wixl, wixl-heat, msibuild), dpkg-deb, python3.
+# Needs: dotnet 10 SDK, node/npm, nsis (makensis), gcc-mingw-w64-x86-64 (the icon next to the clock), msitools (wixl, wixl-heat, msibuild), dpkg-deb, python3.
 #   deploy/build-installers.sh            everything
 #   deploy/build-installers.sh --no-web   keep the web interface already in src/AthenaeumServer/wwwroot
 #   deploy/build-installers.sh --only windows|linux
@@ -34,6 +34,7 @@ publish() { # publish <rid>
 # ---------------------------------------------------------------- Windows
 if [ "$ONLY" != linux ]; then
   publish win-x64
+  "$ROOT/deploy/windows/tray/build.sh" "$VERSION" "$OUT/win-x64/AthenaeumTray.exe"
   echo "== setup.exe (NSIS)"
   makensis -INPUTCHARSET UTF8 -V2 -DVERSION="$VERSION" -DSRC="$OUT/win-x64" \
     -DOUTFILE="$DIST/AthenaeumServer-$VERSION-win-x64-setup.exe" "$ROOT/deploy/windows/installer.nsi"

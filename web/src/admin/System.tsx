@@ -1,3 +1,4 @@
+import { VersionState } from './UpdateNotice'
 import { Owl } from '../components/Logo'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Database, FolderOpen, HardDrive, Paintbrush, Power, RotateCcw, Save } from 'lucide-react'
@@ -88,7 +89,7 @@ export function ServerCard() {
     </>}>
       <div className="grid gap-x-6 gap-y-2 text-sm md:grid-cols-2">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0"><div className="text-xs text-dim">{label}</div><div className="truncate" title={value}>{value}</div></div>
+          <div key={label} className="min-w-0"><div className="text-xs text-dim">{label}</div><div className="truncate" title={value}>{value}</div>{label === t('Version') && <div className="text-xs"><VersionState /></div>}</div>
         ))}
       </div>
       {overlay}

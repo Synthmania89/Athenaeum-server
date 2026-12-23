@@ -37,20 +37,28 @@ Nothing else to install. On a NAS, a Raspberry Pi (64-bit) or anything else that
 
 The server now starts with Windows, even when nobody is signed in.
 
+**The owl next to the clock** (click the `^` arrow if you do not see it):
+
+- double-click it to open Athenaeum;
+- right-click it to **start, stop or restart** the server, or to open its data and its logs. Windows may ask for an
+  administrator;
+- it is grey with a red dot when the server is stopped, and tells you when that happens;
+- *Hide this icon* closes the owl only, never the server. It comes back from the Start menu.
+
 ## Windows, with the .msi
 
 For administrators: group policy, Intune, scripts. `-en` and `-fr` only change the language of the installer.
 
 ```
-msiexec /i AthenaeumServer-1.6.2-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100
+msiexec /i AthenaeumServer-1.7.0-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100
 ```
 
-The `.exe` can be quiet too: `AthenaeumServer-1.6.2-win-x64-setup.exe /S /DATADIR=D:\Athenaeum /PORT=8100`.
+The `.exe` can be quiet too: `AthenaeumServer-1.7.0-win-x64-setup.exe /S /DATADIR=D:\Athenaeum /PORT=8100`.
 
 ## Debian and Ubuntu
 
 ```sh
-sudo apt install ./athenaeum-server_1.6.2_amd64.deb
+sudo apt install ./athenaeum-server_1.7.0_amd64.deb
 ```
 
 The `./` matters: it tells apt that this is a file. The server starts by itself, on port 8100. To change the port or the data
@@ -69,7 +77,7 @@ them, for example with `sudo setfacl -R -m u:athenaeum:rX /srv/media`.
 One file for Fedora, openSUSE, Arch and all the others that have systemd:
 
 ```sh
-sudo bash athenaeum-server-1.6.2-linux-x64.run
+sudo bash athenaeum-server-1.7.0-linux-x64.run
 ```
 
 It asks for the data folder and the port, makes the service, and opens the firewall. Without questions: `--yes`. Everything
@@ -97,7 +105,7 @@ else: `--help`.
 
 - **Updating**: `docker compose pull`, then `docker compose up -d`.
 - **Stopping**: `docker compose down`. Your data stays in its folder.
-- **A version of your choice**: replace `latest` by its number, such as `:1.6.2`.
+- **A version of your choice**: replace `latest` by its number, such as `:1.7.0`.
 - **Building it yourself**: `docker build -t athenaeum .` in a copy of this repository.
 - Leave the data folder on `/data` in the dashboard: to move it, change the left side of the `volumes` line instead.
 
@@ -113,6 +121,9 @@ Open **http://localhost:8100** on the server, or `http://` followed by the serve
 Next: [how to use it](../README.md#how-to-use-it), and [open it from outside your home](server.md#behind-a-reverse-proxy).
 
 ## Updating
+
+The dashboard says when a newer version is out, with what is new and the right file. It asks GitHub twice a day at most; turn
+that off in **Administration › Settings**.
 
 Run the newer file, the same way. It finds the server, asks if you want to update it, and keeps your libraries, accounts,
 settings and plugins.

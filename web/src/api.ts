@@ -50,7 +50,7 @@ export interface Home {
   libraries: { library: { id: number; name: string; kind: LibraryKind }; recentlyAdded: SeriesCard[]; recentlyUpdated: SeriesCard[] }[]
 }
 export interface Me { id: number; name: string; role: string; isAdmin: boolean; avatar: string | null; local: boolean; preferences: { hiddenLibraries: number[]; theme: string | null; font: string | null; language: string | null; reader: Record<string, string> } }
-export interface AuthState { setupRequired: boolean; signedIn: boolean; user: { id: number; name: string; isAdmin: boolean } | null; siteName: string; version: string; ui: { font: string; theme: string; logo?: string; css: string | null }; portal: { url: string; name: string } | null }
+export interface AuthState { quick?: boolean; setupRequired: boolean; signedIn: boolean; user: { id: number; name: string; isAdmin: boolean } | null; siteName: string; version: string; ui: { font: string; theme: string; logo?: string; css: string | null }; portal: { url: string; name: string } | null }
 export interface Candidate { provider: string; externalId: string; title: string; year: number | null; author: string | null; coverUrl: string | null; description: string | null; url: string | null; score: number }
 export interface RemoteImage { provider: string; providerName: string; url: string; kind: 'cover' | 'backdrop' | 'logo'; label: string | null; language: string | null }
 

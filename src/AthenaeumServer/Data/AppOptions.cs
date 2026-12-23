@@ -81,6 +81,10 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["auth.portalVerifyUrl"] = "",
         // Login page: every member's picture and name to pick from.
         ["login.showProfiles"] = "true",
+        // Quick sign-in with a code, from a device that is already signed in.
+        ["login.quick"] = "true",
+        // The dashboard asks GitHub whether a newer server is out.
+        ["updates.check"] = "true",
         ["ui.font"] = "Outfit",
         ["ui.theme"] = "dark-cinema",
         // The owl and the letters: rainbow, or in the theme colours a (uncial) or b (royal).

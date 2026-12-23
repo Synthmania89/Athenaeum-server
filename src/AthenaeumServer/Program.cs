@@ -80,6 +80,8 @@ try
     s.AddMemoryCache();
     s.AddHttpClient();
     s.AddSingleton<PortalLogin>();
+    s.AddSingleton<QuickSignIn>();
+    s.AddSingleton<UpdateCheck>();
     s.AddSingleton<SettingsService>();
     s.AddSingleton<TokenService>();
     s.AddSingleton<UserService>();
@@ -165,6 +167,7 @@ try
     app.MapSystem();
     app.MapSystemAdmin();
     app.MapLocalAccounts();
+    app.MapQuickSignIn();
     app.MapAccounts();
     app.MapBrowse();
     app.MapMedia();

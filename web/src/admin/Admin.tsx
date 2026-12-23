@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Library as LibIcon, Check, Eye, EyeOff, X } from 'lucide-react'
 import { FONTS } from '../fonts'
 import { Avatar } from '../components/Avatar'
+import { UpdateNotice } from './UpdateNotice'
 import { Coffee } from '../components/Coffee'
 import { OwlPicker } from '../components/OwlPicker'
 import { LOGO_STYLES, logoUrl, type LogoStyle, Owl } from '../components/Logo'
@@ -49,6 +50,7 @@ export function AdminDashboard() {
     <Page title={t('Tableau de bord')} subtitle={health.data ? t('Athenaeum Server {v} · en marche depuis {h} h {m} min · {os}', { v: health.data.version, h: Math.floor(health.data.uptimeSeconds / 3600), m: Math.floor((health.data.uptimeSeconds % 3600) / 60), os: health.data.os }) : undefined}
       actions={<><button className="btn btn-ghost" onClick={() => void scanLib(null, false)}><RefreshCw size={16} />{t('Scanner tout')}</button><Link to="/admin/libraries" className="btn btn-primary"><Plus size={16} />{t('Bibliothèque')}</Link></>}>
       <RestartBanner />
+      <UpdateNotice />
       <ServerCard />
       <div className="grid gap-5 md:grid-cols-2">
         <Card title={t('Scan')}>
@@ -301,6 +303,8 @@ export function AdminSettings() {
       <RestartBanner />
       <CoreSettings title={t('Général')} values={settings.data} onSaved={() => flash(t('Enregistré.'))} fields={[
         ['site.name', 'Nom du serveur', 'text', 'Affiché sur la page de connexion et dans l\u2019onglet du navigateur.'], ['home.rowSize', 'Éléments par rangée d\u2019accueil', 'number'],
+        ['updates.check', 'Dire quand une nouvelle version du serveur est sortie', 'bool', 'Le tableau de bord le demande à GitHub, deux fois par jour au plus. Rien n\u2019est envoyé, rien ne s\u2019installe tout seul.'],
+        ['login.quick', 'Connexion rapide avec un code', 'bool', 'Un appareil déjà connecté donne un code à taper sur le nouveau. Un code sert une fois et dure quelques minutes.'],
         ['login.showProfiles', 'Montrer les membres sur la page de connexion', 'bool', 'Chacun choisit son nom puis tape son mot de passe. Toute personne qui ouvre l\u2019adresse du serveur voit alors les noms et les photos.'],
         ['auth.portalUrl', 'Adresse d\u2019un portail de connexion (facultatif)', 'text', 'Ajoute un bouton « Se connecter par… » sur la page de connexion (authentification unique).'],
         ['auth.portalName', 'Nom du portail', 'text'],

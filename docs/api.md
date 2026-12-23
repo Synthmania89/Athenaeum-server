@@ -39,6 +39,17 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | My picture | `POST /api/me/avatar` (a file), `PUT /api/me/avatar` `{"owl": "owl:wizard-blue-night"}`, `DELETE /api/me/avatar` (back to the usual owl) |
 | Someone's picture, as an image | `GET /api/users/{id}/avatar` |
 
+## Quick sign-in
+
+| Action | |
+|---|---|
+| A new device shows a code | `POST /api/auth/quick` → `{code, secret, seconds}`, then `POST /api/auth/quick/check` `{secret}` every 2 seconds: `{waiting: true}`, then the same answer as a sign-in |
+| ...and someone approves it | `GET /api/me/quick/device/{code}` → `{device}`, `POST /api/me/quick/approve` `{code}` |
+| The code of my account | `POST /api/me/quick/code` → `{code, seconds}` |
+| ...typed on a new device | `POST /api/auth/quick/use` `{code}`: the same answer as a sign-in |
+
+A code works once, for 5 minutes (an account) or 10 (a device).
+
 ## Administration
 
 Under `/api/admin`: libraries, scans, settings, people and their rights, API keys, plugins (`/plugins/installed`, `/updates`, `/upload`, `/link`,

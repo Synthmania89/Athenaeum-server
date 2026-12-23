@@ -46,6 +46,8 @@ msiexec /i AthenaeumServer-<version>-win-x64-en.msi /qn DATADIR=D:\Athenaeum POR
 sudo bash athenaeum-server-<version>-linux-x64.run --help
 ```
 
+With the `.exe`, `/NOTRAY` leaves out the owl next to the clock.
+
 ## Behind a reverse proxy
 
 Send everything to port 8100 and let large requests and long answers through. With [Caddy](https://caddyserver.com), https

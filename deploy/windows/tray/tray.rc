@@ -1,0 +1,30 @@
+#include <winver.h>
+#include <winuser.h>
+#include "resource.h"
+IDI_RUNNING ICON "running.ico"
+IDI_BUSY ICON "busy.ico"
+IDI_STOPPED ICON "stopped.ico"
+1 RT_MANIFEST "tray.manifest"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Synthmania and Nyx"
+      VALUE "FileDescription", "Athenaeum Server"
+      VALUE "FileVersion", VERSION_TEXT
+      VALUE "ProductName", "Athenaeum Server"
+      VALUE "ProductVersion", VERSION_TEXT
+      VALUE "LegalCopyright", "Synthmania and Nyx, GPL-3.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

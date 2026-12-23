@@ -51,12 +51,12 @@ def main():
         os.symlink(HERE, os.path.join(work, 'here'))
         with open(os.path.join(work, 'product.wxs'), 'w', encoding='utf-8') as f:
             f.write(render(a.lang))
-        # Every published file except the exe, which has its own component (service control, custom actions).
+        # Every published file except the two programs, which have their own components (service control, custom actions).
         files = []
         for root, _, names in os.walk(src, followlinks=True):
             for n in names:
                 rel = os.path.relpath(os.path.join(root, n), src).replace(os.sep, '/')
-                if rel != 'AthenaeumServer.exe':
+                if rel not in ('AthenaeumServer.exe', 'AthenaeumTray.exe'):
                     files.append('src/' + rel)
         heat = subprocess.run(['wixl-heat', '-p', 'src/', '--directory-ref', 'INSTALLDIR', '--var', 'var.SRC',
                                '--component-group', 'ServerFiles', '--win64'],
@@ -74,6 +74,11 @@ def main():
         secure = 'OLDERFOUND;NEWERFOUND;EXISTINGDIR;EXISTINGVERSION;EXISTINGKIND;LEGACYIMAGE;DATADIR;PORT;BASEURL;FIREWALL;ATH_MODE;INSTALLDIR'
         subprocess.run(['msibuild', 'out.msi', '-q', f"UPDATE `Property` SET `Value` = '{secure}' WHERE `Property` = 'SecureCustomProperties'"],
                        cwd=work, check=True)
+        # The icon next to the clock keeps its own file open: closed before Windows Installer looks for files in use (1400).
+        # 98: a program of Windows, whose result does not matter.
+        for q in ("INSERT INTO `CustomAction` (`Action`, `Type`, `Source`, `Target`) VALUES ('CloseTray', 98, 'TARGETDIR', '\"[SystemFolder]taskkill.exe\" /F /IM AthenaeumTray.exe')",
+                  "INSERT INTO `InstallExecuteSequence` (`Action`, `Condition`, `Sequence`) VALUES ('CloseTray', 'EXISTINGDIR OR Installed', 1390)"):
+            subprocess.run(['msibuild', 'out.msi', '-q', q], cwd=work, check=True)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         shutil.move(os.path.join(work, 'out.msi'), out)
         print(f'{out}  ({os.path.getsize(out) / 1048576:.1f} MB, ProductCode {product})')

@@ -1,14 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChevronDown, Headphones, Home, KeyRound, Languages, Library as LibIcon, LogOut, Menu, Mic, Package, Palette, Plus, Search, Settings, Type, UserCog, Users, X, BookText, Layers, Gauge } from 'lucide-react'
+import { BookOpen, ChevronDown, Headphones, Home, KeyRound, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Package, Palette, Plus, Search, Settings, Type, UserCog, Users, X, BookText, Layers, Gauge } from 'lucide-react'
 import { FONTS, savedFont } from '../fonts'
 import { saveFont, saveTheme } from '../userPrefs'
 import { Avatar } from './Avatar'
+import { QuickSignInDialog } from './QuickSignIn'
 import { LanguagePicker } from './LanguagePicker'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ExtHeaderButtons, ExtMenuEntries, Svg } from './ExtSlots'
 import { ext, useExt } from '../ext'
-import { api, type Library, type LibraryKind } from '../api'
+import { api, type AuthState, type Library, type LibraryKind } from '../api'
 import { useMe } from '../auth'
 import { currentTheme, THEMES } from '../theme'
 import { LogoMark, Wordmark } from './Logo'
@@ -211,6 +212,8 @@ function UserMenu() {
   const [open, setOpen] = useState(false)
   const [theme, setTheme] = useState(currentTheme)
   const [font, setFont] = useState(savedFont)
+  const quickOn = qc.getQueryData<AuthState>(['auth'])?.quick !== false
+  const [quick, setQuick] = useState(false)
   const pick = (id: string) => { setTheme(id); saveTheme(id) }
   const logout = async () => { await api.post('api/auth/logout'); qc.clear(); location.reload() }
   return (
@@ -219,11 +222,12 @@ function UserMenu() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="glass absolute right-0 top-11 z-50 w-72 rounded-xl border border-line-dark p-2 shadow-2xl fade-in">
+          <div className="glass absolute right-0 top-11 z-50 max-h-[calc(100dvh-4.5rem)] w-72 overflow-y-auto rounded-xl border border-line-dark p-2 shadow-2xl fade-in">
             <div className="px-3 py-2">
               <div className="font-semibold">{me.name}</div>
               <div className="text-xs text-dim">{me.isAdmin ? t('Administrateur') : t('Utilisateur')}</div>
             </div>
+            {quickOn && <button onClick={() => { setOpen(false); setQuick(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/8"><MonitorSmartphone size={16} />{t('Connexion rapide')}</button>}
             <div className="my-1 border-t border-line-dark" />
             <div className="label flex items-center gap-2 px-3 pt-1"><Languages size={13} />{t('Langue')}</div>
             <LanguagePicker save={me.preferences} />
@@ -251,6 +255,7 @@ function UserMenu() {
           </div>
         </>
       )}
+      {quick && <QuickSignInDialog onClose={() => setQuick(false)} />}
     </div>
   )
 }

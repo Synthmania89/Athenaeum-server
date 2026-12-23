@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, LogIn } from 'lucide-react'
+import { ArrowLeft, LogIn, MonitorSmartphone } from 'lucide-react'
 import { createContext, lazy, Suspense, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api, ApiError, type AuthState, type Me } from './api'
 import { t } from './i18n'
@@ -7,6 +7,7 @@ import { hydrate } from './userPrefs'
 import { OwlFace } from './components/Avatar'
 import { Coffee } from './components/Coffee'
 import { Spinner } from './components/Modal'
+import { codeFromAddress, QuickSignInForm } from './components/QuickSignIn'
 import { isPhoto, parseOwl } from './owls'
 import { LogoMark, Owl, setServerDefaultLogo, SiteName, Wordmark, type OwlPose } from './components/Logo'
 import { LanguagePicker } from './components/LanguagePicker'
@@ -75,7 +76,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (state.isLoading) return <Spinner />
   if (state.error) return <Center><Owl pose="asleep" size={200} className="mb-4" /><p className="text-center text-dim">{t('Serveur injoignable : {msg}', { msg: (state.error as Error).message })}</p></Center>
   if (state.data?.setupRequired) return <Setup siteName={state.data.siteName} />
-  if (!state.data?.signedIn) return <Login siteName={state.data?.siteName ?? 'Athenaeum'} portal={state.data?.portal ?? null} />
+  if (!state.data?.signedIn) return <Login siteName={state.data?.siteName ?? 'Athenaeum'} portal={state.data?.portal ?? null} quick={state.data?.quick !== false} />
   if (!me.data) return <Spinner />
   // First start: the wizard goes on after the administrator account exists.
   if (me.data.isAdmin && wizardPending()) return <MeCtx.Provider value={me.data}><Suspense fallback={<Spinner />}><SetupWizard /></Suspense></MeCtx.Provider>
@@ -136,9 +137,11 @@ function Face({ p, size }: { p: Profile; size: number }) {
  * Sign-in: everyone's picture, pick yours, type your password. Members of a portal use their
  * portal password here. With the list off (admin setting) or empty, a plain name and password form.
  */
-function Login({ siteName, portal }: { siteName: string; portal: { url: string; name: string } | null }) {
+function Login({ siteName, portal, quick }: { siteName: string; portal: { url: string; name: string } | null; quick: boolean }) {
+  const qc = useQueryClient()
+  const [given] = useState(codeFromAddress)
   const profiles = useQuery({ queryKey: ['auth', 'profiles'], queryFn: () => api.get<Profile[]>('api/auth/profiles').catch(() => [] as Profile[]), staleTime: 60_000 })
-  const [who, setWho] = useState<Profile | 'other' | null>(null)
+  const [who, setWho] = useState<Profile | 'other' | 'quick' | null>(given && quick ? 'quick' : null)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [find, setFind] = useState('')
@@ -150,15 +153,22 @@ function Login({ siteName, portal }: { siteName: string; portal: { url: string; 
   // Whoever used this device last comes first.
   const all = [...(profiles.data ?? [])].sort((a, b) => Number(b.id === last) - Number(a.id === last))
   const shown = all.filter(p => p.name.toLowerCase().includes(find.trim().toLowerCase()))
-  const pick = (p: Profile | 'other') => { clear(); setPassword(''); setWho(p) }
+  const pick = (p: Profile | 'other' | 'quick') => { clear(); setPassword(''); setWho(p) }
   const signIn = (e: FormEvent) => {
     e.preventDefault()
-    const name = who && who !== 'other' ? who.name : username
-    try { if (who && who !== 'other') localStorage.setItem(LAST, String(who.id)) } catch { /* private mode */ }
+    const name = who && typeof who === 'object' ? who.name : username
+    try { if (who && typeof who === 'object') localStorage.setItem(LAST, String(who.id)) } catch { /* private mode */ }
     void submit({ username: name, password })
   }
   const portalText = portalName ? t('Se connecter par {name}', { name: portalName }) : t('Se connecter par le portail')
   const portalLink = portal && <a href={portal.url} className="btn btn-ghost mt-3 w-full">{portalText}</a>
+
+  if (who === 'quick') return (
+    <Center>
+      <QuickSignInForm first={given} onDone={() => void qc.invalidateQueries({ queryKey: ['auth'] })} back={<button className="btn btn-ghost w-full" onClick={() => setWho(null)}><ArrowLeft size={17} />{t('Retour')}</button>} />
+    </Center>
+  )
+  const quickButton = quick && <button type="button" className="btn btn-ghost w-full" onClick={() => pick('quick')}><MonitorSmartphone size={17} />{t('Connexion rapide')}</button>
 
   if (all.length > 0 && who === null) {
     return (
@@ -180,6 +190,7 @@ function Login({ siteName, portal }: { siteName: string; portal: { url: string; 
         {shown.length === 0 && <p className="text-dim">{t('Aucun membre ne porte ce nom.')}</p>}
         <div className="mt-9 w-full max-w-xs space-y-3">
           <button className="btn btn-ghost w-full" onClick={() => pick('other')}>{t('Taper mon nom')}</button>
+          {quickButton}
           {portal && <a href={portal.url} className="btn btn-ghost w-full">{portalText}</a>}
           <ChangeServer />
           <LanguagePicker compact />
@@ -189,7 +200,7 @@ function Login({ siteName, portal }: { siteName: string; portal: { url: string; 
     )
   }
 
-  const picked = who && who !== 'other' ? who : null
+  const picked = who && typeof who === 'object' ? who : null
   return (
     <Center coffee={!picked}>
       {picked ? (
@@ -203,6 +214,7 @@ function Login({ siteName, portal }: { siteName: string; portal: { url: string; 
         {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
         <button className="btn btn-primary w-full" disabled={busy || !password || (!picked && !username)}><LogIn size={18} />{t('Se connecter')}</button>
       </form>
+      {!picked && quick && <div className="mt-3">{quickButton}</div>}
       {portalLink}
       {all.length === 0 && <div className="mt-3"><ChangeServer /></div>}
       {all.length > 0 && <button className="btn btn-ghost mt-3 w-full" onClick={() => { clear(); setWho(null) }}><ArrowLeft size={17} />{t('Choisir une autre personne')}</button>}

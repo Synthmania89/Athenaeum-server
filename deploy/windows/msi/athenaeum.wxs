@@ -74,6 +74,11 @@
         <!-- Stopped before its files are replaced or removed. "setup" creates it, "uninstall" removes it. -->
         <ServiceControl Id="StopService" Name="AthenaeumServer" Stop="both" Wait="yes" />
       </Component>
+      <!-- The owl next to the clock, for whoever signs in on this computer. -->
+      <Component Id="TrayExe" Guid="C41D7A52-90B3-4E67-A1F8-5B2E6D7C8F93" Win64="yes">
+        <File Id="AthenaeumTrayExe" Name="AthenaeumTray.exe" Source="$(var.SRC)/AthenaeumTray.exe" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="AthenaeumTray" Value="&quot;[INSTALLDIR]AthenaeumTray.exe&quot; --at-sign-in" Type="string" />
+      </Component>
       <Component Id="Registry" Guid="0F3E2D1C-4B5A-4978-8695-A4B3C2D1E0F9" Win64="yes">
         <RegistryValue Root="HKLM" Key="Software\Athenaeum Server" Name="InstallDir" Value="[INSTALLDIR]" Type="string" KeyPath="yes" />
         <RegistryValue Root="HKLM" Key="Software\Athenaeum Server" Name="Installer" Value="msi" Type="string" />
@@ -84,6 +89,7 @@
     <DirectoryRef Id="MenuDir">
       <Component Id="Shortcuts" Guid="2B4C6D8E-1A3F-4B5C-8D7E-9F0A1B2C3D4E" Win64="yes">
         <Shortcut Id="OpenShortcut" Name="{{T_ShortcutOpen}}" Target="[INSTALLDIR]AthenaeumServer.exe" Arguments="open" Icon="athenaeum.ico" WorkingDirectory="INSTALLDIR" />
+        <Shortcut Id="TrayShortcut" Name="{{T_ShortcutTray}}" Target="[INSTALLDIR]AthenaeumTray.exe" WorkingDirectory="INSTALLDIR" />
         <RemoveFolder Id="RemoveMenuDir" On="uninstall" />
         <RegistryValue Root="HKLM" Key="Software\Athenaeum Server" Name="Shortcuts" Value="1" Type="integer" KeyPath="yes" />
       </Component>
@@ -91,6 +97,7 @@
 
     <Feature Id="Server" Title="Athenaeum Server" Level="1" Absent="disallow">
       <ComponentRef Id="MainExe" />
+      <ComponentRef Id="TrayExe" />
       <ComponentRef Id="Registry" />
       <ComponentRef Id="Shortcuts" />
       <ComponentGroupRef Id="ServerFiles" />
@@ -112,6 +119,9 @@
                   ExeCommand="setup --log &quot;[CommonAppDataFolder]Athenaeum Server\setup.log&quot; --data-dir [DATADIR] --port [PORT] --base-url [BASEURL] --firewall [ATH_FW] --service install --start --adopt" />
     <CustomAction Id="Unsetup" FileKey="AthenaeumServerExe" Execute="deferred" Impersonate="no" Return="ignore"
                   ExeCommand="uninstall --log &quot;[CommonAppDataFolder]Athenaeum Server\setup.log&quot;" />
+    <!-- The icon next to the clock: started for the person who installs. It is closed before by "CloseTray", which build-msi.py
+         adds (wixl does not know actions that run a program of Windows). -->
+    <CustomAction Id="LaunchTray" FileKey="AthenaeumTrayExe" ExeCommand="" Return="asyncNoWait" Impersonate="yes" />
     <CustomAction Id="LaunchBrowser" FileKey="AthenaeumServerExe" ExeCommand="open" Return="asyncNoWait" Impersonate="yes" />
 
     <InstallExecuteSequence>
@@ -121,6 +131,7 @@
       <Custom Action="ModeUpdate" After="KeepInstallDir">NOT ATH_MODE AND (OLDERFOUND OR EXISTINGDIR OR LEGACYIMAGE)</Custom>
       <Custom Action="FirewallOn" After="ModeUpdate">FIREWALL</Custom>
       <Custom Action="FirewallOff" After="FirewallOn">NOT FIREWALL</Custom>
+      <Custom Action="LaunchTray" After="InstallFinalize">NOT REMOVE AND UILevel &gt; 3</Custom>
       <RemoveExistingProducts After="InstallInitialize" />
       <Custom Action="Unsetup" Sequence="3400">REMOVE ~= "ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
       <Custom Action="SetupUpdate" Sequence="6500">NOT REMOVE AND ATH_MODE = "update"</Custom>

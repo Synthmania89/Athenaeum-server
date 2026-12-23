@@ -7,6 +7,7 @@
 | [React](https://react.dev), [TanStack](https://tanstack.com) Router, Query and Virtual, [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com) | MIT |
 | [epub.js](https://github.com/futurepress/epub.js) | BSD 2-Clause |
 | [Lucide](https://lucide.dev) icons | ISC |
+| [uqr](https://github.com/unjs/uqr), QR codes | MIT |
 | [Tauri](https://tauri.app) (Windows and Linux apps) | MIT or Apache 2.0 |
 | [AndroidX](https://developer.android.com/jetpack/androidx), [Kotlin](https://kotlinlang.org) (Android app) | Apache 2.0 |
 | [SkiaSharp](https://github.com/mono/SkiaSharp) and Skia | MIT, BSD 3-Clause |

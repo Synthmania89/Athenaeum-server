@@ -113,6 +113,11 @@ voice* brings the page to what is being read; *Listen from here* does the opposi
 
 <p align="center"><img src="docs/images/owls.webp" width="800" alt="Sixteen of the owls to choose from: a wizard, a pirate, a bookworm, a unicorn, a dinosaur, an astronaut"></p>
 
+**Quick sign-in**: on a new phone, TV or computer, type the short code of your account menu instead of your password, or point
+the camera at it. It works the other way round too: the new device shows a code, and you approve it.
+
+<img src="docs/images/quick.webp" alt="Quick sign-in: the code of an account, and a phone that asks for it">
+
 **26 owls to be your picture**, each in 10 plumages and on 10 backgrounds. There is a wizard, a pirate, a bookworm and a rock
 star, and eleven for kids: a unicorn, a dinosaur, an astronaut, a robot, one still in its egg.
 
@@ -194,6 +199,9 @@ The image is for Intel, AMD and ARM 64-bit machines. More in [the install guide]
 **Updating** is the same: run the newer file. It finds the server that is there and keeps your libraries, accounts, settings
 and plugins.
 
+On Windows, **an owl next to the clock** starts, stops and restarts the server. And when a newer version is out, the dashboard
+says so.
+
 The installers are not signed yet, so Windows SmartScreen shows a warning: *More info*, then *Run anyway*. `SHA256SUMS.txt`
 in the release lets you check that a file is the right one.
 
@@ -244,15 +252,42 @@ flowchart LR
 
 ### 1. Arrange your files
 
-Any clear arrangement works. These are the ones it understands best:
+One folder for each kind, and in it **one folder for each series, show or author**. A number in the name gives the order.
 
+```text
+Comics/
+└── Clockwork Harbour/                                the series
+    ├── cover.jpg                                     its cover, if you have one
+    ├── Clockwork Harbour T01 - The Fog.cbz           volume 1, "The Fog"
+    └── Clockwork Harbour T02 - The Brass Key.cbz     volume 2, "The Brass Key"
+
+Manga/
+└── Moon Baker/
+    ├── Moon Baker v01.cbz                            volume 1
+    └── Moon Baker Chapter 12.cbz                     chapter 12
+
+Books/
+├── Jane Austen/                                      an author
+│   └── Emma.epub                                     a book
+└── Jules Verne/
+    └── Captain Nemo/                                 a series
+        └── 01 - Twenty Thousand Leagues.epub         volume 1
+
+Audiobooks/
+└── Jules Verne/
+    ├── Around the World in Eighty Days/              one folder for each audiobook
+    │   └── Around the World in Eighty Days.m4b       a single file...
+    └── 1864 - Journey to the Centre (Ann Reader)/    the year, and who reads it
+        ├── 01 - The Old Parchment.mp3                ...or its parts
+        └── 02 - The Descent.mp3
+
+Podcasts/
+└── The Night Shelf/                                  the show
+    └── 2026-06-04 - Maps That Lie.mp3                an episode, and its date
 ```
-Comics/The Midnight Owl/The Midnight Owl v01.cbz
-Manga/Series name/Series name v01.cbz
-Books/Jules Verne/Twenty Thousand Leagues Under the Seas.epub
-Audiobooks/H. G. Wells/The War of the Worlds/…one .m4b, or a folder of .mp3
-Podcasts/Name of the show/episode.mp3
-```
+
+Webtoons as folders of pictures, discs, seasons, specials, what each part of a name means, covers and metadata files:
+**[How to name and arrange your files](docs/folders.md)**.
 
 ### 2. Make your libraries
 
@@ -309,6 +344,7 @@ What is not there yet, so that nothing takes you by surprise:
 | | |
 |---|---|
 | **[Install guide](docs/install.md)** | the server and the apps, step by step, on every system |
+| **[Your files](docs/folders.md)** | how to name and arrange them, with an example of each kind |
 | [The server in detail](docs/server.md) | folders, command line, quiet installs, reverse proxy, sources |
 | [Make your own plugin](docs/plugins.md) | a guide, with an example and its source code |
 | [API](docs/api.md) | keys, routes, metadata |

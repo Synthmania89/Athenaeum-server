@@ -6,7 +6,7 @@
 ; - New install: folder, data folder, port, Base URL, Windows service, firewall, Start menu.
 ; - The program does the real work ("AthenaeumServer.exe setup"), so the .exe, the .msi and the Linux
 ;   installers all configure the server the same way.
-; Silent: Setup.exe /S [/DATADIR=D:\Athenaeum] [/PORT=8100] [/BASEURL=/srv] [/NOSERVICE] [/NOFIREWALL] [/D=C:\Program Files\Athenaeum Server]
+; Silent: Setup.exe /S [/DATADIR=D:\Athenaeum] [/PORT=8100] [/BASEURL=/srv] [/NOSERVICE] [/NOFIREWALL] [/NOTRAY] [/D=C:\Program Files\Athenaeum Server]
 
 Unicode true
 ManifestDPIAware true
@@ -27,6 +27,7 @@ SetCompressorDictSize 64
 !define PRODUCT "Athenaeum Server"
 !define SERVICE "AthenaeumServer"
 !define REGKEY "Software\Athenaeum Server"
+!define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AthenaeumServer"
 
 Name "${PRODUCT}"
@@ -65,6 +66,7 @@ Var BaseUrl
 Var OptService
 Var OptFirewall
 Var OptShortcut
+Var OptTray       ; the owl next to the clock: AthenaeumTray.exe, for whoever signs in
 Var HasData
 Var Url
 Var SetupCode
@@ -188,8 +190,8 @@ LangString ErrSetup ${LANG_ENGLISH} "The configuration step failed (code $SetupC
 LangString ErrSetup ${LANG_FRENCH} "L'étape de configuration a échoué (code $SetupCode). Détails : $APPDATA\Athenaeum Server\setup.log"
 LangString FinishTitle ${LANG_ENGLISH} "Athenaeum Server is ready"
 LangString FinishTitle ${LANG_FRENCH} "Athenaeum Server est prêt"
-LangString FinishOk ${LANG_ENGLISH} "Athenaeum Server ${VERSION} is installed and running.$\r$\n$\r$\nOn this computer: $Url$\r$\nFrom the network: replace localhost with this computer's name or IP address.$\r$\n$\r$\nRestart, Stop and the folders are in the dashboard (Administration)."
-LangString FinishOk ${LANG_FRENCH} "Athenaeum Server ${VERSION} est installé et en marche.$\r$\n$\r$\nSur cet ordinateur : $Url$\r$\nDepuis le réseau : remplacez localhost par le nom ou l'adresse IP de cet ordinateur.$\r$\n$\r$\nRedémarrer, Arrêter et les dossiers sont dans le tableau de bord (Administration)."
+LangString FinishOk ${LANG_ENGLISH} "Athenaeum Server ${VERSION} is installed and running.$\r$\n$\r$\nOn this computer: $Url$\r$\nFrom the network: replace localhost with this computer's name or IP address.$\r$\n$\r$\nThe owl next to the clock starts, stops and restarts the server. If you do not see it, click the ^ arrow."
+LangString FinishOk ${LANG_FRENCH} "Athenaeum Server ${VERSION} est installé et en marche.$\r$\n$\r$\nSur cet ordinateur : $Url$\r$\nDepuis le réseau : remplacez localhost par le nom ou l'adresse IP de cet ordinateur.$\r$\n$\r$\nLa chouette près de l'horloge démarre, arrête et redémarre le serveur. Si vous ne la voyez pas, cliquez sur la flèche ^."
 LangString FinishWarn ${LANG_ENGLISH} "Athenaeum Server ${VERSION} is installed, but the server is not answering yet. See $APPDATA\Athenaeum Server\setup.log."
 LangString FinishWarn ${LANG_FRENCH} "Athenaeum Server ${VERSION} est installé, mais le serveur ne répond pas encore. Voir $APPDATA\Athenaeum Server\setup.log."
 LangString FinishNoService ${LANG_ENGLISH} "Athenaeum Server ${VERSION} is installed. Start it with the Start menu shortcut, then open $Url"
@@ -198,6 +200,8 @@ LangString OpenBrowser ${LANG_ENGLISH} "Open Athenaeum in the browser"
 LangString OpenBrowser ${LANG_FRENCH} "Ouvrir Athenaeum dans le navigateur"
 LangString ShortcutStart ${LANG_ENGLISH} "Start Athenaeum Server"
 LangString ShortcutStart ${LANG_FRENCH} "Démarrer Athenaeum Server"
+LangString ShortcutTray ${LANG_ENGLISH} "Start, stop, restart (icon next to the clock)"
+LangString ShortcutTray ${LANG_FRENCH} "Démarrer, arrêter, redémarrer (icône près de l'horloge)"
 LangString ShortcutUninstall ${LANG_ENGLISH} "Uninstall Athenaeum Server"
 LangString ShortcutUninstall ${LANG_FRENCH} "Désinstaller Athenaeum Server"
 LangString AskPurge ${LANG_ENGLISH} "Also delete the server's data (libraries, accounts, settings, plugins, covers)?$\r$\n$\r$\nYes: delete everything.$\r$\nNo: remove the program only (recommended: installing again brings everything back).$\r$\nCancel: do nothing."
@@ -214,6 +218,7 @@ Function ${un}CleanProgram
   ${EndIf}
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\AthenaeumServer.exe"
+  Delete "$INSTDIR\AthenaeumTray.exe"
   Delete "$INSTDIR\createdump.exe"
   Delete "$INSTDIR\*.pdb"
   Delete "$INSTDIR\AthenaeumServer.deps.json"
@@ -243,8 +248,18 @@ Function ServiceDir
   ${GetParent} "$0" $0
 FunctionEnd
 
+; The icon of this session goes away by itself, those of other sessions are closed.
+!macro CLOSE_TRAY
+  ${If} ${FileExists} "$INSTDIR\AthenaeumTray.exe"
+    ExecWait '"$INSTDIR\AthenaeumTray.exe" --quit' $0
+  ${EndIf}
+  nsExec::Exec 'taskkill /F /IM AthenaeumTray.exe'
+  Pop $0
+!macroend
+
 Function StopServer
   DetailPrint "$(Stopping)"
+  !insertmacro CLOSE_TRAY
   nsExec::Exec 'sc.exe query ${SERVICE}'
   Pop $0
   ${If} $0 == 0
@@ -284,6 +299,7 @@ Function .onInit
   StrCpy $OptService 1
   StrCpy $OptFirewall 1
   StrCpy $OptShortcut 1
+  StrCpy $OptTray 1
 
   ; 1. This installer or the .msi wrote where it is.
   ReadRegStr $OldDir HKLM "${REGKEY}" "InstallDir"
@@ -345,6 +361,11 @@ Function .onInit
   ${GetOptions} $R0 "/NOFIREWALL" $R1
   ${IfNot} ${Errors}
     StrCpy $OptFirewall 0
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $R0 "/NOTRAY" $R1
+  ${IfNot} ${Errors}
+    StrCpy $OptTray 0
   ${EndIf}
 
   StrCpy $WelcomeText "$(WelcomeNew)"
@@ -642,6 +663,19 @@ Section "Athenaeum Server" SecMain
     ${EndIf}
   ${EndIf}
 
+  ; The owl next to the clock, for everyone who signs in on this computer (each can turn it off in its menu).
+  ${If} $OptTray == 1
+    WriteRegStr HKLM "${RUNKEY}" "AthenaeumTray" '"$INSTDIR\AthenaeumTray.exe" --at-sign-in'
+    CreateDirectory "$SMPROGRAMS\Athenaeum Server"
+    CreateShortcut "$SMPROGRAMS\Athenaeum Server\$(ShortcutTray).lnk" "$INSTDIR\AthenaeumTray.exe"
+    ${IfNot} ${Silent}
+      ; Through Explorer: with the rights of the person signed in, not those of this installer.
+      Exec '"$WINDIR\explorer.exe" "$INSTDIR\AthenaeumTray.exe"'
+    ${EndIf}
+  ${Else}
+    DeleteRegValue HKLM "${RUNKEY}" "AthenaeumTray"
+  ${EndIf}
+
   ; Where it is, for the next update, and Add/Remove Programs.
   WriteRegStr HKLM "${REGKEY}" "InstallDir" "$INSTDIR"
   WriteRegStr HKLM "${REGKEY}" "Version" "${VERSION}"
@@ -682,6 +716,8 @@ FunctionEnd
 Section "Uninstall"
   SetShellVarContext all
   SetRegView 64
+  !insertmacro CLOSE_TRAY
+  DeleteRegValue HKLM "${RUNKEY}" "AthenaeumTray"
   ${If} ${FileExists} "$INSTDIR\AthenaeumServer.exe"
     ${If} $Purge == 1
       nsExec::ExecToLog '"$INSTDIR\AthenaeumServer.exe" uninstall --purge'

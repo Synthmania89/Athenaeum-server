@@ -32,6 +32,13 @@ public static class WindowsInstall
         catch { return null; }
     }
 
+    /// <summary>"nsis" (setup.exe) or "msi".</summary>
+    public static string? Installer()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try { using var k = Hklm.OpenSubKey(Key); return k?.GetValue("Installer") as string; } catch { return null; }
+    }
+
     public static void WriteRegistry(string dataDir, int port, string baseUrl)
     {
         try
