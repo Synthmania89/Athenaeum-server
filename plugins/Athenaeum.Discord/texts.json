@@ -1,0 +1,578 @@
+{
+ "en": {
+  "words": {
+   "by": "by {0}",
+   "readby": "read by {0}",
+   "pageof": "Page {0} of {1}",
+   "volume": "Volume {0}",
+   "chapter": "Chapter {0}",
+   "episode": "Episode {0}",
+   "left": "{0} left",
+   "h": "h",
+   "min": "min",
+   "paused": "Paused",
+   "done": "Just finished",
+   "month": "Finished this month: {0}",
+   "year": "Finished this year: {0}",
+   "kind.book": "Book",
+   "kind.comic": "Comic",
+   "kind.manga": "Manga",
+   "kind.audiobook": "Audiobook",
+   "kind.podcast": "Podcast",
+   "secret.book": "A secret book",
+   "secret.comic": "A secret comic",
+   "secret.manga": "A secret manga",
+   "secret.audiobook": "A secret audiobook",
+   "secret.podcast": "A secret podcast",
+   "about": "About this book",
+   "aboutshow": "About this podcast",
+   "open": "Open in Athenaeum",
+   "project": "What is Athenaeum?",
+   "speed": "at {0}×"
+  },
+  "moods": {
+   "night": [
+    "Just one more chapter…",
+    "Under the covers, with the light turned down",
+    "It is late. The owl says nothing."
+   ],
+   "start": [
+    "Page one. Anything can happen.",
+    "A new story begins"
+   ],
+   "end": [
+    "Almost at the end. Do not disturb.",
+    "The last pages"
+   ],
+   "long": [
+    "Has not looked up for hours",
+    "Somebody bring some tea"
+   ],
+   "early": [
+    "Reading before the coffee",
+    "The house is still asleep"
+   ],
+   "listen": [
+    "Eyes closed, ears open",
+    "The story does the talking"
+   ],
+   "any": [
+    "Lost in a good story",
+    "Somewhere between two pages",
+    "Shh. Reading."
+   ]
+  }
+ },
+ "fr": {
+  "words": {
+   "by": "par {0}",
+   "readby": "lu par {0}",
+   "pageof": "Page {0} sur {1}",
+   "volume": "Tome {0}",
+   "chapter": "Chapitre {0}",
+   "episode": "Épisode {0}",
+   "left": "encore {0}",
+   "h": "h",
+   "min": "min",
+   "paused": "En pause",
+   "done": "Vient de finir",
+   "month": "Finis ce mois-ci : {0}",
+   "year": "Finis cette année : {0}",
+   "kind.book": "Livre",
+   "kind.comic": "BD",
+   "kind.manga": "Manga",
+   "kind.audiobook": "Livre audio",
+   "kind.podcast": "Podcast",
+   "secret.book": "Un livre secret",
+   "secret.comic": "Une BD secrète",
+   "secret.manga": "Un manga secret",
+   "secret.audiobook": "Un livre audio secret",
+   "secret.podcast": "Un podcast secret",
+   "about": "À propos de ce livre",
+   "aboutshow": "À propos de ce podcast",
+   "open": "Ouvrir dans Athenaeum",
+   "project": "C'est quoi, Athenaeum ?",
+   "speed": "à {0}×"
+  },
+  "moods": {
+   "night": [
+    "Encore un chapitre, et au lit…",
+    "Sous les couvertures, la lumière baissée",
+    "Il est tard. La chouette ne dit rien."
+   ],
+   "start": [
+    "Première page. Tout peut arriver.",
+    "Une nouvelle histoire commence"
+   ],
+   "end": [
+    "Presque à la fin. Ne pas déranger.",
+    "Les dernières pages"
+   ],
+   "long": [
+    "N'a pas levé les yeux depuis des heures",
+    "Que quelqu'un apporte du thé"
+   ],
+   "early": [
+    "Une page avant le café",
+    "La maison dort encore"
+   ],
+   "listen": [
+    "Yeux fermés, oreilles ouvertes",
+    "C'est l'histoire qui parle"
+   ],
+   "any": [
+    "Perdu dans une bonne histoire",
+    "Quelque part entre deux pages",
+    "Chut, ça lit."
+   ]
+  }
+ },
+ "es": {
+  "words": {
+   "by": "de {0}",
+   "readby": "narrado por {0}",
+   "pageof": "Página {0} de {1}",
+   "volume": "Tomo {0}",
+   "chapter": "Capítulo {0}",
+   "episode": "Episodio {0}",
+   "left": "quedan {0}",
+   "h": "h",
+   "min": "min",
+   "paused": "En pausa",
+   "done": "Acaba de terminar",
+   "month": "Terminados este mes: {0}",
+   "year": "Terminados este año: {0}",
+   "kind.book": "Libro",
+   "kind.comic": "Cómic",
+   "kind.manga": "Manga",
+   "kind.audiobook": "Audiolibro",
+   "kind.podcast": "Pódcast",
+   "secret.book": "Un libro secreto",
+   "secret.comic": "Un cómic secreto",
+   "secret.manga": "Un manga secreto",
+   "secret.audiobook": "Un audiolibro secreto",
+   "secret.podcast": "Un pódcast secreto",
+   "about": "Sobre este libro",
+   "aboutshow": "Sobre este pódcast",
+   "open": "Abrir en Athenaeum",
+   "project": "¿Qué es Athenaeum?",
+   "speed": "a {0}×"
+  },
+  "moods": {
+   "night": [
+    "Solo un capítulo más…",
+    "Bajo las mantas, con poca luz",
+    "Es tarde. El búho no dice nada."
+   ],
+   "start": [
+    "Primera página. Todo puede pasar.",
+    "Empieza una nueva historia"
+   ],
+   "end": [
+    "Casi al final. No molestar.",
+    "Las últimas páginas"
+   ],
+   "long": [
+    "Lleva horas sin levantar la vista",
+    "Que alguien traiga té"
+   ],
+   "early": [
+    "Una página antes del café",
+    "La casa aún duerme"
+   ],
+   "listen": [
+    "Ojos cerrados, oídos abiertos",
+    "La historia habla sola"
+   ],
+   "any": [
+    "Una buena historia y nada más",
+    "En algún lugar entre dos páginas",
+    "Shh. Leyendo."
+   ]
+  }
+ },
+ "it": {
+  "words": {
+   "by": "di {0}",
+   "readby": "letto da {0}",
+   "pageof": "Pagina {0} di {1}",
+   "volume": "Volume {0}",
+   "chapter": "Capitolo {0}",
+   "episode": "Episodio {0}",
+   "left": "ancora {0}",
+   "h": "h",
+   "min": "min",
+   "paused": "In pausa",
+   "done": "Ha appena finito",
+   "month": "Finiti questo mese: {0}",
+   "year": "Finiti quest'anno: {0}",
+   "kind.book": "Libro",
+   "kind.comic": "Fumetto",
+   "kind.manga": "Manga",
+   "kind.audiobook": "Audiolibro",
+   "kind.podcast": "Podcast",
+   "secret.book": "Un libro segreto",
+   "secret.comic": "Un fumetto segreto",
+   "secret.manga": "Un manga segreto",
+   "secret.audiobook": "Un audiolibro segreto",
+   "secret.podcast": "Un podcast segreto",
+   "about": "Su questo libro",
+   "aboutshow": "Su questo podcast",
+   "open": "Apri in Athenaeum",
+   "project": "Che cos'è Athenaeum?",
+   "speed": "a {0}×"
+  },
+  "moods": {
+   "night": [
+    "Ancora un capitolo e basta…",
+    "Sotto le coperte, con la luce bassa",
+    "È tardi. Il gufo non dice niente."
+   ],
+   "start": [
+    "Prima pagina. Può succedere di tutto.",
+    "Comincia una nuova storia"
+   ],
+   "end": [
+    "Quasi alla fine. Non disturbare.",
+    "Le ultime pagine"
+   ],
+   "long": [
+    "Non alza gli occhi da ore",
+    "Qualcuno porti del tè"
+   ],
+   "early": [
+    "Una pagina prima del caffè",
+    "La casa dorme ancora"
+   ],
+   "listen": [
+    "Occhi chiusi, orecchie aperte",
+    "Parla la storia"
+   ],
+   "any": [
+    "Una bella storia e nient'altro",
+    "Da qualche parte tra due pagine",
+    "Sst. Si legge."
+   ]
+  }
+ },
+ "pt": {
+  "words": {
+   "by": "de {0}",
+   "readby": "narrado por {0}",
+   "pageof": "Página {0} de {1}",
+   "volume": "Volume {0}",
+   "chapter": "Capítulo {0}",
+   "episode": "Episódio {0}",
+   "left": "faltam {0}",
+   "h": "h",
+   "min": "min",
+   "paused": "Em pausa",
+   "done": "Acabou de terminar",
+   "month": "Terminados este mês: {0}",
+   "year": "Terminados este ano: {0}",
+   "kind.book": "Livro",
+   "kind.comic": "Quadrinho",
+   "kind.manga": "Mangá",
+   "kind.audiobook": "Audiolivro",
+   "kind.podcast": "Podcast",
+   "secret.book": "Um livro secreto",
+   "secret.comic": "Um quadrinho secreto",
+   "secret.manga": "Um mangá secreto",
+   "secret.audiobook": "Um audiolivro secreto",
+   "secret.podcast": "Um podcast secreto",
+   "about": "Sobre este livro",
+   "aboutshow": "Sobre este podcast",
+   "open": "Abrir no Athenaeum",
+   "project": "O que é o Athenaeum?",
+   "speed": "a {0}×"
+  },
+  "moods": {
+   "night": [
+    "Só mais um capítulo…",
+    "Debaixo das cobertas, com a luz baixa",
+    "É tarde. A coruja não diz nada."
+   ],
+   "start": [
+    "Primeira página. Tudo pode acontecer.",
+    "Uma nova história começa"
+   ],
+   "end": [
+    "Quase no fim. Não perturbe.",
+    "As últimas páginas"
+   ],
+   "long": [
+    "Não levanta os olhos há horas",
+    "Alguém traga um chá"
+   ],
+   "early": [
+    "Uma página antes do café",
+    "A casa ainda dorme"
+   ],
+   "listen": [
+    "Olhos fechados, ouvidos abertos",
+    "A história fala por si"
+   ],
+   "any": [
+    "Uma boa história e nada mais",
+    "Em algum lugar entre duas páginas",
+    "Shh. Lendo."
+   ]
+  }
+ },
+ "de": {
+  "words": {
+   "by": "von {0}",
+   "readby": "gelesen von {0}",
+   "pageof": "Seite {0} von {1}",
+   "volume": "Band {0}",
+   "chapter": "Kapitel {0}",
+   "episode": "Folge {0}",
+   "left": "noch {0}",
+   "h": "Std.",
+   "min": "Min.",
+   "paused": "Pausiert",
+   "done": "Gerade beendet",
+   "month": "Diesen Monat beendet: {0}",
+   "year": "Dieses Jahr beendet: {0}",
+   "kind.book": "Buch",
+   "kind.comic": "Comic",
+   "kind.manga": "Manga",
+   "kind.audiobook": "Hörbuch",
+   "kind.podcast": "Podcast",
+   "secret.book": "Ein geheimes Buch",
+   "secret.comic": "Ein geheimer Comic",
+   "secret.manga": "Ein geheimer Manga",
+   "secret.audiobook": "Ein geheimes Hörbuch",
+   "secret.podcast": "Ein geheimer Podcast",
+   "about": "Über dieses Buch",
+   "aboutshow": "Über diesen Podcast",
+   "open": "In Athenaeum öffnen",
+   "project": "Was ist Athenaeum?",
+   "speed": "mit {0}×"
+  },
+  "moods": {
+   "night": [
+    "Nur noch ein Kapitel…",
+    "Unter der Decke, bei wenig Licht",
+    "Es ist spät. Die Eule sagt nichts."
+   ],
+   "start": [
+    "Erste Seite. Alles ist möglich.",
+    "Eine neue Geschichte beginnt"
+   ],
+   "end": [
+    "Fast am Ende. Bitte nicht stören.",
+    "Die letzten Seiten"
+   ],
+   "long": [
+    "Hat seit Stunden nicht aufgeblickt",
+    "Jemand bringe bitte Tee"
+   ],
+   "early": [
+    "Eine Seite vor dem Kaffee",
+    "Das Haus schläft noch"
+   ],
+   "listen": [
+    "Augen zu, Ohren auf",
+    "Die Geschichte erzählt sich selbst"
+   ],
+   "any": [
+    "Vertieft in eine gute Geschichte",
+    "Irgendwo zwischen zwei Seiten",
+    "Psst. Hier wird gelesen."
+   ]
+  }
+ },
+ "ru": {
+  "words": {
+   "by": "автор: {0}",
+   "readby": "читает {0}",
+   "pageof": "Страница {0} из {1}",
+   "volume": "Том {0}",
+   "chapter": "Глава {0}",
+   "episode": "Выпуск {0}",
+   "left": "осталось {0}",
+   "h": "ч",
+   "min": "мин",
+   "paused": "На паузе",
+   "done": "Только что закончено",
+   "month": "Закончено за месяц: {0}",
+   "year": "Закончено за год: {0}",
+   "kind.book": "Книга",
+   "kind.comic": "Комикс",
+   "kind.manga": "Манга",
+   "kind.audiobook": "Аудиокнига",
+   "kind.podcast": "Подкаст",
+   "secret.book": "Секретная книга",
+   "secret.comic": "Секретный комикс",
+   "secret.manga": "Секретная манга",
+   "secret.audiobook": "Секретная аудиокнига",
+   "secret.podcast": "Секретный подкаст",
+   "about": "Об этой книге",
+   "aboutshow": "Об этом подкасте",
+   "open": "Открыть в Athenaeum",
+   "project": "Что такое Athenaeum?",
+   "speed": "{0}×"
+  },
+  "moods": {
+   "night": [
+    "Ещё одну главу и спать…",
+    "Под одеялом, при тусклом свете",
+    "Уже поздно. Сова молчит."
+   ],
+   "start": [
+    "Первая страница. Возможно всё.",
+    "Начинается новая история"
+   ],
+   "end": [
+    "Почти конец. Не беспокоить.",
+    "Последние страницы"
+   ],
+   "long": [
+    "Уже несколько часов не отрывается",
+    "Принесите кто-нибудь чаю"
+   ],
+   "early": [
+    "Страница до кофе",
+    "Дом ещё спит"
+   ],
+   "listen": [
+    "Глаза закрыты, уши открыты",
+    "Говорит сама история"
+   ],
+   "any": [
+    "Хорошая история, и больше ничего",
+    "Где-то между двумя страницами",
+    "Тсс. Идёт чтение."
+   ]
+  }
+ },
+ "ja": {
+  "words": {
+   "by": "著：{0}",
+   "readby": "朗読：{0}",
+   "pageof": "{0} / {1} ページ",
+   "volume": "第{0}巻",
+   "chapter": "第{0}話",
+   "episode": "第{0}回",
+   "left": "残り{0}",
+   "h": "時間",
+   "min": "分",
+   "paused": "一時停止中",
+   "done": "読み終えたところ",
+   "month": "今月の読了：{0}",
+   "year": "今年の読了：{0}",
+   "kind.book": "本",
+   "kind.comic": "コミック",
+   "kind.manga": "マンガ",
+   "kind.audiobook": "オーディオブック",
+   "kind.podcast": "ポッドキャスト",
+   "secret.book": "秘密の本",
+   "secret.comic": "秘密のコミック",
+   "secret.manga": "秘密のマンガ",
+   "secret.audiobook": "秘密のオーディオブック",
+   "secret.podcast": "秘密のポッドキャスト",
+   "about": "この本について",
+   "aboutshow": "このポッドキャストについて",
+   "open": "Athenaeumで開く",
+   "project": "Athenaeumとは？",
+   "speed": "{0}倍速"
+  },
+  "moods": {
+   "night": [
+    "あと一章だけ…",
+    "布団の中で、灯りを落として",
+    "もう遅い。フクロウは何も言わない。"
+   ],
+   "start": [
+    "最初のページ。何が起きてもおかしくない。",
+    "新しい物語の始まり"
+   ],
+   "end": [
+    "もうすぐ終わり。邪魔しないで。",
+    "最後の数ページ"
+   ],
+   "long": [
+    "何時間も顔を上げていない",
+    "誰かお茶を持ってきて"
+   ],
+   "early": [
+    "コーヒーの前に一ページ",
+    "家はまだ眠っている"
+   ],
+   "listen": [
+    "目を閉じて、耳を澄ませて",
+    "物語が語りかけてくる"
+   ],
+   "any": [
+    "いい物語に夢中",
+    "ページとページのあいだのどこか",
+    "しーっ、読書中。"
+   ]
+  }
+ },
+ "ar": {
+  "words": {
+   "by": "بقلم {0}",
+   "readby": "بصوت {0}",
+   "pageof": "الصفحة {0} من {1}",
+   "volume": "المجلد {0}",
+   "chapter": "الفصل {0}",
+   "episode": "الحلقة {0}",
+   "left": "بقي {0}",
+   "h": "س",
+   "min": "د",
+   "paused": "متوقف مؤقتًا",
+   "done": "أنهاه للتو",
+   "month": "أُنهي هذا الشهر: {0}",
+   "year": "أُنهي هذا العام: {0}",
+   "kind.book": "كتاب",
+   "kind.comic": "قصة مصورة",
+   "kind.manga": "مانغا",
+   "kind.audiobook": "كتاب صوتي",
+   "kind.podcast": "بودكاست",
+   "secret.book": "كتاب سري",
+   "secret.comic": "قصة مصورة سرية",
+   "secret.manga": "مانغا سرية",
+   "secret.audiobook": "كتاب صوتي سري",
+   "secret.podcast": "بودكاست سري",
+   "about": "عن هذا الكتاب",
+   "aboutshow": "عن هذا البودكاست",
+   "open": "افتح في Athenaeum",
+   "project": "ما هو Athenaeum؟",
+   "speed": "بسرعة {0}×"
+  },
+  "moods": {
+   "night": [
+    "فصل واحد فقط…",
+    "تحت الغطاء، والضوء خافت",
+    "تأخر الوقت. والبومة لا تقول شيئًا."
+   ],
+   "start": [
+    "الصفحة الأولى. كل شيء ممكن.",
+    "قصة جديدة تبدأ"
+   ],
+   "end": [
+    "اقتربت النهاية. الرجاء عدم الإزعاج.",
+    "الصفحات الأخيرة"
+   ],
+   "long": [
+    "لم يرفع عينيه منذ ساعات",
+    "ليأتِ أحد بالشاي"
+   ],
+   "early": [
+    "صفحة قبل القهوة",
+    "البيت ما زال نائمًا"
+   ],
+   "listen": [
+    "العينان مغمضتان والأذنان مفتوحتان",
+    "القصة هي التي تتكلم"
+   ],
+   "any": [
+    "غارق في قصة جميلة",
+    "في مكان ما بين صفحتين",
+    "هس. وقت القراءة."
+   ]
+  }
+ }
+}

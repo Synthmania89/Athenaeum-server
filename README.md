@@ -220,9 +220,12 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 31 sources of covers, summaries, genres and banners. |
 | <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
+| <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
 | <img src="plugins/Athenaeum.BookOfTheDay/logo.webp" width="84" alt=""> | **[Book of the Day](plugins/Athenaeum.BookOfTheDay)**<br>`Athenaeum.BookOfTheDay-….zip` | One book from your shelves, picked each day. Also the example to start your own plugin from. |
 
 <img src="docs/images/requests.webp" alt="The Requests page, with three books to ask for">
+
+<img src="docs/images/discord.webp" alt="The Discord page: the styles of the card, and the card as friends see it">
 
 **Our repository of plugins** is already in every server. This is its link, should you need it:
 
@@ -428,6 +431,7 @@ What is not there yet, so that nothing takes you by surprise:
 - Mihon and KOReader were tested against what their own code asks for, not yet on every device. Tell us if yours frowns.
 - The newest sources (Wikidata, Inventaire, AudioSilo, MusicBrainz, LibriVox, Podchaser, TMDB, TVmaze) were tested against stand-ins that
   answer like them. Tell us when a real one frowns.
+- The Discord plugin was tested against a stand-in that imitates Discord, and uses a way that Discord does not document. Tell us how it goes.
 - Requests was tested with a real Shelfarr. Readarr has only been tried against a stand-in that imitates it: tell us how
   yours behaves.
 - Books protected by DRM cannot be opened.

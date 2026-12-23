@@ -1,0 +1,11 @@
+{
+  "guid": "9c4e2b71-0d5a-4f83-b6e9-51c7a8f2d034",
+  "name": "Athenaeum Discord",
+  "overview": "What you read and listen to, on your Discord profile.",
+  "description": "Shows what you read or listen to on your Discord profile: the cover, the page, the chapter, the time. Nothing to install on a computer; each person links their own account and chooses what shows.",
+  "owner": "Synthmania",
+  "category": "Social",
+  "targetAbi": "2.1.0",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version."
+}

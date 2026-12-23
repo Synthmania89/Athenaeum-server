@@ -190,7 +190,8 @@ export function BannersCard({ values, flash }: { values: Record<string, string>;
   const state = useQuery({ queryKey: ['admin', 'banners'], queryFn: () => api.get<Banners>('api/admin/metadata/banners'), refetchInterval: q => (q.state.data?.waiting ? 4000 : 30000) })
   const [search, setSearch] = useState(values['banners.search'] !== 'false')
   const [glass, setGlass] = useState(values['banners.glass'] !== 'false')
-  const save = async (k: string, v: boolean) => { await api.put('api/admin/settings', { [k]: String(v) }); await api.post('api/admin/metadata/banners/wake', {}); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }) }
+  const [blur, setBlur] = useState(Math.min(100, Math.max(0, Number(values['banners.glassBlur'] ?? 50))))
+  const save = async (k: string, v: boolean | number) => { await api.put('api/admin/settings', { [k]: String(v) }); await api.post('api/admin/metadata/banners/wake', {}); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }) }
   const again = useMutation({ mutationFn: () => api.post('api/admin/metadata/banners/search', {}), onSuccess: () => { flash(t('Recherche lancée.')); void state.refetch() } })
   const b = state.data
   const tmdb = prov.data?.providers.find(p => p.key === 'tmdb')
@@ -214,6 +215,14 @@ export function BannersCard({ values, flash }: { values: Record<string, string>;
           help={tmdb?.configured ? t('Avec Wikidata, TMDB et TVmaze.') : t('Avec Wikidata et TVmaze, qui ne connaît que les séries. Ajoutez une clé TMDB gratuite plus bas pour avoir aussi les films.')} />
         <Toggle checked={glass} onChange={v => { setGlass(v); void save('banners.glass', v) }} label={t('Dessiner un vitrail quand il n\'y en a pas')} help={t('Aux couleurs de la couverture. Une vraie bannière prend sa place dès qu\'une source en a une.')} />
       </div>
+      {glass && (
+        <label className="mt-4 block max-w-md">
+          <span className="label flex justify-between">{t('Flou des vitraux')}<span className="tabular-nums">{blur} %</span></span>
+          <input type="range" className="slider w-full" min={0} max={100} step={10} value={blur} style={{ ['--fill' as string]: `${blur}%` }}
+            onChange={e => setBlur(Number(e.target.value))} onPointerUp={() => void save('banners.glassBlur', blur)} onKeyUp={() => void save('banners.glassBlur', blur)} />
+          <span className="mt-1 block text-xs text-dim">{t('Les vitraux sont dessinés de nouveau, peu à peu.')}</span>
+        </label>
+      )}
     </Card>
   )
 }

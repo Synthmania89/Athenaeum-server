@@ -42,7 +42,9 @@ export interface PlayerBridge {
   toggle: () => void; play: () => void; pause: () => void; seek: (s: number) => void
   setRate: (r: number) => void; setVolume: (v: number) => void; playItem: (id: number, from?: number) => Promise<void>
 }
-export interface ReaderState { itemId: number; seriesId: number; format: string; page: number; count: number; locator: string | null; percent: number }
+export interface ReaderState { itemId: number; seriesId: number; format: string; page: number; count: number; locator: string | null; percent: number
+  /** Title of the chapter that is open, for a book that has some (server 2.1.1). */
+  chapter?: string | null }
 
 type Fn<A, R> = (a: A) => R
 const registry = {

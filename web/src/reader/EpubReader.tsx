@@ -110,6 +110,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   /** Until then, pages that move do so because the layout changed. */
   const layoutUntil = useRef(0)
   const place = useRef({ percent: 0, moved: false })
+  const inside = useRef('')
   const cut = useRef<{ done: Promise<void>; resolve: () => void } | null>(null)
 
   const [ui, setUi] = useState(true)
@@ -185,7 +186,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       const d = loc.start.displayed
       setPageInfo(d ? t('Page {a} sur {b} du chapitre', { a: d.page, b: d.total }) : '')
       const hit = flatten(b.navigation?.toc ?? []).find(n => fileOf(n.href).endsWith(loc.start.href) || loc.start.href.endsWith(fileOf(n.href)))
-      if (hit) setChapter(hit.label.trim())
+      if (hit) { setChapter(hit.label.trim()); inside.current = hit.label.trim() }
 
       const mine = live.current && (turned.current || performance.now() > layoutUntil.current)
       if (mine) {
@@ -196,7 +197,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       }
       setPercent(place.current.percent)
       setReader({ itemId: item.card.id, seriesId: item.card.seriesId, format: 'epub', page: d?.page ?? 0, count: d?.total ?? 0,
-        locator: anchor.current ?? loc.start.cfi, percent: place.current.percent })
+        locator: anchor.current ?? loc.start.cfi, percent: place.current.percent, chapter: inside.current || null })
     })
     r.hooks.content.register((c: Contents) => dress(c.document, worn.current))
     // Links inside the text (notes, table of contents pages) are page turns too.

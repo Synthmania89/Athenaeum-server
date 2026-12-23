@@ -1029,5 +1029,8 @@ const de: Record<string, string> = {
   'Le livre met trop de temps à s\'ouvrir.': 'Das Buch braucht zu lange zum Öffnen.',
   'Cette page n\'est pas arrivée.': 'Diese Seite ist nicht angekommen.',
   'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.': 'Fertige Seiten: in der Größe der Bildschirme oder aus Archiven und PDFs geholt.',
+  'Flou des vitraux': 'Unschärfe der Glasfenster',
+  'Les vitraux sont dessinés de nouveau, peu à peu.': 'Die Fenster werden nach und nach neu gezeichnet.',
+  'Montre sur votre profil Discord ce que vous lisez ou écoutez : couverture, page, chapitre, temps. Rien à installer sur un ordinateur ; chacun relie son compte et choisit ce qui se voit.': 'Zeigt in deinem Discord-Profil, was du liest oder hörst: Cover, Seite, Kapitel, Zeit. Nichts auf einem Computer zu installieren; jeder verbindet sein Konto und wählt, was zu sehen ist.',
 }
 export default de

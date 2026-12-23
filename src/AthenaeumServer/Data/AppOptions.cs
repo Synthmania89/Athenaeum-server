@@ -108,6 +108,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         // Banners: look at the films and series made from the books, and draw a window of glass when there is none.
         ["banners.search"] = "true",
         ["banners.glass"] = "true",
+        // Per cent: 0 is sharp glass, 100 only its colours.
+        ["banners.glassBlur"] = "50",
         // Sources that came with a new version are added once to the orders already saved: the ones known so far.
         ["metadata.sourcesKnown"] = "",
     };

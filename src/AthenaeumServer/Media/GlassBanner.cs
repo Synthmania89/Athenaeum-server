@@ -5,7 +5,7 @@ namespace AthenaeumServer.Media;
 /// <summary>
 /// A banner for the books that have none: a stained-glass rose window in the colours of the cover. The cover is laid across the
 /// width, each piece of glass takes the colour found under it, and the light comes from the heart of the rose, on the right,
-/// where no title is written over it. The same cover always gives the same window.
+/// where no title is written over it. The same cover always gives the same window. It is a background: a blur keeps it from asking for attention.
 /// </summary>
 public static class GlassBanner
 {
@@ -14,7 +14,7 @@ public static class GlassBanner
     private const float Spread = 150f, Rings = 3.1f, HeartX = W * .76f, HeartY = H * .40f;
 
     /// <summary>JPEG bytes ready for <see cref="ImageService.Generate"/>, or null when the cover cannot be read.</summary>
-    public static byte[]? Compose(byte[] cover, string seed)
+    public static byte[]? Compose(byte[] cover, string seed, int blur)
     {
         using var picture = SKBitmap.Decode(cover);
         if (picture == null || picture.Width < 2 || picture.Height < 2) return null;
@@ -95,6 +95,12 @@ public static class GlassBanner
         // The light spills over the lead.
         using (var bloom = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(26, 26), BlendMode = SKBlendMode.Screen, Color = SKColors.White.WithAlpha(72) })
             canvas.DrawImage(whole, 0, 0, Smooth, bloom);
+        if (blur > 0)
+        {
+            using var sharp = surface.Snapshot();
+            using var soft = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(blur * .44f, blur * .44f, SKShaderTileMode.Clamp) };
+            canvas.DrawImage(sharp, 0, 0, Smooth, soft);
+        }
         using var image = surface.Snapshot();
         using var data = image.Encode(SKEncodedImageFormat.Jpeg, 93);
         return data?.ToArray();

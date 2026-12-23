@@ -69,9 +69,11 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
                 .ExecuteUpdateAsync(u => u.SetProperty(s => s.BackdropKey, (string?)null).SetProperty(s => s.BackdropBlurhash, (string?)null).SetProperty(s => s.BackdropSource, (string?)null), ct);
             return false;
         }
-        // Without one, or with the window of a cover that has changed since. "glass" alone: this cover cannot be read, not to try at every turn.
-        var ids = await db.Series.Where(s => s.CoverKey != null && ((s.BackdropKey == null && (s.BackdropSource == null || s.BackdropSource != "glass:" + s.CoverKey))
-                || (s.BackdropKey != null && s.BackdropSource != null && s.BackdropSource.StartsWith("glass:") && s.BackdropSource != "glass:" + s.CoverKey)))
+        // Without one, or with the window of a cover, or of a blur, that has changed since. A cover that cannot be read keeps the mark without a
+        // picture: it is not tried at every turn.
+        var mark = Mark;
+        var ids = await db.Series.Where(s => s.CoverKey != null && ((s.BackdropKey == null && s.BackdropSource == null)
+                || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass") && s.BackdropSource != mark + s.CoverKey)))
             .OrderByDescending(s => s.AddedAt).Select(s => s.Id).Take(25).ToListAsync(ct);
         foreach (var id in ids)
         {
@@ -87,13 +89,17 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
         return ids.Count > 0;
     }
 
+    private int Blur => Math.Clamp(settings.GetInt("banners.glassBlur"), 0, 100);
+    private string Mark => $"glass{Blur}:";
+
     /// <summary>The window of glass of one series. Nothing is saved here.</summary>
     public async Task DrawAsync(Series s, CancellationToken ct)
     {
         if (s.CoverKey is not { } cover) { (s.BackdropKey, s.BackdropBlurhash, s.BackdropSource) = (null, null, null); return; }
-        var made = await Task.Run(() => images.Resolve(cover, 400) is { } file && GlassBanner.Compose(File.ReadAllBytes(file), cover) is { } picture
-            ? images.Generate(picture, ImageService.KeyFor($"glass:1:{cover}"), true, ImageService.BackdropWidths) : null, ct);
-        (s.BackdropKey, s.BackdropBlurhash, s.BackdropSource) = (made?.Key, made?.Blurhash, "glass:" + cover);
+        var (blur, mark) = (Blur, Mark);
+        var made = await Task.Run(() => images.Resolve(cover, 400) is { } file && GlassBanner.Compose(File.ReadAllBytes(file), cover, blur) is { } picture
+            ? images.Generate(picture, ImageService.KeyFor($"glass:2:{blur}:{cover}"), true, ImageService.BackdropWidths) : null, ct);
+        (s.BackdropKey, s.BackdropBlurhash, s.BackdropSource) = (made?.Key, made?.Blurhash, mark + cover);
     }
 
     // ------------------------------------------------------------------ a real one

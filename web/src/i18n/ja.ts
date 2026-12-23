@@ -1029,5 +1029,8 @@ const ja: Record<string, string> = {
   'Le livre met trop de temps à s\'ouvrir.': '本を開くのに時間がかかりすぎています。',
   'Cette page n\'est pas arrivée.': 'このページを受信できませんでした。',
   'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.': '用意済みのページ：画面サイズに合わせたもの、またはアーカイブやPDFから取り出したもの。',
+  'Flou des vitraux': 'ステンドグラスのぼかし',
+  'Les vitraux sont dessinés de nouveau, peu à peu.': 'ステンドグラスは少しずつ描き直されます。',
+  'Montre sur votre profil Discord ce que vous lisez ou écoutez : couverture, page, chapitre, temps. Rien à installer sur un ordinateur ; chacun relie son compte et choisit ce qui se voit.': '読んでいる本や聴いている本を、表紙、ページ、章、時間とともにDiscordのプロフィールに表示します。パソコンへのインストールは不要。各自がアカウントを連携し、見せるものを選べます。',
 }
 export default ja

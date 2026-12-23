@@ -110,7 +110,7 @@ tags, chapters of an M4B.
 ### Banners
 
 A series without a banner is looked for in the sources of its library, then at Kitsu for a manga, and for a book among the films and
-series made from it (TVmaze, and TMDB with a free key). When there is none, a stained-glass window is drawn in the colours of its cover.
+series made from it (TVmaze, and TMDB with a free key). When there is none, a stained-glass window is drawn in the colours of its cover, more or less blurred.
 A real banner takes its place as soon as one is found, and what you choose yourself (**⋮ › Images**) is never replaced. This
 is done slowly, in the background; **Administration › Metadata › Banners** shows where it is, and turns off either part.
 
@@ -145,7 +145,7 @@ Feeds are read every 2 hours; change it in **Administration › Settings**. With
 | `src/Athenaeum.Plugins` | what a plugin can use |
 | `web` | the interface (React 19, Vite, TanStack, Tailwind), built into the server's `wwwroot` |
 | `apps` | Android (Kotlin), Windows and Linux (Tauri) |
-| `plugins` | Enhanced, Requests, and Book of the Day, the example |
+| `plugins` | Enhanced, Requests, Discord, and Book of the Day, the example |
 | `deploy` | installers: NSIS and MSI for Windows, `.run` and `.deb` for Linux |
 
 The owl and the letters are drawn by `deploy/tools/logo` : one picture per theme, in `web/public/logo`. The owls that people pick as their picture come from `avatars.js`

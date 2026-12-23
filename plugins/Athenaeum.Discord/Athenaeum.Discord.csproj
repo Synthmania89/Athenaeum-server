@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Discord: what each person reads or listens to, on their Discord profile. Build: dotnet build -c Release, then zip the DLL
+    (deploy/build-plugins.sh does both) and install it from Administration > Plugins. Needs Athenaeum Server 2.1.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+    <RootNamespace>Athenaeum.Discord</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- Draws the covers. The server has it already: not copied next to the plugin. -->
+    <PackageReference Include="SkiaSharp" Version="4.159.0" ExcludeAssets="runtime;native" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contracts come from the server: not copied next to the plugin. -->
+    <ProjectReference Include="../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
+    <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
+    <EmbeddedResource Include="web/discord.js" LogicalName="discord.js" />
+    <EmbeddedResource Include="web/discord.css" LogicalName="discord.css" />
+    <EmbeddedResource Include="texts.json" LogicalName="texts.json" />
+    <EmbeddedResource Include="art/*.png" LogicalName="art/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,18 @@
 # Changes
 
+## 2.1.1
+
+**New plugin: Discord 1.0.0**
+- What you read and listen to, on your Discord profile, with the cover, the page or the chapter, and the time. The server does it: nothing to
+  install, and it also works from a phone, KOReader and Mihon.
+- Seven styles, or your own texts, in nine languages, with a preview. Each person links their own account and chooses what stays private.
+- In **Administration › Plugins › Catalog**. [How to set it up](https://github.com/Synthmania89/athenaeum-server/tree/main/plugins/Athenaeum.Discord).
+
+**Changed**
+- The banners of stained glass are softened, so that they stay a background. **Administration › Metadata › Banners** has a slider, from sharp to
+  only colours. Those that are there already are drawn again, little by little.
+- Another sound for the pages.
+
 ## 2.1.0
 
 **Reading is quicker, above all from far away**

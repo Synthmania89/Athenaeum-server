@@ -1029,5 +1029,8 @@ const ru: Record<string, string> = {
   'Le livre met trop de temps à s\'ouvrir.': 'Книга открывается слишком долго.',
   'Cette page n\'est pas arrivée.': 'Страница не загрузилась.',
   'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.': 'Готовые страницы: под размер экранов или извлечённые из архивов и PDF.',
+  'Flou des vitraux': 'Размытие витражей',
+  'Les vitraux sont dessinés de nouveau, peu à peu.': 'Витражи постепенно рисуются заново.',
+  'Montre sur votre profil Discord ce que vous lisez ou écoutez : couverture, page, chapitre, temps. Rien à installer sur un ordinateur ; chacun relie son compte et choisit ce qui se voit.': 'Показывает в вашем профиле Discord, что вы читаете или слушаете: обложку, страницу, главу, время. На компьютер ничего не нужно ставить; каждый привязывает свой аккаунт и выбирает, что видно.',
 }
 export default ru
