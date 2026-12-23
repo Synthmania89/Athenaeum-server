@@ -15,7 +15,7 @@
 | [Docnet](https://github.com/GowenGit/docnet) and PDFium | MIT, BSD 3-Clause and Apache 2.0 |
 | [Serilog](https://serilog.net) | Apache 2.0 |
 
-Fonts, all under the SIL Open Font License: Outfit, Plus Jakarta Sans, Inter, Noto Sans, Manrope, Figtree, Lexend,
+Fonts, all under the SIL Open Font License: Outfit, Plus Jakarta Sans, Inter, Noto Sans, Manrope, Figtree, Lexend, Lora, Literata, Baloo 2, Atkinson Hyperlegible, OpenDyslexic,
 Nunito, Poppins, Uncial Antiqua, Cinzel Decorative.
 
 The plugin **Enhanced** follows the ideas of [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) by

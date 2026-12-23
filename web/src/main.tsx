@@ -8,14 +8,14 @@ import { PlayerProvider } from './player/Player'
 import { router } from './router'
 import { applyTheme, savedTheme } from './theme'
 import { applyCardSize } from './cardSize'
-import { applyFont, savedFont } from './fonts'
+import { applyFont, hasOwnFont, savedFont } from './fonts'
 import '@fontsource/uncial-antiqua/latin-400.css'
 import '@fontsource/cinzel-decorative/latin-900.css'
 import './styles.css'
 import { bindNavigate, installGlobal, setRoute } from './ext'
 
 applyTheme(savedTheme(), false)
-applyFont(savedFont())
+applyFont(savedFont(), hasOwnFont())
 applyCardSize()
 window.addEventListener('ath:prefs', () => applyCardSize())
 

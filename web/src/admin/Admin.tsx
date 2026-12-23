@@ -349,7 +349,8 @@ function Appearance({ values, onSaved }: { values: Record<string, string>; onSav
       <p className="-mt-2 mb-4 text-sm text-dim">{t('Police et thème des nouveaux visiteurs et de la page de connexion ; chacun peut changer les siens dans son profil.')}</p>
       <div className="grid gap-4 md:grid-cols-2">
         <div><label className="label">{t('Police')}</label>
-          <select className="input" value={font} onChange={e => setFont(e.target.value)}>{FONTS.map(f => <option key={f.id} value={f.id}>{f.name}{f.note ? ` (${f.note})` : ''}</option>)}</select></div>
+          <select className="input" value={font} onChange={e => setFont(e.target.value)}>{FONTS.map(f => <option key={f.id} value={f.id}>{f.name}{f.note ? ` (${t(f.note)})` : ''}</option>)}</select>
+          <p className="mt-2 text-lg leading-snug" style={{ fontFamily: FONTS.find(f => f.id === font)?.family }}>{t('Il était une fois une chouette qui lisait toute la nuit.')}</p></div>
         <div><label className="label">{t('Thème')}</label>
           <select className="input" value={theme} onChange={e => setTheme(e.target.value)}>{THEMES.map(th => <option key={th.id} value={th.id}>{t(th.name)}</option>)}</select></div>
       </div>

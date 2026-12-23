@@ -1,6 +1,6 @@
 // Personal settings live on the server (they follow the user to any browser or device) with a
 // copy in localStorage so pages read them instantly. On sign-in the server copy wins.
-import { api, type Me } from './api'
+import type { Me } from './api'
 import { applyFont, chooseFont } from './fonts'
 import { getLang, setLang, type Lang } from './i18n'
 import { applyTheme } from './theme'
@@ -12,8 +12,17 @@ let timer: number | undefined
 
 function push() {
   window.clearTimeout(timer)
-  timer = window.setTimeout(() => { if (current) void api.put('api/me/preferences', current).catch(() => {}) }, 700)
+  timer = window.setTimeout(send, 400)
 }
+function send() {
+  if (!timer) return
+  window.clearTimeout(timer)
+  timer = undefined
+  // keepalive: a choice made just before the page is closed or reloaded still reaches the server.
+  if (current) void fetch('api/me/preferences', { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(current) }).catch(() => {})
+}
+window.addEventListener('pagehide', send)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send() })
 
 /** Apply what the account has saved: theme, font, language, reader and player settings. */
 export function hydrate(me: Me) {

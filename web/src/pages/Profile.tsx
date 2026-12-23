@@ -69,7 +69,7 @@ export function ProfilePage() {
             <button key={f.id} onClick={() => { setFont(f.id); saveFont(f.id) }}
               className={`rounded-xl border px-3 py-3 text-left ${font === f.id ? 'border-accent bg-accent-soft' : 'border-line-dark hover:bg-white/5'}`} style={{ fontFamily: f.family }}>
               <div className="text-base font-semibold">{f.name}</div>
-              <div className="text-xs text-dim">Aa Bb 123{f.note ? ` · ${f.note}` : ''}</div>
+              <div className="text-xs text-dim">{f.note ? t(f.note) : 'Aa Bb 123'}</div>
             </button>
           ))}
         </div>

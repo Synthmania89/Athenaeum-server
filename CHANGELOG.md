@@ -19,6 +19,7 @@ First public version.
 - A [Docker image](https://github.com/Synthmania89/athenaeum-server/blob/main/docs/install.md#docker) of the server, for Intel, AMD and ARM.
 - The chapters of M4B audiobooks are read without any other program. For books that are already in the library: **Full scan**.
 - An owl for everyone who has no picture, and 26 of them to choose from, eleven for kids, in 10 plumages and on 10 backgrounds.
+- Four more fonts, among them one for dyslexia and one that is very easy to read, in the interface and in the EPUB reader.
 - The rainbow owl is the logo of everyone who has not picked another one.
 
 **Enhanced 1.1.1**
@@ -36,6 +37,8 @@ First public version.
 - The cover of the show on the lock screen when an episode plays.
 
 **Fixed**
+- The font chosen in the EPUB reader now replaces the one of the book, at once.
+- A choice made just before a page is reloaded (font, theme, language) is no longer lost.
 - The first poster of a row touched the edge of the screen in Safari and in the Linux app.
 - The menu stays readable over a bright banner and in the light themes.
 - In the light themes, fields and buttons are no longer grey.

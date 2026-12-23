@@ -1,3 +1,11 @@
+import literata from '@fontsource-variable/literata/files/literata-latin-wght-normal.woff2?url'
+import literataItalic from '@fontsource-variable/literata/files/literata-latin-wght-italic.woff2?url'
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import interItalic from '@fontsource-variable/inter/files/inter-latin-wght-italic.woff2?url'
+import atkinson from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url'
+import atkinsonItalic from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-italic.woff2?url'
+import dyslexic from '@fontsource/opendyslexic/files/opendyslexic-latin-400-normal.woff2?url'
+import dyslexicBold from '@fontsource/opendyslexic/files/opendyslexic-latin-700-normal.woff2?url'
 import { useNavigate } from '@tanstack/react-router'
 import ePub, { type Book, type Contents, type Location, type NavItem, type Rendition } from 'epubjs'
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Download, List, Maximize, Minus, MonitorSmartphone, Plus, RectangleVertical, Settings2 } from 'lucide-react'
@@ -14,7 +22,7 @@ import type { Mark } from './sync'
 
 type Spread = 'single' | 'double' | 'auto'
 type Theme = 'light' | 'sepia' | 'dark' | 'black'
-type Face = 'publisher' | 'serif' | 'sans'
+type Face = 'publisher' | 'serif' | 'sans' | 'clear' | 'dyslexic'
 
 const THEMES: Record<Theme, { bg: string; fg: string; link: string; name: string }> = {
   light: { bg: '#fbfaf7', fg: '#1d1d1b', link: '#1d5fa8', name: 'Clair' },
@@ -22,10 +30,30 @@ const THEMES: Record<Theme, { bg: string; fg: string; link: string; name: string
   dark: { bg: '#1d1e21', fg: '#d8d6d1', link: '#8ab4f8', name: 'Sombre' },
   black: { bg: '#000000', fg: '#c9c7c2', link: '#8ab4f8', name: 'Noir' },
 }
-const FACES: Record<Face, string | null> = {
-  publisher: null,
-  serif: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif',
-  sans: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+const FACES: Record<Face, { name: string; family: string | null }> = {
+  publisher: { name: 'Du livre', family: null },
+  serif: { name: 'Serif', family: '"Ath Literata", Georgia, "Times New Roman", serif' },
+  sans: { name: 'Sans serif', family: '"Ath Inter", system-ui, "Segoe UI", Roboto, Arial, sans-serif' },
+  clear: { name: 'Très lisible', family: '"Ath Atkinson", system-ui, sans-serif' },
+  dyslexic: { name: 'Dyslexie', family: '"Ath OpenDyslexic", system-ui, sans-serif' },
+}
+const FONT_FILES = ([
+  ['Ath Literata', '200 900', 'normal', literata], ['Ath Literata', '200 900', 'italic', literataItalic], ['Ath Inter', '100 900', 'normal', inter], ['Ath Inter', '100 900', 'italic', interItalic],
+  ['Ath Atkinson', '200 800', 'normal', atkinson], ['Ath Atkinson', '200 800', 'italic', atkinsonItalic], ['Ath OpenDyslexic', '400', 'normal', dyslexic], ['Ath OpenDyslexic', '700', 'normal', dyslexicBold],
+] as const).map(([family, weight, style, url]) => `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};src:url("${new URL(url, document.baseURI).href}") format("woff2")}`).join('')
+/**
+ * The font of a chapter. A chapter is a page of its own, with the styles of its publisher, which often give a font to every
+ * paragraph: the chosen one has to win over each of them, except for computer code. Resolves once the font is there.
+ */
+function dress(doc: Document | undefined, face: Face) {
+  if (!doc?.head) return Promise.resolve()
+  let el = doc.getElementById('ath-face')
+  if (!el) { el = doc.createElement('style'); el.id = 'ath-face'; doc.head.appendChild(el) }
+  const family = FACES[face].family
+  el.textContent = family ? `${FONT_FILES}html body, html body *:not(pre):not(code):not(kbd):not(samp):not(tt) { font-family: ${family} !important }` : ''
+  if (!family) return Promise.resolve()
+  const wait = Promise.all([doc.fonts.load(`1em ${family}`), doc.fonts.load(`bold 1em ${family}`)]).then(() => {}, () => {})
+  return Promise.race([wait, new Promise<void>(f => setTimeout(f, 1500))])
 }
 
 const pref = <T extends string>(k: string, d: T): T => { try { return (localStorage.getItem(k) as T) ?? d } catch { return d } }
@@ -94,6 +122,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
 
   const [theme, setTheme] = useState<Theme>(() => pref(`${K}.theme`, 'dark'))
   const [face, setFace] = useState<Face>(() => pref(`${K}.face`, 'publisher'))
+  const worn = useRef(face)
   const [size, setSize] = useState(() => Number(pref(`${K}.size`, '100')) || 100)
   const [leading, setLeading] = useState<string>(() => pref<string>(`${K}.leading`, '1.6'))
   const [spread, setSpread] = useState<Spread>(() => pref(`${K}.spread`, 'auto'))
@@ -160,6 +189,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       setReader({ itemId: item.card.id, seriesId: item.card.seriesId, format: 'epub', page: d?.page ?? 0, count: d?.total ?? 0,
         locator: anchor.current ?? loc.start.cfi, percent: place.current.percent })
     })
+    r.hooks.content.register((c: Contents) => dress(c.document, worn.current))
     // Links inside the text (notes, table of contents pages) are page turns too.
     r.hooks.content.register((c: Contents) => { (c as unknown as { on: (e: string, f: () => void) => void }).on('linkClicked', () => { turned.current = true }) })
     // Taps in the middle of the page show or hide the bars; swipes turn the page.
@@ -270,10 +300,15 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       r.themes.select(theme)
       r.themes.fontSize(`${size}%`)
       r.themes.override('line-height', leading, true)
-      const f = FACES[face]
-      if (f) r.themes.font(f); else r.themes.override('font-family', 'inherit', false)
     })
-  }, [theme, size, leading, face, relayout])
+  }, [theme, size, leading, relayout])
+  useEffect(() => {
+    worn.current = face
+    const r = rendition.current
+    if (!r) return
+    const open = (r.getContents() as unknown as Contents[] | undefined) ?? []
+    void Promise.all(open.map(c => dress(c.document, face))).then(() => { if (rendition.current === r && worn.current === face) relayout(() => {}) })
+  }, [face, relayout])
   useEffect(() => {
     const box = host.current
     if (!ready || !box) return
@@ -385,10 +420,11 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
           </div>
           <div>
             <div className="label">{t('Police')}</div>
+            <style>{FONT_FILES}</style>
             <div className="grid grid-cols-3 gap-1.5">
-              {([['publisher', t('Du livre')], ['serif', t('Serif')], ['sans', t('Sans serif')]] as [Face, string][]).map(([k, label]) => (
+              {(Object.keys(FACES) as Face[]).map(k => (
                 <button key={k} onClick={() => set<Face>('face', setFace)(k)} className={`rounded-lg px-2 py-1.5 text-xs ${face === k ? 'bg-accent text-black' : 'bg-white/8 hover:bg-white/12'}`}
-                  style={{ fontFamily: FACES[k] ?? undefined }}>{label}</button>
+                  style={{ fontFamily: FACES[k].family ?? undefined }}>{t(FACES[k].name)}</button>
               ))}
             </div>
           </div>

@@ -578,6 +578,13 @@ const en: Record<string, string> = {
   "{n} trouvées": "{n} found",
   "erreurs : {n}": "errors: {n}",
   "Cette chouette n'existe pas.": "This owl does not exist.",
+  "comme dans un livre": "like in a book",
+  "ronde et amusante": "round and playful",
+  "très lisible": "easy to read",
+  "pour la dyslexie": "for dyslexia",
+  "Très lisible": "Easy to read",
+  "Dyslexie": "Dyslexia",
+  "Il était une fois une chouette qui lisait toute la nuit.": "Once upon a time, there was an owl who read all night long.",
 }
 
 export default en

@@ -58,7 +58,7 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 
 - **Comics and manga** in CBZ, CBR, CB7, ZIP, PDF or plain folders of pictures. One page or two, left to right or right to
   left, or one long strip for webtoons.
-- **Books** in EPUB, right in the browser: size of the text, fonts, day and night colours, chapters, one page or two.
+- **Books** in EPUB, right in the browser: size of the text, fonts (one of them for dyslexia), day and night colours, chapters, one page or two.
 - **Your place is kept**, down to the line, and follows you from one device to the next.
 - Even the sound of a page being turned, if you like it.
 
@@ -120,7 +120,7 @@ star, and eleven for kids: a unicorn, a dinosaur, an astronaut, a robot, one sti
 
 <img src="docs/images/themes.webp" alt="The same library in nine of the fifteen themes">
 
-- **15 themes, 9 fonts, 3 logos**, and your own CSS on top.
+- **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
 - Covers **as large or as small as you want**, with a slider in your profile.
 - A home page to arrange: what the banner shows, which rows, in which order.
 
