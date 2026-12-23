@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Feather, Camera, Images, Home as HomeIcon, KeyRound, Languages, Palette, TabletSmartphone, Type, User } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Feather, Camera, Check, Images, Link2, Home as HomeIcon, KeyRound, Languages, Palette, TabletSmartphone, Type, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { type AuthState, api, ApiError, type Home, img, isSquare } from '../api'
 import { applyCardSize, CARD_MAX, CARD_MIN, saveCardSize, useCardSize } from '../cardSize'
@@ -8,6 +9,8 @@ import { SeriesPoster } from '../components/Cards'
 import { useMe } from '../auth'
 import { LanguagePicker } from '../components/LanguagePicker'
 import { Toast } from '../components/Modal'
+import { Svg } from '../components/ExtSlots'
+import { ext, useExt } from '../ext'
 import { FONTS, savedFont } from '../fonts'
 import { saveFont, savePref, saveTheme } from '../userPrefs'
 import { SPOTLIGHT_SOURCES } from '../admin/System'
@@ -53,7 +56,11 @@ export function ProfilePage() {
   const counts: [string, number][] = stats ? [
     [t('terminés'), stats.finished], [t('en cours'), stats.current], [t('heures écoutées'), Math.round(stats.hours)], [t('pages lues'), stats.pages],
   ] : []
-  const [here, box] = useSection(SECTIONS.map(x => x.id))
+  useExt()
+  // What the plugins let each person link (Discord...).
+  const accounts = ext.pages().filter(p => p.account)
+  const sections = SECTIONS.filter(x => x.id !== 'accounts' || accounts.length > 0)
+  const [here, box] = useSection(sections.map(x => x.id))
 
   return (
     <div className="pb-6">
@@ -80,7 +87,7 @@ export function ProfilePage() {
 
         <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
           <nav className="side mb-6 lg:sticky lg:top-[6.75rem] lg:mb-0 lg:self-start" aria-label={t('Mon profil')}>
-            {SECTIONS.map(({ id, name, Icon }) => <button key={id} aria-current={here === id ? 'page' : undefined} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}><Icon />{t(name)}</button>)}
+            {sections.map(({ id, name, Icon }) => <button key={id} aria-current={here === id ? 'page' : undefined} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}><Icon />{t(name)}</button>)}
           </nav>
           <div ref={box} className="min-w-0">
             <Section id="look" icon={<Palette size={19} />} title={t('Thème')}>
@@ -127,6 +134,23 @@ export function ProfilePage() {
               {spot !== 'off' && <SpotlightLibraries />}
             </Section>
 
+            {accounts.length > 0 && (
+              <Section id="accounts" icon={<Link2 size={19} />} title={t('Comptes liés')}>
+                <div className="divide-y divide-[var(--hair)]">
+                  {accounts.map(p => (
+                    <div key={p.path} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Svg html={p.icon} /></span>
+                      <div className="min-w-0 flex-[1_1_14rem]">
+                        <div className="flex items-center gap-2 font-semibold">{p.title}{p.account!.linked && <span className="grid h-5 w-5 place-items-center rounded-full bg-accent text-on-accent" title={t('Relié')}><Check size={12} strokeWidth={3} /></span>}</div>
+                        <p className="text-sm text-dim">{p.account!.text}</p>
+                      </div>
+                      <Link to={p.path} className={`btn ${p.account!.linked ? 'btn-ghost' : 'btn-primary'}`}>{p.account!.button}</Link>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            )}
+
             <Section id="apps" icon={<TabletSmartphone size={19} />} title={t('Autres applications')}><OtherApps /></Section>
 
             <Section id="password" icon={<KeyRound size={19} />} title={t('Mot de passe')}>
@@ -151,13 +175,15 @@ export function ProfilePage() {
 
 const SECTIONS = [
   { id: 'look', name: 'Thème', Icon: Palette }, { id: 'font', name: 'Police', Icon: Type }, { id: 'lang', name: 'Langue', Icon: Languages }, { id: 'cards', name: 'Taille des cartes', Icon: Images },
-  { id: 'logo', name: 'Logo', Icon: Feather }, { id: 'home', name: 'Accueil', Icon: HomeIcon }, { id: 'apps', name: 'Autres applications', Icon: TabletSmartphone }, { id: 'password', name: 'Mot de passe', Icon: KeyRound },
+  { id: 'logo', name: 'Logo', Icon: Feather }, { id: 'home', name: 'Accueil', Icon: HomeIcon }, { id: 'accounts', name: 'Comptes liés', Icon: Link2 }, { id: 'apps', name: 'Autres applications', Icon: TabletSmartphone }, { id: 'password', name: 'Mot de passe', Icon: KeyRound },
 ]
 
 /** The section under the header while the page scrolls. */
 function useSection(ids: string[]) {
   const [here, setHere] = useState(ids[0])
   const box = useRef<HTMLDivElement>(null)
+  // Sections come and go with the plugins.
+  const all = ids.join()
   useEffect(() => {
     const look = () => {
       const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
@@ -168,7 +194,7 @@ function useSection(ids: string[]) {
     window.addEventListener('scroll', look, { passive: true })
     return () => window.removeEventListener('scroll', look)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [all])
   return [here, box] as const
 }
 

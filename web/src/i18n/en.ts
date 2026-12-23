@@ -1023,5 +1023,8 @@ const en: Record<string, string> = {
   'Flou des vitraux': 'Blur of the stained glass',
   'Les vitraux sont dessinés de nouveau, peu à peu.': 'The windows are drawn again, little by little.',
   'Montre sur votre profil Discord ce que vous lisez ou écoutez : couverture, page, chapitre, temps. Rien à installer sur un ordinateur ; chacun relie son compte et choisit ce qui se voit.': 'Shows what you read or listen to on your Discord profile: cover, page, chapter, time. Nothing to install on a computer; each person links their account and chooses what shows.',
+  'Configurer': 'Configure',
+  'Comptes liés': 'Linked accounts',
+  'Relié': 'Linked',
 }
 export default en

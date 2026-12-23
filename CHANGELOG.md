@@ -1,5 +1,12 @@
 # Changes
 
+## 2.1.2
+
+- **Administration › Plugins**: a **Configure** button on the plugins that have a page of their own for it, and what is still missing before they
+  work. The Discord plugin had its page in the account menu only, where nobody looked for it.
+- **My profile › Linked accounts**: where each person links their Discord account, once an administrator has prepared the plugin.
+- Discord 1.0.1 uses both.
+
 ## 2.1.1
 
 **New plugin: Discord 1.0.0**

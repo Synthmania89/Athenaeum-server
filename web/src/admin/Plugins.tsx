@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowUpCircle, Copy, Download, Link as LinkIcon, Package, Plus, Power, RefreshCw, Settings2, Store, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type React from 'react'
 import { api, ApiError } from '../api'
 import { Modal, Spinner } from '../components/Modal'
+import { ext, useExt } from '../ext'
 import { t, tm } from '../i18n'
 import { RestartBanner } from './System'
 import { Page, PluginCard, useFlash, type PluginInfo } from './ui'
@@ -27,6 +28,8 @@ const problem = (e: { error?: string; need?: string }) => `${t(e.error ?? 'Erreu
 
 /** Administration › Plugins: installed, catalog from repositories, repositories, and a zip upload. */
 export function AdminPlugins() {
+  useExt()
+  const navigate = useNavigate()
   const qc = useQueryClient()
   const { flash, node } = useFlash()
   const [tab, setTab] = useState<'installed' | 'catalog' | 'repos'>('installed')
@@ -102,6 +105,7 @@ export function AdminPlugins() {
           <div className="grid gap-4 lg:grid-cols-2">
             {installed.data?.plugins.map(p => {
               const u = updates.data?.updates.find(x => x.id.toLowerCase() === p.id.toLowerCase())
+              const setup = p.loaded && p.enabled ? ext.setup(p.id) : null
               return (
                 <article key={p.id + (p.folder ?? '')} className="surface flex flex-col p-5">
                   <div className="flex gap-4">
@@ -120,6 +124,7 @@ export function AdminPlugins() {
                     </div>
                   </div>
                   {p.error && <p className="mt-2 text-xs text-red-400">{p.error}</p>}
+                  {setup?.todo && <p className="mt-3 flex items-start gap-2 rounded-lg bg-accent-soft p-3 text-xs leading-relaxed"><Settings2 size={14} className="mt-px shrink-0 text-accent" />{setup.todo}</p>}
                   {u && !p.pendingRemoval && (
                     <div className="mt-3 rounded-lg bg-accent-soft p-3 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
@@ -131,6 +136,7 @@ export function AdminPlugins() {
                     </div>
                   )}
                   <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                    {setup && <button className={`btn ${setup.todo ? 'btn-primary' : 'btn-ghost'} h-8 text-xs`} onClick={() => (setup.path ? void navigate({ to: setup.path }) : setup.run?.())}><Settings2 size={14} />{t('Configurer')}</button>}
                     {p.hasSettings && !p.builtIn && <button className="btn btn-ghost h-8 text-xs" onClick={() => setSettingsFor(plugins.data?.find(x => x.id === p.id) ?? null)}><Settings2 size={14} />{t('Réglages')}</button>}
                     {p.builtIn && <Link to="/admin/metadata" className="btn btn-ghost h-8 text-xs"><Settings2 size={14} />{t('Sources et clés')}</Link>}
                     {p.folder && !p.pendingRemoval && <button className="btn btn-ghost h-8 text-xs" onClick={() => void toggle(p)}><Power size={14} />{p.enabled ? t('Désactiver') : t('Activer')}</button>}

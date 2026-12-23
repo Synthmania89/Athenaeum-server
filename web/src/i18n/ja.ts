@@ -1032,5 +1032,8 @@ const ja: Record<string, string> = {
   'Flou des vitraux': 'ステンドグラスのぼかし',
   'Les vitraux sont dessinés de nouveau, peu à peu.': 'ステンドグラスは少しずつ描き直されます。',
   'Montre sur votre profil Discord ce que vous lisez ou écoutez : couverture, page, chapitre, temps. Rien à installer sur un ordinateur ; chacun relie son compte et choisit ce qui se voit.': '読んでいる本や聴いている本を、表紙、ページ、章、時間とともにDiscordのプロフィールに表示します。パソコンへのインストールは不要。各自がアカウントを連携し、見せるものを選べます。',
+  'Configurer': '設定する',
+  'Comptes liés': '連携アカウント',
+  'Relié': '連携済み',
 }
 export default ja

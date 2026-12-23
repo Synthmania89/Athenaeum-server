@@ -22,7 +22,8 @@ You see the card change as you choose.
 
 ## Setting it up
 
-An administrator does this once, in the menu › **Discord**:
+An administrator does this once: **Administration › Plugins**, then **Configure** on the card of the plugin (or, in the menu under your
+picture, **Discord**).
 
 1. On [discord.com/developers](https://discord.com/developers/applications), **New Application**. Its name is what friends see.
 2. Page **OAuth2**: turn on **Public Client**, and save.
@@ -32,7 +33,7 @@ An administrator does this once, in the menu › **Discord**:
 The Application ID is public. The plugin never asks for a *Client Secret*, a *Bot Token*, or anybody's password: do not give them to it, or
 to anyone.
 
-Then each person: menu › **Discord** › *Link my Discord account*.
+Then each person: **My profile › Linked accounts** › *Link my Discord account*.
 
 ## Where the covers come from
 
