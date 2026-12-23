@@ -137,7 +137,7 @@ public static class BrowseEndpoints
                 s.BackdropKey, s.BackdropBlurhash, s.Rating, meta.LinksFor(s.ProviderIds), s.MetadataFetchedAt, items.Select(i => Map.Card(i, progress.GetValueOrDefault(i.Id))).ToList(), cont,
                 await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats)
             {
-                Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode,
+                Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Banner = s.BannerKey, Poster = s.PosterKey,
                 Reading = Media.Reading.Drawn(s.Library.Kind) ? Media.Reading.ModeOf(s.Library.Kind, s.Origin, s.LongStrip, s.ReadingMode, s.Library.ReadingMode) : null,
             });
         });
@@ -160,7 +160,7 @@ public static class BrowseEndpoints
                 ImageVersion(i), i.ProviderIds, i.LockedFields, i.CoverLocked, meta.LinksFor(i.ProviderIds), i.MetadataFetchedAt, i.PublishedAt,
                 (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating)
             {
-                Origin = Media.Reading.Type(i.Series.Origin),
+                Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, SeriesBanner = i.Series.BannerKey, SeriesPoster = i.Series.PosterKey,
                 Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
             });
         });
@@ -249,7 +249,7 @@ public static class BrowseEndpoints
         api.MapGet("/search", async (string q, HttpContext ctx, UserService users, AppDb db, CancellationToken ct, int limit = 12) =>
         {
             var nq = NameParser.Normalize(q);
-            if (nq.Length < 2) return Results.Ok(new { series = Array.Empty<object>(), items = Array.Empty<object>() });
+            if (nq.Length < 2) return Results.Ok(new { series = Array.Empty<object>(), items = Array.Empty<object>(), people = Array.Empty<object>() });
             var libs = users.AllowedLibraryIds(ctx.User.UserId());
             limit = Math.Clamp(limit, 1, 50);
             // Every word must appear, in any order: "attaque titans" finds "L'Attaque des Titans".
@@ -260,8 +260,11 @@ public static class BrowseEndpoints
             foreach (var t in tokens) { sq = sq.Where(s => s.SearchText.Contains(t)); iq = iq.Where(i => i.SearchText.Contains(t)); }
             var series = await sq.OrderBy(s => s.SortName.StartsWith(nq) ? 0 : 1).ThenBy(s => s.SortName).Take(limit).Include(s => s.Library).ToListAsync(ct);
             var items = await iq.OrderBy(i => i.SortKey).Take(limit).Include(i => i.Series).ThenInclude(s => s!.Library).ToListAsync(ct);
+            var pq = db.People.AsNoTracking().Where(p => db.Credits.Any(c => c.PersonId == p.Id && db.Series.Any(s => s.Id == c.SeriesId && libs.Contains(s.LibraryId) && (adult || s.Adult != true || s.Library!.Adult))));
+            foreach (var t in tokens) pq = pq.Where(p => p.SortName.Contains(t));
             return Results.Ok(new
             {
+                people = await pq.OrderByDescending(p => db.Credits.Count(c => c.PersonId == p.Id)).Take(Math.Min(limit, 12)).Select(p => new PersonDto(p.Id, p.Name, p.PortraitKey, p.PortraitBlurhash, db.Credits.Count(c => c.PersonId == p.Id))).ToListAsync(ct),
                 series = (await Cards(db, ctx.User.UserId(), series, ct)).Select((c, n) => new { card = c, libraryName = series[n].Library!.Name, kind = series[n].Library!.Kind }),
                 items = items.Select(i => new { card = Map.Card(i, null), seriesName = i.Series!.Name, libraryId = i.LibraryId, kind = i.Series.Library!.Kind }),
             });
@@ -273,7 +276,7 @@ public static class BrowseEndpoints
     private static string ImageServiceKey(string s) => Media.ImageService.KeyFor(s)[..8];
 
     public record SpotlightDto(int Id, int LibraryId, string Name, string? Summary, int? Year, string? Genres, double? Rating, string? Authors, string? Cover, string? CoverBlurhash,
-        float CoverAspect, string? Backdrop, string? BackdropBlurhash, int ItemCount, LibraryKind Kind);
+        float CoverAspect, string? Backdrop, string? BackdropBlurhash, int ItemCount, LibraryKind Kind, string? Banner = null, string? Poster = null);
 
     /// <summary>
     /// The banner of the home page: each library in turn gives one, so that manga, which nearly all have a wide picture, do not take
@@ -296,7 +299,7 @@ public static class BrowseEndpoints
             var found = await mine.Take(count).Select(s => new SpotlightDto(s.Id, s.LibraryId, s.Name,
                 // Books carry their summary themselves: the first one that has one speaks for the series.
                 s.Summary ?? s.Items.Where(i => i.Summary != null).OrderBy(i => i.SortKey).Select(i => i.Summary).FirstOrDefault(),
-                s.Year, s.Genres, s.Rating, s.Authors, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind)).ToListAsync(ct);
+                s.Year, s.Genres, s.Rating, s.Authors, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, s.PosterKey)).ToListAsync(ct);
             if (found.Count > 0) shelves.Add(new(found));
         }
         // One from each, in a new order at every round.

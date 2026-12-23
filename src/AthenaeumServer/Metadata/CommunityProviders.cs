@@ -23,6 +23,19 @@ internal static class Services
     public static readonly string Tmdb = At("TMDB", "https://api.themoviedb.org");
     public static readonly string TmdbImages = At("TMDB_IMAGES", "https://image.tmdb.org");
     public static readonly string TvMaze = At("TVMAZE", "https://api.tvmaze.com");
+    // Server 2.2.
+    public static readonly string OpenLibrary = At("OPENLIBRARY", "https://openlibrary.org");
+    public static readonly string OpenLibraryCovers = At("OPENLIBRARY_COVERS", "https://covers.openlibrary.org");
+    public static readonly string GoogleBooks = At("GOOGLEBOOKS", "https://www.googleapis.com/books/v1");
+    public static string Audible(string region) => At("AUDIBLE", $"https://api.audible.{region}");
+    public static readonly string BookBrainz = At("BOOKBRAINZ", "https://api.bookbrainz.org/1");
+    public static readonly string AudiobookDb = At("AUDIOBOOKDB", "https://api.audiobookdb.org/api");
+    public static readonly string TheBookDb = At("THEBOOKDB", "https://www.thebookdb.net/api/json/v2");
+    public static readonly string Libex = At("LIBEX", "https://libexdb.com");
+    public static readonly string Gutendex = At("GUTENDEX", "https://gutendex.com");
+    public static readonly string Archive = At("ARCHIVE", "https://archive.org");
+    public static readonly string Commons = At("COMMONS", "https://commons.wikimedia.org");
+    public static readonly string CommunityArt = At("COMMUNITY_ART", "https://raw.githubusercontent.com/Synthmania89/athenaeum-server/main/artwork/index.json");
 }
 
 // ============================================================================ Wikidata and Wikipedia
@@ -34,10 +47,11 @@ public record Adaptation(string WikidataId, string Imdb, string? Title);
 /// The crossroads of every database: one entry gives the ids of a book at Goodreads, LibraryThing, Open Library, the BnF, Babelio...
 /// and the films made from it. The text is the beginning of the article in Wikipedia.
 /// </summary>
-public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<WikidataProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(200)), IMetadataProvider
+public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings, CommonsProvider commons, ILogger<WikidataProvider> log)
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(200)), IMetadataProvider, IPersonProvider
 {
     public string Key => "wikidata";
+    protected override TimeSpan Keep => TimeSpan.FromDays(14);
     public string Name => "Wikidata";
     public string IdLabel => "Wikidata id (Q…)";
     public override string Description => "Wikidata et Wikipédia : texte de l'article, genres, année, identifiants des autres bases (Goodreads, LibraryThing, Babelio…) et films tirés du livre. Sans clé.";
@@ -129,7 +143,7 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
         if (!Regex.IsMatch(id, @"^Q\d+$") || (await EntitiesAsync([id], "labels|claims|sitelinks", ct)).GetValueOrDefault(id) is not { ValueKind: JsonValueKind.Object } e) return null;
-        var names = await NamesAsync(new[] { "P50", "P110", "P136", "P123" }.SelectMany(p => Values(e, p).Take(5)), ct);
+        var names = await NamesAsync(new[] { "P50", "P110", "P136", "P123", "P179" }.SelectMany(p => Values(e, p).Take(5)), ct);
         List<string> Named(string p) => Values(e, p).Take(5).Select(v => names.GetValueOrDefault(v)).OfType<string>().ToList();
 
         var others = new Dictionary<string, string>();
@@ -150,7 +164,77 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
             Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Text(e, "labels"), Summary = summary, Authors = Named("P50"), Artists = Named("P110"),
             Genres = Named("P136").Select(g => char.ToUpperInvariant(g[0]) + g[1..]).ToList(), Publisher = Named("P123").FirstOrDefault(),
             Year = Values(e, "P577").Select(Year).Where(y => y != null).Min(), OtherIds = others,
+            // "Part of the series": Dune, with the number of the book as a qualifier.
+            InSeries = Arr(e, "claims", "P179").Select(c => (Id: Str(c, "mainsnak", "datavalue", "value", "id"), At: Arr(c, "qualifiers", "P1545").Select(x => Str(x, "datavalue", "value")).FirstOrDefault()))
+                .Where(x => x.Id != null && names.ContainsKey(x.Id)).Take(2).Select(x => new SeriesPlace(names[x.Id!], Read.Number(x.At), x.Id)).ToList(),
         };
+    }
+
+    // Writer, author, novelist, playwright, poet, journalist, illustrator, comics artist, mangaka, science fiction writer, essayist, historian.
+    private const string Writers = "Q36180|Q482980|Q6625963|Q214917|Q49757|Q1930187|Q644687|Q715301|Q191633|Q18844224|Q11774202|Q201788";
+    // Voice actor, actor, film actor, television actor, presenter, narrator.
+    private const string Readers = "Q2405480|Q33999|Q10800557|Q10798782|Q947873|Q15077007";
+
+    /// <summary>
+    /// Somebody by name, only when it is certainly that person: the author of one of the books that are here, or the only writer of that name with an
+    /// article in Wikipedia. The portrait comes from Wikimedia Commons, with its photographer and its licence.
+    /// </summary>
+    public async Task<PersonInfo?> FindPersonAsync(PersonQuery q, CancellationToken ct)
+    {
+        var id = q.Ids?.GetValueOrDefault(Key);
+        if (id == null)
+        {
+            var name = q.Name.Replace("\"", " ").Trim();
+            if (name.Length < 4 || !name.Contains(' ') && q.Role == "narrator") return null;
+            var jobs = string.Join('|', (q.Role == "narrator" ? Readers : Writers).Split('|').Select(j => "P106=" + j));
+            var ids = await FindAsync($"inlabel:\"{name}\" haswbstatement:P31=Q5 haswbstatement:{jobs}", 8, ct);
+            if (ids.Count == 0) return null;
+            var people = await EntitiesAsync(ids, "labels|aliases|descriptions|sitelinks", ct);
+            var same = ids.Where(people.ContainsKey).Where(i => Aliases(people[i]).Any(a => NameParser.Normalize(a) == NameParser.Normalize(name))).ToList();
+            if (q.Role != "narrator" && same.Count > 0)
+                foreach (var title in q.Titles.Where(t => t.Length > 2).Take(3))
+                    if ((id = same.Count == 0 ? null : await AuthorOfAsync(same, title, ct)) != null) break;
+            if (id == null)
+            {
+                // Nothing proves it: the only one of that name, and known enough to have an article.
+                if (same.Count != 1 || Languages.All(l => Str(people[same[0]], "sitelinks", $"{l}wiki", "title") == null)) return null;
+                if (q.Role == "narrator" && !Regex.IsMatch(string.Join(' ', Arr2(people[same[0]], "descriptions")), @"narrat|voice|voix|stimme|synchron|audiobook|livre audio", RegexOptions.IgnoreCase)) return null;
+                id = same[0];
+            }
+        }
+        if (!Regex.IsMatch(id, @"^Q\d+$") || (await EntitiesAsync([id], "labels|descriptions|claims|sitelinks", ct)).GetValueOrDefault(id) is not { ValueKind: JsonValueKind.Object } e) return null;
+        var (text, credit, page) = await ArticleAsync(e, ct);
+        var others = new Dictionary<string, string>();
+        if (Values(e, "P648").FirstOrDefault(v => v.EndsWith('A')) is { } ol) others["openlibrary"] = ol;
+        return new PersonInfo(Key, id, Text(e, "labels") ?? q.Name)
+        {
+            Summary = text ?? (Text(e, "descriptions") is { } d ? char.ToUpper(d[0]) + d[1..] + "." : null), SummaryCredit = credit ?? "Wikidata", SummaryUrl = page ?? UrlFor(id), Url = UrlFor(id), OtherIds = others,
+            Born = Values(e, "P569").Select(Year).FirstOrDefault(y => y != null), Died = Values(e, "P570").Select(Year).FirstOrDefault(y => y != null),
+            Portrait = Values(e, "P18").FirstOrDefault() is { } file ? await commons.FileAsync(file, ImageKind.Portrait, 960, null, ct) : null,
+        };
+    }
+
+    private static IEnumerable<string> Arr2(JsonElement e, string what) => e.TryGetProperty(what, out var all) && all.ValueKind == JsonValueKind.Object ? all.EnumerateObject().Select(x => Str(x.Value, "value")).OfType<string>() : [];
+
+    /// <summary>Which of these people wrote a book of that title.</summary>
+    private async Task<string?> AuthorOfAsync(List<string> people, string title, CancellationToken ct)
+    {
+        var books = await FindAsync($"inlabel:\"{title.Replace("\"", " ")}\" haswbstatement:{string.Join('|', people.Select(p => "P50=" + p))}", 3, ct);
+        if (books.Count == 0) return null;
+        var found = await EntitiesAsync(books, "claims", ct);
+        return found.Values.SelectMany(b => Values(b, "P50")).FirstOrDefault(people.Contains);
+    }
+
+    /// <summary>The beginning of the article, its credit as the licence asks for it, and its address.</summary>
+    private async Task<(string? Text, string? Credit, string? Page)> ArticleAsync(JsonElement e, CancellationToken ct)
+    {
+        foreach (var lang in Languages)
+        {
+            if (Str(e, "sitelinks", $"{lang}wiki", "title") is not { } page) continue;
+            var doc = await GetJsonAsync($"{Services.Wikipedia(lang)}/api/rest_v1/page/summary/{EscapeDataString(page.Replace(' ', '_'))}", ct);
+            if (doc != null && Str(doc.RootElement, "type") != "disambiguation" && Str(doc.RootElement, "extract") is { Length: > 60 } text) return (text.Trim(), "Wikipedia (CC BY-SA 4.0)", $"https://{lang}.wikipedia.org/wiki/{EscapeDataString(page.Replace(' ', '_'))}");
+        }
+        return default;
     }
 
     /// <summary>The films and series made from this book, or from the series of books it belongs to.</summary>
@@ -173,6 +257,7 @@ public class InventaireProvider(IHttpClientFactory http, IPluginSettings setting
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider
 {
     public string Key => "inventaire";
+    protected override TimeSpan Keep => TimeSpan.FromDays(14);
     public string Name => "Inventaire";
     public string IdLabel => "Inventaire id (wd:Q…, inv:…)";
     public override string Description => "Base communautaire et libre de livres, que chacun peut compléter : éditions, ISBN, auteurs, genres et couvertures. Sans clé.";
@@ -232,7 +317,7 @@ public class InventaireProvider(IHttpClientFactory http, IPluginSettings setting
         var found = await ByUriAsync([uri], ct);
         var w = found.GetValueOrDefault(uri) is { ValueKind: JsonValueKind.Object } direct ? direct : found.Values.FirstOrDefault();
         if (w.ValueKind != JsonValueKind.Object) return null;
-        var names = await ByUriAsync(new[] { "wdt:P50", "wdt:P110", "wdt:P136" }.SelectMany(p => Claims(w, p).Take(5)), ct);
+        var names = await ByUriAsync(new[] { "wdt:P50", "wdt:P110", "wdt:P136", "wdt:P179" }.SelectMany(p => Claims(w, p).Take(5)), ct);
         List<string> Named(string p) => Claims(w, p).Take(5).Select(v => names.TryGetValue(v, out var n) ? Text(n, "labels") : null).OfType<string>().ToList();
 
         // Texts of the libraries and encyclopaedias it is linked to, in the right language when there is one.
@@ -247,56 +332,85 @@ public class InventaireProvider(IHttpClientFactory http, IPluginSettings setting
         return new MetadataResult
         {
             Provider = Key, ExternalId = uri, Url = UrlFor(uri), Title = Text(w, "labels"), Summary = summary, Authors = Named("wdt:P50"), Artists = Named("wdt:P110"), Genres = Named("wdt:P136").Select(g => char.ToUpperInvariant(g[0]) + g[1..]).ToList(),
-            Year = YearOf(Claims(w, "wdt:P577").FirstOrDefault()), Images = Picture(Str(w, "image", "url")) is { } image ? [new RemoteImage(image)] : [], OtherIds = others,
+            Year = YearOf(Claims(w, "wdt:P577").FirstOrDefault()), Images = Picture(Str(w, "image", "url")) is { } image ? [new RemoteImage(image) { Page = Str(w, "image", "credits", "url") ?? UrlFor(uri), Author = Str(w, "image", "credits", "text") }] : [], OtherIds = others,
+            InSeries = Named("wdt:P179").Take(1).Select(n => new SeriesPlace(n, Read.Number(Claims(w, "wdt:P1545").FirstOrDefault()))).ToList(),
         };
     }
 }
 
 // ============================================================================ AudioSilo Meta (audiobooks)
 
-/// <summary>AudioSilo Meta: a community database of audiobooks, with their narrators, their recordings and their ids elsewhere.</summary>
+/// <summary>
+/// AudioSilo Meta: a community database of audiobooks, with their narrators, their recordings and their ids elsewhere. The facts are CC0. An
+/// ISBN or an ASIN finds the recording itself: "work#recording" is that one, "work" lets the length and the reader of the file decide.
+/// </summary>
 public class AudioSiloProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<AudioSiloProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider, IEditionProvider
 {
     public string Key => "audiosilo";
     public string Name => "AudioSilo Meta";
     public string IdLabel => "AudioSilo id";
-    public override string Description => "Base communautaire de livres audio : narrateurs, éditions, séries, ISBN et ASIN. Sans clé.";
+    public override string Description => "Base communautaire de livres audio : narrateurs, éditions, durées, séries, ISBN et ASIN. Sans clé.";
     public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Audiobook };
+    protected override TimeSpan Keep => TimeSpan.FromDays(14);
+    public string? UrlFor(string id) => $"https://meta.audiosilo.app/works/{id.Split('#')[0]}";
+
+    private static string? Names(JsonElement e, string list) => string.Join(", ", Arr(e, list).Select(a => Str(a, "name")).OfType<string>()) is { Length: > 0 } a ? a : null;
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
+        var asin = q.Ids?.GetValueOrDefault("audible");
+        foreach (var number in new[] { Isbn.IsAsin(asin) ? $"asin={asin}" : null, q.Isbn != null ? $"isbn={q.Isbn}" : null }.OfType<string>())
+            if (await GetJsonAsync($"{Services.AudioSilo}/api/v1/lookup?{number}", ct) is { } exact && Str(exact.RootElement, "work", "id") is { } work)
+            {
+                var w = exact.RootElement.GetProperty("work");
+                return [new MetadataCandidate(Key, Str(exact.RootElement, "recording_id") is { } rec ? $"{work}#{rec}" : work, Str(w, "title") ?? q.Title, null, Names(w, "authors"), Str(w, "cover_url"), null, UrlFor(work), 1)];
+            }
         if (q.Isbn != null) return [];
         var doc = await GetJsonAsync($"{Services.AudioSilo}/api/v1/works/search?q={EscapeDataString(q.Title)}&limit=10", ct);
         return doc == null ? [] : Arr(doc.RootElement, "results").Where(r => Str(r, "id") != null).Select(r =>
         {
             var title = Str(r, "title") ?? "?";
-            return new MetadataCandidate(Key, Str(r, "id")!, title, null, string.Join(", ", Arr(r, "authors").Select(a => Str(a, "name")).OfType<string>()) is { Length: > 0 } a ? a : null, null, null, null, Score(q with { Year = null }, title, null));
+            return new MetadataCandidate(Key, Str(r, "id")!, title, null, Names(r, "authors"), Str(r, "cover_url"), null, UrlFor(Str(r, "id")!), Score(q with { Year = null }, title, null));
         }).ToList();
     }
 
+    private static bool Abridged(JsonElement r) => Str(r, "abridgement") == "abridged" || (r.TryGetProperty("abridged", out var a) && a.ValueKind == JsonValueKind.True);
+    private static List<string> Readers(JsonElement r) => Arr(r, "narrators").Select(a => Str(a, "name")).OfType<string>().ToList();
+
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
-        var doc = await GetJsonAsync($"{Services.AudioSilo}/api/v1/works/{EscapeDataString(id)}", ct);
+        var parts = id.Split('#');
+        var doc = await GetJsonAsync($"{Services.AudioSilo}/api/v1/works/{EscapeDataString(parts[0])}", ct);
         if (doc == null) return null;
         var w = doc.RootElement;
         var recordings = Arr(w, "recordings").ToList();
-        // The complete recording, and the one with a picture before the others.
-        var best = recordings.OrderBy(r => r.TryGetProperty("abridged", out var a) && a.ValueKind == JsonValueKind.True ? 1 : 0).ThenBy(r => Str(r, "cover_url") == null ? 1 : 0).FirstOrDefault();
+        var best = parts.Length > 1 ? recordings.FirstOrDefault(r => Str(r, "id") == parts[1]) : default;
+        if (best.ValueKind != JsonValueKind.Object) best = MetadataContext.Best(recordings, r => (Int(r, "runtime_min") ?? 0) * 60.0, Readers, Abridged, r => Str(r, "cover_url") != null) ?? default;
+        var known = best.ValueKind == JsonValueKind.Object;
         var others = new Dictionary<string, string>();
         if (Str(w, "xref", "wikidata") is { } wd) others["wikidata"] = wd;
         if (Str(w, "xref", "openlibrary") is { } ol && ol.EndsWith('W')) others["openlibrary"] = ol;
-        if (best.ValueKind == JsonValueKind.Object && Arr(best, "isbn").Select(x => x.GetString()).FirstOrDefault() is { Length: > 0 } isbn) others["isbn"] = isbn;
+        if (known && Arr(best, "isbn").Select(x => Isbn.Clean(x.GetString())).FirstOrDefault(x => x != null) is { } isbn) others["isbn"] = isbn;
+        if (known && Arr(best, "asin").Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : Str(x, "asin") ?? Str(x, "value")).FirstOrDefault(Isbn.IsAsin) is { } asin) others["audible"] = asin;
         var text = Plain(Str(w, "description")) ?? (Plain(Str(w, "community_description", "text")) is { } community ? $"{community}\n\nAudioSilo Meta (CC BY-SA)" : null);
         return new MetadataResult
         {
-            Provider = Key, ExternalId = id, Title = Str(w, "subtitle") is { Length: > 0 } sub ? $"{Str(w, "title")} : {sub}" : Str(w, "title"), Summary = text,
-            Authors = Arr(w, "authors").Select(a => Str(a, "name")).OfType<string>().ToList(), Narrators = best.ValueKind == JsonValueKind.Object ? Arr(best, "narrators").Select(a => Str(a, "name")).OfType<string>().ToList() : [],
+            Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Str(w, "subtitle") is { Length: > 0 } sub ? $"{Str(w, "title")} : {sub}" : Str(w, "title"), Summary = text,
+            Authors = Arr(w, "authors").Select(a => Str(a, "name")).OfType<string>().ToList(), Narrators = known ? Readers(best) : [],
             Genres = Arr(w, "genres").Select(g => g.GetString()).OfType<string>().Take(6).ToList(), Language = Str(w, "language"), Year = YearOf(Str(w, "first_published")),
-            Publisher = best.ValueKind == JsonValueKind.Object ? Str(best, "publisher") : null,
-            Images = best.ValueKind == JsonValueKind.Object && Str(best, "cover_url") is { } cover ? [new RemoteImage(cover)] : [], OtherIds = others,
+            Publisher = known ? Str(best, "publisher") : null, OtherIds = others,
+            InSeries = Arr(w, "series").Where(s => Str(s, "name") != null).Select(s => new SeriesPlace(Str(s, "name")!, Read.Number(Str(s, "position")), Str(s, "id"))).ToList(),
+            Images = known && Str(best, "cover_url") is { } cover ? [new RemoteImage(cover, ImageKind.AudiobookCover) { Page = UrlFor(id) }] : [],
         };
     }
+
+    public async Task<IReadOnlyList<EditionInfo>> GetEditionsAsync(string id, CancellationToken ct) =>
+        await GetJsonAsync($"{Services.AudioSilo}/api/v1/works/{EscapeDataString(id.Split('#')[0])}", ct) is not { } doc ? [] : Arr(doc.RootElement, "recordings").Take(40).Select(r => new EditionInfo("audiobook")
+        {
+            ExternalId = Str(r, "id"), Title = Str(doc.RootElement, "title"), Isbn = Arr(r, "isbn").Select(x => Isbn.Clean(x.GetString())).FirstOrDefault(x => x != null), Asin = Arr(r, "asin").Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : Str(x, "asin") ?? Str(x, "value")).FirstOrDefault(Isbn.IsAsin),
+            Publisher = Str(r, "publisher"), Language = Str(r, "language"), Year = YearOf(Str(r, "release_date")), Duration = Int(r, "runtime_min") * 60.0, Abridged = Abridged(r), Narrators = Readers(r), Url = UrlFor(id),
+        }).ToList();
 }
 
 // ============================================================================ MusicBrainz (audiobooks)
@@ -306,6 +420,7 @@ public partial class MusicBrainzProvider(IHttpClientFactory http, IPluginSetting
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1100)), IMetadataProvider
 {
     public string Key => "musicbrainz";
+    protected override TimeSpan Keep => TimeSpan.FromDays(14);
     public string Name => "MusicBrainz";
     public string IdLabel => "MusicBrainz release id";
     public override string Description => "Livres audio et pièces radiophoniques, base communautaire et libre, avec les pochettes de Cover Art Archive. Sans clé.";
@@ -344,7 +459,7 @@ public partial class MusicBrainzProvider(IHttpClientFactory http, IPluginSetting
             Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Str(r, "title"), Authors = parts[0].Split([',', '&', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(), Narrators = readers,
             Genres = Arr(r, "genres").Concat(Arr(r, "release-group", "genres")).Select(g => Str(g, "name")).OfType<string>().Where(g => g is not ("audiobook" or "spoken word" or "non-music")).Distinct().Take(4).ToList(),
             Publisher = Arr(r, "label-info").Select(l => Str(l, "label", "name")).FirstOrDefault(l => l != null), Language = Str(r, "text-representation", "language"), Year = YearOf(Str(r, "release-group", "first-release-date") ?? Str(r, "date")),
-            Images = front ? [new RemoteImage($"{Services.CoverArt}/release/{id}/front-1200")] : [],
+            Images = front ? [new RemoteImage($"{Services.CoverArt}/release/{id}/front-1200", ImageKind.AudiobookCover) { Page = UrlFor(id) }] : [],
         };
     }
 
@@ -357,6 +472,7 @@ public class LibriVoxProvider(IHttpClientFactory http, IPluginSettings settings,
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(600)), IMetadataProvider
 {
     public string Key => "librivox";
+    protected override TimeSpan Keep => TimeSpan.FromDays(14);
     public string Name => "LibriVox";
     public string IdLabel => "LibriVox id";
     public override string Description => "Livres audio du domaine public, lus par des bénévoles : résumés, lecteurs, genres et pochettes. Sans clé.";
@@ -389,7 +505,7 @@ public class LibriVoxProvider(IHttpClientFactory http, IPluginSettings settings,
             Provider = Key, ExternalId = id, Url = Str(b, "url_librivox"), Title = Str(b, "title"), Summary = Plain(Str(b, "description")), Authors = Author(b) is { Length: > 0 } a ? a.Split(", ") : [],
             Narrators = Arr(b, "sections").SelectMany(s => Arr(s, "readers")).Select(r => Str(r, "display_name")).OfType<string>().GroupBy(r => r).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key).ToList(),
             Genres = Arr(b, "genres").Select(g => Str(g, "name")).OfType<string>().Take(6).ToList(), Language = Str(b, "language"), Year = Int(b, "copyright_year") is > 0 and var y ? y : null, Publisher = "LibriVox",
-            Images = Str(b, "coverart_jpg") is { Length: > 0 } cover ? [new RemoteImage(cover)] : [],
+            Images = Str(b, "coverart_jpg") is { Length: > 0 } cover ? [new RemoteImage(cover, ImageKind.AudiobookCover) { License = "Public domain (USA)", LicenseUrl = "https://wiki.librivox.org/index.php/Copyright_and_Public_Domain", Page = Str(b, "url_librivox") }] : [],
         };
     }
 }
@@ -517,9 +633,12 @@ public class TmdbProvider(IHttpClientFactory http, IPluginSettings settings, ILo
         if (!IsConfigured || !Regex.IsMatch(externalId, @"^(movie|tv)/\d+$")) return [];
         // Without words on them first: the title of the film is not the title of the book.
         var doc = await GetJsonAsync(Url($"{externalId}/images", "include_image_language=null,en"), ct, null, Headers);
-        return doc == null ? [] : Arr(doc.RootElement, "backdrops").Where(b => Str(b, "file_path") != null && Int(b, "width") >= 1280)
-            .OrderBy(b => Str(b, "iso_639_1") == null ? 0 : 1).ThenByDescending(b => Json.Number(Str(b, "vote_average")) ?? 0).Take(24)
-            .Select(b => new RemoteImage($"{Services.TmdbImages}/t/p/{(Int(b, "width") > 1920 ? "w1920_and_h1080_bestv2" : "original")}{Str(b, "file_path")}", ImageKind.Backdrop, Int(b, "width"), Int(b, "height"), Str(b, "iso_639_1"))).ToList();
+        if (doc == null) return [];
+        IEnumerable<JsonElement> Best(string list, int width) => Arr(doc.RootElement, list).Where(b => Str(b, "file_path") != null && Int(b, "width") >= width)
+            .OrderBy(b => Str(b, "iso_639_1") == null ? 0 : 1).ThenByDescending(b => Json.Number(Str(b, "vote_average")) ?? 0);
+        return Best("backdrops", 1280).Take(24)
+            .Select(b => new RemoteImage($"{Services.TmdbImages}/t/p/{(Int(b, "width") > 1920 ? "w1920_and_h1080_bestv2" : "original")}{Str(b, "file_path")}", ImageKind.Backdrop, Int(b, "width"), Int(b, "height"), Str(b, "iso_639_1")) { Page = UrlFor(externalId) })
+            .Concat(Best("posters", 500).Take(12).Select(b => new RemoteImage($"{Services.TmdbImages}/t/p/w780{Str(b, "file_path")}", ImageKind.Poster, Int(b, "width"), Int(b, "height"), Str(b, "iso_639_1")) { Page = UrlFor(externalId) })).ToList();
     }
 }
 
@@ -552,6 +671,6 @@ public class TvMazeProvider(IHttpClientFactory http, IPluginSettings settings, I
         var doc = await GetJsonAsync($"{Services.TvMaze}/shows/{externalId}/images", ct);
         return doc == null ? [] : Arr(doc.RootElement).Where(i => Str(i, "type") == "background" && Str(i, "resolutions", "original", "url") != null)
             .OrderBy(i => i.TryGetProperty("main", out var m) && m.ValueKind == JsonValueKind.True ? 0 : 1).ThenByDescending(i => Int(i, "resolutions", "original", "width") ?? 0).Take(24)
-            .Select(i => new RemoteImage(Str(i, "resolutions", "original", "url")!, ImageKind.Backdrop, Int(i, "resolutions", "original", "width"), Int(i, "resolutions", "original", "height"))).ToList();
+            .Select(i => new RemoteImage(Str(i, "resolutions", "original", "url")!, ImageKind.Backdrop, Int(i, "resolutions", "original", "width"), Int(i, "resolutions", "original", "height")) { Page = UrlFor(externalId) }).ToList();
     }
 }

@@ -35,11 +35,13 @@ public class ImageService(AppOptions options, SettingsService settings, ILogger<
 
     /// <summary>Wide banners behind the series page.</summary>
     public static readonly int[] BackdropWidths = [960, 1920];
+    /// <summary>Tall pictures behind the page on a phone.</summary>
+    public static readonly int[] PosterWidths = [480, 960];
 
     /// <summary>File to serve for a requested width: the smallest generated one that is wide enough, else the largest there is.</summary>
     public string? Resolve(string key, int requested)
     {
-        var all = settings.ThumbWidths.Concat(BackdropWidths).Distinct().Order().ToArray();
+        var all = settings.ThumbWidths.Concat(BackdropWidths).Concat(PosterWidths).Distinct().Order().ToArray();
         string? largest = null;
         foreach (var w in all)
         {

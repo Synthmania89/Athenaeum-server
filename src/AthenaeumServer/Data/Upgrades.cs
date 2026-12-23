@@ -54,6 +54,16 @@ public static class Upgrades
             await db.Series.Where(s => s.MetadataFetchedAt == null).ExecuteUpdateAsync(u => u.SetProperty(s => s.MetadataCheckedAt, (DateTime?)null));
             db.Settings.Add(new Setting { Key = "upgrade.fillIn", Value = "2.0.0" });
         }
+        // 2.2: a new server begins with the open databases. One that was running keeps the order it had, which until 2.1 was written nowhere.
+        if (await db.Settings.FindAsync("upgrade.engine") == null)
+        {
+            if (await db.Series.AnyAsync())
+                foreach (var (kind, order) in new[] { ("book", "googlebooks,itunes,openlibrary,hardcover,inventaire,wikidata"), ("audiobook", "audible,audnexus,itunes,audiosilo,googlebooks,openlibrary,librivox,musicbrainz,inventaire,wikidata") })
+                    if (await db.Settings.FindAsync($"metadata.order.{kind}") == null) db.Settings.Add(new Setting { Key = $"metadata.order.{kind}", Value = order });
+            // Series of books, narrators and credits are new: every book that was found is looked at once more, by its ids, without a search.
+            await db.Items.Where(i => i.MetadataFetchedAt != null && db.Libraries.Any(l => l.Id == i.LibraryId && (l.Kind == LibraryKind.Book || l.Kind == LibraryKind.Audiobook))).ExecuteUpdateAsync(u => u.SetProperty(i => i.MetadataCheckedAt, (DateTime?)null));
+            db.Settings.Add(new Setting { Key = "upgrade.engine", Value = "2.2.0" });
+        }
         await db.SaveChangesAsync();
         // 1.6.2: a podcast has episodes, not volumes.
         await db.Items.Where(i => i.NumberKind != NumberKind.None && i.NumberKind != NumberKind.Episode && db.Libraries.Any(l => l.Id == i.LibraryId && l.Kind == LibraryKind.Podcast))

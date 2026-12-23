@@ -12,7 +12,7 @@ namespace AthenaeumServer.Metadata;
 /// or the series made from the book, found through Wikidata (which also gives the ids of the book everywhere else). Works in the
 /// background, slowly, and looks again every month.
 /// </summary>
-public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService settings, MetadataService meta, WikidataProvider wiki, TmdbProvider tmdb, TvMazeProvider maze,
+public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService settings, MetadataService meta, WikidataProvider wiki, TmdbProvider tmdb, TvMazeProvider maze, CommunityArtProvider community,
     IEnumerable<IMetadataProvider> providers, ImageService images, ILogger<BannerService> log) : BackgroundService
 {
     private readonly SemaphoreSlim _bell = new(0, 1);
@@ -39,7 +39,7 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
     /// <summary>The orders of the sources somebody saved do not know the sources of this version: they go to the end, where they only fill what is missing.</summary>
     private async Task AddNewSourcesAsync()
     {
-        string[] fresh = ["inventaire", "wikidata", "audiosilo", "librivox", "musicbrainz", "podchaser"];
+        string[] fresh = ["inventaire", "wikidata", "audiosilo", "librivox", "musicbrainz", "podchaser", "bookbrainz", "audiobookdb", "gutenberg", "archive"];
         var known = settings.Get("metadata.sourcesKnown").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         var add = fresh.Where(k => !known.Contains(k)).ToList();
         if (add.Count == 0) return;
@@ -80,7 +80,7 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
             ct.ThrowIfCancellationRequested();
             var s = await db.Series.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s?.CoverKey == null) continue;
-            await DrawAsync(s, ct);
+            await DrawAsync(db, s, ct);
             await db.SaveChangesAsync(ct);
             // The reader has the processor first.
             await Background.Courtesy.GiveWayAsync(ct);
@@ -90,16 +90,20 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
     }
 
     private int Blur => Math.Clamp(settings.GetInt("banners.glassBlur"), 0, 100);
-    private string Mark => $"glass{Blur}:";
+    private bool Cinema => settings.Get("banners.style") == "cinema";
+    /// <summary>What was drawn, and how: another style or another blur, and it is drawn again. Both begin with "glass": drawn here.</summary>
+    private string Mark => Cinema ? "glassCinema:" : $"glass{Blur}:";
 
     /// <summary>The window of glass of one series. Nothing is saved here.</summary>
-    public async Task DrawAsync(Series s, CancellationToken ct)
+    public async Task DrawAsync(AppDb db, Series s, CancellationToken ct)
     {
         if (s.CoverKey is not { } cover) { (s.BackdropKey, s.BackdropBlurhash, s.BackdropSource) = (null, null, null); return; }
-        var (blur, mark) = (Blur, Mark);
-        var made = await Task.Run(() => images.Resolve(cover, 400) is { } file && GlassBanner.Compose(File.ReadAllBytes(file), cover, blur) is { } picture
-            ? images.Generate(picture, ImageService.KeyFor($"glass:2:{blur}:{cover}"), true, ImageService.BackdropWidths) : null, ct);
+        var (blur, mark, cinema) = (Blur, Mark, Cinema);
+        var made = await Task.Run(() => images.Resolve(cover, cinema ? 800 : 400) is { } file && (cinema ? CinemaBanner.Compose(File.ReadAllBytes(file)) : GlassBanner.Compose(File.ReadAllBytes(file), cover, blur)) is { } picture
+            ? images.Generate(picture, ImageService.KeyFor(cinema ? $"cinema:1:{cover}" : $"glass:2:{blur}:{cover}"), true, ImageService.BackdropWidths) : null, ct);
         (s.BackdropKey, s.BackdropBlurhash, s.BackdropSource) = (made?.Key, made?.Blurhash, mark + cover);
+        // Whoever looks at the credits reads that the server drew it, from which cover; never that it is a picture of the publisher.
+        if (made != null) await MetadataService.CreditAsync(db, made.Key, "athenaeum", new RemoteImage("", ImageKind.Backdrop), ct, generated: true);
     }
 
     // ------------------------------------------------------------------ a real one
@@ -121,7 +125,7 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
             MetadataContext.Language.Value = s.Library.MetadataLanguage;
             try
             {
-                var found = await FindAsync(s, item, ct);
+                var found = await FindAsync(db, s, item, ct);
                 // Asked to wait: this one comes back later, and the others wait as well.
                 if (!found && (wiki.Paused || maze.Paused || tmdb.Paused)) { await db.SaveChangesAsync(ct); await Task.Delay(TimeSpan.FromMinutes(3), ct); return true; }
             }
@@ -132,11 +136,15 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
         return ids.Count > 0;
     }
 
-    private async Task<bool> FindAsync(Series s, Item? only, CancellationToken ct)
+    private async Task<bool> FindAsync(AppDb db, Series s, Item? only, CancellationToken ct)
     {
         var kind = MetadataService.KindOf(s.Library!.Kind);
         var ids = MetadataService.ParseIds(s.ProviderIds);
         if (only != null) foreach (var (k, v) in MetadataService.ParseIds(only.ProviderIds)) ids.TryAdd(k, v);
+
+        // Somebody made one for this very book, and gives it: nothing fits better.
+        foreach (var gift in await community.FindAsync(ids, Isbn.Clean(only?.Isbn), only?.Title ?? s.Name, (only?.Authors ?? s.Authors)?.Split(',')[0], ct))
+            if (gift.Kind == ImageKind.Backdrop && await meta.TakeBannerAsync(db, s, gift, community.Key, ct)) return true;
 
         // Manga: a second source of banners when the first has none.
         if (kind == MediaKind.Manga && providers.FirstOrDefault(p => p.Key == "kitsu") is { } kitsu)
@@ -145,7 +153,7 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
             var best = id != null ? null : (await kitsu.SearchAsync(meta.SeriesQuery(s, s.Library), ct)).OrderByDescending(c => c.Score).FirstOrDefault();
             if ((id ?? (best?.Score >= .95 ? best.ExternalId : null)) is { } known && await kitsu.GetAsync(known, ct) is { } r)
             {
-                if (r.Images.FirstOrDefault(x => x.Kind == ImageKind.Backdrop) is { } wide && await meta.TakeBannerAsync(s, wide.Url, "kitsu", ct)) return true;
+                if (r.Images.FirstOrDefault(x => x.Kind == ImageKind.Backdrop) is { } wide && await meta.TakeBannerAsync(db, s, wide, "kitsu", ct)) return true;
             }
         }
 
@@ -164,14 +172,14 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
         var films = await wiki.AdaptationsAsync(q, ct);
         if (films.Count == 0) return false;
         var imdb = films.Select(f => f.Imdb).Distinct().ToList();
-        foreach (var (key, best) in new[] { ("tmdb", tmdb.IsConfigured ? await tmdb.BestAsync(imdb, ct) : null), ("tvmaze", await maze.BestAsync(imdb, ct)) })
+        foreach (var (key, best) in new[] { ("tmdb", tmdb.IsConfigured && meta.Allowed(tmdb) ? await tmdb.BestAsync(imdb, ct) : null), ("tvmaze", await maze.BestAsync(imdb, ct)) })
         {
             if (best == null) continue;
             var all = key == "tmdb" ? await tmdb.GetImagesAsync(best, ct) : await maze.GetImagesAsync(best, ct);
             // Kept even without a picture that fits: the "Images" window of the administration shows the others.
             var now = MetadataService.ParseIds(s.ProviderIds); now[key] = best; s.ProviderIds = JsonSerializer.Serialize(now);
-            foreach (var picture in all.Take(3))
-                if (await meta.TakeBannerAsync(s, picture.Url, key, ct)) { log.LogInformation("Banner for {Series} from {Source}", s.Name, key); return true; }
+            foreach (var picture in all.Where(i => i.Kind == ImageKind.Backdrop).Take(3))
+                if (await meta.TakeBannerAsync(db, s, picture, key, ct)) { log.LogInformation("Banner for {Series} from {Source}", s.Name, key); return true; }
         }
         return false;
     }

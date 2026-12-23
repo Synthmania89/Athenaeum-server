@@ -37,6 +37,9 @@ public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, Library
     public string? Origin { get; init; }
     /// <summary>The way it is read when the person has not chosen: "rtl", "ltr" or "vertical". Null for what is not drawn.</summary>
     public string? Reading { get; init; }
+    /// <summary>A strip for wide screens and a tall picture for phones, when there are.</summary>
+    public string? Banner { get; init; }
+    public string? Poster { get; init; }
     /// <summary>The choice of an administrator for this series, or null.</summary>
     public string? ReadingMode { get; init; }
 }
@@ -50,6 +53,11 @@ public record ItemDetailDto(ItemCardDto Card, int LibraryId, LibraryKind Kind, s
     string ProviderIds, string LockedFields, bool CoverLocked, List<Metadata.ExternalLink> Links, DateTime? MetadataFetchedAt, DateTime? PublishedAt,
     List<CompanionDto> Companions, string? SeriesBackdrop, string? Tags, string? AgeRating, double? Rating)
 {
+    /// <summary>The series of books a source puts it in ("Dune", 2), whatever its folder.</summary>
+    public string? Saga { get; init; }
+    public double? SagaNumber { get; init; }
+    public string? SeriesBanner { get; init; }
+    public string? SeriesPoster { get; init; }
     public string? Origin { get; init; }
     public string? Reading { get; init; }
 }
@@ -73,7 +81,7 @@ public record SeriesEditInput(string? Name, string? OriginalName, string? Summar
     string? Origin = null, string? ReadingMode = null);
 
 public record ItemEditInput(string? Title, double? Number, NumberKind? NumberKind, string? Summary, string? Authors, string? Narrators,
-    string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields);
+    string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields, string? Saga = null, double? SagaNumber = null);
 
 public static class Map
 {

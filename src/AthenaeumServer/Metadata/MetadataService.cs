@@ -15,7 +15,21 @@ public enum RefreshMode { Missing, ReplaceAll }
 /// <summary>The "Identify" form: a name and year to search, and/or ids already known.</summary>
 public record IdentifyInput(string? Name = null, int? Year = null, string? Author = null, Dictionary<string, string>? Ids = null, string? Provider = null);
 
-public record RemoteImageDto(string Provider, string ProviderName, string Url, ImageKind Kind, string? Label, string? Language);
+public record RemoteImageDto(string Provider, string ProviderName, string Url, ImageKind Kind, string? Label, string? Language)
+{
+    public int? Width { get; init; }
+    public int? Height { get; init; }
+    public string? Author { get; init; }
+    public string? License { get; init; }
+    public string? LicenseUrl { get; init; }
+    public string? Page { get; init; }
+    /// <summary>Its licence lets anybody show it.</summary>
+    public bool Free { get; init; }
+}
+
+/// <summary>The same book at several sources, as one answer: the best entry, and where else it was found.</summary>
+public record FoundDto(string Provider, string ExternalId, string Title, int? Year, string? Author, string? CoverUrl, string? Description, string? Url, double Score, List<FoundAt> Also);
+public record FoundAt(string Provider, string ExternalId, string? Url);
 
 /// <summary>
 /// Online metadata.
@@ -38,6 +52,13 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     public static MediaKind KindOf(LibraryKind k) => (MediaKind)(int)k;
     public static string OrderKey(LibraryKind k) => $"metadata.order.{k.ToString().ToLowerInvariant()}";
     public static bool PerItem(LibraryKind k) => k is LibraryKind.Book or LibraryKind.Audiobook;
+    /// <summary>A server used by a business only asks the sources whose conditions say that it may.</summary>
+    private bool Business => settings.Get("metadata.usage") == "business";
+    /// <summary>Only pictures anybody may show.</summary>
+    private bool FreeOnly => settings.Get("metadata.pictures") == "free";
+    public bool Allowed(IMetadataProvider p) => !Business || p is CustomAbsProvider || ProviderTerms.Of(p)?.Business == BusinessUse.Yes;
+    /// <summary>May this picture be taken, with the choices of the administrator?</summary>
+    public bool Allowed(RemoteImage i) => !FreeOnly || ProviderTerms.IsFree(i.License);
     private double MinScore => Math.Clamp(settings.GetInt("metadata.autoMatchScore"), 50, 100) / 100.0;
     private string Lang => pluginSettings.Get(BuiltInMetadataPlugin.PluginId, "language") ?? "fr";
 
@@ -51,13 +72,42 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var mk = KindOf(kind);
         var byKey = providers.Where(p => p.Supports.Contains(mk)).GroupBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         return order.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(k => byKey.GetValueOrDefault(k)).Where(p => p is { IsConfigured: true }).Select(p => p!).ToList();
+            .Select(k => byKey.GetValueOrDefault(k)).Where(p => p is { IsConfigured: true } && Allowed(p)).Select(p => p!).ToList();
     }
 
     /// <summary>Metadata language for a library: its own choice, else the provider plugin's default.</summary>
-    private void UseLanguageOf(Library lib) => MetadataContext.Language.Value = lib.MetadataLanguage;
+    private static void UseLanguageOf(Library lib) => MetadataContext.Language.Value = lib.MetadataLanguage;
+    private string LanguageOf(Library? lib) => lib?.MetadataLanguage ?? Lang;
 
     // ================================================================== identify (manual)
+
+    public async Task<List<FoundDto>> FindSeriesAsync(int id, IdentifyInput input, CancellationToken ct) => Together(await IdentifySeriesAsync(id, input, ct));
+    public async Task<List<FoundDto>> FindItemAsync(int id, IdentifyInput input, CancellationToken ct) => Together(await IdentifyItemAsync(id, input, ct));
+
+    /// <summary>
+    /// Answers about the same book become one: the same title without its subtitle, and an author in common. The best answer speaks for the
+    /// others, with a cover and a text from another one when it has none.
+    /// </summary>
+    internal static List<FoundDto> Together(List<MetadataCandidate> all)
+    {
+        var groups = new List<List<MetadataCandidate>>();
+        foreach (var c in all)
+        {
+            var title = NameParser.Normalize(Bare(c.Title));
+            // One entry per source in a group: two at the same source are two different books, or two editions the administrator can choose from.
+            var home = title.Length == 0 ? null : groups.FirstOrDefault(g => g.All(x => x.Provider != c.Provider) && NameParser.Normalize(Bare(g[0].Title)) == title && SameAuthor(g[0].Author, c.Author) switch
+            {
+                true => true, false => false, _ => g[0].Year == null || c.Year == null || Math.Abs(g[0].Year!.Value - c.Year.Value) <= 1,
+            });
+            if (home != null) home.Add(c); else groups.Add([c]);
+        }
+        return groups.Select(g =>
+        {
+            var b = g[0];
+            return new FoundDto(b.Provider, b.ExternalId, b.Title, b.Year ?? g.Select(x => x.Year).FirstOrDefault(y => y != null), b.Author ?? g.Select(x => x.Author).FirstOrDefault(a => a != null), g.Select(x => x.CoverUrl).FirstOrDefault(u => u != null),
+                g.Select(x => x.Description).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d)), b.Url, b.Score, g.Skip(1).Select(x => new FoundAt(x.Provider, x.ExternalId, x.Url)).ToList());
+        }).ToList();
+    }
 
     public async Task<List<MetadataCandidate>> IdentifySeriesAsync(int id, IdentifyInput input, CancellationToken ct)
     {
@@ -79,13 +129,17 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (!string.IsNullOrWhiteSpace(input.Name)) q = q with { Title = input.Name.Trim() };
         if (input.Year != null) q = q with { Year = input.Year };
         if (input.Author != null) q = q with { Author = input.Author };
-        if (input.Ids?.GetValueOrDefault("isbn") is { Length: > 0 } isbn) q = q with { Isbn = isbn };
+        if (input.Ids?.GetValueOrDefault("isbn") is { Length: > 0 } isbn) q = q with { Isbn = Isbn.Clean(isbn) ?? isbn };
+        UseRecordingOf(i);
         return await IdentifyAsync(Pick(i.Series.Library, input.Provider), q, ct);
     }
 
     private List<IMetadataProvider> Pick(Library lib, string? providerKey) => providerKey == null
         ? ProvidersFor(lib)
-        : providers.Where(p => p.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase) && p.IsConfigured).ToList();
+        : providers.Where(p => p.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase) && p.IsConfigured && Allowed(p)).ToList();
+
+    /// <summary>Which recording this is, for the sources that know several of the same book.</summary>
+    private static void UseRecordingOf(Item? i) => MetadataContext.Recording.Value = (i?.Duration ?? 0, i?.Narrators);
 
     /// <summary>Ids first (direct lookups, score 100 %), then a name search on every provider in parallel.</summary>
     private async Task<List<MetadataCandidate>> IdentifyAsync(List<IMetadataProvider> list, MetadataQuery q, CancellationToken ct)
@@ -102,8 +156,13 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var searches = list.Select(async p =>
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(TimeSpan.FromSeconds(12));
-            try { return await SafeSearch(p, q, cts.Token); }
+            cts.CancelAfter(TimeSpan.FromSeconds(15));
+            try
+            {
+                var found = await SafeSearch(p, q, cts.Token);
+                // The number of the file may be a wrong one, and that is why somebody is here: the name is searched for too, unless they typed the number.
+                return q.Isbn == null || q.Ids?.ContainsKey("isbn") == true ? found : found.Concat(await SafeSearch(p, q with { Isbn = null }, cts.Token)).ToList();
+            }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { log.LogInformation("{Provider} too slow, skipped in Identify", p.Key); return []; }
         });
         found.AddRange((await Task.WhenAll(searches)).SelectMany(r => r));
@@ -111,12 +170,43 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     }
 
     private static MetadataCandidate ToCandidate(IMetadataProvider p, MetadataResult r) => new(p.Key, r.ExternalId, r.Title ?? r.ExternalId, r.Year,
-        r.Authors.FirstOrDefault(), r.Images.FirstOrDefault(x => x.Kind == ImageKind.Cover)?.Url, r.Summary, r.Url ?? p.UrlFor(r.ExternalId), 1);
+        r.Authors.FirstOrDefault(), r.Images.FirstOrDefault(IsCover)?.Url, r.Summary, r.Url ?? p.UrlFor(r.ExternalId), 1);
+
+    private static bool IsCover(RemoteImage i) => i.Kind is ImageKind.Cover or ImageKind.AudiobookCover;
+
+    /// <summary>The covers of an answer that may be taken, the right kind first: a square one for a recording, that of the paper for a book.</summary>
+    private IEnumerable<RemoteImage> Covers(MetadataResult r, LibraryKind kind) =>
+        r.Images.Where(IsCover).Where(Allowed).OrderBy(i => (i.Kind == ImageKind.AudiobookCover) == (kind == LibraryKind.Audiobook) ? 0 : 1);
+
+    /// <summary>The first of these that can be read: a source sometimes names a picture it does not have.</summary>
+    private async Task<(ThumbResult Thumb, RemoteImage Image)?> TakeCoverAsync(AppDb db, MetadataResult r, LibraryKind kind, CancellationToken ct)
+    {
+        foreach (var i in Covers(r, kind).Take(3))
+            if (await DownloadAsync(i.Url, $"{r.Provider}:{r.ExternalId}:cover", null, ct) is { } t) { await CreditAsync(db, t.Key, r.Provider, i, ct); return (t, i); }
+        return null;
+    }
+
+    /// <summary>The cover in use was taken from this very answer, before credits were written down: now it has one.</summary>
+    private static async Task RecogniseAsync(AppDb db, string? key, MetadataResult r, CancellationToken ct)
+    {
+        if (key == null || await db.Artworks.AnyAsync(a => a.Key == key, ct)) return;
+        if (r.Images.Where(IsCover).FirstOrDefault(i => ImageService.KeyFor($"{r.Provider}:{r.ExternalId}:cover|{i.Url}") == key) is { } same) await CreditAsync(db, key, r.Provider, same, ct);
+    }
+
+    /// <summary>Writes down where a picture comes from. Nothing is saved here.</summary>
+    public static async Task CreditAsync(AppDb db, string key, string provider, RemoteImage i, CancellationToken ct, bool generated = false)
+    {
+        // Wikidata names the picture, Commons has it.
+        if (i.Page?.StartsWith("https://commons.wikimedia.org/") == true) provider = "commons";
+        var row = db.Artworks.Local.FirstOrDefault(a => a.Key == key) ?? await db.Artworks.FindAsync([key], ct);
+        if (row == null) db.Artworks.Add(row = new Artwork { Key = key });
+        (row.Kind, row.Provider, row.Url, row.Page, row.Author, row.License, row.LicenseUrl, row.Generated) = (i.Kind, provider, i.Url, i.Page, i.Author, i.License, i.LicenseUrl, generated);
+    }
 
     // ================================================================== apply / refresh (manual)
 
     /// <summary>The admin picked an entry in "Identify": everything not locked is replaced, images included.</summary>
-    public async Task<bool> ApplySeriesAsync(int id, string providerKey, string externalId, CancellationToken ct)
+    public async Task<bool> ApplySeriesAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null)
     {
         var p = providers.FirstOrDefault(x => x.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
         var r = p == null ? null : await SafeGet(p, externalId, ct);
@@ -126,26 +216,38 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (s?.Library == null) return false;
         UseLanguageOf(s.Library);
         // A new identification replaces the old ids of that provider family.
-        s.ProviderIds = "{}";
-        await ApplyToSeries(s, r, fill: false, replaceImages: true, ct);
-        if (settings.GetBool("metadata.aggregate")) await AggregateSeries(s, p!, r, ct);
+        s.ProviderIds = Also(also);
+        s.Sources = "{}";
+        await ApplyToSeries(db, s, r, fill: false, replaceImages: true, ct);
+        if (settings.GetBool("metadata.aggregate")) await AggregateSeries(db, s, p!, r, ct);
         if (s.Library.Kind == LibraryKind.Podcast) await RefreshEpisodes(db, s, RefreshMode.ReplaceAll, ct);
         await SaveSeries(db, s, ct);
         return true;
     }
 
-    public async Task<bool> ApplyItemAsync(int id, string providerKey, string externalId, CancellationToken ct)
+    /// <summary>The ids the administrator accepted along with the entry: the other sources are asked for exactly those.</summary>
+    private static string Also(IEnumerable<FoundAt>? also, Dictionary<string, string>? kept = null)
     {
-        var p = providers.FirstOrDefault(x => x.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
-        var r = p == null ? null : await SafeGet(p, externalId, ct);
-        if (r == null) return false;
+        var ids = kept ?? [];
+        foreach (var a in also ?? []) ids.TryAdd(a.Provider, a.ExternalId);
+        return JsonSerializer.Serialize(ids);
+    }
+
+    public async Task<bool> ApplyItemAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null)
+    {
         await using var db = await dbf.CreateDbContextAsync(ct);
         var i = await db.Items.Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (i?.Series?.Library == null) return false;
         UseLanguageOf(i.Series.Library);
-        i.ProviderIds = JsonSerializer.Serialize(ParseIds(i.ProviderIds).Where(kv => kv.Key == "isbn").ToDictionary());
-        await ApplyToItem(i, r, fill: false, replaceImages: true, ct);
-        if (settings.GetBool("metadata.aggregate")) await AggregateItem(i, p!, r, ct);
+        UseRecordingOf(i);
+        var p = providers.FirstOrDefault(x => x.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
+        var r = p == null ? null : await SafeGet(p, externalId, ct);
+        if (r == null) return false;
+        i.ProviderIds = Also(also, ParseIds(i.ProviderIds).Where(kv => kv.Key == "isbn").ToDictionary());
+        i.Sources = "{}";
+        (i.Saga, i.SagaNumber) = Locks(i.LockedFields).Contains("saga") ? (i.Saga, i.SagaNumber) : (null, null);
+        await ApplyToItem(db, i, r, fill: false, replaceImages: true, ct);
+        if (settings.GetBool("metadata.aggregate")) await AggregateItem(db, i, p!, r, ct);
         await FollowItem(db, i, fill: false, ct);
         await db.SaveChangesAsync(ct);
         return true;
@@ -158,6 +260,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var s = await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (s?.Library == null) return false;
         UseLanguageOf(s.Library);
+        MetadataContext.Fresh.Value = mode == RefreshMode.ReplaceAll;
         if (PerItem(s.Library.Kind))
         {
             foreach (var i in await db.Items.Where(x => x.SeriesId == id).OrderBy(x => x.SortKey).ToListAsync(ct))
@@ -177,6 +280,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var i = await db.Items.Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (i?.Series?.Library == null) return false;
         UseLanguageOf(i.Series.Library);
+        MetadataContext.Fresh.Value = mode == RefreshMode.ReplaceAll;
         var ok = await MatchItem(db, i, i.Series.Library, mode, replaceImages, ct);
         await db.SaveChangesAsync(ct);
         return ok;
@@ -199,7 +303,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var i = await db.Items.FindAsync([id], ct);
         if (i == null) return false;
         i.ProviderIds = MergeIds(i.ProviderIds, ids);
-        if (ids.TryGetValue("isbn", out var isbn)) i.Isbn = string.IsNullOrWhiteSpace(isbn) ? null : isbn.Trim();
+        if (ids.TryGetValue("isbn", out var isbn)) i.Isbn = string.IsNullOrWhiteSpace(isbn) ? null : Isbn.Clean(isbn) ?? isbn.Trim();
         await db.SaveChangesAsync(ct);
         return true;
     }
@@ -213,6 +317,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             .SetProperty(s => s.BackdropKey, (string?)null).SetProperty(s => s.BackdropBlurhash, (string?)null).SetProperty(s => s.BackdropSource, (string?)null)
             .SetProperty(s => s.BackdropCheckedAt, (DateTime?)null).SetProperty(s => s.Rating, (double?)null)
             .SetProperty(s => s.Origin, (string?)null).SetProperty(s => s.LongStrip, (bool?)null)
+            .SetProperty(s => s.BannerKey, (string?)null).SetProperty(s => s.PosterKey, (string?)null).SetProperty(s => s.Sources, "{}")
             .SetProperty(s => s.CoverLocked, false).SetProperty(s => s.Summary, (string?)null), ct);
     }
 
@@ -225,6 +330,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         i.MetadataFetchedAt = null;
         i.MetadataCheckedAt = null;
         i.CoverLocked = false;
+        i.Sources = "{}";
+        (i.Saga, i.SagaNumber, i.WorkId) = (null, null, null);
         i.Signature = "";   // forces the next scan to read the file again
         await db.SaveChangesAsync(ct);
     }
@@ -238,23 +345,41 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (s?.Library == null) return [];
         var ids = ParseIds(s.ProviderIds);
+        // A folder with one book: what is known of the book.
+        var only = PerItem(s.Library.Kind) && s.ItemCount == 1 ? await db.Items.AsNoTracking().FirstOrDefaultAsync(i => i.SeriesId == id, ct) : null;
+        if (only != null) { UseRecordingOf(only); foreach (var (k, v) in ParseIds(only.ProviderIds)) ids.TryAdd(k, v); }
+        var gifts = await GiftsAsync(ids, only?.Isbn, only?.Title ?? s.Name, FirstAuthor(only?.Authors ?? s.Authors), ct);
         if (ids.Count == 0)
         {
             // Not identified yet: offer the covers of the best search hits.
             var hits = await IdentifyAsync(ProvidersFor(s.Library), SeriesQuery(s, s.Library), ct);
-            return hits.Where(h => h.CoverUrl != null).Take(20)
-                .Select(h => new RemoteImageDto(h.Provider, NameOf(h.Provider), h.CoverUrl!, ImageKind.Cover, h.Title, null)).ToList();
+            return [.. gifts, .. hits.Where(h => h.CoverUrl != null).Take(20).Select(h => new RemoteImageDto(h.Provider, NameOf(h.Provider), h.CoverUrl!, ImageKind.Cover, h.Title, null))];
         }
-        return await ImagesFor(ids, ct);
+        return [.. gifts, .. await ImagesFor(ids, ct)];
     }
+
+    /// <summary>What the people who use Athenaeum made for this book.</summary>
+    private async Task<List<RemoteImageDto>> GiftsAsync(Dictionary<string, string> ids, string? isbn, string title, string? author, CancellationToken ct)
+    {
+        var p = providers.OfType<CommunityArtProvider>().FirstOrDefault();
+        try { return p == null ? [] : (await p.FindAsync(ids, Isbn.Clean(isbn), title, author, ct)).Select(i => Dto(p, i)).ToList(); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogDebug(ex, "Community pictures failed"); return []; }
+    }
+
+    private static RemoteImageDto Dto(IMetadataProvider p, RemoteImage x) => new(p.Key, p.Name, x.Url, x.Kind, x.Label, x.Language)
+    {
+        Width = x.Width, Height = x.Height, Author = x.Author, License = x.License, LicenseUrl = x.LicenseUrl, Page = x.Page, Free = ProviderTerms.IsFree(x.License),
+    };
 
     public async Task<List<RemoteImageDto>> RemoteImagesForItemAsync(int id, CancellationToken ct)
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
         var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (i?.Series?.Library == null) return [];
+        UseRecordingOf(i);
         var ids = ParseIds(i.ProviderIds);
-        var list = await ImagesFor(ids, ct);
+        var list = await GiftsAsync(ids, i.Isbn, i.Title ?? i.Series.Name, FirstAuthor(i.Authors ?? i.Series.Authors), ct);
+        list.AddRange(await ImagesFor(ids, ct));
         // Comics and manga: the volume covers of the series (MangaDex) are the natural choices for a volume.
         if (!PerItem(i.Series.Library.Kind)) list.AddRange(await ImagesFor(ParseIds(i.Series.ProviderIds), ct));
         if (list.Count == 0)
@@ -268,10 +393,12 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     private async Task<List<RemoteImageDto>> ImagesFor(Dictionary<string, string> ids, CancellationToken ct)
     {
         var list = new List<RemoteImageDto>();
+        // Commons has no numbers of its own: a book is there under its number at Wikidata.
+        if (ids.TryGetValue("wikidata", out var q)) ids = new Dictionary<string, string>(ids) { ["commons"] = q };
         foreach (var (key, value) in ids)
         {
             var p = providers.FirstOrDefault(x => x.Key == key && x.IsConfigured);
-            if (p == null) continue;
+            if (p == null || !Allowed(p)) continue;
             IReadOnlyList<RemoteImage> imgs = [];
             try
             {
@@ -280,7 +407,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                 if (r != null) imgs = r.Images.Concat(imgs).ToList();
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { log.LogDebug(ex, "{Provider} images failed", key); }
-            list.AddRange(imgs.Select(x => new RemoteImageDto(p.Key, p.Name, x.Url, x.Kind, x.Label, x.Language)));
+            list.AddRange(imgs.Where(Allowed).Select(x => Dto(p, x)));
         }
         // Main images first, then volume covers in the preferred language, then the rest.
         return list.GroupBy(x => x.Url).Select(g => g.First())
@@ -288,26 +415,44 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             .ToList();
     }
 
-    public async Task<bool> SetSeriesImageAsync(int id, string url, ImageKind kind, CancellationToken ct)
+    /// <summary>A picture chosen by an administrator: from a source, or an address pasted by hand, with what is known of its author.</summary>
+    public async Task<bool> SetSeriesImageAsync(int id, RemoteImageInput input, CancellationToken ct)
     {
+        var (url, kind) = (input.Url, input.Kind);
         await using var db = await dbf.CreateDbContextAsync(ct);
         var s = await db.Series.FindAsync([id], ct);
         if (s == null) return false;
-        var t = await DownloadAsync(url, $"series:{id}:{kind}", kind == ImageKind.Backdrop ? ImageService.BackdropWidths : null, ct);
+        var t = await DownloadAsync(url, $"series:{id}:{kind}", Sizes(kind), ct);
         if (t == null) return false;
-        if (kind == ImageKind.Backdrop) { s.BackdropKey = t.Key; s.BackdropBlurhash = t.Blurhash; s.BackdropSource = "chosen"; }
-        else { s.CoverKey = t.Key; s.CoverBlurhash = t.Blurhash; s.CoverAspect = t.Aspect; s.CoverLocked = true; }
+        await CreditAsync(db, t.Key, input.Provider ?? "link", input.Image, ct);
+        Put(s, kind, t);
         await db.SaveChangesAsync(ct);
         return true;
     }
 
-    public async Task<bool> SetItemImageAsync(int id, string url, CancellationToken ct)
+    public static int[]? Sizes(ImageKind kind) => kind switch { ImageKind.Backdrop or ImageKind.Banner => ImageService.BackdropWidths, ImageKind.Poster => ImageService.PosterWidths, _ => null };
+
+    /// <summary>Puts a picture in its place on a series, as the choice of an administrator.</summary>
+    public static void Put(Series s, ImageKind kind, ThumbResult t)
     {
+        switch (kind)
+        {
+            case ImageKind.Backdrop: (s.BackdropKey, s.BackdropBlurhash, s.BackdropSource) = (t.Key, t.Blurhash, "chosen"); break;
+            case ImageKind.Banner: s.BannerKey = t.Key; break;
+            case ImageKind.Poster: s.PosterKey = t.Key; break;
+            default: (s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.CoverLocked) = (t.Key, t.Blurhash, t.Aspect, true); break;
+        }
+    }
+
+    public async Task<bool> SetItemImageAsync(int id, RemoteImageInput input, CancellationToken ct)
+    {
+        var url = input.Url;
         await using var db = await dbf.CreateDbContextAsync(ct);
         var i = await db.Items.FindAsync([id], ct);
         if (i == null) return false;
         var t = await DownloadAsync(url, $"item:{id}:cover", null, ct);
         if (t == null) return false;
+        await CreditAsync(db, t.Key, input.Provider ?? "link", input.Image, ct);
         i.CoverKey = t.Key; i.CoverBlurhash = t.Blurhash; i.CoverAspect = t.Aspect; i.CoverLocked = true;
         await db.SaveChangesAsync(ct);
         return true;
@@ -347,6 +492,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var lib = await db.Libraries.FindAsync([libraryId], ct);
         if (lib == null || ProvidersFor(lib).Count == 0) return;
         UseLanguageOf(lib);
+        MetadataContext.Fresh.Value = mode == RefreshMode.ReplaceAll;
         var retry = DateTime.UtcNow.AddDays(-Math.Max(1, settings.GetInt("metadata.retryDays")));
         var all = mode == RefreshMode.ReplaceAll;
 
@@ -449,8 +595,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (hit is not { } h) { await db.SaveChangesAsync(ct); return false; }
 
         var fill = mode == RefreshMode.Missing && s.MetadataFetchedAt != null;
-        await ApplyToSeries(s, h.Result, fill, replaceImages, ct);
-        if (settings.GetBool("metadata.aggregate")) await AggregateSeries(s, h.Provider, h.Result, ct);
+        await ApplyToSeries(db, s, h.Result, fill, replaceImages, ct);
+        if (settings.GetBool("metadata.aggregate")) await AggregateSeries(db, s, h.Provider, h.Result, ct);
         s.MetadataCheckedAt = Checked(Complete(s), order);
         if (lib.Kind == LibraryKind.Podcast) await RefreshEpisodes(db, s, mode, ct);
         await SaveSeries(db, s, ct);
@@ -461,6 +607,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     {
         var order = ProvidersFor(lib);
         var ids = ParseIds(i.ProviderIds);
+        UseRecordingOf(i);
         var hit = await FindByIds(order, ids, ct);
         var q = ItemQuery(i, i.Series!, lib);
         if (hit == null && q.Isbn != null) hit = await FindBySearch(order, q, ct);           // ISBN search is exact
@@ -472,8 +619,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
 
         // Files with their own metadata (metadata.json, OPF, ComicInfo) keep it on the first match when the library prefers local metadata.
         var fill = mode == RefreshMode.Missing && (i.MetadataFetchedAt != null || (lib.UseLocalMetadata && i.Summary != null));
-        await ApplyToItem(i, h.Result, fill, replaceImages, ct);
-        if (settings.GetBool("metadata.aggregate")) await AggregateItem(i, h.Provider, h.Result, ct);
+        await ApplyToItem(db, i, h.Result, fill, replaceImages, ct);
+        if (settings.GetBool("metadata.aggregate")) await AggregateItem(db, i, h.Provider, h.Result, ct);
         i.MetadataCheckedAt = Checked(Complete(i, lib), order);
         await FollowItem(db, i, fill, ct);
         return true;
@@ -487,9 +634,10 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (bare.Length > 1 && !bare.Equals(title, StringComparison.OrdinalIgnoreCase)) yield return bare;
     }
 
-    private static string Bare(string title)
+    internal static string Bare(string title)
     {
         var t = System.Text.RegularExpressions.Regex.Replace(title, @"\s*[\(\[][^\)\]]*[\)\]]", "").Trim();
+        t = Form().Replace(t, "");
         var cut = t.IndexOf(':');
         if (cut > 2) t = t[..cut].Trim();
         return t.Length > 1 ? t : title.Trim();
@@ -515,6 +663,10 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     [System.Text.RegularExpressions.GeneratedRegex(@"\b(study guide|summary of|sparknotes|cliffsnotes|analysis of|analyse de|fiche de lecture|résumé de|companion to|workbook|conversation starters)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex About();
 
+    /// <summary>What is said of the file and not of the book.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s*[-–:,]?\s*\b(unabridged|abridged|audiobook|audio book|livre audio|(?:version |texte |en )?intégrale?|hörbuch|ungekürzt|gekürzt|audiolibro|retail)\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex Form();
+
     /// <summary>Null when it cannot be told: no author on one side, or two alphabets.</summary>
     internal static bool? SameAuthor(string? a, string? b)
     {
@@ -527,7 +679,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     {
         foreach (var p in order)
         {
-            if (!ids.TryGetValue(p.Key, out var id) && !(p.Key == "audnexus" && ids.TryGetValue("audible", out id))) continue;
+            if (!ids.TryGetValue(p.Key, out var id) && !(p.Key is "audnexus" or "libex" && ids.TryGetValue("audible", out id))) continue;
             if (await SafeGet(p, id, ct) is { } r) return (p, r);
         }
         return null;
@@ -546,25 +698,26 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     }
 
     /// <summary>Next providers fill what is still empty. An id the first provider already knows (MangaDex knows the AniList id) skips the search.</summary>
-    private async Task AggregateSeries(Series s, IMetadataProvider primary, MetadataResult first, CancellationToken ct)
+    private async Task AggregateSeries(AppDb db, Series s, IMetadataProvider primary, MetadataResult first, CancellationToken ct)
     {
         var ids = ParseIds(s.ProviderIds);
         foreach (var p in ProvidersFor(s.Library!).Where(p => p.Key != primary.Key))
         {
             var r = await Secondary(p, first, ids, SeriesQuery(s, s.Library!), ct);
-            if (r != null) await ApplyToSeries(s, r, fill: true, replaceImages: false, ct);
+            if (r != null) await ApplyToSeries(db, s, r, fill: true, replaceImages: false, ct);
         }
     }
 
-    private async Task AggregateItem(Item i, IMetadataProvider primary, MetadataResult first, CancellationToken ct)
+    private async Task AggregateItem(AppDb db, Item i, IMetadataProvider primary, MetadataResult first, CancellationToken ct)
     {
         var lib = i.Series!.Library!;
-        var ids = ParseIds(i.ProviderIds);
+        // Whatever the first one said of the reader is now known: it helps the next ones to choose the same recording.
+        UseRecordingOf(i);
         foreach (var p in ProvidersFor(lib).Where(p => p.Key != primary.Key))
         {
             // One source after the other, until nothing is missing.
-            if (Complete(i, lib)) return;
-            var r = await Secondary(p, first, ids, null, ct);
+            if (Complete(i, lib) && !Better(i, lib)) return;
+            var r = await Secondary(p, first, ParseIds(i.ProviderIds), null, ct);
             if (r == null)
             {
                 // It does not know the ids: searched by ISBN, or by title and author, and then the author has to be the right one.
@@ -575,9 +728,15 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                     if (best != null && Weigh(ask, best) >= MinScore && (r = await SafeGet(p, best.ExternalId, ct)) != null) break;
                 }
             }
-            if (r != null) await ApplyToItem(i, r, fill: true, replaceImages: false, ct);
+            if (r != null) await ApplyToItem(db, i, r, fill: true, replaceImages: false, ct);
         }
     }
+
+    /// <summary>Nothing is missing, but another source may have better: the summary is in another language, or a recording has the cover of the paper book.</summary>
+    private bool Better(Item i, Library lib) => Foreign(i.Summary, i.Sources, i.LockedFields, lib);
+
+    private bool Foreign(string? summary, string sources, string locks, Library? lib) =>
+        summary != null && ParseIds(sources).ContainsKey("summary") && !Locks(locks).Contains("summary") && TextLanguage.IsNot(summary, LanguageOf(lib));
 
     private async Task<MetadataResult?> Secondary(IMetadataProvider p, MetadataResult first, Dictionary<string, string> ids, MetadataQuery? search, CancellationToken ct)
     {
@@ -602,9 +761,10 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     public MetadataQuery ItemQuery(Item i, Series s, Library lib)
     {
         var ids = ParseIds(i.ProviderIds);
-        var isbn = i.Isbn ?? ids.GetValueOrDefault("isbn");
+        // A number that is not an ISBN is not searched for: file names are full of them.
+        var isbn = Isbn.Clean(i.Isbn) ?? Isbn.Clean(ids.GetValueOrDefault("isbn"));
         var title = i.Title is { Length: > 0 } t ? t : s.ItemCount <= 1 ? s.Name : $"{s.Name} {i.Number}";
-        return new(KindOf(lib.Kind), title.Trim(), FirstAuthor(i.Authors) ?? FirstAuthor(s.Authors), i.Year, isbn, lib.MetadataLanguage ?? Lang, i.Number, ids);
+        return new(KindOf(lib.Kind), title.Trim(), FirstAuthor(i.Authors) ?? FirstAuthor(s.Authors), i.Year, isbn, lib.MetadataLanguage ?? Lang, i.Number, ids) { Duration = i.Duration > 0 ? i.Duration : null };
     }
 
     /// <summary>Names to try in order: as is, without "(Remastered)"-style notes, the original title, then with the umbrella folder.</summary>
@@ -637,10 +797,19 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
 
     private static bool Empty(object? v) => v == null || v is string { Length: 0 };
 
-    private async Task ApplyToSeries(Series s, MetadataResult r, bool fill, bool replaceImages, CancellationToken ct)
+    /// <summary>Remembers which source a field was taken from.</summary>
+    private sealed class Origins(string json, string provider)
+    {
+        private readonly Dictionary<string, string> _of = ParseIds(json);
+        public void From(string field) => _of[field] = provider;
+        public override string ToString() => JsonSerializer.Serialize(_of);
+    }
+
+    private async Task ApplyToSeries(AppDb db, Series s, MetadataResult r, bool fill, bool replaceImages, CancellationToken ct)
     {
         var locked = Locks(s.LockedFields);
-        bool Can(string f, object? cur) => !locked.Contains(f) && (!fill || Empty(cur));
+        var origins = new Origins(s.Sources, r.Provider);
+        bool Can(string f, object? cur) { if (locked.Contains(f) || (fill && !Empty(cur))) return false; origins.From(f); return true; }
 
         if (!fill && settings.GetBool("metadata.updateTitle") && !locked.Contains("name") && !string.IsNullOrWhiteSpace(r.Title)
             && !string.Equals(s.Name, r.Title, StringComparison.OrdinalIgnoreCase))
@@ -649,7 +818,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             s.Name = r.Title.Trim();
         }
         if (r.OriginalTitle != null && Can("originalName", s.OriginalName)) s.OriginalName = r.OriginalTitle;
-        if (r.Summary != null && Can("summary", s.Summary)) s.Summary = r.Summary;
+        // A summary that is not in the language of the library gives way to one that is.
+        if (r.Summary != null && fill && Foreign(s.Summary, s.Sources, s.LockedFields, s.Library) && !TextLanguage.IsNot(r.Summary, LanguageOf(s.Library))) { s.Summary = r.Summary; origins.From("summary"); }
+        else if (r.Summary != null && Can("summary", s.Summary)) s.Summary = r.Summary;
         var people = r.Authors.Concat(r.Artists).ToList();
         if (people.Count > 0 && Can("authors", s.Authors)) s.Authors = Join(people);
         if (r.Narrators.Count > 0 && Can("narrators", s.Narrators)) s.Narrators = Join(r.Narrators);
@@ -659,17 +830,16 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (r.Year != null && Can("year", s.Year)) s.Year = r.Year;
         if (r.Status != null && Can("status", s.Status)) s.Status = r.Status;
         if (r.AgeRating != null && Can("ageRating", s.AgeRating)) s.AgeRating = r.AgeRating;
-        if (r.Rating != null && (!fill || s.Rating == null)) s.Rating = Math.Round(r.Rating.Value, 1);
+        if (r.Rating != null && (!fill || s.Rating == null)) { s.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
         if (r.Language != null && s.Language == null) s.Language = r.Language;
 
-        var cover = r.Images.FirstOrDefault(x => x.Kind == ImageKind.Cover);
-        var takeCover = cover != null && !locked.Contains("cover")
-            && (replaceImages || s.CoverKey == null || (!fill && !s.CoverLocked && settings.GetBool("metadata.replaceCovers")));
-        if (takeCover && await DownloadAsync(cover!.Url, $"{r.Provider}:{r.ExternalId}:cover", null, ct) is { } t)
+        if (!locked.Contains("cover") && (replaceImages || s.CoverKey == null || (!fill && !s.CoverLocked && settings.GetBool("metadata.replaceCovers")))
+            && await TakeCoverAsync(db, r, s.Library?.Kind ?? LibraryKind.Comic, ct) is { } c)
         {
-            s.CoverKey = t.Key; s.CoverBlurhash = t.Blurhash; s.CoverAspect = t.Aspect; s.CoverLocked = true;
+            (s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.CoverLocked) = (c.Thumb.Key, c.Thumb.Blurhash, c.Thumb.Aspect, true);
         }
-        if (r.Images.FirstOrDefault(x => x.Kind == ImageKind.Backdrop) is { } backdrop && (NoBanner(s) || (replaceImages && s.BackdropSource != "chosen"))) await TakeBannerAsync(s, backdrop.Url, r.Provider, ct);
+        else await RecogniseAsync(db, s.CoverKey, r, ct);
+        if (Wide(r) is { } backdrop && (NoBanner(s) || (replaceImages && s.BackdropSource != "chosen"))) await TakeBannerAsync(db, s, backdrop, r.Provider, ct);
         // The first source that knows the country has the last word, unless everything is replaced.
         if (r.Origin is { Length: 2 } from && (string.IsNullOrEmpty(s.Origin) || !fill)) s.Origin = from.ToLowerInvariant();
         if (r.LongStrip == true || (r.LongStrip != null && (s.LongStrip == null || !fill))) s.LongStrip = r.LongStrip;
@@ -677,52 +847,70 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (NoBanner(s) && s.MetadataFetchedAt == null) s.BackdropCheckedAt = null;
 
         s.ProviderIds = AddIds(s.ProviderIds, r);
+        s.Sources = origins.ToString();
         s.MetadataFetchedAt = DateTime.UtcNow;
     }
 
-    private async Task ApplyToItem(Item i, MetadataResult r, bool fill, bool replaceImages, CancellationToken ct)
+    /// <summary>The wide picture of an answer that may be taken.</summary>
+    private RemoteImage? Wide(MetadataResult r) => r.Images.FirstOrDefault(x => x.Kind is ImageKind.Backdrop or ImageKind.Banner && Allowed(x));
+
+    private async Task ApplyToItem(AppDb db, Item i, MetadataResult r, bool fill, bool replaceImages, CancellationToken ct)
     {
         var locked = Locks(i.LockedFields);
-        bool Can(string f, object? cur) => !locked.Contains(f) && (!fill || Empty(cur));
+        var kind = i.Series?.Library?.Kind ?? LibraryKind.Book;
+        var origins = new Origins(i.Sources, r.Provider);
+        bool Can(string f, object? cur) { if (locked.Contains(f) || (fill && !Empty(cur))) return false; origins.From(f); return true; }
 
-        if (r.Title != null && Can("title", i.Title) && (!fill || i.Title == null)) i.Title = r.Title;
-        if (r.Summary != null && Can("summary", i.Summary)) i.Summary = r.Summary;
+        if (r.Title != null && Can("title", i.Title)) i.Title = r.Title;
+        if (r.Summary != null && fill && Foreign(i.Summary, i.Sources, i.LockedFields, i.Series?.Library) && !TextLanguage.IsNot(r.Summary, LanguageOf(i.Series?.Library))) { i.Summary = r.Summary; origins.From("summary"); }
+        else if (r.Summary != null && Can("summary", i.Summary)) i.Summary = r.Summary;
         // Shops name the translator, the narrator and the preface along with the author: when the file already knows the author, a longer list is not better.
         var names = r.Authors.Concat(r.Artists).ToList();
-        if (names.Count > 0 && Can("authors", i.Authors) && !(SameAuthor(i.Authors, string.Join(' ', names)) == true && names.Count > i.Authors!.Split(',').Length)) i.Authors = Join(names);
+        if (names.Count > 0 && !(SameAuthor(i.Authors, string.Join(' ', names)) == true && names.Count > i.Authors!.Split(',').Length) && Can("authors", i.Authors)) i.Authors = Join(names);
         if (r.Narrators.Count > 0 && Can("narrators", i.Narrators)) i.Narrators = Join(r.Narrators);
         if (r.Genres.Count > 0 && Can("genres", i.Genres)) i.Genres = Join(GenreNames.Clean(r.Genres).Take(6));
         if (r.Tags.Count > 0 && Can("tags", i.Tags)) i.Tags = Join(r.Tags.Take(12));
-        if (r.Rating != null && (!fill || i.Rating == null)) i.Rating = Math.Round(r.Rating.Value, 1);
+        if (r.Rating != null && (!fill || i.Rating == null)) { i.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
         if (r.AgeRating != null && Can("ageRating", i.AgeRating)) i.AgeRating = r.AgeRating;
         if (r.Publisher != null && Can("publisher", i.Publisher)) i.Publisher = r.Publisher;
         if (r.Language != null && Can("language", i.Language)) i.Language = r.Language;
         // Book providers give the edition date (Audible: the audiobook's release); a year from the files is the better one.
         if (r.Year != null && !locked.Contains("year") && i.Year == null) i.Year = r.Year;
-        if (r.OtherIds.GetValueOrDefault("isbn") is { } isbn && Can("isbn", i.Isbn)) i.Isbn = isbn;
+        if (r.OtherIds.GetValueOrDefault("isbn") is { } isbn && Can("isbn", i.Isbn)) i.Isbn = Isbn.Clean(isbn) ?? isbn;
+        if (r.InSeries.FirstOrDefault(x => x.Name.Length > 1) is { } place && Can("saga", i.Saga)) (i.Saga, i.SagaNumber) = (place.Name.Trim(), place.Number);
+        // The first one knew the name of the series but not the number of the book.
+        else if (i.Saga != null && i.SagaNumber == null && !locked.Contains("saga") && r.InSeries.FirstOrDefault(x => x.Number != null && SameSaga(x.Name, i.Saga)) is { } same) i.SagaNumber = same.Number;
 
-        var cover = r.Images.FirstOrDefault(x => x.Kind == ImageKind.Cover);
-        if (cover != null && !locked.Contains("cover") && (replaceImages || i.CoverKey == null)
-            && await DownloadAsync(cover.Url, $"{r.Provider}:{r.ExternalId}:cover", null, ct) is { } t)
+        // A recording that has the cover of the paper book, for want of its own, takes its own when a source has it.
+        var paper = kind == LibraryKind.Audiobook && fill && i.CoverKey != null && !locked.Contains("cover") && r.Images.Any(x => x.Kind == ImageKind.AudiobookCover)
+            && (db.Artworks.Local.FirstOrDefault(a => a.Key == i.CoverKey) ?? await db.Artworks.FindAsync([i.CoverKey], ct)) is { Kind: ImageKind.Cover, Provider: not ("upload" or "link") };
+        if (!locked.Contains("cover") && (replaceImages || i.CoverKey == null || paper) && await TakeCoverAsync(db, r, kind, ct) is { } c && !(paper && c.Image.Kind != ImageKind.AudiobookCover))
         {
-            i.CoverKey = t.Key; i.CoverBlurhash = t.Blurhash; i.CoverAspect = t.Aspect; i.CoverLocked = true;
+            (i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.CoverLocked) = (c.Thumb.Key, c.Thumb.Blurhash, c.Thumb.Aspect, true);
         }
+        else await RecogniseAsync(db, i.CoverKey, r, ct);
         if (i.Series is { } s)
         {
-            if (r.Images.FirstOrDefault(x => x.Kind == ImageKind.Backdrop) is { } backdrop && NoBanner(s)) await TakeBannerAsync(s, backdrop.Url, r.Provider, ct);
+            if (Wide(r) is { } backdrop && NoBanner(s)) await TakeBannerAsync(db, s, backdrop, r.Provider, ct);
             if (NoBanner(s) && i.MetadataFetchedAt == null) s.BackdropCheckedAt = null;
         }
+        i.Sources = origins.ToString();
         i.ProviderIds = AddIds(i.ProviderIds, r);
         i.MetadataFetchedAt = DateTime.UtcNow;
     }
+
+    /// <summary>"The Dune Chronicles" and "Dune" are one series of books.</summary>
+    public static bool SameSaga(string a, string b) => SagaKey(a) is { Length: > 0 } x && x == SagaKey(b);
+    public static string SagaKey(string? name) => string.Join(' ', NameParser.Normalize(name).Split(' ').Where(w => w is not ("the" or "series" or "serie" or "saga" or "cycle" or "chronicles" or "trilogy" or "trilogie" or "novels" or "le" or "la" or "les" or "de" or "du" or "des" or "of" or "a")));
 
     /// <summary>No banner, or only the window of glass the server drew while waiting for a real one.</summary>
     public static bool NoBanner(Series s) => s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true;
 
     /// <summary>Downloads a wide picture and makes it the banner of a series. Nothing is saved here.</summary>
-    public async Task<bool> TakeBannerAsync(Series s, string url, string source, CancellationToken ct)
+    public async Task<bool> TakeBannerAsync(AppDb db, Series s, RemoteImage image, string source, CancellationToken ct)
     {
-        if (await DownloadAsync(url, $"{source}:{s.Id}:backdrop", ImageService.BackdropWidths, ct) is not { } b) return false;
+        if (!Allowed(image) || await DownloadAsync(image.Url, $"{source}:{s.Id}:backdrop", ImageService.BackdropWidths, ct) is not { } b) return false;
+        await CreditAsync(db, b.Key, source, image, ct);
         (s.BackdropKey, s.BackdropBlurhash, s.BackdropSource) = (b.Key, b.Blurhash, source);
         return true;
     }
@@ -856,6 +1044,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         ["bnf"] = ("BnF", "https://catalogue.bnf.fr/ark:/12148/cb{id}"),
         ["wikipedia"] = ("Wikipedia", null),
         ["imdb"] = ("IMDb", "https://www.imdb.com/title/{id}/"),
+        ["asin"] = ("Audible", null),
     };
 
     // ================================================================== safety and downloads
@@ -873,7 +1062,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     }
 
     /// <summary>Downloads a remote image (15 MB max) and stores it as WebP thumbnails under a stable key.</summary>
-    private async Task<ThumbResult?> DownloadAsync(string url, string identity, int[]? widths, CancellationToken ct)
+    public async Task<ThumbResult?> DownloadAsync(string url, string identity, int[]? widths, CancellationToken ct)
     {
         var key = ImageService.KeyFor($"{identity}|{url}");
         try
@@ -881,7 +1070,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             using var client = http.CreateClient();
             client.Timeout = TimeSpan.FromSeconds(30);
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.UserAgent.ParseAdd("AthenaeumServer/1.1");
+            // Wikimedia and others want to know who asks, and where to write to.
+            req.Headers.TryAddWithoutValidation("User-Agent", ProviderBase.UserAgent);
             using var res = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!res.IsSuccessStatusCode || res.Content.Headers.ContentLength > 15_000_000) return null;
             await using var stream = await res.Content.ReadAsStreamAsync(ct);

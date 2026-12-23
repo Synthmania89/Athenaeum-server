@@ -106,6 +106,9 @@ try
     s.AddSingleton<MetadataService>();
     s.AddHostedService(sp => sp.GetRequiredService<MetadataService>());
     s.AddHostedService<OriginService>();
+    s.AddSingleton<ResponseCache>();
+    s.AddSingleton<CatalogService>();
+    s.AddHostedService(sp => sp.GetRequiredService<CatalogService>());
     s.AddSingleton<BannerService>();
     s.AddHostedService(sp => sp.GetRequiredService<BannerService>());
     s.AddHostedService<ScanWorker>();
@@ -167,6 +170,9 @@ try
         }
     }
 
+    // Before the first question to a source: what they answered last time is there.
+    app.Services.GetRequiredService<ResponseCache>();
+
     app.UseForwardedHeaders();
     // Base URL: everything also answers under /srv (the IIS proxy keeps the prefix).
     if (!string.IsNullOrWhiteSpace(options.BaseUrl) && options.BaseUrl != "/") app.UsePathBase("/" + options.BaseUrl.Trim('/'));
@@ -191,6 +197,7 @@ try
     app.MapLinks();
     app.MapAdmin();
     app.MapMetadata();
+    app.MapCatalog();
     AthenaeumServer.Podcasts.PodcastEndpoints.MapPodcasts(app);
     AthenaeumServer.OtherApps.Opds.MapOpds(app);
     AthenaeumServer.OtherApps.Komga.MapKomga(app);

@@ -5,8 +5,12 @@ using Microsoft.EntityFrameworkCore;
 namespace AthenaeumServer.Metadata;
 
 public record ProviderOrderInput(LibraryKind Kind, List<string> Providers);
-public record MetadataApplyInput(string Provider, string ExternalId);
-public record RemoteImageInput(string Url, ImageKind Kind = ImageKind.Cover);
+public record MetadataApplyInput(string Provider, string ExternalId, List<FoundAt>? Also = null);
+/// <summary>A picture chosen in the "Images" window, with what is known of where it comes from.</summary>
+public record RemoteImageInput(string Url, ImageKind Kind = ImageKind.Cover, string? Provider = null, string? Author = null, string? License = null, string? LicenseUrl = null, string? Page = null)
+{
+    internal RemoteImage Image => new(Url, Kind) { Author = MetadataEndpoints.Short(Author), License = MetadataEndpoints.Short(License), LicenseUrl = MetadataEndpoints.Link(LicenseUrl), Page = MetadataEndpoints.Link(Page) };
+}
 
 /// <summary>
 /// The admin side of metadata:
@@ -16,6 +20,9 @@ public record RemoteImageInput(string Url, ImageKind Kind = ImageKind.Cover);
 public static class MetadataEndpoints
 {
     /// <summary>"missing" (default) or "replaceAll", any case.</summary>
+    internal static string? Short(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim() is { Length: > 200 } l ? l[..200] : s.Trim();
+    internal static string? Link(string? s) => Uri.TryCreate(s, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" ? s : null;
+
     private static RefreshMode Mode(string? s) => Enum.TryParse<RefreshMode>(s, true, out var m) ? m : RefreshMode.Missing;
 
     public static void MapMetadata(this IEndpointRouteBuilder app)
@@ -31,8 +38,10 @@ public static class MetadataEndpoints
                 custom = p is CustomAbsProvider,
                 description = (p as IMetadataProviderSetup)?.Description, signupUrl = (p as IMetadataProviderSetup)?.SignupUrl,
                 keyNeed = (p as IMetadataProviderSetup)?.KeyNeed ?? KeyNeed.None, pluginId = (p as IMetadataProviderSetup)?.SettingsPluginId,
-                settingKeys = (p as IMetadataProviderSetup)?.SettingKeys ?? [],
+                settingKeys = (p as IMetadataProviderSetup)?.SettingKeys ?? [], terms = ProviderTerms.Of(p), allowed = meta.Allowed(p),
             }),
+            // The order of a new server: the open databases first.
+            recommended = Enum.GetValues<LibraryKind>().ToDictionary(k => k.ToString().ToLowerInvariant(), k => SettingsService.Defaults[MetadataService.OrderKey(k)].Split(',')),
             order = Enum.GetValues<LibraryKind>().ToDictionary(k => k.ToString().ToLowerInvariant(),
                 k => settings.Get(MetadataService.OrderKey(k)).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)),
             // Ids that are not a provider but are still worth storing and showing.
@@ -92,9 +101,9 @@ public static class MetadataEndpoints
         // ---------------- series
         var series = admin.MapGroup("/series/{id:int}");
         series.MapPost("/identify", async (int id, IdentifyInput input, MetadataService meta, CancellationToken ct) =>
-            Results.Ok(await meta.IdentifySeriesAsync(id, input, ct)));
+            Results.Ok(await meta.FindSeriesAsync(id, input, ct)));
         series.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CancellationToken ct) =>
-            await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
+            await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, ct, input.Also) ? Results.NoContent() : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
         series.MapPost("/metadata/refresh", async (int id, MetadataService meta, CancellationToken ct, string? mode = null, bool images = false) =>
             await meta.RefreshSeriesAsync(id, Mode(mode), images, ct) ? Results.NoContent() : Results.Ok(new { matched = false }));
         series.MapPut("/ids", async (int id, Dictionary<string, string?> ids, MetadataService meta, CancellationToken ct) =>
@@ -102,7 +111,7 @@ public static class MetadataEndpoints
         series.MapGet("/images/remote", async (int id, MetadataService meta, CancellationToken ct, string? type = null) =>
             Results.Ok((await meta.RemoteImagesForSeriesAsync(id, ct)).Where(x => type == null || x.Kind.ToString().Equals(type, StringComparison.OrdinalIgnoreCase))));
         series.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
-            await meta.SetSeriesImageAsync(id, input.Url, input.Kind, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
+            await meta.SetSeriesImageAsync(id, input, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
         series.MapDelete("/metadata", async (int id, MetadataService meta, CancellationToken ct) =>
         {
             await meta.ResetSeriesAsync(id, ct);
@@ -112,9 +121,9 @@ public static class MetadataEndpoints
         // ---------------- single book, volume or episode
         var item = admin.MapGroup("/items/{id:int}");
         item.MapPost("/identify", async (int id, IdentifyInput input, MetadataService meta, CancellationToken ct) =>
-            Results.Ok(await meta.IdentifyItemAsync(id, input, ct)));
+            Results.Ok(await meta.FindItemAsync(id, input, ct)));
         item.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CancellationToken ct) =>
-            await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
+            await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, ct, input.Also) ? Results.NoContent() : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
         item.MapPost("/metadata/refresh", async (int id, MetadataService meta, CancellationToken ct, string? mode = null, bool images = false) =>
             await meta.RefreshItemAsync(id, Mode(mode), images, ct) ? Results.NoContent() : Results.Ok(new { matched = false }));
         item.MapPut("/ids", async (int id, Dictionary<string, string?> ids, MetadataService meta, CancellationToken ct) =>
@@ -122,7 +131,7 @@ public static class MetadataEndpoints
         item.MapGet("/images/remote", async (int id, MetadataService meta, CancellationToken ct) =>
             Results.Ok(await meta.RemoteImagesForItemAsync(id, ct)));
         item.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
-            await meta.SetItemImageAsync(id, input.Url, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
+            await meta.SetItemImageAsync(id, input, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
         item.MapDelete("/metadata", async (int id, MetadataService meta, CancellationToken ct) =>
         {
             await meta.ResetItemAsync(id, ct);

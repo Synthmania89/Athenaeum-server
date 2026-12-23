@@ -10,7 +10,7 @@ namespace AthenaeumServer.Metadata;
 public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSettings settings, ILogger log, TimeSpan minInterval) : IMetadataProviderSetup
 {
     /// <summary>Some services (Bangumi, MangaBaka) require "Name/version (+url)".</summary>
-    public const string UserAgent = "AthenaeumServer/2.1 (+https://github.com/Synthmania89/athenaeum-server)";
+    public const string UserAgent = "AthenaeumServer/2.2 (+https://github.com/Synthmania89/athenaeum-server)";
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private DateTime _last = DateTime.MinValue;
@@ -21,8 +21,16 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
     protected string? Setting(string key) => settings.Get(BuiltInMetadataPlugin.PluginId, key);
     protected string Language => MetadataContext.Language.Value ?? Setting("language") ?? "fr";
 
+    /// <summary>How long an answer is kept here. Open databases: two weeks. Zero: the source does not allow it.</summary>
+    protected virtual TimeSpan Keep => TimeSpan.FromHours(20);
+    private string Source => (this as IMetadataProvider)?.Key ?? GetType().Name;
+
     protected async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken ct, HttpContent? post = null, IDictionary<string, string>? headers = null)
     {
+        var kept = Keep > TimeSpan.Zero ? ResponseCache.Current : null;
+        // Without the names of the accounts: an answer does not depend on them, except for the sources that keep nothing.
+        var request = kept == null ? "" : post == null ? url : url + "\n" + await post.ReadAsStringAsync(ct);
+        if (kept != null && !MetadataContext.Fresh.Value && kept.Get(Source, request) is { Found: true } known) return known.Body == null ? null : JsonDocument.Parse(known.Body);
         if (DateTime.UtcNow < _blockedUntil) return null;
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -43,6 +51,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
             if (headers != null) foreach (var (k, v) in headers) req.Headers.TryAddWithoutValidation(k, v);
             try
             {
+                ResponseCache.Current?.Asked(Source);
                 using var res = await client.SendAsync(req, ct);
                 if (res.StatusCode == HttpStatusCode.TooManyRequests)
                 {
@@ -59,12 +68,24 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
                     post = post == null ? null : await Clone(post);
                     continue;
                 }
-                if (!res.IsSuccessStatusCode) { log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url); return null; }
-                return await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+                if (!res.IsSuccessStatusCode)
+                {
+                    log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url);
+                    // "I do not have it" is an answer too, for a day.
+                    if (res.StatusCode == HttpStatusCode.NotFound) kept?.Put(Source, request, null, TimeSpan.FromHours(20));
+                    else ResponseCache.Current?.Failed(Source, $"HTTP {(int)res.StatusCode}");
+                    return null;
+                }
+                var body = await res.Content.ReadAsByteArrayAsync(ct);
+                var doc = JsonDocument.Parse(body);
+                kept?.Put(Source, request, body, Keep);
+                return doc;
             }
+            catch (JsonException) { ResponseCache.Current?.Failed(Source, "JSON"); return null; }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
                 log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
+                ResponseCache.Current?.Failed(Source, ex is TaskCanceledException ? "timeout" : ex.Message);
                 return null;
             }
         }
@@ -118,6 +139,8 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
     public virtual async Task<ProviderCheck> CheckAsync(CancellationToken ct)
     {
         var self = this as IMetadataProvider;
+        // A real question, not what was answered yesterday.
+        MetadataContext.Fresh.Value = true;
         if (self is { IsConfigured: false }) return new ProviderCheck(false, "missing");
         var watch = System.Diagnostics.Stopwatch.StartNew();
         using var req = CheckRequest();

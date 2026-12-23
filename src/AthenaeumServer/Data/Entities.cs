@@ -76,6 +76,13 @@ public class Series
     public string? BackdropBlurhash { get; set; }
     /// <summary>Where the banner comes from: a source ("anilist", "tmdb"), "chosen" by an administrator, or "glass:&lt;cover&gt;" when the server drew it. Null: an old one, from a source.</summary>
     public string? BackdropSource { get; set; }
+    /// <summary>A strip much wider than high, for wide screens, and a tall picture that is not the cover, for phones. Only when there is one; the credits are in <see cref="Artwork"/>.</summary>
+    public string? BannerKey { get; set; }
+    public string? PosterKey { get; set; }
+    /// <summary>JSON object: field to the source it was taken from ("summary": "openlibrary").</summary>
+    public string Sources { get; set; } = "{}";
+    /// <summary>Its people are in the <see cref="Credit"/> table. False after each change of the names.</summary>
+    public bool Indexed { get; set; }
     /// <summary>Country it comes from ("jp", "kr", "cn"), from a source or from its genres and folders. Empty: looked for and not known. Null: not looked for yet.</summary>
     public string? Origin { get; set; }
     /// <summary>Drawn in one long strip (webtoon). Null: not known.</summary>
@@ -151,6 +158,13 @@ public class Item
     public bool CoverLocked { get; set; }
     public DateTime? MetadataFetchedAt { get; set; }
     public DateTime? MetadataCheckedAt { get; set; }
+    /// <summary>The series of books it belongs to when a source says so ("Dune", 2): not the folder it is in, which is <see cref="Series"/>.</summary>
+    public string? Saga { get; set; }
+    public double? SagaNumber { get; set; }
+    /// <summary>The same book in all its forms: text, recordings, translations. Books and audiobooks only.</summary>
+    public int? WorkId { get; set; }
+    public string Sources { get; set; } = "{}";
+    public bool Indexed { get; set; }
     public List<AudioTrack> Tracks { get; set; } = [];
     public List<AudioChapter> Chapters { get; set; } = [];
 }
@@ -189,6 +203,95 @@ public class ItemLink
     public int AudioItemId { get; set; }
     public int BookItemId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public enum CreditRole { Author = 0, Narrator = 1 }
+
+/// <summary>An author or a narrator. Made from the names written on the books; what the sources know of them is looked for afterwards.</summary>
+public class Person
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>The name without spaces, dots and accents: "J. K. Rowling" and "J.K. Rowling" are one person.</summary>
+    public string Key { get; set; } = "";
+    public string SortName { get; set; } = "";
+    public string? Summary { get; set; }
+    public string? SummaryCredit { get; set; }
+    public string? SummaryUrl { get; set; }
+    public int? Born { get; set; }
+    public int? Died { get; set; }
+    public string? PortraitKey { get; set; }
+    public string? PortraitBlurhash { get; set; }
+    public string ProviderIds { get; set; } = "{}";
+    /// <summary>Comma separated: "summary", "portrait". What an administrator chose is not replaced.</summary>
+    public string LockedFields { get; set; } = "";
+    public DateTime? CheckedAt { get; set; }
+}
+
+/// <summary>What somebody did for a book, or for a whole series of comics (then <see cref="ItemId"/> is null).</summary>
+public class Credit
+{
+    public int Id { get; set; }
+    public int PersonId { get; set; }
+    public int SeriesId { get; set; }
+    public int? ItemId { get; set; }
+    public CreditRole Role { get; set; }
+    public int Order { get; set; }
+}
+
+/// <summary>A book as its author wrote it: its text, its recordings and its translations are all this one.</summary>
+public class Work
+{
+    public int Id { get; set; }
+    /// <summary>Title and author, normalised; or an id every source shares.</summary>
+    public string Key { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string? Author { get; set; }
+    /// <summary>Ids of the work (never of one edition): "wikidata", "openlibrary", "audiosilo", "bookbrainz".</summary>
+    public string ProviderIds { get; set; } = "{}";
+    /// <summary>When the sources were asked for its editions.</summary>
+    public DateTime? EditionsAt { get; set; }
+}
+
+/// <summary>An edition or a recording of a work that a source knows, whether it is in the library or not.</summary>
+public class Edition
+{
+    public int Id { get; set; }
+    public int WorkId { get; set; }
+    /// <summary>"print", "ebook" or "audiobook".</summary>
+    public string Format { get; set; } = "";
+    public string Provider { get; set; } = "";
+    public string? ExternalId { get; set; }
+    public string? Title { get; set; }
+    public string? Isbn { get; set; }
+    public string? Asin { get; set; }
+    public string? Publisher { get; set; }
+    public string? Language { get; set; }
+    public int? Year { get; set; }
+    public int? Pages { get; set; }
+    public double? Duration { get; set; }
+    public bool Abridged { get; set; }
+    public string? Narrators { get; set; }
+    public string? Url { get; set; }
+}
+
+/// <summary>Where a picture kept by the server comes from. Its key is that of the picture, so the credit follows it wherever it is shown.</summary>
+public class Artwork
+{
+    public string Key { get; set; } = "";
+    public Athenaeum.Plugins.ImageKind Kind { get; set; }
+    /// <summary>Key of the source; "upload" for a file sent by an administrator, "link" for an address pasted by one, "athenaeum" for what the server drew.</summary>
+    public string Provider { get; set; } = "";
+    public string? Url { get; set; }
+    /// <summary>Page of the picture at its source.</summary>
+    public string? Page { get; set; }
+    public string? Author { get; set; }
+    /// <summary>As the source writes it. Null: it says nothing.</summary>
+    public string? License { get; set; }
+    public string? LicenseUrl { get; set; }
+    /// <summary>Drawn by the server from the cover. Never shown as a picture of the publisher.</summary>
+    public bool Generated { get; set; }
+    public DateTime AddedAt { get; set; } = DateTime.UtcNow;
 }
 
 public class User

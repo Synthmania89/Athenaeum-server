@@ -10,6 +10,11 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<AudioTrack> AudioTracks => Set<AudioTrack>();
     public DbSet<AudioChapter> AudioChapters => Set<AudioChapter>();
     public DbSet<ItemLink> ItemLinks => Set<ItemLink>();
+    public DbSet<Person> People => Set<Person>();
+    public DbSet<Credit> Credits => Set<Credit>();
+    public DbSet<Work> Works => Set<Work>();
+    public DbSet<Edition> Editions => Set<Edition>();
+    public DbSet<Artwork> Artworks => Set<Artwork>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserLibraryAccess> UserLibraryAccess => Set<UserLibraryAccess>();
     public DbSet<Progress> Progress => Set<Progress>();
@@ -20,14 +25,23 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
-    /// <summary>Every write of a series, whoever makes it (scan, provider, administrator), settles whether it is for adults.</summary>
+    /// <summary>
+    /// Every write of a series, whoever makes it (scan, provider, administrator), settles whether it is for adults; and new names, on a series or
+    /// on a book, send it back to the index of people and works.
+    /// </summary>
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) { MarkAdult(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); }
     public override int SaveChanges(bool acceptAllChangesOnSuccess) { MarkAdult(); return base.SaveChanges(acceptAllChangesOnSuccess); }
 
     private void MarkAdult()
     {
         foreach (var e in ChangeTracker.Entries<Series>())
-            if (e.State is EntityState.Added or EntityState.Modified) e.Entity.Adult = AdultContent.Is(e.Entity.AgeRating, e.Entity.Genres, e.Entity.Tags);
+            if (e.State is EntityState.Added or EntityState.Modified)
+            {
+                e.Entity.Adult = AdultContent.Is(e.Entity.AgeRating, e.Entity.Genres, e.Entity.Tags);
+                if (e.Property(x => x.Authors).IsModified || e.Property(x => x.Narrators).IsModified) e.Entity.Indexed = false;
+            }
+        foreach (var e in ChangeTracker.Entries<Item>())
+            if (e.State == EntityState.Modified && !e.Property(x => x.Indexed).IsModified && new[] { nameof(Item.Authors), nameof(Item.Narrators), nameof(Item.Title), nameof(Item.Isbn), nameof(Item.ProviderIds) }.Any(p => e.Property(p).IsModified)) e.Entity.Indexed = false;
     }
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -70,6 +84,32 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.HasOne<Item>().WithOne().HasForeignKey<ItemLink>(x => x.AudioItemId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Item>().WithMany().HasForeignKey(x => x.BookItemId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        b.Entity<Item>(e =>
+        {
+            e.HasIndex(x => x.WorkId);
+            e.HasIndex(x => x.Indexed);
+            e.HasIndex(x => x.Saga);
+            // No foreign key on WorkId: adding one would copy the whole table at the first start, and works are only removed when nothing points to them.
+        });
+        b.Entity<Series>(e => e.HasIndex(x => x.Indexed));
+        b.Entity<Person>(e => { e.HasIndex(x => x.Key).IsUnique(); e.HasIndex(x => x.SortName); });
+        b.Entity<Credit>(e =>
+        {
+            e.HasIndex(x => new { x.PersonId, x.Role });
+            e.HasIndex(x => x.SeriesId);
+            e.HasIndex(x => x.ItemId);
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Series>().WithMany().HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Item>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Work>(e => e.HasIndex(x => x.Key).IsUnique());
+        b.Entity<Edition>(e =>
+        {
+            e.HasIndex(x => x.WorkId);
+            e.HasOne<Work>().WithMany().HasForeignKey(x => x.WorkId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Artwork>(e => e.HasKey(x => x.Key));
 
         b.Entity<User>(e =>
         {

@@ -56,17 +56,53 @@ public interface IPluginSettings
 
 /// <summary>What to look for. <see cref="Ids"/> holds ids already known ("isbn", "audible", "anilist", ...).</summary>
 public record MetadataQuery(MediaKind Kind, string Title, string? Author = null, int? Year = null, string? Isbn = null,
-    string? Language = null, double? Number = null, IReadOnlyDictionary<string, string>? Ids = null);
+    string? Language = null, double? Number = null, IReadOnlyDictionary<string, string>? Ids = null)
+{
+    /// <summary>Length of the recording in seconds, for an audiobook: tells one narration from another (server 2.2).</summary>
+    public double? Duration { get; init; }
+}
 
 public record MetadataCandidate(string Provider, string ExternalId, string Title, int? Year = null, string? Author = null,
     string? CoverUrl = null, string? Description = null, string? Url = null, double Score = 0);
 
-public enum ImageKind { Cover, Backdrop, Logo }
+/// <summary>
+/// What a picture is for. Cover: the cover of a printed book. Backdrop: a wide picture (about 16:9). Since server 2.2: Banner, a strip much
+/// wider than high; Poster, a tall promotional picture that is not the cover; AudiobookCover, the square cover of a recording; Portrait, a person.
+/// </summary>
+public enum ImageKind { Cover = 0, Backdrop = 1, Logo = 2, Banner = 3, Poster = 4, AudiobookCover = 5, Portrait = 6 }
 
 public record RemoteImage(string Url, ImageKind Kind = ImageKind.Cover, int? Width = null, int? Height = null, string? Language = null)
 {
     /// <summary>Short caption in the picker ("Volume 3").</summary>
     public string? Label { get; init; }
+    /// <summary>Who made the picture, when the source says so (server 2.2).</summary>
+    public string? Author { get; init; }
+    /// <summary>Its licence as the source writes it: "CC BY-SA 4.0", "Public domain". Null: not stated (server 2.2).</summary>
+    public string? License { get; init; }
+    public string? LicenseUrl { get; init; }
+    /// <summary>Page of the picture at its source, for the credits (server 2.2).</summary>
+    public string? Page { get; init; }
+}
+
+/// <summary>The place of a book in a series of books: "Dune", 2 (server 2.2).</summary>
+public record SeriesPlace(string Name, double? Number = null, string? ExternalId = null);
+
+/// <summary>An edition of a work, or a recording of it: <see cref="Format"/> is "print", "ebook" or "audiobook" (server 2.2).</summary>
+public record EditionInfo(string Format)
+{
+    public string? ExternalId { get; init; }
+    public string? Title { get; init; }
+    public string? Isbn { get; init; }
+    public string? Asin { get; init; }
+    public string? Publisher { get; init; }
+    public string? Language { get; init; }
+    public int? Year { get; init; }
+    public int? Pages { get; init; }
+    /// <summary>Seconds, for a recording.</summary>
+    public double? Duration { get; init; }
+    public bool Abridged { get; init; }
+    public IReadOnlyList<string> Narrators { get; init; } = [];
+    public string? Url { get; init; }
 }
 
 public record MetadataResult
@@ -98,6 +134,8 @@ public record MetadataResult
     public bool? LongStrip { get; init; }
     /// <summary>Other ids this provider knows (e.g. AniList returns the MyAnimeList id).</summary>
     public IReadOnlyDictionary<string, string> OtherIds { get; init; } = new Dictionary<string, string>();
+    /// <summary>The series of books it belongs to, the main one first (server 2.2).</summary>
+    public IReadOnlyList<SeriesPlace> InSeries { get; init; } = [];
 }
 
 /// <summary>
@@ -126,6 +164,63 @@ public interface IMetadataProvider
 public interface IMetadataImageProvider
 {
     Task<IReadOnlyList<RemoteImage>> GetImagesAsync(string externalId, CancellationToken ct);
+}
+
+/// <summary>Optional: every edition and recording a source knows of a work (server 2.2).</summary>
+public interface IEditionProvider
+{
+    Task<IReadOnlyList<EditionInfo>> GetEditionsAsync(string externalId, CancellationToken ct);
+}
+
+/// <summary>Who to look for: a name, what they did ("author", "narrator"), and books they are known for, to tell two people of the same name apart (server 2.2).</summary>
+public record PersonQuery(string Name, string Role, IReadOnlyList<string> Titles, string? Language = null, IReadOnlyDictionary<string, string>? Ids = null);
+
+/// <summary>An author or a narrator (server 2.2).</summary>
+public record PersonInfo(string Provider, string ExternalId, string Name)
+{
+    public string? Summary { get; init; }
+    /// <summary>Where the text comes from and its licence: "Wikipedia (CC BY-SA 4.0)".</summary>
+    public string? SummaryCredit { get; init; }
+    public string? SummaryUrl { get; init; }
+    public int? Born { get; init; }
+    public int? Died { get; init; }
+    public string? Url { get; init; }
+    public RemoteImage? Portrait { get; init; }
+    public IReadOnlyDictionary<string, string> OtherIds { get; init; } = new Dictionary<string, string>();
+}
+
+/// <summary>Optional: a source that knows people. Null when it is not sure who it is: no portrait is better than the wrong one (server 2.2).</summary>
+public interface IPersonProvider
+{
+    Task<PersonInfo?> FindPersonAsync(PersonQuery query, CancellationToken ct);
+}
+
+/// <summary>May a business use what the source gives? Ask: only with an agreement of the source. Unknown: it says nothing.</summary>
+public enum BusinessUse { Unknown, Yes, Ask, No }
+
+/// <summary>Under what conditions a source gives its data (server 2.2). Shown in the administration, and to everybody on the "Sources" page.</summary>
+public record SourceTerms
+{
+    /// <summary>Licence of the facts and texts: "CC0", "CC BY-SA 4.0".</summary>
+    public string? Data { get; init; }
+    /// <summary>What it says about pictures.</summary>
+    public string? Pictures { get; init; }
+    /// <summary>The words the source asks to be credited with.</summary>
+    public string? Credit { get; init; }
+    /// <summary>Page of those conditions.</summary>
+    public string? Url { get; init; }
+    public string? Site { get; init; }
+    public BusinessUse Business { get; init; }
+    /// <summary>One line for the administrator.</summary>
+    public string? Note { get; init; }
+    /// <summary>Its pictures are free (public domain, CC0, CC BY, CC BY-SA), each with its own licence or all under one.</summary>
+    public bool FreePictures { get; init; }
+}
+
+/// <summary>Optional: the conditions of a source (server 2.2).</summary>
+public interface IMetadataProviderTerms
+{
+    SourceTerms Terms { get; }
 }
 
 /// <summary>Whether a provider needs an account or API key.</summary>

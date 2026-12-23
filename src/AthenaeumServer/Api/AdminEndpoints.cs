@@ -218,6 +218,8 @@ public static class AdminEndpoints
             Set("publisher", input.Publisher, i.Publisher, v => i.Publisher = v);
             Set("language", input.Language, i.Language, v => i.Language = v);
             Set("isbn", input.Isbn, i.Isbn, v => i.Isbn = v);
+            Set("saga", input.Saga, i.Saga, v => i.Saga = v);
+            if (input.SagaNumber != null && input.SagaNumber != i.SagaNumber) { i.SagaNumber = input.SagaNumber < 0 ? null : input.SagaNumber; locks.Add("saga"); }
             if (input.Year != null && input.Year != (i.Year ?? 0)) { i.Year = input.Year == 0 ? null : input.Year; locks.Add("year"); }
             if (input.Number != null && input.Number != i.Number) { i.Number = input.Number < 0 ? null : input.Number; i.NumberKind = input.NumberKind ?? i.NumberKind; locks.Add("number"); }
             i.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
@@ -259,7 +261,7 @@ public static class AdminEndpoints
         {
             var s = await db.Series.FindAsync([id], ct);
             if (s == null) return Results.NotFound();
-            await banners.DrawAsync(s, ct);
+            await banners.DrawAsync(db, s, ct);
             // Asked for by somebody: the search does not replace it next month either.
             if (s.BackdropKey != null) s.BackdropSource = "chosen";
             await db.SaveChangesAsync(ct);

@@ -12,8 +12,8 @@ public class BuiltInMetadataPlugin : IPlugin
 
     public Guid Id => PluginId;
     public string Name => "Métadonnées intégrées";
-    public string Description => "31 sources de résumés, genres, auteurs, couvertures et bannières, pour les livres, BD, mangas, livres audio et podcasts.";
-    public Version Version => new(1, 3, 0);
+    public string Description => "39 sources de résumés, genres, auteurs, couvertures et bannières, pour les livres, BD, mangas, livres audio et podcasts.";
+    public Version Version => new(1, 4, 0);
 
     public IReadOnlyList<PluginSetting> Settings =>
     [
@@ -35,6 +35,11 @@ public class BuiltInMetadataPlugin : IPlugin
         new("listennotes.apiKey", "Listen Notes : clé API", SettingType.Password, null),
         new("podchaser.key", "Podchaser : clé API", SettingType.Password, null),
         new("podchaser.secret", "Podchaser : secret API", SettingType.Password, null),
+        new("audiobookdb.apiKey", "AudiobookDB : clé API", SettingType.Password, null, "La vôtre, gratuite : compte AudiobookDB › réglages › API Key."),
+        new("audiobookdb.pictures", "Prendre aussi ses couvertures et ses résumés", SettingType.Bool, "false", "La licence d'AudiobookDB ne les couvre pas : les droits restent aux éditeurs."),
+        new("thebookdb.apiKey", "TheBookDB : clé API", SettingType.Password, null, "Gratuite avec un compte TheBookDB."),
+        new("libex.url", "Libex : adresse du serveur", SettingType.Text, null, "Vide : libexdb.com, le serveur de ses auteurs."),
+        new("gutendex.url", "Gutendex : adresse du serveur", SettingType.Text, null, "Vide : gutendex.com."),
         new("tmdb.apiKey", "TMDB : clé API", SettingType.Password, null, "Gratuite : compte TMDB › Paramètres › API. La clé courte ou le jeton long."),
     ];
 
@@ -67,6 +72,16 @@ public class BuiltInMetadataPlugin : IPlugin
         services.AddSingleton<IMetadataProvider, MusicBrainzProvider>();
         services.AddSingleton<IMetadataProvider, LibriVoxProvider>();
         services.AddSingleton<IMetadataProvider, PodchaserProvider>();
+        services.AddSingleton<IMetadataProvider, BookBrainzProvider>();
+        services.AddSingleton<IMetadataProvider, AudiobookDbProvider>();
+        services.AddSingleton<IMetadataProvider, TheBookDbProvider>();
+        services.AddSingleton<IMetadataProvider, LibexProvider>();
+        services.AddSingleton<IMetadataProvider, GutenbergProvider>();
+        services.AddSingleton<IMetadataProvider, InternetArchiveProvider>();
+        services.AddSingleton<CommonsProvider>();
+        services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<CommonsProvider>());
+        services.AddSingleton<CommunityArtProvider>();
+        services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<CommunityArtProvider>());
         services.AddSingleton<WikidataProvider>();
         services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<WikidataProvider>());
         services.AddSingleton<TmdbProvider>();

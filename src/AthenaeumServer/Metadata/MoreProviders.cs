@@ -15,6 +15,19 @@ namespace AthenaeumServer.Metadata;
 public static class MetadataContext
 {
     public static readonly AsyncLocal<string?> Language = new();
+    /// <summary>An administrator asked for everything again: the answers kept from last time are not used.</summary>
+    public static readonly AsyncLocal<bool> Fresh = new();
+    /// <summary>Length and reader of the recording being worked on: the same book is often read by several people.</summary>
+    public static readonly AsyncLocal<(double Duration, string? Narrators)> Recording = new();
+
+    /// <summary>Which of the recordings of a book is this one: the reader first, then the length, then a complete one with a picture.</summary>
+    public static T? Best<T>(IEnumerable<T> all, Func<T, double> duration, Func<T, IEnumerable<string>> narrators, Func<T, bool> abridged, Func<T, bool> picture) where T : struct
+    {
+        var (length, readers) = Recording.Value;
+        double Far(T x) => length > 0 && duration(x) > 0 ? Math.Abs(duration(x) - length) / length : .5;
+        return all.Select(x => (T?)x).OrderBy(x => MetadataService.SameAuthor(readers, string.Join(' ', narrators(x!.Value))) == true && Far(x.Value) < .6 ? 0 : 1)
+            .ThenBy(x => Far(x!.Value) switch { < .03 => 0, < .1 => 1, _ => 2 }).ThenBy(x => abridged(x!.Value) ? 1 : 0).ThenBy(x => picture(x!.Value) ? 0 : 1).ThenBy(x => Far(x!.Value)).FirstOrDefault();
+    }
 }
 
 // ============================================================================ MyAnimeList through Jikan (manga, no key)
@@ -222,7 +235,8 @@ public class AudnexusProvider(IHttpClientFactory http, IPluginSettings settings,
             Tags = Arr(b, "genres").Where(g => Str(g, "type") == "tag").Select(g => Str(g, "name")!).Where(n => n != null).ToList(),
             Publisher = Str(b, "publisherName"), Language = Str(b, "language"), Year = YearOf(Str(b, "releaseDate")),
             Rating = double.TryParse(Str(b, "rating"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var r) ? r * 2 : null,
-            Images = image != null ? [new RemoteImage(image)] : [],
+            Images = image != null ? [new RemoteImage(image, ImageKind.AudiobookCover)] : [],
+            InSeries = new[] { "seriesPrimary", "seriesSecondary" }.Where(x => Str(b, x, "name") != null).Select(x => new SeriesPlace(Str(b, x, "name")!, Read.Number(Str(b, x, "position")), Str(b, x, "asin"))).ToList(),
             OtherIds = Str(b, "isbn") is { Length: > 0 } isbn ? new Dictionary<string, string> { ["isbn"] = isbn } : new Dictionary<string, string>(),
         };
     }
@@ -332,6 +346,7 @@ public class CustomAbsProvider(CustomProviderConfig cfg, IHttpClientFactory http
                 Tags = Arr(m, "tags").Select(g => g.GetString()!).Where(g => g != null).ToList(),
                 Publisher = Str(m, "publisher"), Language = Str(m, "language"), Year = year,
                 Images = cover != null ? [new RemoteImage(cover)] : [],
+                InSeries = Arr(m, "series").Where(x => Str(x, "series") != null).Select(x => new SeriesPlace(Str(x, "series")!, Read.Number(Str(x, "sequence")))).ToList(),
                 OtherIds = new[] { ("isbn", Str(m, "isbn")), ("audible", Str(m, "asin")) }.Where(x => x.Item2 != null).ToDictionary(x => x.Item1, x => x.Item2!),
             };
             list.Add(new MetadataCandidate(Key, id, title, year, Str(m, "author"), cover, Plain(Str(m, "description")), null, q.Isbn != null ? 1 : Score(q, title, year)));

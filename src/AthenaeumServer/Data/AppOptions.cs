@@ -96,8 +96,14 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["metadata.custom"] = "[]",
         ["metadata.order.comic"] = "comicvine,metron,gcd,itunes,googlebooks,inventaire,wikidata",
         ["metadata.order.manga"] = "mangadex,anilist,mangaupdates,mal,kitsu,wikidata",
-        ["metadata.order.book"] = "googlebooks,itunes,openlibrary,hardcover,inventaire,wikidata",
-        ["metadata.order.audiobook"] = "audible,audnexus,itunes,audiosilo,googlebooks,openlibrary,librivox,musicbrainz,inventaire,wikidata",
+        ["metadata.order.book"] = "openlibrary,googlebooks,hardcover,inventaire,wikidata,bookbrainz,itunes,gutenberg,archive",
+        ["metadata.order.audiobook"] = "audiosilo,audiobookdb,openlibrary,googlebooks,hardcover,itunes,librivox,musicbrainz,bookbrainz,inventaire,wikidata,archive",
+        // "personal", or "business": then only the sources whose conditions let a business use them are asked.
+        ["metadata.usage"] = "personal",
+        // "all", or "free": only pictures under a free licence are taken (public domain, CC0, CC BY, CC BY-SA).
+        ["metadata.pictures"] = "all",
+        // Portraits and biographies of authors and narrators.
+        ["people.search"] = "true",
         ["metadata.order.podcast"] = "itunes,podcastindex,podchaser,fyyd,rss",
         ["metadata.autoAfterScan"] = "true",
         ["metadata.autoMatchScore"] = "85",
@@ -108,6 +114,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         // Banners: look at the films and series made from the books, and draw a window of glass when there is none.
         ["banners.search"] = "true",
         ["banners.glass"] = "true",
+        // What the server draws: "glass", a stained-glass window, or "cinema", the cover out of focus in a dark room.
+        ["banners.style"] = "glass",
         // Per cent: 0 is sharp glass, 100 only its colours.
         ["banners.glassBlur"] = "50",
         // Sources that came with a new version are added once to the orders already saved: the ones known so far.
