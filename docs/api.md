@@ -12,7 +12,11 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/libraries` | the libraries this account can see |
 | `GET /api/libraries/{id}/series?sort=&q=&letter=&offset=&limit=` | the series of a library |
 | `GET /api/series/{id}`, `GET /api/items/{id}` | a series, a book |
-| `GET /api/search?q=` | search |
+| `GET /api/search?q=` | search: series, books and people |
+| `GET /api/items/{id}/about`, `GET /api/series/{id}/about` | its people, its series of books, the same book in other forms, and the credits of its pictures and texts (server 2.2) |
+| `GET /api/items/{id}/editions` | the editions that the sources know |
+| `GET /api/people?role=author\|narrator&sort=name\|books&q=&offset=&limit=`, `GET /api/people/{id}` | authors and narrators, and one of them with their books |
+| `GET /api/sources` | the sources that this server asks, with their terms |
 | `GET /img/{key}/{width}` | a cover |
 | `GET /api/items/{id}/pages/{n}?w=` | a page of a comic |
 | `GET /api/items/{id}/file` | the file |
@@ -29,11 +33,19 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Action | |
 |---|---|
 | Identify | `POST …/identify` `{name, year, author, ids: {isbn, audible, anilist…}, provider}` |
-| Take a result | `POST …/metadata/apply` `{provider, externalId}` |
+| Take a result | `POST …/metadata/apply` `{provider, externalId, also: [{provider, externalId}]}` |
 | Refresh | `POST …/metadata/refresh?mode=missing\|replaceAll&images=true` |
 | External ids | `PUT …/ids` `{"anilist": "105778", "isbn": ""}` (empty removes it) |
-| Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind}` |
+| Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind, provider, author, license, licenseUrl, page}` |
+| Send a picture | `POST …/art/{cover\|backdrop\|banner\|poster}`, a form with `file`, and `author`, `license`, `licenseUrl`, `page` if you wish |
 | Forget what came from the Internet | `DELETE …/metadata` |
+
+| People | |
+|---|---|
+| Correct | `PUT /api/admin/people/{id}` `{name, summary, born, died, ids: {wikidata, openlibrary}}` |
+| Look again | `POST /api/admin/people/{id}/refresh` |
+| Portrait | `POST` (a form with `file`) or `DELETE /api/admin/people/{id}/portrait` |
+| Books held twice | `GET /api/admin/metadata/doubles` |
 
 ## Podcasts
 

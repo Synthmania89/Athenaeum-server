@@ -43,7 +43,8 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
         var known = settings.Get("metadata.sourcesKnown").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         var add = fresh.Where(k => !known.Contains(k)).ToList();
         if (add.Count == 0) return;
-        List<string> For(LibraryKind kind) => add.Where(k => providers.Any(p => p.Key == k && p.Supports.Contains(MetadataService.KindOf(kind)))).ToList();
+        // Only where a new server has them too.
+        List<string> For(LibraryKind kind) { var ours = SettingsService.Defaults[MetadataService.OrderKey(kind)].Split(','); return add.Where(ours.Contains).ToList(); }
         static string With(string order, List<string> more) => string.Join(',', order.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Concat(more).Distinct());
         var changes = new Dictionary<string, string> { ["metadata.sourcesKnown"] = string.Join(',', known.Concat(add)) };
         foreach (var kind in Enum.GetValues<LibraryKind>())

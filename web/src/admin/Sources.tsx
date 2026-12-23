@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, CheckCircle2, ExternalLink, KeyRound, Loader2, Plus, RefreshCw, Save, Trash2, XCircle, Zap } from 'lucide-react'
-import { useState } from 'react'
-import { api, kindLabel, type LibraryKind } from '../api'
+import { Link } from '@tanstack/react-router'
+import { ArrowDown, ArrowUp, Ban, CheckCircle2, ChevronDown, ExternalLink, KeyRound, ListRestart, Loader2, Plus, RefreshCw, Save, Trash2, XCircle, Zap } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { api, formatHours, itemLabel, kindLabel, type ItemCard, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Spinner } from '../components/Modal'
 import { LANGUAGES, t } from '../i18n'
+import { Licence } from '../pages/Sources'
 import { Card, KINDS, PluginCard, Toggle, type PluginInfo, type ProviderInfo, type ProvidersInfo } from './ui'
 
 export const useProviders = () => useQuery({ queryKey: ['admin', 'providers'], queryFn: () => api.get<ProvidersInfo>('api/admin/metadata/providers') })
@@ -29,6 +31,7 @@ export function ProviderOrderList({ kind, all, order, onChange }: { kind: Librar
             <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${i === 0 ? 'bg-accent text-on-accent' : 'bg-fg/10 text-dim'}`}>{i === 0 ? t('Principal') : t('Secours {n}', { n: i })}</span>
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
             {!p.configured && <span className="text-red-300" title={t('Clé manquante : ignoré tant qu\'elle n\'est pas enregistrée.')}><KeyRound size={13} /></span>}
+            {!p.allowed && <span className="text-dim" title={t('Laissée de côté : ses conditions ne vont pas avec l\'usage choisi plus bas.')}><Ban size={13} /></span>}
             <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} title={t('Monter')} aria-label={t('Monter')} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
             <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === enabled.length - 1} title={t('Descendre')} aria-label={t('Descendre')} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
             <button className="text-dim hover:text-red-300" onClick={() => onChange(enabled.filter(x => x !== k))} title={t('Retirer')}><Trash2 size={14} /></button>
@@ -66,9 +69,12 @@ export function KindOrders({ flash }: { flash: (s: string) => void }) {
         {KINDS.map(k => {
           const Icon = kindIcon(k)
           const order = drafts[k] ?? prov.data.order[k] ?? []
+          const advised = prov.data.recommended[k] ?? []
           return (
             <div key={k} className="rounded-xl bg-well p-3">
-              <div className="mb-2 flex items-center gap-2 font-semibold"><Icon size={16} className="text-accent" />{kindLabel(k)}</div>
+              <div className="mb-2 flex items-center gap-2 font-semibold"><Icon size={16} className="text-accent" />{kindLabel(k)}
+                {order.join() !== advised.join() && <button className="ms-auto flex items-center gap-1 text-xs font-medium text-dim hover:text-accent" title={t('L\'ordre d\'un nouveau serveur : les bases ouvertes d\'abord.')} onClick={() => setDrafts(d => ({ ...d, [k]: advised }))}><ListRestart size={14} />{t('Ordre conseillé')}</button>}
+              </div>
               <ProviderOrderList kind={k} all={prov.data.providers} order={order} onChange={list => setDrafts(d => ({ ...d, [k]: list }))} />
               {drafts[k] && <button className="btn btn-primary mt-2 h-8 w-full text-xs" onClick={() => void save(k)}>{t('Enregistrer')}</button>}
             </div>
@@ -94,7 +100,7 @@ function checkText(c: Check) {
 }
 
 /** One card per source: what it covers, its key fields, and a "Test" button that sends a real request. */
-function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInfo | undefined; onSaved: () => void }) {
+function SourceCard({ p, plugin, use, onSaved }: { p: ProviderInfo; plugin: PluginInfo | undefined; use: Use | undefined; onSaved: () => void }) {
   const defs = (plugin?.settings ?? []).filter(s => p.settingKeys.includes(s.key))
   const initial = Object.fromEntries(defs.map(s => [s.key, plugin?.values[s.key] ?? s.default ?? '']))
   const [values, setValues] = useState<Record<string, string>>(initial)
@@ -114,7 +120,7 @@ function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInf
       ? [t('Clé enregistrée'), 'bg-emerald-500/15 text-emerald-300']
       : p.keyNeed === 'required' ? [t('Clé requise'), 'bg-red-500/15 text-red-300'] : [t('Clé facultative'), 'bg-fg/10 text-dim']
   return (
-    <div className="flex flex-col rounded-xl bg-well p-4">
+    <div className={`flex flex-col rounded-xl bg-well p-4 ${p.allowed ? '' : 'opacity-75'}`}>
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <span className="font-semibold">{p.name}</span>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge[1]}`}>{badge[0]}</span>
@@ -122,7 +128,10 @@ function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInf
         {p.supports.map(k => { const Icon = kindIcon(k); return <span key={k} title={kindLabel(k)} className="text-dim"><Icon size={14} /></span> })}
       </div>
       {p.description && <p className="mb-3 text-xs leading-relaxed text-dim">{p.custom ? <span className="font-mono">{p.description}</span> : t(p.description)}</p>}
-      {defs.map(s => (
+      <Terms p={p} />
+      {defs.map(s => s.type === 'bool' ? (
+        <div key={s.key} className="mb-2"><Toggle checked={values[s.key] === 'true'} onChange={v => setValues(o => ({ ...o, [s.key]: String(v) }))} label={t(s.label)} help={s.help ? t(s.help) : undefined} /></div>
+      ) : (
         <div key={s.key} className="mb-2">
           <label className="label flex items-center gap-1.5">{s.type === 'password' && <KeyRound size={12} />}{t(s.label)}</label>
           {s.type === 'select'
@@ -139,6 +148,11 @@ function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInf
         </button>
         {p.signupUrl && <a className="ms-auto flex items-center gap-1 text-xs text-accent hover:underline" href={p.signupUrl} target="_blank" rel="noreferrer">{t('Obtenir une clé')}<ExternalLink size={12} /></a>}
       </div>
+      {use && !result && (use.paused || use.error || use.asked + use.kept > 0) && (
+        <p className="mt-2 text-xs text-dim">
+          {use.paused ? t('En pause : la source demande d\'attendre.') : use.error ? t('Dernier essai sans réponse : {x}', { x: use.error }) : t('Demandes envoyées : {asked}. Réponses déjà gardées : {kept}.', { asked: use.asked, kept: use.kept })}
+        </p>
+      )}
       {result && (
         <p className={`mt-2 flex items-start gap-1.5 text-xs ${result.ok ? 'text-emerald-300' : 'text-red-300'}`}>
           {result.ok ? <CheckCircle2 size={14} className="mt-px shrink-0" /> : <XCircle size={14} className="mt-px shrink-0" />}
@@ -149,11 +163,30 @@ function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInf
   )
 }
 
+/** What its own conditions allow, in one line each. */
+function Terms({ p }: { p: ProviderInfo }) {
+  if (p.custom) return null
+  const x = p.terms
+  return (
+    <div className="mb-3 text-xs leading-relaxed text-dim">
+      {!p.allowed && <span className="mb-1 flex items-center gap-1.5 font-semibold text-fg"><Ban size={12} />{t('Laissée de côté avec l\'usage choisi.')}</span>}
+      {x ? (
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center gap-1 font-semibold hover:text-fg">{x.business === 'yes' ? t('Une entreprise peut s\'en servir.') : x.business === 'ask' ? t('Usage personnel ; une entreprise doit demander l\'accord.') : x.business === 'no' ? t('Pas pour une entreprise.') : t('Usage en entreprise non précisé.')}<ChevronDown size={13} className="shrink-0 transition group-open:rotate-180" /></summary>
+          <p className="mt-1.5"><Licence x={x} /></p>
+          {x.note && <p className="mt-1">{t(x.note)}</p>}
+        </details>
+      ) : <span>{t('Conditions non vérifiées')}</span>}
+    </div>
+  )
+}
+
 /** Every source with its keys and a test button, filtered by library type. */
 export function SourceCards({ flash }: { flash: (s: string) => void }) {
   const qc = useQueryClient()
   const prov = useProviders()
   const plugins = usePlugins()
+  const engine = useEngine()
   const [kind, setKind] = useState<LibraryKind | 'all'>('all')
   if (!prov.data || !plugins.data) return <Card title={t('Sources et clés API')}><Spinner /></Card>
   const reload = () => { void qc.invalidateQueries({ queryKey: ['admin', 'providers'] }); void qc.invalidateQueries({ queryKey: ['admin', 'plugins'] }); flash(t('Enregistré.')) }
@@ -167,15 +200,122 @@ export function SourceCards({ flash }: { flash: (s: string) => void }) {
       <Card title={t('Sources et clés API')}>
         <p className="-mt-2 mb-3 text-sm text-dim">{t('Celles qui demandent une clé ou un compte sont ignorées tant qu\'elle n\'est pas enregistrée ; « Tester » envoie une vraie requête.')}</p>
         <div className="mb-4 flex flex-wrap gap-1.5">
-          <button className={`chip ${kind === 'all' ? 'chip-accent' : ''}`} onClick={() => setKind('all')}>{t('Toutes')} · {prov.data.providers.length}</button>
-          {KINDS.map(k => <button key={k} className={`chip ${kind === k ? 'chip-accent' : ''}`} onClick={() => setKind(k)}>{kindLabel(k)} · {prov.data.providers.filter(p => p.supports.includes(k)).length}</button>)}
+          <button className={`chip ${kind === 'all' ? 'chip-accent' : ''}`} onClick={() => setKind('all')}>{t('Toutes')}<span className="opacity-60">{prov.data.providers.length}</span></button>
+          {KINDS.map(k => <button key={k} className={`chip ${kind === k ? 'chip-accent' : ''}`} onClick={() => setKind(k)}>{kindLabel(k)}<span className="opacity-60">{prov.data.providers.filter(p => p.supports.includes(k)).length}</span></button>)}
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.map(p => <SourceCard key={p.key} p={p} plugin={plugins.data.find(x => x.id === p.pluginId)} onSaved={reload} />)}
+          {list.map(p => <SourceCard key={p.key} p={p} plugin={plugins.data.find(x => x.id === p.pluginId)} use={engine.data?.use[p.key]} onSaved={reload} />)}
         </div>
       </Card>
       {general && general.settings.length > 0 && <PluginCard key={general.id + general.settings.length} plugin={general} onSaved={reload} />}
     </>
+  )
+}
+
+// ------------------------------------------------------------------ the engine: who uses it, what it keeps
+
+interface Use { asked: number; kept: number; lastAt: string | null; error: string | null; paused: boolean }
+interface Engine { answers: number; bytes: number; people: number; portraits: number; works: number; waiting: number; current: string | null; use: Record<string, Use> }
+const useEngine = () => useQuery({ queryKey: ['admin', 'engine'], queryFn: () => api.get<Engine>('api/admin/metadata/engine'), refetchInterval: q => (q.state.data?.waiting ? 5000 : 60000) })
+
+/** Two or three choices as cards; the one that counts is lit. */
+function Choices<T extends string>({ title, value, options, onChange }: { title: string; value: T; options: { v: T; name: string; help: string }[]; onChange: (v: T) => void }) {
+  return (
+    <fieldset>
+      <legend className="label">{title}</legend>
+      <div className="grid gap-2" role="radiogroup">
+        {options.map(o => (
+          <button key={o.v} role="radio" aria-checked={value === o.v} onClick={() => { if (value !== o.v) onChange(o.v) }} className={`choice text-start ${value === o.v ? 'choice-on' : ''}`}>
+            <span className="block font-semibold">{o.name}</span><span className="mt-0.5 block text-sm font-normal leading-snug text-dim">{o.help}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** Who the server is for: it decides which sources and pictures may be used. */
+export function UsageCard({ values, flash }: { values: Record<string, string>; flash: (s: string) => void }) {
+  const qc = useQueryClient()
+  const prov = useProviders()
+  const [usage, setUsage] = useState(values['metadata.usage'] === 'business' ? 'business' : 'personal')
+  const [pictures, setPictures] = useState(values['metadata.pictures'] === 'free' ? 'free' : 'all')
+  const save = async (k: string, v: string) => { await api.put('api/admin/settings', { [k]: v }); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin'] }) }
+  const out = prov.data?.providers.filter(p => !p.allowed && !p.custom).length ?? 0
+  return (
+    <Card title={t('Usage et droits')} actions={<Link to="/sources" className="btn btn-ghost h-9">{t('Sources et conditions')}</Link>}>
+      <p className="-mt-2 mb-4 text-sm text-dim">{t('Chaque source a ses conditions. Dites à quoi sert ce serveur : il laisse de côté celles qui ne le permettent pas. Ceci n\'est pas un avis juridique.')}</p>
+      <div className="grid gap-5 md:grid-cols-2">
+        <Choices title={t('Ce serveur sert à')} value={usage as 'personal' | 'business'} onChange={v => { setUsage(v); void save('metadata.usage', v) }} options={[
+          { v: 'personal', name: t('Moi et mes proches'), help: t('Toutes les sources de l\'ordre choisi sont interrogées.') },
+          { v: 'business', name: t('Une entreprise ou un service payant'), help: usage === 'business' && out > 0 ? t('{n} sources sont laissées de côté.', { n: out }) : t('Seules les sources qui l\'autorisent sont interrogées.') },
+        ]} />
+        <Choices title={t('Images')} value={pictures as 'all' | 'free'} onChange={v => { setPictures(v); void save('metadata.pictures', v) }} options={[
+          { v: 'all', name: t('Toutes'), help: t('Les couvertures des éditeurs, comme dans une librairie. Leurs droits leur restent.') },
+          { v: 'free', name: t('Seulement les images libres'), help: t('Domaine public, CC0, CC BY et CC BY-SA. Beaucoup de livres récents gardent la couverture de leur fichier.') },
+        ]} />
+      </div>
+    </Card>
+  )
+}
+
+/** The people behind the books, and the answers that are kept so that nothing is asked twice. */
+export function EngineCard({ values, flash }: { values: Record<string, string>; flash: (s: string) => void }) {
+  const qc = useQueryClient()
+  const engine = useEngine()
+  const [search, setSearch] = useState(values['people.search'] !== 'false')
+  const again = useMutation({ mutationFn: () => api.post('api/admin/metadata/people/search', {}), onSuccess: () => { flash(t('Recherche lancée.')); void engine.refetch() } })
+  const clear = useMutation({ mutationFn: () => api.del('api/admin/metadata/engine/answers'), onSuccess: () => { flash(t('Réponses effacées.')); void engine.refetch() } })
+  const save = async (v: boolean) => { setSearch(v); await api.put('api/admin/settings', { 'people.search': String(v) }); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin'] }) }
+  const e = engine.data
+  const fact = (n: ReactNode, name: string) => <span><b className="tabular-nums">{n}</b> <span className="text-dim">{name}</span></span>
+  return (
+    <Card title={t('Auteurs, narrateurs et mémoire')} actions={<button className="btn btn-ghost h-9" disabled={again.isPending || !search} onClick={() => again.mutate()}><RefreshCw size={15} />{t('Chercher de nouveau')}</button>}>
+      <Toggle checked={search} onChange={v => void save(v)} label={t('Chercher les portraits et les biographies')} help={t('Avec Wikidata, Wikipédia, Wikimedia Commons et Open Library. Une personne n\'est retenue que si un de ses livres correspond.')} />
+      {e && (
+        <>
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-[.95rem]">
+            {fact(e.people, t('auteurs et narrateurs'))}{fact(e.portraits, t('portraits'))}{fact(e.works, t('œuvres'))}
+            {e.waiting > 0 && search && <span className="flex items-center gap-1.5 text-dim"><Loader2 size={13} className="animate-spin" />{e.current ? t('Cherche : {name}', { name: e.current }) : t('{n} à chercher', { n: e.waiting })}</span>}
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--hair)] pt-4">
+            <p className="min-w-0 flex-[1_1_18rem] text-sm text-dim">{t('{n} réponses des sources sont gardées ({size}) : la même question n\'est pas posée deux fois.', { n: e.answers, size: `${(e.bytes / 1_048_576).toFixed(1)} ${t('Mo')}` })}</p>
+            <button className="btn btn-ghost h-9 text-sm" disabled={clear.isPending || e.answers === 0} onClick={() => clear.mutate()}><Trash2 size={15} />{t('Effacer les réponses')}</button>
+          </div>
+        </>
+      )}
+    </Card>
+  )
+}
+
+interface Double { title: string; authors: string | null; items: { card: ItemCard; seriesName: string; library: string; kind: LibraryKind; path: string; size: number; narrators: string | null }[] }
+
+/** The same book twice. Nothing is deleted from here: the paths say where to look. */
+export function DoublesCard() {
+  const [open, setOpen] = useState(false)
+  const { data, isLoading } = useQuery({ queryKey: ['admin', 'doubles'], queryFn: () => api.get<Double[]>('api/admin/metadata/doubles'), enabled: open })
+  return (
+    <Card title={t('Livres en double')} actions={!open && <button className="btn btn-ghost h-9" onClick={() => setOpen(true)}>{t('Chercher')}</button>}>
+      <p className="-mt-2 text-sm text-dim">{t('Le même livre, dans la même langue et du même type, présent plusieurs fois. Rien n\'est effacé.')}</p>
+      {open && (isLoading || !data ? <Spinner /> : data.length === 0 ? <p className="mt-4 text-sm">{t('Aucun double.')}</p> : (
+        <ul className="mt-4 divide-y divide-[var(--hair)]">
+          {data.map(d => (
+            <li key={d.items[0].card.id} className="py-3.5">
+              <div className="font-semibold">{d.title}{d.authors && <span className="font-normal text-dim">, {d.authors}</span>}</div>
+              <ul className="mt-1.5 space-y-1.5">
+                {d.items.map(i => (
+                  <li key={i.card.id} className="text-sm">
+                    <Link to="/item/$id" params={{ id: String(i.card.id) }} className="hover:text-accent">{itemLabel(i.card)}</Link>
+                    <span className="text-dim"> ({[i.library, i.card.format === 'audio' ? formatHours(i.card.duration) : i.card.format.toUpperCase(), `${(i.size / 1_048_576).toFixed(1)} ${t('Mo')}`].join(', ')})</span>
+                    <span dir="ltr" className="block text-start font-mono text-xs text-dim [overflow-wrap:anywhere]">{i.path}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </Card>
   )
 }
 
@@ -190,8 +330,9 @@ export function BannersCard({ values, flash }: { values: Record<string, string>;
   const state = useQuery({ queryKey: ['admin', 'banners'], queryFn: () => api.get<Banners>('api/admin/metadata/banners'), refetchInterval: q => (q.state.data?.waiting ? 4000 : 30000) })
   const [search, setSearch] = useState(values['banners.search'] !== 'false')
   const [glass, setGlass] = useState(values['banners.glass'] !== 'false')
+  const [style, setStyle] = useState(values['banners.style'] === 'cinema' ? 'cinema' : 'glass')
   const [blur, setBlur] = useState(Math.min(100, Math.max(0, Number(values['banners.glassBlur'] ?? 50))))
-  const save = async (k: string, v: boolean | number) => { await api.put('api/admin/settings', { [k]: String(v) }); await api.post('api/admin/metadata/banners/wake', {}); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }) }
+  const save = async (k: string, v: boolean | number | string) => { await api.put('api/admin/settings', { [k]: String(v) }); await api.post('api/admin/metadata/banners/wake', {}); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }) }
   const again = useMutation({ mutationFn: () => api.post('api/admin/metadata/banners/search', {}), onSuccess: () => { flash(t('Recherche lancée.')); void state.refetch() } })
   const b = state.data
   const tmdb = prov.data?.providers.find(p => p.key === 'tmdb')
@@ -205,22 +346,30 @@ export function BannersCard({ values, flash }: { values: Record<string, string>;
             <span className="bg-accent" style={{ width: `${b.real / total * 100}%` }} /><span className="bg-accent/45" style={{ width: `${b.glass / total * 100}%` }} />
           </div>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            <span><b>{b.real}</b> <span className="text-dim">{t('trouvées')}</span></span><span><b>{b.glass}</b> <span className="text-dim">{t('en vitrail')}</span></span><span><b>{b.none}</b> <span className="text-dim">{t('sans bannière')}</span></span>
+            <span><b>{b.real}</b> <span className="text-dim">{t('trouvées')}</span></span><span><b>{b.glass}</b> <span className="text-dim">{t('dessinées')}</span></span><span><b>{b.none}</b> <span className="text-dim">{t('sans bannière')}</span></span>
             {b.waiting > 0 && search && <span className="flex items-center gap-1.5 text-dim"><Loader2 size={13} className="animate-spin" />{b.current ? t('Cherche : {name}', { name: b.current }) : t('{n} à chercher', { n: b.waiting })}</span>}
           </div>
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-2">
         <Toggle checked={search} onChange={v => { setSearch(v); void save('banners.search', v) }} label={t('Chercher les bannières en ligne')}
-          help={tmdb?.configured ? t('Avec Wikidata, TMDB et TVmaze.') : t('Avec Wikidata et TVmaze, qui ne connaît que les séries. Ajoutez une clé TMDB gratuite plus bas pour avoir aussi les films.')} />
-        <Toggle checked={glass} onChange={v => { setGlass(v); void save('banners.glass', v) }} label={t('Dessiner un vitrail quand il n\'y en a pas')} help={t('Aux couleurs de la couverture. Une vraie bannière prend sa place dès qu\'une source en a une.')} />
+          help={tmdb?.configured ? t('Avec Wikidata, TMDB et TVmaze.') : t('Avec Wikidata et TVmaze, qui ne connaît que les séries. Ajoutez une clé TMDB gratuite dans « Sources » pour avoir aussi les films.')} />
+        <Toggle checked={glass} onChange={v => { setGlass(v); void save('banners.glass', v) }} label={t('En dessiner une quand il n\'y en a pas')} help={t('À partir de la couverture, et signalé comme un dessin d\'Athenaeum. Une vraie bannière prend sa place dès qu\'une source en a une.')} />
       </div>
       {glass && (
+        <div className="mt-4 max-w-md">
+          <span className="label" id="bn-style">{t('Dessin')}</span>
+          <div className="segments" role="tablist" aria-labelledby="bn-style">
+            {([['glass', t('Vitrail')], ['cinema', t('Cinéma')]] as const).map(([k, name]) => <button key={k} role="tab" aria-selected={style === k} onClick={() => { if (style !== k) { setStyle(k); void save('banners.style', k) } }}>{name}</button>)}
+          </div>
+          <span className="mt-1.5 block text-xs text-dim">{style === 'glass' ? t('Une fenêtre de verre aux couleurs de la couverture.') : t('La couverture dans une salle sombre, sur ses propres couleurs.')} {t('Les images sont dessinées de nouveau, peu à peu.')}</span>
+        </div>
+      )}
+      {glass && style === 'glass' && (
         <label className="mt-4 block max-w-md">
           <span className="label flex justify-between">{t('Flou des vitraux')}<span className="tabular-nums">{blur} %</span></span>
           <input type="range" className="slider w-full" min={0} max={100} step={10} value={blur} style={{ ['--fill' as string]: `${blur}%` }}
             onChange={e => setBlur(Number(e.target.value))} onPointerUp={() => void save('banners.glassBlur', blur)} onKeyUp={() => void save('banners.glassBlur', blur)} />
-          <span className="mt-1 block text-xs text-dim">{t('Les vitraux sont dessinés de nouveau, peu à peu.')}</span>
         </label>
       )}
     </Card>

@@ -4,7 +4,7 @@ import { BookOpen, Check, Headphones, Play } from 'lucide-react'
 import { formatHours, itemLabel, type ContinueEntry, type ItemCard, type LibraryKind, type SeriesCard } from '../api'
 import { posterWidth, useCardSize } from '../cardSize'
 import { blurUrl, Img } from './Img'
-import { t } from '../i18n'
+import { t, tn } from '../i18n'
 import { ext, useExt, type Badge, type BadgePos, type CardContext, type CardInfo } from '../ext'
 
 const CORNERS: BadgePos[] = ['tl', 'tr', 'bl', 'br']
@@ -120,7 +120,7 @@ export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover }:
       </div>
       <div className="mt-2.5 px-0.5">
         <div className="line-clamp-2 text-[.94rem] font-semibold leading-snug text-fg">{itemLabel(i)}</div>
-        <div className="truncate text-[.82rem] text-dim">{i.format === 'audio' ? formatHours(i.duration) : i.pageCount ? t('{n} pages', { n: i.pageCount }) : i.format.toUpperCase()}</div>
+        <div className="truncate text-[.82rem] text-dim">{i.format === 'audio' ? formatHours(i.duration) : i.pageCount ? tn('{n} page', '{n} pages', i.pageCount) : i.format.toUpperCase()}</div>
       </div>
     </>
   )

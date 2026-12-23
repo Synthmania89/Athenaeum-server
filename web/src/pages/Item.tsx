@@ -10,13 +10,17 @@ import { Spinner } from '../components/Modal'
 import { playItem, usePlayer } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtSections } from '../components/ExtSlots'
+import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
+import { NameLinks, PeopleRow } from '../components/People'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
 import type { DetailInfo } from '../ext'
 import { useInLibrary } from '../here'
 import { binding } from '../components/Cards'
-import { locale, t } from '../i18n'
+import { locale, t, tn } from '../i18n'
 import { freshItem } from '../progress'
 import { KeepButton } from './Kept'
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 export function ItemPage() {
   const { id } = useParams({ strict: false }) as { id: string }
@@ -28,6 +32,7 @@ export function ItemPage() {
   const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => freshItem(Number(id)) })
   const [more, setMore] = useState(false)
   useInLibrary(d?.libraryId)
+  const about = useAbout('item', d?.card.id)
   if (isLoading || !d) return <div className="pt-24"><Spinner /></div>
 
   const i = d.card
@@ -46,7 +51,7 @@ export function ItemPage() {
 
   return (
     <div className="pb-12">
-      <Backdrop backdrop={d.seriesBackdrop} cover={i.cover ?? d.seriesCover} />
+      <Backdrop backdrop={d.seriesBackdrop} banner={d.seriesBanner} poster={d.seriesPoster} cover={i.cover ?? d.seriesCover} />
       <div className="relative mx-auto -mt-[28vh] max-w-[1600px] px-4 sm:px-8">
         <div className="over flex flex-col gap-6 md:flex-row md:items-end md:gap-9">
           <div className={`mx-auto shrink-0 md:mx-0 ${square ? 'w-56 md:w-72' : 'w-44 md:w-64'}`}>
@@ -58,12 +63,13 @@ export function ItemPage() {
           <div className="min-w-0 flex-1 pb-1 text-center md:text-start">
             <Link to="/series/$id" params={{ id: String(i.seriesId) }} className="inline-flex items-center gap-1 text-[.95rem] font-semibold text-accent hover:underline"><ChevronLeft size={16} className="flip" />{d.seriesName}</Link>
             <h1 className="mt-1.5 text-[1.8rem] font-extrabold leading-[1.12] tracking-[-.02em] sm:text-5xl">{itemLabel(i)}</h1>
+            {d.saga && !sameName(d.saga, d.seriesName) && <div className="mt-1.5 text-dim">{d.sagaNumber != null ? t('{series}, livre {n}', { series: d.saga, n: d.sagaNumber }) : d.saga}</div>}
             <div className="facts mt-3.5 justify-center md:justify-start">
-              {d.authors && <span className="font-semibold text-fg">{d.authors.split(',').slice(0, 2).join(',')}</span>}
+              {d.authors && <span className="font-semibold text-fg"><NameLinks names={d.authors} people={about?.people} role="author" max={2} /></span>}
               {i.year && <span>{i.year}</span>}
               {d.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{d.rating.toFixed(1)}</span>}
               {d.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{d.ageRating}</span></span>}
-              {audio ? <span>{formatHours(i.duration)}</span> : i.pageCount > 0 && <span>{t('{n} pages', { n: i.pageCount })}</span>}
+              {audio ? <span>{formatHours(i.duration)}</span> : i.pageCount > 0 && <span>{tn('{n} page', '{n} pages', i.pageCount)}</span>}
               <span className="uppercase">{i.format === 'imageFolder' ? t('images') : i.format === 'archive' ? d.path.split('.').pop() : i.format}</span>
               <span>{(d.size / 1048576).toFixed(d.size > 1073741824 ? 0 : 1)} {t('Mo')}</span>
               {pct > 0 && <span className="font-semibold text-accent">{i.progress?.finished ? t('Terminé') : `${Math.round(pct * 100)} %`}</span>}
@@ -100,6 +106,10 @@ export function ItemPage() {
             ) : <p className="text-dim">{t('Aucun résumé.')}</p>}
 
             {d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}
+            {about && <PeopleRow people={about.people} />}
+            <SagaSection about={about} itemId={i.id} />
+            <SameSection about={about} linked={d.companions.map(c => c.card.id)} />
+            <EditionsSection itemId={i.id} workId={about?.workId} />
 
             {audio && d.chapters.length > 0 && (
               <section className="mt-10">
@@ -121,10 +131,10 @@ export function ItemPage() {
             <ExtSections detail={detail} />
           </div>
           <Details detail={detail} rows={[
-            [t('Auteurs'), d.authors], [t('Narrateurs'), d.narrators], [t('Éditeur'), d.publisher], [t('Langue'), d.language], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
+            [t('Auteurs'), d.authors], [t('Narrateurs'), d.narrators], [t('Éditeur'), d.publisher], [t('Langue'), languageName(d.language)], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
             [t('Publié'), d.publishedAt ? new Date(d.publishedAt).toLocaleDateString(locale()) : null],
             [t('Fichier'), me.isAdmin ? d.path : null],
-          ]} links={d.links} />
+          ]} links={d.links} foot={<CreditsButton about={about} />} />
         </div>
       </div>
     </div>

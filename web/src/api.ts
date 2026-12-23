@@ -32,6 +32,8 @@ export interface SeriesDetail {
   origin: DrawnType | null
   /** How it is read when the person has not chosen; the choice of an administrator, if any. */
   reading: ReadingWay | null; readingMode: ReadingWay | null
+  /** A strip for wide screens and a tall picture for phones, when there are. */
+  banner: string | null; poster: string | null
 }
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
@@ -41,11 +43,12 @@ export interface ItemDetail {
   size: number; path: string; tracks: Track[]; chapters: Chapter[]; prevId: number | null; nextId: number | null; version: string
   providerIds: string; lockedFields: string; coverLocked: boolean; links: ExternalLink[]; metadataFetchedAt: string | null; publishedAt: string | null
   companions: Companion[]; origin: DrawnType | null; reading: ReadingWay | null
+  saga: string | null; sagaNumber: number | null; seriesBanner: string | null; seriesPoster: string | null
 }
 /** The other form of the same book: the text of an audiobook, or the audiobook of a text. */
 export interface Companion { card: ItemCard; seriesName: string; libraryName: string; libraryId: number; kind: LibraryKind; authors: string | null; narrators: string | null }
 export interface LinkCandidate { item: Companion; score: number; linked: boolean; linkedTo: number | null }
-export interface Spotlight { id: number; libraryId: number; name: string; summary: string | null; year: number | null; genres: string | null; rating: number | null; authors: string | null; cover: string | null; coverBlurhash: string | null; coverAspect: number; backdrop: string | null; backdropBlurhash: string | null; itemCount: number; kind: LibraryKind }
+export interface Spotlight { id: number; libraryId: number; name: string; summary: string | null; year: number | null; genres: string | null; rating: number | null; authors: string | null; cover: string | null; coverBlurhash: string | null; coverAspect: number; backdrop: string | null; backdropBlurhash: string | null; itemCount: number; kind: LibraryKind; banner: string | null; poster: string | null }
 export interface PagedSeries { total: number; items: SeriesCard[] }
 export interface Home {
   spotlight: Spotlight[]
@@ -57,8 +60,28 @@ export interface Home {
 }
 export interface Me { id: number; name: string; role: string; isAdmin: boolean; avatar: string | null; local: boolean; preferences: { hiddenLibraries: number[]; theme: string | null; font: string | null; language: string | null; reader: Record<string, string> } }
 export interface AuthState { quick?: boolean; setupRequired: boolean; signedIn: boolean; user: { id: number; name: string; isAdmin: boolean } | null; siteName: string; version: string; ui: { font: string; theme: string; logo?: string; css: string | null }; portal: { url: string; name: string } | null }
-export interface Candidate { provider: string; externalId: string; title: string; year: number | null; author: string | null; coverUrl: string | null; description: string | null; url: string | null; score: number }
-export interface RemoteImage { provider: string; providerName: string; url: string; kind: 'cover' | 'backdrop' | 'logo'; label: string | null; language: string | null }
+export interface Candidate { provider: string; externalId: string; title: string; year: number | null; author: string | null; coverUrl: string | null; description: string | null; url: string | null; score: number
+  /** The same book at other sources. */
+  also: { provider: string; externalId: string; url: string | null }[] }
+export type ImageKind = 'cover' | 'backdrop' | 'logo' | 'banner' | 'poster' | 'audiobookCover' | 'portrait'
+export interface RemoteImage { provider: string; providerName: string; url: string; kind: ImageKind; label: string | null; language: string | null; width: number | null; height: number | null; author: string | null; license: string | null; licenseUrl: string | null; page: string | null; free: boolean }
+
+export type Role = 'author' | 'narrator'
+export interface PersonCard { id: number; name: string; portrait: string | null; blurhash: string | null; books: number }
+export interface Credited { id: number; name: string; role: Role; portrait: string | null; blurhash: string | null }
+/** Where a picture comes from. `generated`: the server drew it from the cover. */
+export interface PictureCredit { use: string; provider: string; providerName: string; author: string | null; license: string | null; licenseUrl: string | null; page: string | null; generated: boolean }
+export interface About {
+  people: Credited[]
+  saga: { name: string; number: number | null; books: { number: number | null; book: ContinueEntry }[] } | null
+  same: ContinueEntry[]; workId: number | null; pictures: PictureCredit[]; texts: { field: string; provider: string; providerName: string }[]
+}
+export interface PersonPage {
+  id: number; name: string; summary: string | null; summaryCredit: string | null; summaryUrl: string | null; born: number | null; died: number | null; portrait: string | null; blurhash: string | null; credit: PictureCredit | null
+  links: ExternalLink[]; roles: { role: Role; books: ContinueEntry[]; series: SeriesCard[] }[]; providerIds: string | null; lockedFields: string | null; searched: boolean
+}
+export interface Edition { id: number; format: 'print' | 'ebook' | 'audiobook'; title: string | null; isbn: string | null; asin: string | null; publisher: string | null; language: string | null; year: number | null; pages: number | null; duration: number | null; abridged: boolean; narrators: string | null; url: string | null; provider: string; providerName: string; mine: boolean }
+export interface SourceTerms { data: string | null; pictures: string | null; credit: string | null; url: string | null; site: string | null; business: 'unknown' | 'yes' | 'ask' | 'no'; note: string | null; freePictures: boolean }
 
 export class ApiError extends Error {
   status: number

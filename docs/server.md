@@ -93,10 +93,10 @@ so that they all speak of the same one. *Administration › Metadata › Fill in
 |---|---|
 | Manga | MangaDex, AniList, MangaUpdates, MyAnimeList, Kitsu, MangaBaka, Bangumi, Wikidata |
 | Comics | ComicVine (key), Metron (account), Grand Comics Database, Wikidata |
-| Books | Google Books (key), Open Library, Hardcover (token), ISBNdb (key), FantLab, Inventaire, Wikidata |
-| Audiobooks | Audible (10 regions), Audnexus, Apple Books, Hardcover, FantLab, AudioSilo, MusicBrainz, LibriVox, Wikidata |
+| Books | Open Library, Google Books (key), Hardcover (token), Inventaire, Wikidata, BookBrainz, Apple Books, Project Gutenberg, Internet Archive, ISBNdb (key), FantLab, TheBookDB (key) |
+| Audiobooks | AudioSilo, AudiobookDB (key), Open Library, Google Books (key), Hardcover (token), Apple Books, LibriVox, MusicBrainz, BookBrainz, Inventaire, Wikidata, Internet Archive, FantLab, Audible (10 regions), Audnexus, Libex |
 | Podcasts | Apple Podcasts, Podcast Index (key), Taddy (key), Listen Notes (key), Podchaser (key), fyyd, RSS |
-| Banners only | TVmaze, TMDB (key) |
+| Pictures only | Wikimedia Commons, [Athenaeum Community](../artwork/README.md), TVmaze, TMDB (key) |
 
 **Wikidata** knows few summaries and many numbers: it gives a book its ids at Goodreads, LibraryThing, Open Library, Babelio, the BnF and
 others, and tells which film or series was made from it.
@@ -110,9 +110,58 @@ tags, chapters of an M4B.
 ### Banners
 
 A series without a banner is looked for in the sources of its library, then at Kitsu for a manga, and for a book among the films and
-series made from it (TVmaze, and TMDB with a free key). When there is none, a stained-glass window is drawn in the colours of its cover, more or less blurred.
+series made from it (TVmaze, and TMDB with a free key), and in the pictures made by the community. When there is none, a stained-glass window is drawn in the colours of its cover, more or less blurred.
 A real banner takes its place as soon as one is found, and what you choose yourself (**⋮ › Images**) is never replaced. This
 is done slowly, in the background; **Administration › Metadata › Banners** shows where it is, and turns off either part.
+
+What the server draws is the window of glass, or **Cinema**: the cover out of focus in a dark room. It is always marked as drawn by Athenaeum.
+
+### The kinds of pictures
+
+| Kind | Where |
+|---|---|
+| Cover, audiobook cover | on the shelves |
+| Backdrop (16:9) | behind the page and in the carousel |
+| Banner (very wide) | instead of the backdrop on a large wide screen |
+| Poster (tall) | instead of the backdrop on a phone |
+| Portrait | authors and narrators |
+
+**⋮ › Images** lists what each source has, with its size, its author and its licence, and lets you send your own. People who make pictures can
+[give them to every server](../artwork/README.md).
+
+### Books, works and people
+
+The same book can be on the shelves as a text, as a recording, and in another language. Athenaeum puts them together as one **work**: by
+their numbers at the sources and their ISBN first, then by title and author. From there come *The same book, another way*, the series
+of a book with the place of each volume, and the list of known editions, which is asked for only when somebody opens it.
+
+Each author and each narrator has a page, with a portrait and a biography when Wikidata, Wikipedia or Open Library know them. A
+name is not enough: one of the books that you have must be theirs. When it is wrong, an administrator corrects it with **⋮** on that page.
+
+**Administration › Metadata › Authors and works** also lists the books that you hold twice. Two readings of the same book are not a double.
+
+### Terms and licences
+
+Every source has its terms. Each card in **Administration › Metadata** says what they were when we read them, in December 2026, with a link. This
+is a help, not legal advice.
+
+- **Use and rights** has two questions. *Who is this server for?* For a business, only the sources that allow it are asked: AudioSilo, BookBrainz,
+  Open Library, Wikidata, Wikimedia Commons, Inventaire, LibriVox and TVmaze. *Which pictures?* All of them, or only those under a free
+  licence (public domain, CC0, CC BY, CC BY-SA).
+- The source, the author and the licence of a picture are kept with it. **Sources and credits**, on the page of a book, shows them to everybody,
+  and so does the **Sources** page of the menu.
+- A new server starts without Audible and Audnexus: Amazon does not document that address, and its terms forbid automatic access without an
+  agreement. Libex gives the same data, and TheBookDB states no terms at all, so both wait for you to choose them. A server that was there before
+  version 2.2 keeps its order; **Suggested order** changes it.
+- **AudiobookDB** gives facts under a personal key. Its licence covers neither covers nor summaries: they are taken only if you turn that on.
+
+No paid source is needed, and no source is needed alone: when one is down, the next ones answer.
+
+### What is kept
+
+Answers of the sources are kept on the server, from an hour (Google) to a month, and the same question is not asked twice. A source that says to
+slow down is left alone for as long as it asks. **Administration › Metadata › Authors and works** shows how many answers are kept, and erases them.
+AudiobookDB does not allow a shared copy of its answers, so they are not kept.
 
 ## Speed
 

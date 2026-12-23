@@ -235,6 +235,17 @@ public void ConfigureServices(IServiceCollection services) => services.AddSingle
 For manga, say where the series comes from: `Origin = "KR"` makes it a manhwa, and `LongStrip = true` opens it as one long strip
 (server 2.1).
 
+A source can say more (server 2.2). Implement these on the same class, only those that make sense:
+
+| | |
+|---|---|
+| `IMetadataProviderTerms` | the licence of its data and pictures, the credit it wants, and whether a business may use it. A source that says nothing is left aside on a server used by a business |
+| `IEditionProvider` | the other editions and recordings of a book |
+| `IPersonProvider` | an author or a narrator: portrait, biography, dates. You get some of their books, to tell two people of the same name apart |
+
+In a `MetadataResult`, `InSeries` gives the series of the book and its place in it. In a `RemoteImage`, `Author`, `License`, `LicenseUrl` and `Page` are
+shown under the picture, and `Kind` can be a `Banner`, a `Poster`, an `AudiobookCover` or a `Portrait`.
+
 ## Give it to others
 
 **A file.** Send the zip, that is enough.

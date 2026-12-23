@@ -9,6 +9,7 @@ import { Img } from '../components/Img'
 import { binding, ContinueCard, itemInfo, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { Spinner } from '../components/Modal'
 import { Row } from '../components/Row'
+import { Wide } from './Series'
 import { t } from '../i18n'
 
 export function HomePage() {
@@ -79,8 +80,9 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
     <section className="hero relative h-[74svh] max-h-[820px] min-h-[500px] w-full overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="melt absolute inset-0">{items.map((x, n) => (
         // No banner: the cover, blurred and enlarged, makes the background.
-        <img key={x.id} src={x.backdrop ? img(x.backdrop, 1920) : img(x.cover, 400)} alt=""
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${x.backdrop ? '' : 'scale-125 blur-3xl'} ${n === i ? 'opacity-100' : 'opacity-0'}`} loading={n === 0 ? 'eager' : 'lazy'} />
+        x.backdrop || x.banner || x.poster
+          ? <Wide key={x.id} backdrop={x.backdrop} banner={x.banner} poster={x.poster} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${n === i ? 'opacity-100' : 'opacity-0'}`} loading={n === 0 ? 'eager' : 'lazy'} />
+          : <img key={x.id} src={img(x.cover, 400)} alt="" className={`absolute inset-0 h-full w-full scale-125 object-cover blur-3xl transition-opacity duration-1000 ${n === i ? 'opacity-100' : 'opacity-0'}`} loading={n === 0 ? 'eager' : 'lazy'} />
       ))}
         <div className="scrim-left absolute inset-0" />
         <div className="scrim-bottom absolute inset-0" />

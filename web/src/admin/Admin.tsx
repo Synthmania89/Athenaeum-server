@@ -16,7 +16,7 @@ import { Modal, Spinner } from '../components/Modal'
 import { locale, t } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
-import { BannersCard, CustomProviders, KindOrders, SourceCards } from './Sources'
+import { BannersCard, DoublesCard, EngineCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
 import { CustomCss, HomeSettings, RestartBanner, ServerCard, ServerPaths } from './System'
 
 interface ScanResult { libraryId: number; libraryName: string; startedAt: string; seconds: number; found: number; added: number; updated: number; removed: number; unchanged: number; errors: number; message: string | null }
@@ -177,24 +177,39 @@ export function AdminLibraries() {
 // ------------------------------------------------------------------ metadata
 
 
+type MetaTab = 'sources' | 'pictures' | 'people' | 'rules'
+
 export function AdminMetadata() {
   const qc = useQueryClient()
+  const [tab, setTab] = useState<MetaTab>(() => (['pictures', 'people', 'rules'] as const).find(x => location.hash === `#${x}`) ?? 'sources')
+  const show = (k: MetaTab) => { setTab(k); history.replaceState(history.state, '', `${location.pathname}#${k}`) }
   const { flash, node } = useFlash()
   const settings = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api.get<Record<string, string>>('api/admin/settings') })
   return (
     <Page title={t('Métadonnées')} subtitle={t('Des sources par type, dans l\'ordre choisi, avec leurs clés API. Les sources de secours complètent ce que la principale n\'a pas trouvé.')}>
-      <KindOrders flash={flash} />
-      {settings.data && <BannersCard values={settings.data} flash={flash} />}
-      <SourceCards flash={flash} />
-      {settings.data && <CustomProviders raw={settings.data['metadata.custom'] ?? '[]'} onSaved={() => { void qc.invalidateQueries({ queryKey: ['admin'] }); flash(t('Enregistré.')) }} />}
-      {settings.data && <CoreSettings title={t('Comportement')} values={settings.data} onSaved={() => flash(t('Réglages enregistrés.'))} fields={[
-        ['metadata.autoAfterScan', 'Chercher après chaque scan', 'bool', 'Les nouvelles séries et les nouveaux livres sont identifiés automatiquement.'],
-        ['metadata.autoMatchScore', 'Score minimal de correspondance automatique (50-100)', 'number', 'En dessous, l\u2019entrée reste à identifier à la main.'],
-        ['metadata.aggregate', 'Compléter avec les sources de secours', 'bool', 'MangaDex donne le résumé français, AniList ajoute la bannière et la note.'],
-        ['metadata.replaceCovers', 'Remplacer les couvertures des fichiers', 'bool', 'Sinon, seules les séries sans couverture en reçoivent une.'],
-        ['metadata.updateTitle', 'Renommer les séries avec le titre du fournisseur', 'bool'],
-        ['metadata.retryDays', 'Réessayer les non-identifiées après (jours)', 'number'],
-      ]} />}
+      <div className="segments mb-6" role="tablist" aria-label={t('Métadonnées')}>
+        {([['sources', t('Sources')], ['pictures', t('Droits et images')], ['people', t('Auteurs et œuvres')], ['rules', t('Comportement')]] as const).map(([k, name]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => show(k)}>{name}</button>)}
+      </div>
+      {!settings.data ? <Spinner /> : tab === 'sources' ? <>
+        <KindOrders flash={flash} />
+        <SourceCards flash={flash} />
+        <CustomProviders raw={settings.data['metadata.custom'] ?? '[]'} onSaved={() => { void qc.invalidateQueries({ queryKey: ['admin'] }); flash(t('Enregistré.')) }} />
+      </> : tab === 'pictures' ? <>
+        <UsageCard values={settings.data} flash={flash} />
+        <BannersCard values={settings.data} flash={flash} />
+      </> : tab === 'people' ? <>
+        <EngineCard values={settings.data} flash={flash} />
+        <DoublesCard />
+      </> : (
+        <CoreSettings title={t('Comportement')} values={settings.data} onSaved={() => flash(t('Réglages enregistrés.'))} fields={[
+          ['metadata.autoAfterScan', 'Chercher après chaque scan', 'bool', 'Les nouvelles séries et les nouveaux livres sont identifiés automatiquement.'],
+          ['metadata.autoMatchScore', 'Score minimal de correspondance automatique (50-100)', 'number', 'En dessous, l\u2019entrée reste à identifier à la main.'],
+          ['metadata.aggregate', 'Compléter avec les sources de secours', 'bool', 'MangaDex donne le résumé français, AniList ajoute la bannière et la note.'],
+          ['metadata.replaceCovers', 'Remplacer les couvertures des fichiers', 'bool', 'Sinon, seules les séries sans couverture en reçoivent une.'],
+          ['metadata.updateTitle', 'Renommer les séries avec le titre du fournisseur', 'bool'],
+          ['metadata.retryDays', 'Réessayer les non-identifiées après (jours)', 'number'],
+        ]} />
+      )}
       {node}
     </Page>
   )

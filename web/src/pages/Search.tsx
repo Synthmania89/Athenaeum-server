@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, isSquare, type ItemCard, type LibraryKind, type SeriesCard } from '../api'
+import { api, isSquare, type ItemCard, type LibraryKind, type PersonCard, type SeriesCard } from '../api'
+import { PersonPoster } from '../components/People'
 import { ItemPoster, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { ExtSearchSections } from '../components/ExtSlots'
 import { Spinner } from '../components/Modal'
 import { t } from '../i18n'
 
-interface Results { series: { card: SeriesCard; libraryName: string; kind: LibraryKind }[]; items: { card: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind }[] }
+interface Results { people?: PersonCard[]; series: { card: SeriesCard; libraryName: string; kind: LibraryKind }[]; items: { card: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind }[] }
 
 export function SearchPage() {
   const { q = '' } = useSearch({ strict: false }) as { q?: string }
@@ -20,12 +21,18 @@ export function SearchPage() {
       <Field q={q} />
       {q && <h1 className="page-title mb-7">{t('Résultats pour « {q} »', { q })}</h1>}
       {!q ? <div className="py-10 text-center text-dim"><Owl pose="searching" size={230} className="mb-4" />{t('Un titre, un auteur, un narrateur…')}</div>
-        : isLoading ? <Spinner /> : !data || (data.series.length === 0 && data.items.length === 0) ? <div className="py-12 text-center text-dim"><Owl pose="oops" size={220} className="mb-3" />{t('Rien trouvé.')}</div> : (
+        : isLoading ? <Spinner /> : !data || (data.series.length === 0 && data.items.length === 0 && !data.people?.length) ? <div className="py-12 text-center text-dim"><Owl pose="oops" size={220} className="mb-3" />{t('Rien trouvé.')}</div> : (
         <>
           {data.series.length > 0 && (
             <section className="mb-11">
               <h2 className="sect-title mb-4">{t('Séries')}<small>{data.series.length}</small></h2>
               <div className="flex flex-wrap gap-x-5 gap-y-7">{data.series.filter(s => visible(seriesInfo(s.card, 'search'))).map(s => <SeriesPoster key={s.card.id} s={s.card} square={isSquare(s.kind)} kind={s.kind} context="search" />)}</div>
+            </section>
+          )}
+          {!!data.people?.length && (
+            <section className="mb-11">
+              <h2 className="sect-title mb-4">{t('Auteurs et narrateurs')}<small>{data.people.length}</small></h2>
+              <div className="flex flex-wrap gap-x-6 gap-y-7">{data.people.map(p => <div key={p.id} className="w-28"><PersonPoster p={p} /></div>)}</div>
             </section>
           )}
           {data.items.length > 0 && (

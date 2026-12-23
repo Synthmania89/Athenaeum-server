@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChevronDown, CloudOff, Headphones, Home, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Palette, Plus, Search, Settings, Smartphone, Type, UserCog, X, BookText, Layers } from 'lucide-react'
+import { Feather, Info, BookOpen, ChevronDown, CloudOff, Headphones, Home, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Palette, Plus, Search, Settings, Smartphone, Type, UserCog, X, BookText, Layers } from 'lucide-react'
 import { FONTS, savedFont } from '../fonts'
 import { saveFont, saveLanguage, saveTheme } from '../userPrefs'
 import { Avatar } from './Avatar'
@@ -214,13 +214,14 @@ function Drawer({ onClose, libraries, admin, path }: { onClose: () => void; libr
         <nav className="side side-tall">
           {item('/', t('Accueil'), Home)}
           {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
-          {libraries.length > 0 && group(t('Bibliothèques'), libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind))))}
+          {libraries.length > 0 && group(t('Bibliothèques'), <>{libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind)))}{item('/people', t('Auteurs et narrateurs'), Feather)}</>)}
           {pages.length > 0 && group(t('Plugins'), pages.map(p => (
             <Link key={p.path} to={p.path} aria-current={path === p.path ? 'page' : undefined}>
               <Svg html={p.icon} className="ath-header-icon" />{p.title}{!!p.badge && <span className="ms-auto rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent">{p.badge}</span>}
             </Link>
           )))}
           {admin && group(t('Administration'), ADMIN_LINKS.map(l => item(l.to, t(l.name), l.Icon)))}
+          {group('', item('/sources', t('Sources et crédits'), Info))}
         </nav>
       </aside>
     </div>

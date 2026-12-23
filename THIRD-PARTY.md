@@ -26,4 +26,9 @@ The sound of the pages is a recording by oxidvideos, from Pixabay, under the Pix
 [Wikidata](https://www.wikidata.org) and [Inventaire](https://inventaire.io) (CC0), and series pictures come from [TVmaze](https://www.tvmaze.com) (CC BY-SA).
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
+Facts about books and audiobooks come from [AudioSilo Meta](https://meta.audiosilo.app) (CC0, its community texts CC BY-SA 4.0), [BookBrainz](https://bookbrainz.org) (CC0, its
+annotations CC BY-SA 4.0), [Open Library](https://openlibrary.org), [Project Gutenberg](https://www.gutenberg.org) through [Gutendex](https://github.com/garethbjohnson/gutendex) (MIT),
+[LibriVox](https://librivox.org) and [Internet Archive](https://archive.org). Portraits come from [Wikimedia Commons](https://commons.wikimedia.org): each one keeps its author and its
+licence, which the server shows. With a key of your own, metadata from [AudiobookDB](https://audiobookdb.org). None of these projects endorses this one.
+
 The stained-glass owl and the letters were drawn for this project (`deploy/tools/logo`).

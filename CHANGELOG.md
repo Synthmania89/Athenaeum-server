@@ -1,5 +1,47 @@
 # Changes
 
+## 2.2.0
+
+**Books and audiobooks get the page that films have**
+- **Authors and narrators** have a page: portrait, biography, dates, and everything that they wrote or read on your shelves. In the menu, on the page of
+  each book, and in the search.
+- **The same book, another way**: the text, the recording and the translation of one book find each other, wherever they are.
+- **Series of books**: each volume shows the others in their order, even when they are in other folders or libraries.
+- **Known editions**: print, ebook and audiobook, with publisher, year, language, length and ISBN. Yours is marked.
+
+**A metadata engine, free from end to end**
+- Eight more sources, 39 in all: BookBrainz, AudiobookDB, Project Gutenberg, Internet Archive, TheBookDB, Libex, Wikimedia Commons, and the
+  pictures of the Athenaeum community. No paid source is needed, and none is needed alone.
+- *Identify* shows one result for a book that several sources know, and takes the ids of all of them.
+- A recording is recognised by its length and its reader, so that the right narrator is named.
+- An answer is kept, and the same question is not asked twice. A source that asks to wait is left alone.
+
+**Pictures**
+- Banners for wide screens, posters for phones, covers of audiobooks and portraits, next to covers and backdrops.
+- **Cinema**, another drawing for books without a banner: the cover in a dark room. What Athenaeum draws is always marked as such.
+- **Sources and credits** on every page: where each picture and text comes from, its author and its licence.
+- [Make pictures for everybody](artwork/README.md): banners, backdrops and posters under a free licence reach every Athenaeum server.
+
+**Terms, in plain words**
+- Each source says what it allows. Tell the server whether it is for you or for a business, and whether to take only free pictures: it leaves
+  the others aside.
+- A page *Sources*, for everybody, thanks those who keep these databases.
+
+**For administrators**
+- *Metadata* has four tabs instead of one very long page.
+- *Books held twice*: a list, with the paths. Nothing is deleted.
+- Send your own banner, poster or cover, with its author and its licence.
+
+**For plugins**
+- A source of metadata can give editions, people, the place in a series, and its own terms.
+
+**Good to know before you update**
+- Your sources stay in the order that you chose. New servers start with the open databases, without Audible: **Suggested order**, in *Administration ›
+  Metadata*, does the same for yours.
+- People and works are found in the background after the update: a large library may take a few hours.
+- The new sources were tested against stand-ins that answer as their documentation says, not yet against the real services. If one of them
+  behaves strangely, please [tell us](https://github.com/Synthmania89/athenaeum-server/issues).
+
 ## 2.1.2
 
 - **Administration › Plugins**: a **Configure** button on the plugins that have a page of their own for it, and what is still missing before they

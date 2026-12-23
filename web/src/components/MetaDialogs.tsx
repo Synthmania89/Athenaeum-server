@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink as LinkIcon, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, Trash2, MoreVertical, Sparkles } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
-import { api, ApiError, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api, ApiError, isSquare, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
 import { Modal, Spinner, Toast } from './Modal'
 import { t } from '../i18n'
 
@@ -26,6 +26,7 @@ function useRefresh(t: Target) {
   return () => {
     void qc.invalidateQueries({ queryKey: t.type === 'series' ? ['series', t.data.id] : ['item', t.data.card.id] })
     if (t.type === 'item') void qc.invalidateQueries({ queryKey: ['series', t.data.card.seriesId] })
+    void qc.invalidateQueries({ queryKey: ['person'] })
     void qc.invalidateQueries({ queryKey: ['home'] })
     void qc.invalidateQueries({ queryKey: ['series-list'] })
   }
@@ -98,6 +99,7 @@ const SERIES_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
 const ITEM_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
   ['title', 'Titre', 'text'], ['number', 'Numéro', 'number'], ['summary', 'Résumé', 'area'], ['authors', 'Auteurs', 'text'], ['narrators', 'Narrateurs', 'text'],
   ['genres', 'Genres', 'text'], ['publisher', 'Éditeur', 'text'], ['language', 'Langue', 'text'], ['isbn', 'ISBN', 'text'], ['year', 'Année', 'number'],
+  ['saga', 'Série de livres', 'text'], ['sagaNumber', 'Place dans la série', 'number'],
 ]
 
 function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () => void; onSaved: () => void }) {
@@ -119,8 +121,8 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
     for (const [k, , type] of fields) {
       const original = source[k] == null ? '' : String(source[k])
       if (values[k] === original) continue
-      body[k] = type === 'number' ? (values[k] === '' ? (k === 'number' ? -1 : 0) : Number(values[k])) : values[k]
-      locks.add(k); body.lockedFields = [...locks]
+      body[k] = type === 'number' ? (values[k] === '' ? (k === 'number' || k === 'sagaNumber' ? -1 : 0) : Number(values[k])) : values[k]
+      locks.add(k === 'sagaNumber' ? 'saga' : k); body.lockedFields = [...locks]
     }
     if (drawn && origin !== (drawn.origin ? COUNTRY[drawn.origin] : '')) body.origin = origin
     if (drawn && way !== (drawn.readingMode ?? '')) body.readingMode = way
@@ -151,9 +153,9 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
           <div key={k} className={type === 'area' ? 'sm:col-span-2' : ''}>
             <div className="mb-1.5 flex items-center justify-between">
               <label className="label mb-0">{t(label)}</label>
-              <button onClick={() => toggle(k)} className={`text-xs ${locks.has(k) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(k) ? t('Verrouillé') : t('Libre')}>
+              {k !== 'sagaNumber' && <button onClick={() => toggle(k)} className={`text-xs ${locks.has(k) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(k) ? t('Verrouillé') : t('Libre')}>
                 {locks.has(k) ? <Lock size={14} /> : <LockOpen size={14} />}
-              </button>
+              </button>}
             </div>
             {type === 'area'
               ? <textarea className="input" rows={7} value={values[k]} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />
@@ -203,7 +205,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
   }
   const apply = async (c: Candidate) => {
     setApplying(`${c.provider}:${c.externalId}`)
-    try { await api.post(`${base(target)}/metadata/apply`, { provider: c.provider, externalId: c.externalId }); onApplied(); onClose() }
+    try { await api.post(`${base(target)}/metadata/apply`, { provider: c.provider, externalId: c.externalId, also: c.also ?? [] }); onApplied(); onClose() }
     catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')); setApplying(null) }
   }
   const pname = (k: string) => list.find(p => p.key === k)?.name ?? k
@@ -243,15 +245,15 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
                   {c.coverUrl && <img src={c.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <div className="flex items-center gap-1.5">
-                    <span className="chip h-5 px-2 text-[10px]">{pname(c.provider)}</span>
-                    <span className={`text-xs font-bold ${c.score >= 0.85 ? 'text-accent' : 'text-dim'}`}>{Math.round(c.score * 100)} %</span>
+                  <div className="flex items-start gap-1.5">
+                    <span className="min-w-0 text-xs leading-relaxed text-dim">{[c.provider, ...(c.also ?? []).map(x => x.provider)].map((p, n) => <span key={p + n}>{n > 0 && ', '}{pname(p)}</span>)}</span>
+                    <span className={`ms-auto shrink-0 text-xs font-bold leading-relaxed ${c.score >= 0.85 ? 'text-accent' : 'text-dim'}`}>{Math.round(c.score * 100)} %</span>
                   </div>
                   <div className="mt-1 line-clamp-2 text-sm font-semibold">{c.title}</div>
                   <div className="text-xs text-dim">{[c.year, c.author].filter(Boolean).join(' · ')}</div>
                   {c.description && <p className="mt-1 line-clamp-3 text-xs text-dim">{c.description}</p>}
                   <div className="mt-auto flex items-center gap-2 pt-2">
-                    <button className="btn btn-primary h-8 px-3 text-xs" disabled={!!applying} onClick={() => void apply(c)}>{applying === `${c.provider}:${c.externalId}` ? '…' : 'Choisir'}</button>
+                    <button className="btn btn-primary h-8 px-3 text-xs" disabled={!!applying} onClick={() => void apply(c)}>{applying === `${c.provider}:${c.externalId}` ? '…' : t('Choisir')}</button>
                     {c.url && <a href={c.url} target="_blank" rel="noreferrer" className="text-dim hover:text-accent" title={t('Voir la fiche')}><LinkIcon size={15} /></a>}
                   </div>
                 </div>
@@ -265,54 +267,104 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
 
 // ------------------------------------------------------------------ images
 
+type ArtKind = 'cover' | 'backdrop' | 'banner' | 'poster'
+const ART: { k: ArtKind; name: string; help: string; ratio: string; grid: string }[] = [
+  { k: 'cover', name: 'Couvertures', help: '', ratio: '2 / 3', grid: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' },
+  { k: 'backdrop', name: 'Fonds', help: 'L\u2019image large derrière la page et dans le carrousel.', ratio: '16 / 9', grid: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' },
+  { k: 'banner', name: 'Bandeaux', help: 'Une bande très large, prise à la place du fond sur les grands écrans larges.', ratio: '16 / 5', grid: 'grid-cols-1 sm:grid-cols-2' },
+  { k: 'poster', name: 'Affiches', help: 'Une image haute, prise à la place du fond sur un téléphone.', ratio: '2 / 3', grid: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' },
+]
+const LICENSES: [string, string][] = [
+  ['Public domain', 'https://creativecommons.org/publicdomain/mark/1.0/'], ['CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+  ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'], ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
+]
+
 function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () => void; onSet: () => void }) {
-  const [type, setType] = useState<'cover' | 'backdrop'>('cover')
+  const kind = kindOf(target)
+  const series = target.type === 'series' ? target.data : null
+  const [type, setType] = useState<ArtKind>('cover')
   const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState('')
+  const [file, setFile] = useState<File | null>(null)
   const { data, isLoading } = useQuery({ queryKey: ['remote-images', target.type, base(target)], queryFn: () => api.get<RemoteImage[]>(`${base(target)}/images/remote`) })
-  const list = (data ?? []).filter(i => i.kind === type)
-  const pick = async (url: string) => {
-    setBusy(url)
-    try { await api.post(`${base(target)}/images/remote`, { url, kind: type }); onSet(); onClose() } finally { setBusy(null) }
+  const of = (k: ArtKind) => (data ?? []).filter(i => i.kind === k || (k === 'cover' && i.kind === 'audiobookCover'))
+  const art = ART.find(x => x.k === type)!
+  const list = of(type)
+  const run = async (what: string, act: () => Promise<unknown>) => {
+    setBusy(what); setError(null)
+    try { await act(); onSet(); onClose() } catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) } finally { setBusy(null) }
   }
-  const upload = async (file: File) => {
-    if (target.type !== 'series') return
-    const form = new FormData(); form.append('file', file)
-    setBusy('upload')
-    try { await api.post(`api/admin/series/${target.data.id}/${type}`, form); onSet(); onClose() } finally { setBusy(null) }
-  }
-  /** Back to the window of glass, until a source has something better. */
-  const glass = async () => { setBusy('glass'); try { await api.del(`${base(target)}/backdrop`); onSet(); onClose() } finally { setBusy(null) } }
+  const pick = (i: RemoteImage) => run(i.url, () => api.post(`${base(target)}/images/remote`, { url: i.url, kind: type, provider: i.provider, author: i.author, license: i.license, licenseUrl: i.licenseUrl, page: i.page }))
+  const pickLink = () => run('link', () => api.post(`${base(target)}/images/remote`, { url: link.trim(), kind: type }))
+  /** Back to what the server draws, until a source has something better. */
+  const drawn = () => run('glass', () => api.del(`${base(target)}/backdrop`))
+  const has = type === 'banner' ? !!series?.banner : type === 'poster' ? !!series?.poster : false
   return (
     <Modal title={t('Images')} onClose={onClose} wide>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <button className={`chip ${type === 'cover' ? 'chip-accent' : ''}`} onClick={() => setType('cover')}>{t('Couvertures')}</button>
-        {target.type === 'series' && <button className={`chip ${type === 'backdrop' ? 'chip-accent' : ''}`} onClick={() => setType('backdrop')}>{t('Bannières')}</button>}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {series && ART.map(x => <button key={x.k} className={`chip ${type === x.k ? 'chip-accent' : ''}`} aria-pressed={type === x.k} onClick={() => { setType(x.k); setFile(null) }}>{t(x.name)}{data && <span className="opacity-60">{of(x.k).length}</span>}</button>)}
         <div className="flex-1" />
-        {target.type === 'series' && type === 'backdrop' && <button className="btn btn-ghost h-9 text-sm" disabled={!!busy} onClick={() => void glass()}><Sparkles size={16} />{t('Vitrail de la couverture')}</button>}
-        {target.type === 'series' && (
-          <label className="btn btn-ghost h-9 cursor-pointer text-sm"><Upload size={16} />{t('Envoyer une image')}
-            <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f) }} />
-          </label>
-        )}
+        {type === 'backdrop' && <button className="btn btn-ghost h-9 text-sm" disabled={!!busy} onClick={() => void drawn()}><Sparkles size={16} />{t('Dessiner depuis la couverture')}</button>}
+        {has && <button className="btn btn-ghost h-9 text-sm" disabled={!!busy} onClick={() => void run('del', () => api.del(`api/admin/series/${series!.id}/art/${type}`))}><Trash2 size={16} />{t('Retirer')}</button>}
+        <label className="btn btn-ghost h-9 cursor-pointer text-sm"><Upload size={16} />{t('Envoyer une image')}
+          <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) setFile(f); e.target.value = '' }} />
+        </label>
       </div>
-      <form className="mb-4 flex gap-2" onSubmit={e => { e.preventDefault(); if (/^https?:\/\//.test(link.trim())) void pick(link.trim()) }}>
-        <input className="input h-9" value={link} onChange={e => setLink(e.target.value)} placeholder={t('Ou collez l\'adresse d\'une image')} />
-        <button className="btn btn-ghost h-9 text-sm" disabled={!!busy || !/^https?:\/\//.test(link.trim())}>{t('Utiliser')}</button>
-      </form>
-      {isLoading ? <Spinner label={t('Recherche d\'images…')} /> : list.length === 0 ? <p className="py-10 text-center text-dim">{t('Aucune image. Identifiez d\'abord l\'entrée pour voir celles du fournisseur.')}</p> : (
-        <div className={`grid gap-3 ${type === 'cover' ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' : 'grid-cols-1 sm:grid-cols-2'}`}>
-          {list.map(i => (
-            <button key={i.url} onClick={() => void pick(i.url)} disabled={!!busy} className="card text-start">
-              <div className="card-img" style={{ aspectRatio: type === 'cover' ? '2 / 3' : '16 / 5' }}>
-                <img src={i.url} alt="" loading="lazy" referrerPolicy="no-referrer" className={`h-full w-full object-cover ${busy === i.url ? 'opacity-40' : ''}`} />
-              </div>
-              <div className="mt-1 truncate text-xs text-dim">{i.providerName}{i.label ? ` · ${i.label}` : ''}{i.language ? ` · ${i.language}` : ''}</div>
-            </button>
-          ))}
-        </div>
+      {art.help && <p className="mb-3 text-sm text-dim">{t(art.help)}</p>}
+      {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
+      {file ? <SendPicture file={file} ratio={type === 'cover' && isSquare(kind) ? '1 / 1' : art.ratio} busy={!!busy} onCancel={() => setFile(null)}
+        onSend={form => void run('upload', () => api.post(`api/admin/${target.type === 'series' ? 'series' : 'items'}/${series ? series.id : (target.data as ItemDetail).card.id}/art/${type}`, form))} /> : (
+        <>
+          <form className="mb-4 flex gap-2" onSubmit={e => { e.preventDefault(); if (/^https?:\/\//.test(link.trim())) void pickLink() }}>
+            <input className="input h-9" value={link} onChange={e => setLink(e.target.value)} placeholder={t('Ou collez l\'adresse d\'une image')} aria-label={t('Ou collez l\'adresse d\'une image')} />
+            <button className="btn btn-ghost h-9 text-sm" disabled={!!busy || !/^https?:\/\//.test(link.trim())}>{t('Utiliser')}</button>
+          </form>
+          {isLoading ? <Spinner label={t('Recherche d\'images…')} /> : list.length === 0 ? <p className="py-10 text-center text-dim">{type === 'cover' || type === 'backdrop' ? t('Aucune image. Identifiez d\'abord l\'entrée pour voir celles du fournisseur.') : t('Aucune source n\'en a pour ce livre. Vous pouvez envoyer la vôtre.')}</p> : (
+            <div className={`grid items-start gap-x-3 gap-y-4 ${art.grid}`}>
+              {list.map(i => (
+                <button key={i.url} onClick={() => void pick(i)} disabled={!!busy} className="card text-start">
+                  <div className="card-img" style={{ aspectRatio: type === 'cover' && (i.kind === 'audiobookCover' || isSquare(kind)) ? '1 / 1' : art.ratio }}>
+                    <img src={i.url} alt="" loading="lazy" referrerPolicy="no-referrer" className={`h-full w-full object-cover ${busy === i.url ? 'opacity-40' : ''}`} />
+                  </div>
+                  <span className="mt-1.5 block truncate text-xs font-semibold">{i.providerName}</span>
+                  <span className="block truncate text-xs text-dim">{[i.width && i.height ? `${i.width} × ${i.height}` : null, i.language, i.author ?? i.label].filter(Boolean).join(', ')}</span>
+                  {i.license && <span className={`mt-1 inline-block max-w-full truncate rounded px-1.5 py-px text-[11px] font-semibold ${i.free ? 'bg-emerald-500/15 text-emerald-300' : 'bg-fg/10 text-dim'}`}>{i.license}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </Modal>
+  )
+}
+
+/** Before a picture is sent: who made it, and may it be shown? Both are written under it for everybody; neither is asked for. */
+function SendPicture({ file, ratio, busy, onCancel, onSend }: { file: File; ratio: string; busy: boolean; onCancel: () => void; onSend: (form: FormData) => void }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => { const u = URL.createObjectURL(file); setUrl(u); return () => URL.revokeObjectURL(u) }, [file])
+  const [author, setAuthor] = useState('')
+  const [license, setLicense] = useState('')
+  const [page, setPage] = useState('')
+  const send = () => {
+    const form = new FormData(); form.append('file', file)
+    for (const [k, v] of [['author', author], ['license', license], ['licenseUrl', LICENSES.find(l => l[0] === license)?.[1] ?? ''], ['page', page]] as const) if (v.trim()) form.append(k, v.trim())
+    onSend(form)
+  }
+  return (
+    <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="card-img self-start" style={{ aspectRatio: ratio, maxHeight: '26rem' }}>{url && <img src={url} alt="" className="h-full w-full object-cover" />}</div>
+      <div className="space-y-4">
+        <p className="text-sm text-dim">{t('Facultatif : ce que vous écrivez ici s\'affiche dans « Sources et crédits ».')}</p>
+        <div><label className="label" htmlFor="up-author">{t('Auteur de l\'image')}</label><input id="up-author" className="input" value={author} onChange={e => setAuthor(e.target.value)} /></div>
+        <div><label className="label" htmlFor="up-license">{t('Licence')}</label>
+          <input id="up-license" className="input" list="up-licenses" value={license} onChange={e => setLicense(e.target.value)} placeholder="CC BY-SA 4.0" />
+          <datalist id="up-licenses">{LICENSES.map(l => <option key={l[0]} value={l[0]} />)}</datalist></div>
+        <div><label className="label" htmlFor="up-page">{t('Page d\'origine')}</label><input id="up-page" type="url" className="input" value={page} onChange={e => setPage(e.target.value)} placeholder="https://" /></div>
+        <div className="flex flex-wrap justify-end gap-2 pt-1"><button className="btn btn-ghost" onClick={onCancel}>{t('Annuler')}</button><button className="btn btn-primary" disabled={busy} onClick={send}><Upload size={16} />{t('Envoyer')}</button></div>
+      </div>
+    </div>
   )
 }
 

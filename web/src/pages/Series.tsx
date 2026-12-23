@@ -1,13 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw, Star } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { api, formatHours, img, isSquare, type ItemCard, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
 import { useInLibrary } from '../here'
 import { useCardSize } from '../cardSize'
 import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
+import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
+import { NameLinks, PeopleRow } from '../components/People'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
 import type { DetailInfo } from '../ext'
 import { Img } from '../components/Img'
@@ -32,6 +34,7 @@ export function SeriesPage() {
   const { data: s, isLoading } = useQuery({ queryKey: ['series', Number(id)], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
   const [more, setMore] = useState(false)
   useInLibrary(s?.libraryId)
+  const about = useAbout('series', s?.id)
   if (isLoading || !s) return <div className="pt-24"><Spinner /></div>
 
   const detail: DetailInfo = { ...s, type: 'series' }
@@ -59,7 +62,7 @@ export function SeriesPage() {
 
   return (
     <div className="pb-12">
-      <Backdrop backdrop={s.backdrop} cover={s.cover} />
+      <Backdrop backdrop={s.backdrop} banner={s.banner} poster={s.poster} cover={s.cover} />
       <div className="relative mx-auto -mt-[28vh] max-w-[1600px] px-4 sm:px-8">
         <div className="over flex flex-col gap-6 md:flex-row md:items-end md:gap-9">
           <div className={`mx-auto shrink-0 md:mx-0 ${square ? 'w-56 md:w-72' : 'w-44 md:w-64'}`}>
@@ -70,7 +73,7 @@ export function SeriesPage() {
             <h1 className="mt-1.5 text-[2rem] font-extrabold leading-[1.1] tracking-[-.025em] sm:text-5xl lg:text-[3.4rem]">{s.name}</h1>
             {s.originalName && s.originalName !== s.name && <div className="mt-1.5 text-dim">{s.originalName}</div>}
             <div className="facts mt-3.5 justify-center md:justify-start">
-              {s.authors && <span className="font-semibold text-fg">{s.authors.split(',').slice(0, 2).join(',')}</span>}
+              {s.authors && <span className="font-semibold text-fg"><NameLinks names={s.authors} people={about?.people} role="author" max={2} /></span>}
               {s.origin && <span title={t('Se lit {way}', { way: t(WAYS[s.reading ?? 'ltr']) })} className="flex items-center gap-1.5 font-semibold text-accent"><WayIcon way={s.reading} />{t(TYPES[s.origin])}</span>}
               {s.year && <span>{s.year}</span>}
               {s.status && <span>{STATUS[s.status] ? t(STATUS[s.status]) : s.status}</span>}
@@ -123,11 +126,17 @@ export function SeriesPage() {
             ) : <p className="text-dim">{t('Aucun résumé.')}</p>}
             {/* A single book: link it from here. In a series each book has its own page for it. */}
             {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
+            {about && <PeopleRow people={about.people} />}
+            {s.items.length === 1 && <>
+              <SagaSection about={about} itemId={s.items[0].id} />
+              <SameSection about={about} linked={(s.companions[s.items[0].id] ?? []).map(c => c.card.id)} />
+              <EditionsSection itemId={s.items[0].id} workId={about?.workId} />
+            </>}
             {s.items.length < 2 && <ExtSections detail={detail} />}
           </div>
           <Details detail={detail} rows={[
-            [t('Auteurs'), s.authors], [t('Narrateurs'), s.narrators], [t('Éditeur'), s.publisher], [t('Langue'), s.language], [t('Étiquettes'), s.tags],
-          ]} links={s.links} />
+            [t('Auteurs'), s.authors], [t('Narrateurs'), s.narrators], [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
+          ]} links={s.links} foot={<CreditsButton about={about} />} />
         </div>
 
         <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />
@@ -144,18 +153,30 @@ const TYPES = { manga: 'Manga', manhwa: 'Manhwa', manhua: 'Manhua' }
 const WAYS = { rtl: 'de droite à gauche', ltr: 'de gauche à droite', vertical: 'vers le bas, en continu' }
 function WayIcon({ way }: { way: SeriesDetail['reading'] }) { const I = way === 'vertical' ? ArrowDown : way === 'rtl' ? ArrowLeft : ArrowRight; return <I size={15} strokeWidth={2.6} /> }
 
-export function Backdrop({ backdrop, cover }: { backdrop: string | null; cover: string | null }) {
+/** The picture behind a page: a strip on a wide screen and a tall picture on a phone, when there are; else the backdrop, or the cover out of focus. */
+export function Backdrop({ backdrop, banner, poster, cover }: { backdrop: string | null; banner?: string | null; poster?: string | null; cover: string | null }) {
   return (
     <div className="melt relative h-[60vh] min-h-[380px] w-full overflow-hidden">
-      {backdrop
-        ? <img src={img(backdrop, 1920)} alt="" className="absolute inset-0 h-full w-full object-cover fade-in" />
+      {backdrop || banner || poster
+        ? <Wide backdrop={backdrop} banner={banner} poster={poster} className="absolute inset-0 h-full w-full object-cover fade-in" />
         : cover && <img src={img(cover, 400)} alt="" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-70 blur-3xl saturate-150" />}
       <div className="scrim-bottom absolute inset-0" />
     </div>
   )
 }
 
-export function Details({ rows, links, detail }: { rows: [string, string | null | undefined][]; links: { provider: string; name: string; url: string }[]; detail: DetailInfo }) {
+/** The one of the three whose shape is nearest to that of the screen; the browser chooses before it loads anything. */
+export function Wide({ backdrop, banner, poster, ...rest }: { backdrop: string | null; banner?: string | null; poster?: string | null } & React.ImgHTMLAttributes<HTMLImageElement>) {
+  return (
+    <picture className="contents">
+      {poster && <source media="(max-aspect-ratio: 4/5)" srcSet={img(poster, 960)} />}
+      {banner && <source media={backdrop ? '(min-aspect-ratio: 2/1)' : 'all'} srcSet={img(banner, 1920)} />}
+      <img src={img(backdrop ?? banner ?? poster, 1920)} alt="" {...rest} />
+    </picture>
+  )
+}
+
+export function Details({ rows, links, detail, foot }: { rows: [string, string | null | undefined][]; links: { provider: string; name: string; url: string }[]; detail: DetailInfo; foot?: ReactNode }) {
   // Plugins add rows (file size, end time) and links (other sites, where to borrow or buy), grouped.
   const extra = useExtDetails(detail)
   const shown = rows.filter(([, v]) => v)
@@ -165,7 +186,7 @@ export function Details({ rows, links, detail }: { rows: [string, string | null 
   if (shown.length === 0 && ownLinks.length === 0 && extra.rows.length === 0 && extra.links.length === 0) return null
   return (
     <div className="surface facts-panel h-fit">
-      {shown.map(([k, v]) => <div key={k}><h3>{k}</h3><div>{v}</div></div>)}
+      {shown.map(([k, v]) => <div key={k} className={/[\\/].*[\\/]/.test(v ?? '') ? 'wide' : undefined}><h3>{k}</h3><div>{v}</div></div>)}
       {extra.rows.map(r => (
         <div key={r.label} title={r.title}><h3><Svg html={r.icon} />{r.label}</h3><div>{r.value}</div></div>
       ))}
@@ -185,6 +206,7 @@ export function Details({ rows, links, detail }: { rows: [string, string | null 
           </div>
         </div>
       ))}
+      {foot}
     </div>
   )
 }

@@ -24,6 +24,8 @@ jobs:
         working-directory: web
       - run: dotnet build src/AthenaeumServer -c Release
       - run: deploy/build-plugins.sh
+      - name: Pictures of the community
+        run: python3 artwork/check.py
 
   desktop:
     name: Windows and Linux app

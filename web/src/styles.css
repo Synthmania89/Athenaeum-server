@@ -406,3 +406,19 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 .reader-wait { animation: reader-wait .25s .35s both }
 @keyframes reader-wait { from { opacity: 0 } to { opacity: 1 } }
 .strip-wait { background: radial-gradient(circle at 50% 50%, #ffffff14, transparent 38%) }
+
+/* ---------------------------------------------------------------- people, series of books, credits (2.2) */
+.portrait { display: block; position: relative; overflow: hidden; border-radius: 999px; background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--accent) 48%, var(--bg)), color-mix(in srgb, var(--accent) 16%, var(--bg)) 72%); box-shadow: 0 0 0 1px var(--hair-strong), 0 14px 24px -16px var(--shade); container-type: inline-size; }
+.portrait > span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 34cqw; letter-spacing: .02em; color: color-mix(in srgb, var(--text) 88%, transparent); }
+.portrait > div { position: absolute; inset: 0; }
+.person .portrait { transition: box-shadow .18s, transform .18s; }
+.person:hover .portrait, .person:focus-visible .portrait { box-shadow: 0 0 0 3px var(--accent), 0 16px 26px -14px var(--shade); }
+.person:hover > span:nth-child(2) { color: var(--accent-text); }
+.saga-number { position: absolute; inset-inline-start: .45rem; top: .45rem; z-index: 3; min-width: 1.75rem; height: 1.75rem; padding: 0 .45rem; display: grid; place-items: center; border-radius: 999px; font-size: .86rem; font-weight: 700; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--text); backdrop-filter: blur(8px); border: 1px solid var(--hair-strong); }
+.saga-here .card-img { box-shadow: 0 0 0 3px var(--accent), 0 16px 30px -16px var(--shade); }
+.saga-here .saga-number { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.credits { display: grid; gap: .95rem; }
+.credits > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: .2rem 1rem; }
+.credits dt { font-weight: 600; font-size: .92rem; color: var(--dim); overflow-wrap: anywhere; }
+.credits dd { margin: 0; font-size: .95rem; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .credits > div { grid-template-columns: 1fr; } }

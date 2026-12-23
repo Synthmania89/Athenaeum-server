@@ -1,8 +1,8 @@
 import { Owl } from '../components/Logo'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { ArrowDownAZ, ArrowUpZA, ListFilter } from 'lucide-react'
+import { ArrowDownAZ, ArrowUpZA, Feather, ListFilter } from 'lucide-react'
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, isSquare, kindLabel, type DrawnType, type LibraryKind, type PagedSeries } from '../api'
 import { useCardSize } from '../cardSize'
@@ -60,6 +60,7 @@ export function LibraryPage() {
           </div>
         </div>
         {lib?.kind === 'podcast' && <SubscribeButton library={lib.id} />}
+        {(lib?.kind === 'book' || lib?.kind === 'audiobook') && <Link to="/people" className="btn btn-ghost h-[2.35rem]"><Feather size={16} />{t('Auteurs et narrateurs')}</Link>}
         <div className="flex w-full gap-2 sm:w-auto">
           <div className="find min-w-0 flex-1 sm:w-60 sm:flex-none"><ListFilter size={16} /><input className="input" placeholder={t('Filtrer…')} aria-label={t('Filtrer…')} value={filter} onChange={e => setFilter(e.target.value)} /></div>
           <select className="input h-[2.35rem] w-36 shrink-0 rounded-full text-[.9rem] sm:w-44" value={sort} onChange={e => setSort(e.target.value)} aria-label={t('Ordre')}>

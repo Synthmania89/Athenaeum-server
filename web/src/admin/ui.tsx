@@ -3,7 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Folder, HardDrive, KeyRound, Save } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ADMIN_LINKS } from './links'
-import { api, type LibraryKind } from '../api'
+import { api, type LibraryKind, type SourceTerms } from '../api'
 import { Modal, Spinner, Toast } from '../components/Modal'
 import { t } from '../i18n'
 
@@ -12,8 +12,8 @@ import { t } from '../i18n'
 export interface AdminLibrary { id: number; name: string; kind: LibraryKind; paths: string[]; sortOrder: number; visible: boolean; adult: boolean; grouping: 'folder' | 'embeddedMetadata'; useLocalMetadata: boolean; imageFolders: boolean; fetchMetadata: boolean; metadataProviders: string | null; metadataLanguage: string | null; readingMode: string | null; coverKey: string | null; lastScanAt: string | null; series: number; items: number }
 export interface PluginSettingDef { key: string; label: string; type: 'text' | 'password' | 'number' | 'bool' | 'select' | 'textArea'; default: string | null; help: string | null; options: string[] | null }
 export interface PluginInfo { id: string; name: string; description: string; version: string; source: string; error: string | null; settings: PluginSettingDef[]; values: Record<string, string> }
-export interface ProviderInfo { key: string; name: string; supports: LibraryKind[]; configured: boolean; perItem: boolean; custom: boolean; description: string | null; signupUrl: string | null; keyNeed: 'none' | 'optional' | 'required'; pluginId: string | null; settingKeys: string[] }
-export interface ProvidersInfo { providers: ProviderInfo[]; order: Record<string, string[]> }
+export interface ProviderInfo { key: string; name: string; supports: LibraryKind[]; configured: boolean; perItem: boolean; custom: boolean; description: string | null; signupUrl: string | null; keyNeed: 'none' | 'optional' | 'required'; pluginId: string | null; settingKeys: string[]; terms: SourceTerms | null; allowed: boolean }
+export interface ProvidersInfo { providers: ProviderInfo[]; order: Record<string, string[]>; recommended: Record<string, string[]> }
 
 export const KINDS: LibraryKind[] = ['comic', 'manga', 'book', 'audiobook', 'podcast']
 
