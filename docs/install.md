@@ -47,18 +47,19 @@ The server now starts with Windows, even when nobody is signed in.
 
 ## Windows, with the .msi
 
-For administrators: group policy, Intune, scripts. `-en` and `-fr` only change the language of the installer.
+For administrators: group policy, Intune, scripts. The letters at the end (`-en`, `-fr`, `-es`, `-it`, `-pt`, `-de`, `-ru`, `-ja`,
+`-ar`) only change the language of the installer.
 
 ```
-msiexec /i AthenaeumServer-1.7.0-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100
+msiexec /i AthenaeumServer-2.0.0-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100
 ```
 
-The `.exe` can be quiet too: `AthenaeumServer-1.7.0-win-x64-setup.exe /S /DATADIR=D:\Athenaeum /PORT=8100`.
+The `.exe` can be quiet too: `AthenaeumServer-2.0.0-win-x64-setup.exe /S /DATADIR=D:\Athenaeum /PORT=8100`.
 
 ## Debian and Ubuntu
 
 ```sh
-sudo apt install ./athenaeum-server_1.7.0_amd64.deb
+sudo apt install ./athenaeum-server_2.0.0_amd64.deb
 ```
 
 The `./` matters: it tells apt that this is a file. The server starts by itself, on port 8100. To change the port or the data
@@ -77,7 +78,7 @@ them, for example with `sudo setfacl -R -m u:athenaeum:rX /srv/media`.
 One file for Fedora, openSUSE, Arch and all the others that have systemd:
 
 ```sh
-sudo bash athenaeum-server-1.7.0-linux-x64.run
+sudo bash athenaeum-server-2.0.0-linux-x64.run
 ```
 
 It asks for the data folder and the port, makes the service, and opens the firewall. Without questions: `--yes`. Everything
@@ -98,14 +99,14 @@ else: `--help`.
 | | |
 |---|---|
 | `/data` | Settings, accounts, covers, plugins. **This is what you back up.** Keep it on a local disk, not on a network share. |
-| `/media/…` | Your books, one line per folder. `:ro` (read-only) is enough: Athenaeum never changes them. |
+| `/media/…` | Your books, one line per folder. `:ro` (read-only) is enough: Athenaeum never changes them. The folder of podcasts that you subscribe to must be writable. |
 | `PUID`, `PGID` | The user and group the server runs as, `1000` if you say nothing. They must be allowed to read your books. `id` shows yours. |
 | `TZ` | Your time zone, such as `Europe/Paris`. |
 | Port | `8100` in the container. For another one outside: `"8200:8100"`. |
 
 - **Updating**: `docker compose pull`, then `docker compose up -d`.
 - **Stopping**: `docker compose down`. Your data stays in its folder.
-- **A version of your choice**: replace `latest` by its number, such as `:1.7.0`.
+- **A version of your choice**: replace `latest` by its number, such as `:2.0.0`.
 - **Building it yourself**: `docker build -t athenaeum .` in a copy of this repository.
 - Leave the data folder on `/data` in the dashboard: to move it, change the left side of the `volumes` line instead.
 
@@ -168,6 +169,10 @@ Android 8 or later.
 
 It keeps playing with the screen off, answers to the buttons of your headset, and shows comics in true full screen. To update,
 install the newer file over it.
+
+**Without a connection.** On the page of a book, tap **Keep on this device**; on a series, choose how many. When the server is
+out of reach, the app opens on the books that are on the phone. Your places are sent when the server is back. *On this
+device*, in the menu, shows what is there and how much room it takes, and can wait for Wi-Fi to download.
 
 *To change server*: on the sign-in page, **Change server**.
 

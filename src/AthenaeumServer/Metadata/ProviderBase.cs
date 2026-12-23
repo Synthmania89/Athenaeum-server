@@ -10,12 +10,14 @@ namespace AthenaeumServer.Metadata;
 public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSettings settings, ILogger log, TimeSpan minInterval) : IMetadataProviderSetup
 {
     /// <summary>Some services (Bangumi, MangaBaka) require "Name/version (+url)".</summary>
-    public const string UserAgent = "AthenaeumServer/1.2 (+https://github.com/athenaeum-server/athenaeum)";
+    public const string UserAgent = "AthenaeumServer/2.0 (+https://github.com/Synthmania89/athenaeum-server)";
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private DateTime _last = DateTime.MinValue;
     private DateTime _blockedUntil = DateTime.MinValue;
     protected IPluginSettings Settings => settings;
+    /// <summary>It answered "too many requests" and is left alone for a while.</summary>
+    public bool Paused => DateTime.UtcNow < _blockedUntil;
     protected string? Setting(string key) => settings.Get(BuiltInMetadataPlugin.PluginId, key);
     protected string Language => MetadataContext.Language.Value ?? Setting("language") ?? "fr";
 

@@ -29,6 +29,9 @@ public class EnhancedPlugin : IPlugin
     // Defaults for everyone; each user changes them in their own Enhanced panel.
     public IReadOnlyList<PluginSetting> Settings =>
     [
+        new("tags.look", "Verre des pastilles", SettingType.Select, "glass", null, ["glass", "crystal", "enamel"]),
+        new("tags.size", "Taille des pastilles (%)", SettingType.Number, "100"),
+        new("tags.glint", "Reflet quand on pointe une affiche", SettingType.Bool, "true"),
         new("tags.format", "Pastille de format (EPUB, CBZ, M4B…)", SettingType.Bool, "true"),
         new("tags.genre", "Icônes de genres", SettingType.Bool, "true"),
         new("tags.language", "Pastille de langue", SettingType.Bool, "true"),
@@ -222,10 +225,10 @@ public class EnhancedStore(IPluginStorage storage)
     private static string? Trim(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length > max ? s.Trim()[..max] : s.Trim();
 }
 
-/// <summary>The embedded browser files: icons.js + enhanced.js as one script, enhanced.css.</summary>
+/// <summary>The embedded browser files: icons.js, lang.js and enhanced.js as one script, enhanced.css.</summary>
 internal static class Asset
 {
-    public static readonly byte[] Script = Encoding.UTF8.GetBytes(Text("icons.js") + "\n" + Text("enhanced.js"));
+    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("enhanced.js") + "\n})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Text("enhanced.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..10];
 

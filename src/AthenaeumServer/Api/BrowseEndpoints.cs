@@ -19,6 +19,44 @@ public static class BrowseEndpoints
                 avatar = Media.Owls.Of(users.State(id).Avatar, ctx.User.Identity!.Name ?? ""), local = id >= 1_000_001, preferences = users.Preferences(id) });
         });
 
+        // What someone has read and heard here, for their profile.
+        api.MapGet("/me/stats", async (HttpContext ctx, AppDb db, CancellationToken ct) =>
+        {
+            var id = ctx.User.UserId();
+            var rows = await db.Progress.AsNoTracking().Where(p => p.UserId == id)
+                .Join(db.Items, p => p.ItemId, i => i.Id, (p, i) => new { p.Finished, p.Percent, p.Position, p.Page, i.Format, i.Duration, i.PageCount }).ToListAsync(ct);
+            var audio = rows.Where(r => r.Format == ItemFormat.Audio).ToList();
+            var paper = rows.Where(r => r.Format != ItemFormat.Audio).ToList();
+            return Results.Ok(new
+            {
+                finished = rows.Count(r => r.Finished),
+                current = rows.Count(r => !r.Finished && r.Percent > 0),
+                hours = Math.Round(audio.Sum(r => r.Finished ? r.Duration : r.Position) / 3600, 1),
+                pages = paper.Sum(r => r.Finished ? r.PageCount : r.PageCount > 0 ? Math.Min(r.Page + 1, r.PageCount) : 0),
+            });
+        });
+
+        // Where the person is in the books kept on a device.
+        api.MapGet("/me/progress", async (string ids, HttpContext ctx, AppDb db, CancellationToken ct) =>
+        {
+            var id = ctx.User.UserId();
+            var wanted = ids.Split(',').Select(x => int.TryParse(x, out var n) ? n : 0).Where(n => n > 0).Take(2000).ToList();
+            return (await db.Progress.AsNoTracking().Where(p => p.UserId == id && wanted.Contains(p.ItemId)).ToListAsync(ct)).ToDictionary(p => p.ItemId, p => Map.Progress(p));
+        });
+
+        // "Other apps" in the profile.
+        api.MapGet("/me/apps", async (HttpContext ctx, AppDb db, SettingsService settings, CancellationToken ct) =>
+        {
+            var id = ctx.User.UserId();
+            return Results.Ok(new { on = settings.GetBool("apps.others"), name = ctx.User.Identity!.Name, koreader = await db.Users.AnyAsync(u => u.Id == id && u.KoreaderHash != null, ct) });
+        });
+        // Whoever signed in before 2.0, or with a code, types the password once for KOReader.
+        api.MapPost("/me/apps/koreader", async (Auth.PasswordInput input, HttpContext ctx, AccountCheck accounts, CancellationToken ct) =>
+        {
+            var r = await accounts.CheckAsync(ctx.User.Identity!.Name, input.Password, ct);
+            return r.User?.Id == ctx.User.UserId() ? Results.NoContent() : Results.Json(new { error = r.Error ?? "Identifiant ou mot de passe invalide." }, statusCode: 400);
+        });
+
         api.MapPut("/me/preferences", async (HttpContext ctx, UserService users, UserPreferences prefs) =>
         {
             await users.SavePreferencesAsync(ctx.User.UserId(), prefs);
@@ -116,7 +154,7 @@ public static class BrowseEndpoints
                 i.Chapters.OrderBy(c => c.Index).Select(c => new ChapterDto(c.Index, c.Title, c.Start, c.End)).ToList(),
                 pos > 0 ? siblings[pos - 1] : null, pos >= 0 && pos < siblings.Count - 1 ? siblings[pos + 1] : null,
                 ImageVersion(i), i.ProviderIds, i.LockedFields, i.CoverLocked, meta.LinksFor(i.ProviderIds), i.MetadataFetchedAt, i.PublishedAt,
-                (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? []));
+                (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating));
         });
 
         // Everything the home page needs in one round trip.

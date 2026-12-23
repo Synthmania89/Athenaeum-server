@@ -66,8 +66,8 @@ export function LinkDialog({ item, onClose }: { item: Pick<ItemDetail, 'card' | 
           : t('Le livre audio choisi jouera pendant la lecture de « {name} ».', { name: itemLabel(item.card) })}
       </p>
       <div className="relative mb-3">
-        <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-dim" />
-        <input autoFocus className="input pl-9" value={q} onChange={e => setQ(e.target.value)} placeholder={t('Titre ou auteur')} aria-label={t('Titre ou auteur')} />
+        <Search size={17} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-dim" />
+        <input autoFocus className="input ps-9" value={q} onChange={e => setQ(e.target.value)} placeholder={t('Titre ou auteur')} aria-label={t('Titre ou auteur')} />
       </div>
       {error && <p className="mb-3 text-sm text-red-300">{error}</p>}
       {isLoading ? <Spinner label={t('Recherche…')} /> : !data || data.length === 0 ? (
@@ -78,8 +78,8 @@ export function LinkDialog({ item, onClose }: { item: Pick<ItemDetail, 'card' | 
           <ul className="space-y-1">
             {data.map(c => (
               <li key={c.item.card.id}>
-                <button disabled={busy != null} onClick={() => void pick(c)} className={`flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/8 ${c.linked ? 'bg-accent-soft' : ''}`}>
-                  <span className="h-14 w-10 shrink-0 overflow-hidden rounded bg-black/30"><Img k={c.item.card.cover} hash={c.item.card.blurhash} width={200} className="h-full w-full" /></span>
+                <button disabled={busy != null} onClick={() => void pick(c)} className={`flex w-full items-center gap-3 rounded-lg p-2 text-start hover:bg-fg/8 ${c.linked ? 'bg-accent-soft' : ''}`}>
+                  <span className="h-14 w-10 shrink-0 overflow-hidden rounded bg-well"><Img k={c.item.card.cover} hash={c.item.card.blurhash} width={200} className="h-full w-full" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{itemLabel(c.item.card)}</span>
                     <span className="block truncate text-xs text-dim">{[c.item.seriesName !== c.item.card.title ? c.item.seriesName : null, c.item.authors].filter(Boolean).join(' · ')}</span>
@@ -111,20 +111,20 @@ export function CompanionSection({ item, companions }: { item: Pick<ItemDetail, 
     void qc.invalidateQueries({ queryKey: ['item'] }); void qc.invalidateQueries({ queryKey: ['series'] })
   }
   return (
-    <section className="mt-8">
-      <h2 className="mb-3 text-lg font-bold">{t('Lire et écouter')}</h2>
+    <section className="mt-10">
+      <h2 className="sect-title mb-4">{t('Lire et écouter')}</h2>
       {companions.length > 0 ? (
         <div className="grid gap-3 xl:grid-cols-2">
           {companions.map(c => {
             const pct = c.card.progress?.finished ? 1 : c.card.progress?.percent ?? 0
             return (
-              <div key={c.card.id} className="surface flex items-center gap-4 rounded-xl p-3">
-                <Link to="/item/$id" params={{ id: String(c.card.id) }} className={`shrink-0 overflow-hidden rounded-md bg-black/30 ${c.card.format === 'audio' ? 'h-20 w-20' : 'h-20 w-14'}`}>
+              <div key={c.card.id} className="surface flex items-center gap-4 p-3.5">
+                <Link to="/item/$id" params={{ id: String(c.card.id) }} className={`shrink-0 overflow-hidden rounded-md bg-well ${c.card.format === 'audio' ? 'h-20 w-20' : 'h-20 w-14'}`}>
                   <Img k={c.card.cover} hash={c.card.blurhash} width={200} className="h-full w-full" />
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link to="/item/$id" params={{ id: String(c.card.id) }} className="block truncate text-sm font-semibold hover:underline">{itemLabel(c.card)}</Link>
-                  <div className="truncate text-xs text-dim">{[formatOf(c), c.card.format === 'audio' ? c.narrators : c.libraryName, pct > 0 ? (pct === 1 ? t('Terminé') : `${Math.max(1, Math.round(pct * 100))} %`) : null].filter(Boolean).join(' · ')}</div>
+                  <div className="truncate text-xs text-dim">{[formatOf(c), c.card.format === 'audio' ? c.narrators : c.libraryName, pct > 0 ? (pct === 1 ? t('Terminé') : `${Math.max(1, Math.round(pct * 100))} %`) : null].filter(Boolean).join(', ')}</div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {/* One link: the page's main buttons already do it. */}
                     {companions.length > 1 && (

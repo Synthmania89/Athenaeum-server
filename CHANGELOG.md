@@ -1,5 +1,63 @@
 # Changes
 
+## 2.0.0
+
+**A new look**
+- The whole interface was drawn again, with the same themes and the same owl: a floating header with real tabs, larger
+  covers and banners, a "Continue" row in the colours of each book, new pages for series, books, profile, administration,
+  sign-in and player.
+- The badges are now pieces of coloured glass.
+
+**In nine languages**
+- Spanish, Italian, Portuguese (Brazil), German, Russian, Japanese and Arabic join English and French: the interface, the
+  plugins, the apps, the installers and the owl next to the clock. Arabic is written from right to left, everywhere.
+- Arabic and Hebrew EPUBs turn their pages the right way.
+- The summaries can be asked for in any of these languages.
+
+**Podcasts that arrive by themselves**
+- Subscribe to a show, by its name or by the address of its feed. New episodes are downloaded as they come out: all of them,
+  the latest ones, or only those you pick. Keep them all, or the most recent.
+- Bring your subscriptions from another app, with an OPML file.
+
+**Your library in other apps**
+- **OPDS**: browse and download from KOReader, Moon+ Reader, Librera, Panels and others.
+- **KOReader** picks up at the page where you stopped here, and the other way round.
+- **Mihon** reads your comics and manga, and marks the chapters as read here.
+- The addresses are in My profile › Other apps. The administrator can close this access.
+  [The guide](https://github.com/Synthmania89/athenaeum-server/blob/main/docs/other-apps.md).
+
+**Android: without a connection**
+- *Keep on this device*, on the page of a book or a series: comics, books and audiobooks to read and listen to on a plane or
+  in the metro. Your places are sent to the server when it is back.
+
+**Metadata**
+- When a source gives a cover and nothing else, the next ones are asked for the summary, the genres, the rating and the rest,
+  until the page is complete. Books already in the library are completed at the next search.
+
+**Fixed**
+- The volume really goes above 100 %, up to 150 %.
+- The × of "Continue" takes the book out of the row, whatever the time zone of the server.
+- Windows installer: the end of the last page was cut off, and so was a box of the settings page.
+- Linux installer: it could believe that the ICU library was missing, and sort names without the rules of the language. The
+  update puts this right by itself.
+- The names of the metadata sources were cut off in narrow windows.
+
+**Good to know before you update**
+- Your own CSS may need a touch: the names of some parts of the pages have changed.
+- Update Enhanced, Requests and Book of the Day too, in Administration › Plugins.
+- Google now wants a free key for Google Books. Without one, the other sources do the work.
+- KOReader sync needs you to sign in once with your password, on the web, after this update.
+
+**Enhanced 1.2.0**
+- Badges in three styles, stained glass, smoked crystal and enamel, in the size you like, with a gleam when a cover is
+  pointed at. In nine languages.
+
+**Requests 1.1.0**, **Book of the Day 1.1.0**
+- In nine languages, and in the new look.
+
+**Apps 1.1.0**
+- Android keeps books on the device. All of them speak the nine languages.
+
 ## 1.7.0
 
 **New**

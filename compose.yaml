@@ -15,3 +15,4 @@ services:
       - ./athenaeum-data:/data    # settings, accounts, covers, plugins: this is what you back up
       - /path/to/books:/media/books:ro            # <-- your folders, as many lines as you need
       - /path/to/audiobooks:/media/audiobooks:ro  # <--
+      # - /path/to/podcasts:/media/podcasts       # <-- without :ro, when the server subscribes to podcasts

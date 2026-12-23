@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback">التشغيل</string>
+    <string name="playback_channel">أدوات التحكم في الاستماع</string>
+    <string name="play">تشغيل</string>
+    <string name="pause">إيقاف مؤقت</string>
+    <string name="back30">رجوع 30 ثانية</string>
+    <string name="forward30">تقديم 30 ثانية</string>
+    <string name="previous_chapter">الفصل السابق</string>
+    <string name="next_chapter">الفصل التالي</string>
+    <string name="stop">إيقاف</string>
+    <string name="settings">إعدادات التطبيق</string>
+    <string name="change_server">تغيير الخادم</string>
+    <string name="keep_awake">إبقاء الشاشة مضاءة أثناء القراءة</string>
+    <string name="full_screen">القراءة بملء الشاشة</string>
+    <string name="volume_pages">قلب الصفحات بزرّي الصوت</string>
+    <string name="credit">من صنع Synthmania وNyx</string>
+    <string name="reload">إعادة التحميل</string>
+    <string name="close">إغلاق</string>
+    <string name="downloading">جارٍ تنزيل %1$s</string>
+    <string name="old_webview">يحتاج هذا الجهاز إلى إصدار أحدث من «Android System WebView». حدّثه من متجر Play ثم افتح Athenaeum من جديد.</string>
+    <string name="downloads">الكتب المحفوظة على هذا الجهاز</string>
+    <string name="keeping">جارٍ التنزيل على هذا الجهاز</string>
+</resources>

@@ -6,10 +6,26 @@
 (APP => {
   'use strict'
   if (window.AthenaeumApp || window.top !== window) return
-  const fr = () => (document.documentElement.lang || navigator.language || '').startsWith('fr')
+  // The two entries that the app adds to the menu of the interface, in its nine languages.
+  const WORDS = {
+    en: ['App settings', 'Change server'],
+    fr: ['Réglages de l\'application', 'Changer de serveur'],
+    es: ['Ajustes de la aplicación', 'Cambiar de servidor'],
+    it: ['Impostazioni dell\'app', 'Cambia server'],
+    pt: ['Configurações do aplicativo', 'Trocar de servidor'],
+    de: ['App-Einstellungen', 'Server wechseln'],
+    ru: ['Настройки приложения', 'Сменить сервер'],
+    ja: ['アプリの設定', 'サーバーを変える'],
+    ar: ['إعدادات التطبيق', 'تغيير الخادم'],
+  }
+  const words = () => WORDS[(document.documentElement.lang || navigator.language || '').toLowerCase().slice(0, 2)] || WORDS.en
   const post = (type, data) => { try { APP.post(type, data || {}) } catch { /* the app is closing */ } }
   // The web interface looks at this to offer what only an app can do.
-  window.AthenaeumApp = Object.freeze({ platform: APP.platform, version: APP.version, changeServer: () => post('server'), settings: () => post('settings') })
+  // On Android, books can be kept on the device: send() asks, listen() hears what changes.
+  let hear = null, missed = []
+  const offline = APP.platform === 'android' ? { send: (method, args) => post('offline', { method, args }), listen: f => { hear = f; missed.splice(0).forEach(f) } } : undefined
+  if (offline) Object.defineProperty(window, '__athOffline', { value: s => { if (hear) hear(s); else missed = [...missed.slice(-20), s] } })
+  window.AthenaeumApp = Object.freeze({ platform: APP.platform, version: APP.version, changeServer: () => post('server'), settings: () => post('settings'), offline })
 
   let A = null, item = null, wanted = 0
 
@@ -76,8 +92,8 @@
   // ---------------------------------------------------------------- start: when the interface is there
   const ICON = p => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`
   function menu() {
-    if (APP.platform === 'android') A.menu.register('settings', { label: fr() ? 'Réglages de l\'application' : 'App settings', icon: ICON('<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>'), run: () => post('settings') })
-    A.menu.register('server', { label: fr() ? 'Changer de serveur' : 'Change server', icon: ICON('<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/>'), run: () => post('server') })
+    if (APP.platform === 'android') A.menu.register('settings', { label: words()[0], icon: ICON('<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>'), run: () => post('settings') })
+    A.menu.register('server', { label: words()[1], icon: ICON('<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/>'), run: () => post('server') })
   }
   function start() {
     if (!window.Athenaeum) return

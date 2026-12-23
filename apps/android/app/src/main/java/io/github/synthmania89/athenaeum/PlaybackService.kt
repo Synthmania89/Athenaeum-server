@@ -194,7 +194,7 @@ class PlaybackService : Service() {
         coverUrl = url; cover = null
         if (url == null) return
         thread {
-            val picture = try {
+            val picture = Offline.file(url)?.let { BitmapFactory.decodeFile(it.path) } ?: try {
                 (URL(url).openConnection() as HttpURLConnection).run {
                     connectTimeout = 8000; readTimeout = 8000
                     CookieManager.getInstance().getCookie(url)?.let { setRequestProperty("Cookie", it) }

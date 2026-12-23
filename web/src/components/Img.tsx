@@ -5,7 +5,7 @@ import { img } from '../api'
 const cache = new Map<string, string>()
 
 /** Blurhash -> tiny data URL, decoded once per hash. */
-function blurUrl(hash: string | null | undefined) {
+export function blurUrl(hash: string | null | undefined) {
   if (!hash) return undefined
   const hit = cache.get(hash)
   if (hit) return hit

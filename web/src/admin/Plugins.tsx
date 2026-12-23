@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import type React from 'react'
 import { api, ApiError } from '../api'
 import { Modal, Spinner } from '../components/Modal'
-import { t } from '../i18n'
+import { t, tm } from '../i18n'
 import { RestartBanner } from './System'
 import { Page, PluginCard, useFlash, type PluginInfo } from './ui'
 
@@ -47,7 +47,7 @@ export function AdminPlugins() {
     try {
       const r = await api.get<{ updates: Update[]; errors: { repository: string; error: string }[] }>('api/admin/plugins/updates?refresh=true')
       qc.setQueryData(['admin', 'plugins', 'updates'], r)
-      if (r.errors.length) flash(`${r.errors[0].repository} : ${t(r.errors[0].error)}`, 'error')
+      if (r.errors.length) flash(`${r.errors[0].repository} : ${tm(r.errors[0].error)}`, 'error')
       else flash(r.updates.length ? t('{n} mise(s) à jour disponible(s).', { n: r.updates.length }) : t('Tous les plugins sont à jour.'))
     } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') } finally { setChecking(false) }
   }
@@ -83,9 +83,9 @@ export function AdminPlugins() {
         <button className="btn btn-primary" onClick={() => file.current?.click()}><Upload size={16} />{t('Installer un .zip')}</button>
       </>}>
       <RestartBanner />
-      <div className="mb-5 flex gap-1.5">
+      <div className="segments mb-6" role="tablist">
         {([['installed', t('Installés'), Package], ['catalog', t('Catalogue'), Store], ['repos', t('Dépôts'), Download]] as const).map(([k, label, Icon]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${tab === k ? 'bg-accent text-black' : 'surface hover:bg-white/8'}`}><Icon size={16} />{label}{k === 'installed' && ready.length > 0 && <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold ${tab === k ? 'bg-black text-accent' : 'bg-accent text-black'}`}>{ready.length}</span>}</button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}><Icon size={16} />{label}{k === 'installed' && ready.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-on-accent">{ready.length}</span>}</button>
         ))}
       </div>
 
@@ -94,7 +94,7 @@ export function AdminPlugins() {
       {tab === 'installed' && (installed.isLoading ? <Spinner /> : (
         <>
           {ready.length > 1 && (
-            <div className="surface mb-4 flex flex-wrap items-center gap-3 rounded-xl p-4">
+            <div className="surface mb-4 flex flex-wrap items-center gap-3 p-4">
               <ArrowUpCircle size={20} className="text-accent" /><span className="flex-1 text-sm font-semibold">{t('{n} mise(s) à jour disponible(s).', { n: ready.length })}</span>
               <button className="btn btn-primary h-9" disabled={!!updating} onClick={() => void update(ready)}>{t('Tout mettre à jour')}</button>
             </div>
@@ -103,7 +103,7 @@ export function AdminPlugins() {
             {installed.data?.plugins.map(p => {
               const u = updates.data?.updates.find(x => x.id.toLowerCase() === p.id.toLowerCase())
               return (
-                <article key={p.id + (p.folder ?? '')} className="surface flex flex-col rounded-2xl p-4">
+                <article key={p.id + (p.folder ?? '')} className="surface flex flex-col p-5">
                   <div className="flex gap-4">
                     <Logo src={p.logo} />
                     <div className="min-w-0 flex-1">
@@ -176,9 +176,9 @@ function Catalog({ flash, onInstalled }: { flash: (s: string, tone?: 'ok' | 'err
   const list = catalog.data?.plugins ?? []
   return (
     <>
-      {catalog.data?.errors.map(e => <p key={e.repository} className="mb-3 text-sm text-red-400">{e.repository} : {t(e.error)}</p>)}
+      {catalog.data?.errors.map(e => <p key={e.repository} className="mb-3 text-sm text-red-400">{e.repository} : {tm(e.error)}</p>)}
       {list.length === 0 && (
-        <div className="surface rounded-2xl p-8 text-center text-sm text-dim">
+        <div className="surface p-8 text-center text-sm text-dim">
           <Store size={30} className="mx-auto mb-3 text-accent" />
           {t('Aucun plugin disponible. Ajoutez un dépôt avec un lien ci-dessus.')}
         </div>
@@ -187,10 +187,10 @@ function Catalog({ flash, onInstalled }: { flash: (s: string, tone?: 'ok' | 'err
         {list.map(p => {
           const latest = p.versions[0]?.version
           return (
-            <div key={p.repository + p.guid} className="surface flex flex-col rounded-xl p-4">
+            <div key={p.repository + p.guid} className="surface flex flex-col p-5">
               <div className="mb-3 flex items-center gap-3">
                 <Logo src={p.imageUrl} size={72} />
-                <div className="min-w-0"><div className="truncate font-semibold">{p.name}</div><div className="truncate text-xs text-dim">{[p.category, p.owner, p.repositoryName].filter(Boolean).join(' · ')}</div></div>
+                <div className="min-w-0"><div className="truncate font-semibold">{p.name}</div><div className="truncate text-xs text-dim">{[p.category, p.owner].filter(Boolean).join(', ')}</div></div>
               </div>
               <p className="mb-3 line-clamp-4 text-xs leading-relaxed text-dim">{p.overview ?? p.description}</p>
               <div className="mt-auto flex items-center gap-2">
@@ -225,7 +225,7 @@ function AddLink({ onRepository, onInstalled, flash }: { onRepository: () => voi
     } catch (x) { flash(x instanceof ApiError ? [x.message, x.detail].filter(Boolean).join(' ') : t('Erreur'), 'error') } finally { setBusy(false) }
   }
   return (
-    <form onSubmit={add} className="surface mb-4 rounded-2xl p-4">
+    <form onSubmit={add} className="surface mb-5 p-5">
       <label className="mb-2 flex items-center gap-2 text-sm font-semibold" htmlFor="plugin-link"><LinkIcon size={16} className="text-accent" />{t('Ajouter par un lien')}</label>
       <div className="flex flex-wrap gap-2">
         <input id="plugin-link" className="input min-w-0 flex-[1_1_16rem]" type="url" inputMode="url" placeholder="https://…/manifest.json" value={url} onChange={e => setUrl(e.target.value)} />
@@ -248,7 +248,7 @@ function Repositories({ flash }: { flash: (s: string) => void }) {
         const mine = catalog.data?.plugins.filter(p => p.repository === r.url) ?? []
         const error = catalog.data?.errors.find(e => e.repository === r.url)?.error
         return (
-          <article key={r.url} className="surface mb-3 flex flex-wrap items-center gap-3 rounded-2xl p-4">
+          <article key={r.url} className="surface mb-3 flex flex-wrap items-center gap-3 p-5">
             <div className="min-w-0 flex-[1_1_16rem]">
               <h3 className="font-bold">{r.name}</h3>
               <p className="break-all font-mono text-xs text-dim">{r.url}</p>

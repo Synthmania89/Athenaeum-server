@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api, ApiError, kindLabel, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Modal } from '../components/Modal'
-import { t } from '../i18n'
+import { LANGUAGES, t } from '../i18n'
 import { ProviderOrderList, useProviders } from './Sources'
 import { FolderPicker, KINDS, Toggle, type AdminLibrary } from './ui'
 
@@ -70,7 +70,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
           <label className="label">{t('Type de contenu')}</label>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {KINDS.map(k => { const Icon = kindIcon(k); return (
-              <button key={k} type="button" onClick={() => pickKind(k)} className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-xs ${v.kind === k ? 'border-accent bg-accent-soft text-accent' : 'border-line-dark hover:bg-white/5'}`}><Icon size={20} />{kindLabel(k)}</button>
+              <button key={k} type="button" onClick={() => pickKind(k)} className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-xs ${v.kind === k ? 'border-accent bg-accent-soft text-accent' : 'border-line-dark hover:bg-fg/5'}`}><Icon size={20} />{kindLabel(k)}</button>
             ) })}
           </div>
           <p className="mt-2 text-xs leading-relaxed text-dim">{t(KIND_HELP[v.kind])}</p>
@@ -86,7 +86,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
         <div>
           <label className="label">{t('Dossiers')}</label>
           {v.paths.map((p, n) => (
-            <div key={p} className="mb-1.5 flex items-center gap-2 rounded-lg bg-black/25 px-3 py-2 text-sm">
+            <div key={p} className="mb-1.5 flex items-center gap-2 rounded-lg bg-well px-3 py-2 text-sm">
               <Folder size={15} className="text-accent" /><span className="flex-1 truncate font-mono text-xs">{p}</span>
               <button className="text-dim hover:text-red-300" onClick={() => set('paths', v.paths.filter((_, i) => i !== n))}><Trash2 size={14} /></button>
             </div>
@@ -100,7 +100,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
           </div>
         </div>
 
-        <div className="rounded-xl bg-black/15 p-3">
+        <div className="rounded-xl bg-well p-3">
           <div className="mb-1 text-sm font-semibold">{t('Options')}</div>
           <Toggle checked={v.useLocalMetadata} onChange={x => set('useLocalMetadata', x)} label={t('Lire les métadonnées des fichiers')}
             help={visual ? t('ComicInfo.xml et OPF ; prioritaires sur le premier rapprochement.') : t('Balises des fichiers audio et metadata.json.')} />
@@ -110,7 +110,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
           <Toggle checked={v.adult} onChange={x => { setAdultChosen(true); set('adult', x) }} label={t('Contenu 18+')} help={t('Seulement pour les comptes qui ont le droit au 18+ (Administration › Utilisateurs).')} />
         </div>
 
-        <div className="rounded-xl bg-black/15 p-3">
+        <div className="rounded-xl bg-well p-3">
           <Toggle checked={v.fetchMetadata} onChange={x => set('fetchMetadata', x)} label={t('Chercher les métadonnées en ligne')} help={t('Résumés, genres, couvertures et bannières.')} />
           {v.fetchMetadata && prov.data && (
             <div className="mt-2 space-y-3">
@@ -125,7 +125,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
                 <Globe size={15} className="text-dim" />
                 <label className="text-sm">{t('Langue des métadonnées')}</label>
                 <select className="input h-8 w-40 text-xs" value={v.metadataLanguage ?? ''} onChange={e => set('metadataLanguage', e.target.value || null)}>
-                  <option value="">{t('Par défaut')}</option><option value="fr">Français</option><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="de">Deutsch</option>
+                  <option value="">{t('Par défaut')}</option>{LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
               </div>
             </div>

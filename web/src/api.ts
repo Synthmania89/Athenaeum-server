@@ -1,4 +1,4 @@
-import { t } from './i18n'
+import { t, tm } from './i18n'
 
 // Typed client for Athenaeum Server. Every URL is relative ("api/...") so it resolves against
 // <base href>, which the server sets to "/" or "/srv/" depending on how the page was opened.
@@ -7,7 +7,7 @@ export type LibraryKind = 'comic' | 'manga' | 'book' | 'audiobook' | 'podcast'
 export type ItemFormat = 'archive' | 'pdf' | 'epub' | 'imageFolder' | 'audio'
 export type NumberKind = 'none' | 'volume' | 'chapter' | 'issue' | 'episode'
 
-export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string }
+export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string; pointer?: string | null }
 export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null }
 export interface SeriesCard {
   id: number; libraryId: number; name: string; cover: string | null; blurhash: string | null; aspect: number; itemCount: number; year: number | null; authors: string | null; addedAt: string; updatedAt: string; readPercent: number
@@ -30,7 +30,7 @@ export interface SeriesDetail {
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
 export interface ItemDetail {
-  card: ItemCard; libraryId: number; kind: LibraryKind; seriesName: string; seriesCover: string | null; summary: string | null
+  card: ItemCard; libraryId: number; kind: LibraryKind; seriesName: string; seriesCover: string | null; seriesBackdrop: string | null; tags: string | null; ageRating: string | null; rating: number | null; summary: string | null
   authors: string | null; narrators: string | null; genres: string | null; publisher: string | null; language: string | null; isbn: string | null
   size: number; path: string; tracks: Track[]; chapters: Chapter[]; prevId: number | null; nextId: number | null; version: string
   providerIds: string; lockedFields: string; coverLocked: boolean; links: ExternalLink[]; metadataFetchedAt: string | null; publishedAt: string | null
@@ -67,7 +67,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     credentials: 'same-origin',
     headers: body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-  })
+  }).catch((e: unknown) => { window.dispatchEvent(new Event('ath:lost')); throw e })
+  // A proxy that answers for a stopped server.
+  if (res.status >= 502 && res.status <= 504 && !res.headers.has('x-offline')) window.dispatchEvent(new Event('ath:lost'))
   if (res.status === 401 && !url.startsWith('api/auth/')) {
     window.dispatchEvent(new Event('ath:unauthorized'))
   }
@@ -75,7 +77,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     let message = res.statusText
     let detail: string | undefined
     try { const j = await res.json(); message = j.error ?? j.title ?? message; detail = j.detail } catch { /* not json */ }
-    throw new ApiError(res.status, t(message), detail)
+    throw new ApiError(res.status, tm(message), detail)
   }
   if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T
   const type = res.headers.get('content-type') ?? ''
@@ -106,7 +108,7 @@ export function formatDuration(seconds: number) {
 
 export function formatHours(seconds: number) {
   const h = Math.floor(seconds / 3600), m = Math.round((seconds % 3600) / 60)
-  return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : t('{n} min', { n: m })
+  return h > 0 ? t('{h} h {m}', { h, m: String(m).padStart(2, '0') }) : t('{n} min', { n: m })
 }
 
 export function itemLabel(i: Pick<ItemCard, 'number' | 'numberKind' | 'numberLabel' | 'title' | 'fileName' | 'isSpecial'>) {

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback">Воспроизведение</string>
+    <string name="playback_channel">Управление прослушиванием</string>
+    <string name="play">Воспроизвести</string>
+    <string name="pause">Пауза</string>
+    <string name="back30">Назад на 30 секунд</string>
+    <string name="forward30">Вперёд на 30 секунд</string>
+    <string name="previous_chapter">Предыдущая глава</string>
+    <string name="next_chapter">Следующая глава</string>
+    <string name="stop">Остановить</string>
+    <string name="settings">Настройки приложения</string>
+    <string name="change_server">Сменить сервер</string>
+    <string name="keep_awake">Не гасить экран во время чтения</string>
+    <string name="full_screen">Читать во весь экран</string>
+    <string name="volume_pages">Листать страницы кнопками громкости</string>
+    <string name="credit">Сделано Synthmania и Nyx</string>
+    <string name="reload">Обновить</string>
+    <string name="close">Закрыть</string>
+    <string name="downloading">Скачивается %1$s</string>
+    <string name="old_webview">Этому устройству нужен более новый «Android System WebView». Обновите его в Play Маркете и снова откройте Athenaeum.</string>
+    <string name="downloads">Книги на этом устройстве</string>
+    <string name="keeping">Скачивается на это устройство</string>
+</resources>

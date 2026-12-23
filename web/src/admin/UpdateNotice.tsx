@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Download, RefreshCw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { api, ApiError } from '../api'
-import { t } from '../i18n'
+import { t, tm } from '../i18n'
 
 export interface ServerUpdate { current: string; latest: string | null; newer: boolean; url: string | null; notes: string | null; publishedAt: string | null; fileName: string | null; fileUrl: string | null; fileSize: number; command: string | null; checkedAt: string; error: string | null }
 const KEY = ['admin', 'system', 'update']
@@ -16,7 +16,7 @@ function Notes({ text }: { text: string }) {
   })
   // A line that goes on, indented under its bullet, belongs to it.
   const lines = text.replace(/\r/g, '').replace(/\n {2,}(?=\S)/g, ' ').split('\n').filter(l => l.trim())
-  return <div className="space-y-1.5">{lines.map((l, i) => (l.startsWith('- ') ? <p key={i} className="relative pl-4 before:absolute before:left-0 before:content-['•']">{inline(l.slice(2))}</p> : <p key={i} className="pt-1.5">{inline(l.replace(/^#+ /, ''))}</p>))}</div>
+  return <div className="space-y-1.5">{lines.map((l, i) => (l.startsWith('- ') ? <p key={i} className="relative ps-4 before:absolute before:start-0 before:content-['•']">{inline(l.slice(2))}</p> : <p key={i} className="pt-1.5">{inline(l.replace(/^#+ /, ''))}</p>))}</div>
 }
 
 /** Top of the dashboard: a newer Athenaeum Server is out. */
@@ -26,11 +26,11 @@ export function UpdateNotice() {
   const [copied, setCopied] = useState(false)
   if (!u?.newer) return null
   return (
-    <section className="mb-5 rounded-2xl border border-accent bg-accent-soft p-5">
+    <section className="mb-5 rounded-[1.1rem] border border-accent bg-accent-soft p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Sparkles size={22} className="text-accent" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-bold">{t('Athenaeum Server {v} est sorti', { v: u.latest ?? '' })}</h2>
+          <h2 className="sect-title">{t('Athenaeum Server {v} est sorti', { v: u.latest ?? '' })}</h2>
           <p className="text-sm text-dim">{t('Ce serveur est en version {v}.', { v: u.current })} {u.fileName ? t('Téléchargez le fichier et lancez-le sur le serveur : les bibliothèques, les comptes et les réglages restent.') : u.command ? t('À taper dans le dossier de compose.yaml :') : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -39,7 +39,7 @@ export function UpdateNotice() {
             : u.url && <a className="btn btn-primary" href={u.url} target="_blank" rel="noreferrer">{t('Voir la page')}</a>}
         </div>
       </div>
-      {u.command && <div className="mt-3 flex items-center gap-2"><code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-lg bg-black/30 px-3 py-2 text-sm">{u.command}</code>
+      {u.command && <div className="mt-3 flex items-center gap-2"><code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-lg bg-well px-3 py-2 text-sm">{u.command}</code>
         <button className="btn btn-ghost btn-icon" title={t('Copier')} aria-label={t('Copier')} onClick={() => void navigator.clipboard?.writeText(u.command!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}><Copy size={16} className={copied ? 'text-accent' : ''} /></button></div>}
       {open && u.notes && <div className="mt-4 max-h-96 overflow-y-auto border-t border-line-dark pt-4 text-sm"><Notes text={u.notes} /></div>}
     </section>
@@ -59,7 +59,7 @@ export function VersionState() {
   const u = q.data
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2">
-      <span className="text-dim">{failed ?? (u?.error ? t(u.error) : u?.newer ? t('{v} est sorti', { v: u.latest ?? '' }) : u?.latest ? t('à jour') : '')}</span>
+      <span className="text-dim">{failed ?? (u?.error ? tm(u.error) : u?.newer ? t('{v} est sorti', { v: u.latest ?? '' }) : u?.latest ? t('à jour') : '')}</span>
       <button className="inline-flex items-center gap-1 text-accent hover:underline" disabled={busy} onClick={() => void check()}><RefreshCw size={13} className={busy ? 'animate-spin' : ''} />{t('Vérifier')}</button>
     </span>
   )

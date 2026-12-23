@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.synthmania89.athenaeum"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10001
-        versionName = "1.0.1"
+        versionCode = 10100
+        versionName = "1.1.0"
     }
     signingConfigs {
         if (signing.getProperty("storeFile") != null) create("release") {
@@ -44,7 +44,7 @@ android {
     buildFeatures { buildConfig = true }
     // The "which server?" page is shared with the Windows and Linux apps: assets/connect/ comes from apps/shared/connect.
     sourceSets["main"].assets.srcDir("../../shared")
-    androidResources { localeFilters += listOf("en", "fr") }
+    androidResources { localeFilters += listOf("en", "fr", "es", "it", "pt", "de", "ru", "ja", "ar") }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     lint { checkReleaseBuilds = false }

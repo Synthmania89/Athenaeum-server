@@ -54,7 +54,7 @@ public class TokenService(AppOptions options)
     }
 }
 
-public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, ILoggerFactory l, UrlEncoder e, TokenService tokens, UserService users, ApiKeyService apiKeys)
+public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, ILoggerFactory l, UrlEncoder e, TokenService tokens, UserService users, ApiKeyService apiKeys, AccountCheck accounts, SettingsService settings)
     : AuthenticationHandler<AuthenticationSchemeOptions>(o, l, e)
 {
     public const string SchemeName = "AthToken";
@@ -75,6 +75,14 @@ public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, IL
 
         string? raw = null;
         var auth = Request.Headers.Authorization.ToString();
+        // Other apps (OPDS readers, Mihon) send the name and the password. Only at their own addresses: a proxy in front of the
+        // server may have a password of its own, sent along with everything.
+        if (auth.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase) && OtherApps.Paths.Mine(Request.Path) && settings.GetBool("apps.others"))
+        {
+            var who = await accounts.CheckBasicAsync(auth[6..], Context.RequestAborted);
+            if (who?.User is not { } person) return AuthenticateResult.Fail(who?.Error ?? "invalid credentials");
+            return Success(person.Id, person.Username, users.State(person.Id).LocalRole ?? person.Role);
+        }
         if (auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) raw = auth[7..].Trim();
         raw ??= Request.Cookies[TokenService.CookieName];
         // Media elements and future mobile clients can pass the token in the query string.
@@ -87,6 +95,13 @@ public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, IL
         if (state.Disabled) return AuthenticateResult.Fail("disabled");
         await users.TouchAsync(p);
         return Success(p.Uid, p.Name, state.LocalRole ?? p.Role);
+    }
+
+    /// <summary>Only the addresses made for other apps ask for a name and a password this way: elsewhere a browser would open its own window for it.</summary>
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        if (OtherApps.Paths.Mine(Request.Path)) Response.Headers.WWWAuthenticate = "Basic realm=\"Athenaeum\", charset=\"UTF-8\"";
+        return base.HandleChallengeAsync(properties);
     }
 
     private static AuthenticateResult Success(int uid, string name, string role)

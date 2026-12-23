@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api, kindLabel, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Spinner } from '../components/Modal'
-import { t } from '../i18n'
+import { LANGUAGES, t } from '../i18n'
 import { Card, KINDS, PluginCard, type PluginInfo, type ProviderInfo, type ProvidersInfo } from './ui'
 
 export const useProviders = () => useQuery({ queryKey: ['admin', 'providers'], queryFn: () => api.get<ProvidersInfo>('api/admin/metadata/providers') })
@@ -25,12 +25,12 @@ export function ProviderOrderList({ kind, all, order, onChange }: { kind: Librar
       {enabled.map((k, i) => {
         const p = info(k)!
         return (
-          <div key={k} className="mb-1 flex items-center gap-2 rounded-lg bg-white/6 px-2 py-1.5 text-sm">
-            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${i === 0 ? 'bg-accent text-black' : 'bg-white/10 text-dim'}`}>{i === 0 ? t('Principal') : t('Secours {n}', { n: i })}</span>
+          <div key={k} className="mb-1 flex items-center gap-2 rounded-lg bg-fg/6 px-2 py-1.5 text-sm">
+            <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${i === 0 ? 'bg-accent text-on-accent' : 'bg-fg/10 text-dim'}`}>{i === 0 ? t('Principal') : t('Secours {n}', { n: i })}</span>
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
             {!p.configured && <span className="text-red-300" title={t('Clé manquante : ignoré tant qu\'elle n\'est pas enregistrée.')}><KeyRound size={13} /></span>}
-            <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
-            <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === enabled.length - 1} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
+            <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} title={t('Monter')} aria-label={t('Monter')} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
+            <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === enabled.length - 1} title={t('Descendre')} aria-label={t('Descendre')} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
             <button className="text-dim hover:text-red-300" onClick={() => onChange(enabled.filter(x => x !== k))} title={t('Retirer')}><Trash2 size={14} /></button>
           </div>
         )
@@ -62,12 +62,12 @@ export function KindOrders({ flash }: { flash: (s: string) => void }) {
   return (
     <Card title={t('Sources par type de bibliothèque')}>
       <p className="-mt-2 mb-4 text-sm text-dim">{t('La source principale est interrogée en premier ; les sources de secours complètent ce qu\'elle n\'a pas trouvé (résumé, genres, bannière…). Chaque bibliothèque peut aussi avoir sa propre liste.')}</p>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
         {KINDS.map(k => {
           const Icon = kindIcon(k)
           const order = drafts[k] ?? prov.data.order[k] ?? []
           return (
-            <div key={k} className="rounded-xl bg-black/20 p-3">
+            <div key={k} className="rounded-xl bg-well p-3">
               <div className="mb-2 flex items-center gap-2 font-semibold"><Icon size={16} className="text-accent" />{kindLabel(k)}</div>
               <ProviderOrderList kind={k} all={prov.data.providers} order={order} onChange={list => setDrafts(d => ({ ...d, [k]: list }))} />
               {drafts[k] && <button className="btn btn-primary mt-2 h-8 w-full text-xs" onClick={() => void save(k)}>{t('Enregistrer')}</button>}
@@ -112,9 +112,9 @@ function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInf
   const badge = p.keyNeed === 'none' ? [t('Sans clé'), 'bg-emerald-500/15 text-emerald-300']
     : p.configured && (p.keyNeed === 'required' || defs.some(s => (plugin?.values[s.key] ?? '') !== ''))
       ? [t('Clé enregistrée'), 'bg-emerald-500/15 text-emerald-300']
-      : p.keyNeed === 'required' ? [t('Clé requise'), 'bg-red-500/15 text-red-300'] : [t('Clé facultative'), 'bg-white/10 text-dim']
+      : p.keyNeed === 'required' ? [t('Clé requise'), 'bg-red-500/15 text-red-300'] : [t('Clé facultative'), 'bg-fg/10 text-dim']
   return (
-    <div className="flex flex-col rounded-xl bg-black/20 p-4">
+    <div className="flex flex-col rounded-xl bg-well p-4">
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <span className="font-semibold">{p.name}</span>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge[1]}`}>{badge[0]}</span>
@@ -126,7 +126,7 @@ function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInf
         <div key={s.key} className="mb-2">
           <label className="label flex items-center gap-1.5">{s.type === 'password' && <KeyRound size={12} />}{t(s.label)}</label>
           {s.type === 'select'
-            ? <select className="input h-9" value={values[s.key]} onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))}>{s.options?.map(o => <option key={o} value={o}>{o}</option>)}</select>
+            ? <select className="input h-9" value={values[s.key]} onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))}>{s.options?.map(o => <option key={o} value={o}>{s.key === 'language' ? LANGUAGES.find(l => l.id === o)?.name ?? o : o}</option>)}</select>
             : <input className="input h-9" type={s.type === 'password' ? 'password' : 'text'} autoComplete="off" value={values[s.key]} placeholder={s.type === 'password' ? t('Collez la clé ici') : ''}
                 onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))} />}
           {s.help && <p className="mt-1 text-xs text-dim">{t(s.help)}</p>}
@@ -137,7 +137,7 @@ function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInf
         <button className="btn btn-ghost h-8 text-xs" disabled={test.isPending} onClick={() => test.mutate()}>
           {test.isPending ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}{dirty ? t('Enregistrer et tester') : t('Tester')}
         </button>
-        {p.signupUrl && <a className="ml-auto flex items-center gap-1 text-xs text-accent hover:underline" href={p.signupUrl} target="_blank" rel="noreferrer">{t('Obtenir une clé')}<ExternalLink size={12} /></a>}
+        {p.signupUrl && <a className="ms-auto flex items-center gap-1 text-xs text-accent hover:underline" href={p.signupUrl} target="_blank" rel="noreferrer">{t('Obtenir une clé')}<ExternalLink size={12} /></a>}
       </div>
       {result && (
         <p className={`mt-2 flex items-start gap-1.5 text-xs ${result.ok ? 'text-emerald-300' : 'text-red-300'}`}>
@@ -217,7 +217,7 @@ export function CustomProviders({ raw, onSaved }: { raw: string; onSaved: () => 
     <Card title={t('Sources personnalisées')}>
       <p className="-mt-2 mb-4 text-sm text-dim">{t('Toute source qui répond au format « custom metadata provider ». Ajoutez-la ici, puis placez-la dans l\'ordre des sources.')}</p>
       {list.map(c => (
-        <div key={c.key} className="mb-2 flex items-center gap-3 rounded-lg bg-black/20 px-3 py-2 text-sm">
+        <div key={c.key} className="mb-2 flex items-center gap-3 rounded-lg bg-well px-3 py-2 text-sm">
           <div className="min-w-0 flex-1"><div className="font-semibold">{c.name}</div><div className="truncate font-mono text-xs text-dim">{c.url} · {c.kinds.map(k => kindLabel(k)).join(', ')}</div></div>
           <button className="btn btn-danger btn-icon h-8 w-8" onClick={() => void save(list.filter(x => x.key !== c.key))}><Trash2 size={14} /></button>
         </div>

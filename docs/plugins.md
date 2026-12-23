@@ -4,7 +4,7 @@ A plugin can add a page, a button, badges on the covers, a source of metadata, a
 It is a small .NET project and, if it shows something, a file of plain JavaScript.
 
 The best way to start is to copy one that works. **[Book of the Day](../plugins/Athenaeum.BookOfTheDay)** was written for
-that: 100 lines of C#, 60 of JavaScript, every one of them explained. It picks a book from your shelves each day, with a
+that: 90 lines of C#, 60 of JavaScript, every one of them explained. It picks a book from your shelves each day, with a
 button, a page and a badge.
 
 <img src="images/plugin-example.webp" alt="The page of the Book of the Day plugin">
@@ -117,7 +117,7 @@ The whole of it: [BookOfTheDayPlugin.cs](../plugins/Athenaeum.BookOfTheDay/BookO
   "description": "One book from your own library, picked each day.",
   "owner": "Synthmania",
   "category": "Example",
-  "targetAbi": "1.6.2",
+  "targetAbi": "2.0.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
   "changelog": "First version."
 }
@@ -173,7 +173,7 @@ return in its own style, so everything follows the theme.
 
 | | |
 |---|---|
-| `A.badges.register(id, card => [...])` | badges on the covers. A badge is `{ pos: 'tl' \| 'tr' \| 'bl' \| 'br', text or icon, bg, color, label }` |
+| `A.badges.register(id, card => [...])` | badges on the covers. A badge is `{ pos: 'tl' \| 'tr' \| 'bl' \| 'br', text or icon, tint, label }`; `tint` is the colour of its glass |
 | `A.cards.registerFilter(id, card => bool)` | hide some cards |
 | `A.cards.registerActions(id, card => [...])` | small buttons on the cards |
 | `A.details.registerInfo`, `registerLinks`, `registerActions` | rows, links and buttons on the pages of series and books |
@@ -188,7 +188,8 @@ return in its own style, so everything follows the theme.
 | `A.reader.state()` | what is open in the reader, and where |
 | `A.prefs.get(key)`, `set(key, value)` | choices of each person, kept with the account on every device |
 | `A.api.get`, `post`, `put`, `del` | talk to the server, signed in |
-| `A.navigate(path)`, `A.toast(text)`, `A.lang()`, `A.me()` | change page, show a message, the language, the account |
+| `A.navigate(path)`, `A.toast(text)`, `A.me()` | change page, show a message, the account |
+| `A.lang()`, `A.locale()` | the language (`en`, `fr`, `es`, `it`, `pt`, `de`, `ru`, `ja`, `ar`), and its name for dates and numbers: `toLocaleDateString(A.locale())` |
 | `A.on('route' \| 'player' \| 'player:time' \| 'reader', …)` | be told when something happens |
 
 A card holds what badges need: `type`, `id`, `title` or `name`, `genres`, `language`, `rating`, `formats`, `progress`. An icon is
@@ -196,6 +197,9 @@ the text of an SVG, 24 by 24.
 
 **Colours and pieces**: `var(--accent)`, `var(--text)`, `var(--dim)`, `var(--bg)`, `var(--card)`; the classes `surface`, `btn`,
 `btn-primary`, `btn-ghost`, `chip` and `input`. With them, your page looks right in all fifteen themes.
+
+**Languages**: the interface speaks nine. English is enough for a first version; a table by language, as in the example, does
+the rest. Arabic is written from right to left: use `margin-inline-start` rather than `margin-left`, and your page follows.
 
 ## A source of metadata
 
@@ -240,10 +244,10 @@ public void ConfigureServices(IServiceCollection services) => services.AddSingle
   "category": "Example",
   "imageUrl": "https://example.com/Athenaeum.BookOfTheDay.webp",
   "versions": [{
-    "version": "1.0.0",
-    "targetAbi": "1.6.2",
+    "version": "1.1.0",
+    "targetAbi": "2.0.0",
     "changelog": "First version.",
-    "sourceUrl": "https://example.com/Athenaeum.BookOfTheDay-1.0.0.zip",
+    "sourceUrl": "https://example.com/Athenaeum.BookOfTheDay-1.1.0.zip",
     "checksum": "the MD5 of the zip",
     "timestamp": "2026-12-22T00:00:00Z"
   }]

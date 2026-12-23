@@ -3,38 +3,84 @@
 
     python3 build-msi.py --src out/win-x64 --version 1.3.0 --lang fr --out dist/AthenaeumServer-1.3.0-x64-fr.msi
 
-The texts of athenaeum.wxs ({{T_...}}) come from strings.json. Both languages of one version share the
+The texts of athenaeum.wxs ({{T_...}}) come from strings.json. All the languages of one version share the
 same ProductCode (they are the same product); every version gets a new one, so an older .msi is
 replaced by a newer one (major upgrade).
+
+A package holds one Windows code page. wixl writes the western one (1252); for the other alphabets the package
+is made with marks in place of the texts, its code page is set, then the texts take the place of the marks.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, uuid
 from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, '..', 'assets')
+CODEPAGES = {'ru': 1251, 'ja': 932, 'ar': 1256}  # every other language: 1252
 NAMESPACE = uuid.UUID('d6e1a006-2926-428e-8663-eee7c0f4c8c4')  # the UpgradeCode
 
 
-def render(lang):
-    strings = json.load(open(os.path.join(HERE, 'strings.json'), encoding='utf-8'))[lang]
+def render(strings, codepage):
     text = open(os.path.join(HERE, 'athenaeum.wxs'), encoding='utf-8').read()
 
     def value(m):
         key = m.group(1)
         if key not in strings:
-            sys.exit(f'missing text {key} for {lang}')
+            sys.exit(f'missing text {key}')
+        strings[key].encode(f'cp{codepage}')  # fail early on a character that the package cannot hold
+        if codepage != 1252 and key != 'Lang':
+            return f'~{key}~'
         v = escape(strings[key], {'"': '&quot;'})
-        v.encode('cp1252')  # the package codepage: fail early on a character it cannot hold
         return v.replace('\n', '&#13;&#10;')
 
     return re.sub(r'\{\{(\w+)\}\}', value, text)
 
 
+def translate(msi, strings, codepage, lang, work):
+    """Sets the code page of the package, then puts the texts where the marks are."""
+    tables = subprocess.run(['msiinfo', 'tables', msi], capture_output=True, text=True, check=True).stdout.split()
+    found = {}
+    for table in tables:  # (exporting "Binary" and "Icon" also writes their pictures in the current folder: the work folder)
+        raw = subprocess.run(['msiinfo', 'export', msi, table], capture_output=True, check=True, cwd=work).stdout.lstrip(b'\0')
+        if b'~T_' in raw or lang == 'ar' and table in ('Dialog', 'Control'):
+            found[table] = raw.decode('utf-8')
+    idt = os.path.join(work, 'table.idt')
+
+    def load(text):
+        with open(idt, 'w', encoding='utf-8', newline='') as f:
+            f.write(text)
+        subprocess.run(['msibuild', msi, '-i', idt], check=True)
+
+    load(f'\r\n\r\n{codepage}\t_ForceCodepage\r\n')
+    for table, text in found.items():
+        names, types, key, body = text.split('\r\n', 3)
+        names = names.split('\t')
+        rows, row = [], ''
+        for line in body.split('\r\n'):  # a text of several lines is written as it is: put its lines together again
+            row = f'{row}\x11\x19{line}' if row else line
+            if row.count('\t') >= len(names) - 1:
+                rows.append(row.split('\t'))
+                row = ''
+        for n, cells in enumerate(rows):
+            cells[:] = [re.sub(r'~(T_\w+)~', lambda m: strings[m.group(1)].replace('\n', '\x11\x19'), c) for c in cells]
+            if table == 'Shortcut':  # short name | long name
+                i = names.index('Name')
+                cells[i] = f'ATHEN{n}|{cells[i].split("|")[-1]}'
+            if lang == 'ar':  # written from right to left; the paths, the port and the pictures stay as they are
+                if table == 'Dialog':
+                    i = names.index('Attributes')
+                    cells[i] = str(int(cells[i]) | 896)
+                elif table == 'Control' and cells[names.index('Type')] in ('Text', 'PushButton', 'CheckBox'):
+                    i = names.index('Attributes')
+                    cells[i] = str(int(cells[i]) | 224)
+        load('\r\n'.join(['\t'.join(names), types, key] + ['\t'.join(c) for c in rows]) + '\r\n')
+
+
 def main():
+    languages = json.load(open(os.path.join(HERE, 'strings.json'), encoding='utf-8'))
     ap = argparse.ArgumentParser()
     ap.add_argument('--src', required=True, help='published win-x64 server folder')
     ap.add_argument('--version', required=True)
-    ap.add_argument('--lang', default='fr', choices=['fr', 'en'])
+    ap.add_argument('--lang', default='en', choices=list(languages))
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
@@ -50,7 +96,7 @@ def main():
         os.symlink(os.path.abspath(ASSETS), os.path.join(work, 'assets'))
         os.symlink(HERE, os.path.join(work, 'here'))
         with open(os.path.join(work, 'product.wxs'), 'w', encoding='utf-8') as f:
-            f.write(render(a.lang))
+            f.write(render(languages[a.lang], CODEPAGES.get(a.lang, 1252)))
         # Every published file except the two programs, which have their own components (service control, custom actions).
         files = []
         for root, _, names in os.walk(src, followlinks=True):
@@ -70,6 +116,8 @@ def main():
         log = (r.stdout + r.stderr).strip()
         if r.returncode != 0 or 'CRITICAL' in log or 'libmsi_query_execute' in log or not os.path.isfile(os.path.join(work, 'out.msi')):
             sys.exit('wixl failed:\n' + log)
+        if a.lang in CODEPAGES:
+            translate(os.path.join(work, 'out.msi'), languages[a.lang], CODEPAGES[a.lang], a.lang, work)
         # Properties set in the windows must be "secure" to reach the elevated part of the install.
         secure = 'OLDERFOUND;NEWERFOUND;EXISTINGDIR;EXISTINGVERSION;EXISTINGKIND;LEGACYIMAGE;DATADIR;PORT;BASEURL;FIREWALL;ATH_MODE;INSTALLDIR'
         subprocess.run(['msibuild', 'out.msi', '-q', f"UPDATE `Property` SET `Value` = '{secure}' WHERE `Property` = 'SecureCustomProperties'"],

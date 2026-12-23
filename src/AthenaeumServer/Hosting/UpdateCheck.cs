@@ -54,7 +54,7 @@ public class UpdateCheck(IHttpClientFactory http, SettingsService settings, ILog
     private static string? Pick()
     {
         if (RestartHelper.Mode == "container" || RuntimeInformation.OSArchitecture != Architecture.X64) return null;
-        if (OperatingSystem.IsWindows()) return WindowsInstall.Installer() == "msi" ? $"win-x64-{(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? "fr" : "en")}.msi" : "win-x64-setup.exe";
+        if (OperatingSystem.IsWindows()) return WindowsInstall.Installer() == "msi" ? $"win-x64-{SetupTexts.Language}.msi" : "win-x64-setup.exe";
         return File.Exists("/var/lib/dpkg/info/athenaeum-server.list") ? "_amd64.deb" : "linux-x64.run";
     }
 

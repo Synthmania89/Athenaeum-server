@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback">Wiedergabe</string>
+    <string name="playback_channel">Steuerung der Wiedergabe</string>
+    <string name="play">Abspielen</string>
+    <string name="pause">Pause</string>
+    <string name="back30">30 Sekunden zurück</string>
+    <string name="forward30">30 Sekunden vor</string>
+    <string name="previous_chapter">Voriges Kapitel</string>
+    <string name="next_chapter">Nächstes Kapitel</string>
+    <string name="stop">Stoppen</string>
+    <string name="settings">App-Einstellungen</string>
+    <string name="change_server">Server wechseln</string>
+    <string name="keep_awake">Bildschirm beim Lesen anlassen</string>
+    <string name="full_screen">Im Vollbild lesen</string>
+    <string name="volume_pages">Mit den Lautstärketasten blättern</string>
+    <string name="credit">Gebaut von Synthmania und Nyx</string>
+    <string name="reload">Neu laden</string>
+    <string name="close">Schließen</string>
+    <string name="downloading">%1$s wird heruntergeladen</string>
+    <string name="old_webview">Dieses Gerät braucht ein neueres „Android System WebView“. Aktualisiere es im Play Store und öffne Athenaeum noch einmal.</string>
+    <string name="downloads">Auf diesem Gerät behaltene Bücher</string>
+    <string name="keeping">Wird auf dieses Gerät geladen</string>
+</resources>

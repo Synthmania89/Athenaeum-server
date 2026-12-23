@@ -55,7 +55,7 @@ export function AdminMenu({ target }: { target: Target }) {
   }
 
   const entry = (icon: ReactNode, label: string, onClick: () => void, danger?: boolean) => (
-    <button onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/10 ${danger ? 'text-red-300' : ''}`}>{icon}{label}</button>
+    <button onClick={onClick} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm hover:bg-fg/10 ${danger ? 'text-red-300' : ''}`}>{icon}{label}</button>
   )
 
   return (
@@ -64,7 +64,7 @@ export function AdminMenu({ target }: { target: Target }) {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="glass absolute left-0 top-12 z-50 w-72 rounded-xl border border-line-dark p-2 shadow-2xl fade-in sm:left-auto sm:right-0">
+          <div className="glass absolute start-0 top-12 z-50 w-72 rounded-xl border border-line-dark p-2 shadow-2xl fade-in sm:left-auto sm:end-0">
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
             {entry(<Wand2 size={17} />, t('Identifier'), () => { setOpen(false); setDialog('identify') })}
             {entry(<ImageIcon size={17} />, t('Images'), () => { setOpen(false); setDialog('images') })}
@@ -143,7 +143,7 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
           </div>
         ))}
       </div>
-      <div className="mt-4 flex items-center justify-between rounded-lg bg-black/20 px-3 py-2 text-sm">
+      <div className="mt-4 flex items-center justify-between rounded-lg bg-well px-3 py-2 text-sm">
         <span>{t('Couverture')}</span>
         <button onClick={() => toggle('cover')} className={locks.has('cover') ? 'text-accent' : 'text-muted'}>{locks.has('cover') ? <Lock size={15} /> : <LockOpen size={15} />}</button>
       </div>
@@ -221,7 +221,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {results.map(c => (
               <div key={`${c.provider}:${c.externalId}`} className="surface flex gap-3 rounded-xl p-3">
-                <div className="h-36 w-24 shrink-0 overflow-hidden rounded-md bg-black/30">
+                <div className="h-36 w-24 shrink-0 overflow-hidden rounded-md bg-well">
                   {c.coverUrl && <img src={c.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -277,7 +277,7 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
       {isLoading ? <Spinner label={t('Recherche d\'images…')} /> : list.length === 0 ? <p className="py-10 text-center text-dim">{t('Aucune image. Identifiez d\'abord l\'entrée pour voir celles du fournisseur.')}</p> : (
         <div className={`grid gap-3 ${type === 'cover' ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' : 'grid-cols-1 sm:grid-cols-2'}`}>
           {list.map(i => (
-            <button key={i.url} onClick={() => void pick(i.url)} disabled={!!busy} className="card text-left">
+            <button key={i.url} onClick={() => void pick(i.url)} disabled={!!busy} className="card text-start">
               <div className="card-img" style={{ aspectRatio: type === 'cover' ? '2 / 3' : '16 / 5' }}>
                 <img src={i.url} alt="" loading="lazy" referrerPolicy="no-referrer" className={`h-full w-full object-cover ${busy === i.url ? 'opacity-40' : ''}`} />
               </div>

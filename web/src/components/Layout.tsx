@@ -1,20 +1,26 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChevronDown, Headphones, Home, KeyRound, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Package, Palette, Plus, Search, Settings, Type, UserCog, Users, X, BookText, Layers, Gauge } from 'lucide-react'
+import { BookOpen, ChevronDown, CloudOff, Headphones, Home, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Palette, Plus, Search, Settings, Smartphone, Type, UserCog, X, BookText, Layers } from 'lucide-react'
 import { FONTS, savedFont } from '../fonts'
-import { saveFont, saveTheme } from '../userPrefs'
+import { saveFont, saveLanguage, saveTheme } from '../userPrefs'
 import { Avatar } from './Avatar'
 import { QuickSignInDialog } from './QuickSignIn'
-import { LanguagePicker } from './LanguagePicker'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ExtHeaderButtons, ExtMenuEntries, Svg } from './ExtSlots'
 import { ext, useExt } from '../ext'
+import { ADMIN_LINKS } from '../admin/links'
 import { api, type AuthState, type Library, type LibraryKind } from '../api'
 import { useMe } from '../auth'
+import { useHere } from '../here'
+import { canKeep, useOffline } from '../offline'
+import { KeptPage } from '../pages/Kept'
 import { currentTheme, THEMES } from '../theme'
 import { LogoMark, Wordmark } from './Logo'
 import { PlayerBar } from '../player/Player'
-import { t } from '../i18n'
+import { getLang, LANGUAGES, t, type Lang } from '../i18n'
+
+/** Only the page itself is "current", not the ones above it. */
+export const EXACT = { exact: true }
 
 export const kindIcon = (k: LibraryKind) => ({ comic: Layers, manga: BookOpen, book: BookText, audiobook: Headphones, podcast: Mic }[k] ?? LibIcon)
 
@@ -22,13 +28,23 @@ export function useLibraries() {
   return useQuery({ queryKey: ['libraries'], queryFn: () => api.get<{ library: Library; hidden: boolean }[]>('api/libraries'), staleTime: 60_000 })
 }
 
-/** Header + drawer. The header turns solid once the page scrolls. */
+/** False until a first page was shown: opened without the server, there is no page to stay on. */
+const opened = { done: false }
+
+/** The frame of every page: the bar at the top, the menu at the side, and on a phone the bar at the bottom. */
 export function Layout() {
   const me = useMe()
   const [drawer, setDrawer] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const path = useRouterState({ select: s => s.location.pathname })
   const libs = useLibraries()
+  const libraries = libs.data?.filter(l => !l.hidden).map(l => l.library) ?? []
+  // Out of reach of the server: the page on screen stays if it had time to come, the next ones are the books kept here.
+  const { offline } = useOffline()
+  const when = useRef<string | null>(null)
+  const [was, setWas] = useState(false)
+  if (offline !== was) { when.current = offline && opened.done && !document.querySelector('main [data-spinner]') ? path : null; setWas(offline) }
+  useEffect(() => { opened.done = true }, [])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -39,56 +55,86 @@ export function Layout() {
   useEffect(() => { setDrawer(false); window.scrollTo(0, 0) }, [path])
 
   return (
-    <div className="min-h-full" style={{ paddingBottom: 'var(--player-h)' }}>
-      <header className={`fixed inset-x-0 top-0 z-30 h-16 transition-colors duration-300 ${scrolled ? 'glass border-b border-line-dark' : 'header-fade'}`}>
-        <div className="mx-auto flex h-full max-w-[1900px] items-center gap-2 px-3 sm:px-6">
-          <button className="btn btn-icon hover:bg-white/10" onClick={() => setDrawer(true)} aria-label={t('Menu')}><Menu size={22} /></button>
-          <Link to="/" className="mr-2 flex items-center gap-2.5">
-            <LogoMark size={48} />
-            <Wordmark height={44} className="-ml-2 hidden sm:block" />
-          </Link>
-          <LibraryNav libraries={libs.data?.filter(l => !l.hidden).map(l => l.library) ?? []} path={path} admin={me.isAdmin} />
+    <div className="min-h-full" style={{ paddingBottom: 'calc(var(--player-h) + var(--nav-h))' }}>
+      <header className="bar" data-scrolled={scrolled}>
+        <button className="btn btn-icon hidden h-10 w-10 hover:bg-fg/10 sm:inline-flex" onClick={() => setDrawer(true)} aria-label={t('Menu')}><Menu size={21} /></button>
+        <Link to="/" className="me-1 flex shrink-0 items-center gap-2" aria-label={t('Accueil')}>
+          <LogoMark size={44} />
+          <Wordmark height={42} className="-ms-2 min-[400px]:block sm:hidden lg:block" />
+        </Link>
+        <LibraryNav libraries={libraries} path={path} admin={me.isAdmin} />
+        <div className="tray">
+          {offline && <Link to="/kept" className="chip me-1 inline-flex items-center gap-1.5 whitespace-nowrap"><CloudOff size={15} />{t('Hors ligne')}</Link>}
           <ExtHeaderButtons />
-          <SearchBox />
-          {me.isAdmin && <Link to="/admin" className="btn btn-icon hover:bg-white/10" title={t('Administration')}><Settings size={20} /></Link>}
-          <UserMenu />
+          <SearchBox path={path} />
+          {me.isAdmin && <Link to="/admin" className="btn btn-icon hidden sm:inline-flex" title={t('Administration')} aria-label={t('Administration')} aria-current={path.startsWith('/admin') ? 'page' : undefined}><Settings size={20} /></Link>}
         </div>
+        <UserMenu />
       </header>
 
       {drawer && <Drawer onClose={() => setDrawer(false)} libraries={libs.data?.map(x => x.library) ?? []} admin={me.isAdmin} path={path} />}
-      <main><Outlet /></main>
+      <main>{offline && path !== when.current ? <KeptPage /> : <Outlet />}</main>
       <PlayerBar />
+      <Dock path={path} libraries={libraries} admin={me.isAdmin} onMenu={() => setDrawer(true)} />
     </div>
   )
 }
 
-function TopLink({ to, active, children }: { to: string; active: boolean; children: React.ReactNode }) {
-  return <Link to={to} className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${active ? 'text-accent' : 'text-fg/85 hover:bg-white/10 hover:text-fg'}`}>{children}</Link>
+/** On a phone: where the thumb is. */
+function Dock({ path, libraries, admin, onMenu }: { path: string; libraries: Library[]; admin: boolean; onMenu: () => void }) {
+  const here = useHere()
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(false), [path])
+  const inLibrary = path.startsWith('/library/') || here !== null
+  return (
+    <>
+      {open && (
+        <div className="fixed inset-0 z-[34] bg-black/50 fade-in sm:hidden" onClick={() => setOpen(false)}>
+          <div className="pop absolute inset-x-2 max-h-[70vh] overflow-y-auto p-3" style={{ bottom: 'calc(var(--nav-h) + .5rem)' }} onClick={e => e.stopPropagation()}>
+            <div className="grid grid-cols-2 gap-2">
+              {libraries.map(l => {
+                const Icon = kindIcon(l.kind)
+                return <Link key={l.id} to="/library/$id" params={{ id: String(l.id) }} className={`choice flex items-center gap-2.5 ${path === `/library/${l.id}` ? 'choice-on' : ''}`}><Icon size={19} className="shrink-0 text-accent" /><span className="min-w-0 [overflow-wrap:anywhere]">{l.name}</span></Link>
+              })}
+            </div>
+            {libraries.length === 0 && <p className="p-3 text-center text-sm text-dim">{t('Aucune bibliothèque à afficher.')}</p>}
+            {admin && <Link to="/admin/libraries" className="mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-dim"><Plus size={18} />{t('Gérer les bibliothèques')}</Link>}
+          </div>
+        </div>
+      )}
+      <nav className="dock sm:hidden" aria-label={t('Menu')}>
+        <Link to="/" aria-current={path === '/' && !open ? 'page' : undefined}><Home />{t('Accueil')}</Link>
+        <button onClick={() => setOpen(v => !v)} aria-expanded={open} aria-current={inLibrary ? 'page' : undefined}><LibIcon />{t('Bibliothèques')}</button>
+        <Link to="/search" search={{ q: '' }} aria-current={path === '/search' ? 'page' : undefined}><Search />{t('Recherche')}</Link>
+        <button onClick={onMenu}><Menu />{t('Menu')}</button>
+      </nav>
+    </>
+  )
 }
 
 /**
- * Every library in the header, however many there are: as many as fit are shown, the rest go in
- * a "More" menu (on a phone, all of them).
+ * Every library in the header, however many there are: with their icons when there is room, then the names alone,
+ * and the ones that still do not fit go in a "More" menu. A ribbon hangs under the tab of the page on screen.
  */
 function LibraryNav({ libraries, path, admin }: { libraries: Library[]; path: string; admin: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const measure = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState(libraries.length)
+  const here = useHere()
+  const [layout, setLayout] = useState({ fit: libraries.length, icons: true })
   const [open, setOpen] = useState(false)
+  const [mark, setMark] = useState<number | null>(null)
   const key = libraries.map(l => `${l.id}:${l.name}`).join('|')
   useLayoutEffect(() => {
     const el = box.current, m = measure.current
     if (!el || !m) return
     const calc = () => {
-      const widths = Array.from(m.children).map(c => (c as HTMLElement).offsetWidth + 4)
-      const home = widths.shift() ?? 0
-      const avail = el.clientWidth - home
-      const total = widths.reduce((a, b) => a + b, 0)
-      if (total <= avail) { setFit(widths.length); return }
-      const more = 120
-      let used = 0, n = 0
-      for (const w of widths) { if (used + w + more > avail) break; used += w; n++ }
-      setFit(n)
+      const widths = Array.from(m.children).map(c => (c as HTMLElement).offsetWidth + 2)
+      const total = widths.reduce((a, b) => a + b, 0), avail = el.clientWidth - 12
+      const icons = total + widths.length * 26 <= avail
+      if (total <= avail) { setLayout({ fit: widths.length - 1, icons }); return }
+      let used = (widths.shift() ?? 0) + 115, n = 0
+      for (const w of widths) { if (used + w > avail) break; used += w; n++ }
+      setLayout({ fit: n, icons: false })
     }
     calc()
     const ro = new ResizeObserver(calc)
@@ -97,45 +143,53 @@ function LibraryNav({ libraries, path, admin }: { libraries: Library[]; path: st
     return () => ro.disconnect()
   }, [key])
   useEffect(() => setOpen(false), [path])
-  const shown = libraries.slice(0, fit)
+  const { fit, icons } = layout
+  const current = path.startsWith('/library/') ? Number(path.slice(9)) : here
   const rest = libraries.slice(fit)
-  const restActive = rest.some(l => path === `/library/${l.id}`)
+  const restActive = rest.some(l => l.id === current)
+  // The ribbon goes to the tab that is lit.
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const place = () => { const on = el.querySelector<HTMLElement>('.tab[aria-current=page]'); setMark(on ? on.offsetLeft + on.offsetWidth / 2 : null) }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(el)
+    for (const c of el.querySelectorAll('.tab')) ro.observe(c)
+    return () => ro.disconnect()
+  }, [path, here, key, fit, icons])
+  const last = useRef(0)
+  if (mark !== null) last.current = mark
+  const tab = (to: string, on: boolean, Icon: typeof Home, name: string) => <Link key={to} to={to} activeOptions={EXACT} className="tab" aria-current={on ? 'page' : undefined}>{icons && <Icon />}{name}</Link>
   return (
-    <div ref={box} className="relative flex min-w-0 flex-1 items-center gap-1">
-      {/* Invisible copy used to measure each link. */}
-      <div ref={measure} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 flex gap-1">
-        <span className="whitespace-nowrap px-3 py-1.5 text-sm font-semibold">{t('Accueil')}</span>
-        {libraries.map(l => <span key={l.id} className="whitespace-nowrap px-3 py-1.5 text-sm font-semibold">{l.name}</span>)}
+    <div ref={box} className="relative flex h-full min-w-0 flex-1 items-center gap-0.5">
+      {/* An invisible copy, to measure the names. */}
+      <div ref={measure} aria-hidden className="pointer-events-none invisible absolute start-0 top-0 hidden sm:flex">
+        <span className="tab">{t('Accueil')}</span>
+        {libraries.map(l => <span key={l.id} className="tab">{l.name}</span>)}
       </div>
-      <nav className="hidden min-w-0 items-center gap-1 sm:flex">
-        <TopLink to="/" active={path === '/'}>{t('Accueil')}</TopLink>
-        {shown.map(l => <TopLink key={l.id} to={`/library/${l.id}`} active={path === `/library/${l.id}`}>{l.name}</TopLink>)}
+      <nav className="hidden items-center gap-0.5 sm:flex">
+        {tab('/', path === '/', Home, t('Accueil'))}
+        {libraries.slice(0, fit).map(l => tab(`/library/${l.id}`, l.id === current, kindIcon(l.kind), l.name))}
       </nav>
-      {(rest.length > 0 || libraries.length > 0) && (
-        <div className={`relative ${rest.length > 0 ? '' : 'sm:hidden'}`}>
-          <button onClick={() => setOpen(v => !v)} className={`flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold ${restActive ? 'text-accent' : 'text-fg/85 hover:bg-white/10'}`}>
-            <LibIcon size={18} className="sm:hidden" /><span className="hidden sm:inline">{t('Plus')}</span><ChevronDown size={15} />
-          </button>
+      {rest.length > 0 && (
+        <div className="hidden sm:block">
+          <button onClick={() => setOpen(v => !v)} aria-expanded={open} className="tab" aria-current={restActive ? 'page' : undefined}>{t('Plus')}<ChevronDown /></button>
           {open && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-              <div className="glass absolute left-0 top-10 z-50 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-line-dark p-1.5 shadow-2xl fade-in">
-                {/* On a phone the menu holds every library; on a wider screen only those that did not fit. */}
-                {libraries.map((l, i) => {
+              <div className="pop absolute end-0 top-[calc(100%+.5rem)] z-50 max-h-[70vh] w-64 overflow-y-auto p-2 fade-in">
+                {rest.map(l => {
                   const Icon = kindIcon(l.kind)
-                  return (
-                    <Link key={l.id} to="/library/$id" params={{ id: String(l.id) }} className={`${i < fit ? 'sm:hidden' : ''} flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${path === `/library/${l.id}` ? 'bg-accent-soft text-accent' : 'hover:bg-white/8'}`}>
-                      <Icon size={17} />{l.name}
-                    </Link>
-                  )
+                  return <Link key={l.id} to="/library/$id" params={{ id: String(l.id) }} className={`entry ${l.id === current ? 'entry-on' : ''}`}><Icon size={18} />{l.name}</Link>
                 })}
-                {admin && <Link to="/admin/libraries" className="mt-1 flex items-center gap-3 rounded-lg border-t border-line-dark px-3 py-2 text-sm text-dim hover:bg-white/8"><Plus size={17} />{t('Gérer les bibliothèques')}</Link>}
+                {admin && <><hr className="my-1.5 border-line-dark" /><Link to="/admin/libraries" className="entry text-dim"><Plus size={18} />{t('Gérer les bibliothèques')}</Link></>}
               </div>
             </>
           )}
         </div>
       )}
-      <div className="flex-1" />
+      <i className="ribbon hidden sm:block" data-off={mark === null} style={{ left: last.current }} />
     </div>
   )
 }
@@ -143,66 +197,61 @@ function LibraryNav({ libraries, path, admin }: { libraries: Library[]; path: st
 function Drawer({ onClose, libraries, admin, path }: { onClose: () => void; libraries: Library[]; admin: boolean; path: string }) {
   useExt()
   const pages = ext.pages().filter(p => p.menu !== false)
-  const item = (to: string, label: string, Icon: typeof Home) => (
-    <Link to={to} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${path === to ? 'bg-accent-soft text-accent' : 'hover:bg-white/8'}`}><Icon size={19} />{label}</Link>
-  )
+  const item = (to: string, label: string, Icon: typeof Home) => <Link key={to} to={to} activeOptions={EXACT} aria-current={path === to ? 'page' : undefined}><Icon />{label}</Link>
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  const group = (name: string, children: ReactNode) => <div className="mt-5"><div className="mb-1.5 px-3.5 text-sm font-semibold text-muted">{name}</div>{children}</div>
   return (
-    <div className="fixed inset-0 z-50 fade-in" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/50" />
-      <aside className="absolute inset-y-0 left-0 w-72 overflow-y-auto border-r border-line-dark p-4" style={{ background: 'var(--drawer)' }} onClick={e => e.stopPropagation()}>
-        <div className="mb-6 flex items-center justify-between">
-          <Link to="/" className="flex items-center"><LogoMark size={48} /><Wordmark height={38} /></Link>
-          <button className="btn btn-icon h-8 w-8 hover:bg-white/10" onClick={onClose}><X size={18} /></button>
+    <div className="fixed inset-0 z-50 bg-black/50 fade-in" onClick={onClose}>
+      <aside className="drawer pop absolute inset-y-2 start-2 w-[min(19rem,calc(100vw-1rem))] overflow-y-auto p-3.5" onClick={e => e.stopPropagation()}>
+        <div className="mb-3 flex items-center justify-between">
+          <Link to="/" className="flex items-center"><LogoMark size={46} /><Wordmark height={38} /></Link>
+          <button className="btn btn-icon h-9 w-9 hover:bg-fg/10" onClick={onClose} aria-label={t('Fermer')}><X size={18} /></button>
         </div>
-        <nav className="space-y-1">
+        <nav className="side side-tall">
           {item('/', t('Accueil'), Home)}
-          <div className="label px-3 pt-4">{t('Bibliothèques')}</div>
-          {libraries.map(l => <div key={l.id}>{item(`/library/${l.id}`, l.name, kindIcon(l.kind))}</div>)}
-          {pages.length > 0 && <div className="pt-3">{pages.map(p => (
-            <Link key={p.path} to={p.path} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${path === p.path ? 'bg-accent-soft text-accent' : 'hover:bg-white/8'}`}>
-              <Svg html={p.icon} className="ath-header-icon" />{p.title}{!!p.badge && <span className="ml-auto rounded-full bg-accent px-1.5 text-xs font-bold text-black">{p.badge}</span>}
+          {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
+          {libraries.length > 0 && group(t('Bibliothèques'), libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind))))}
+          {pages.length > 0 && group(t('Plugins'), pages.map(p => (
+            <Link key={p.path} to={p.path} aria-current={path === p.path ? 'page' : undefined}>
+              <Svg html={p.icon} className="ath-header-icon" />{p.title}{!!p.badge && <span className="ms-auto rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent">{p.badge}</span>}
             </Link>
-          ))}</div>}
-          {admin && (
-            <>
-              <div className="label px-3 pt-4">{t('Administration')}</div>
-              {item('/admin', t('Tableau de bord'), Gauge)}
-              {item('/admin/libraries', t('Bibliothèques'), LibIcon)}
-              {item('/admin/metadata', t('Métadonnées'), BookText)}
-              {item('/admin/users', t('Utilisateurs'), Users)}
-              {item('/admin/apikeys', t('Clés API'), KeyRound)}
-              {item('/admin/plugins', t('Plugins'), Package)}
-              {item('/admin/settings', t('Réglages'), Settings)}
-            </>
-          )}
+          )))}
+          {admin && group(t('Administration'), ADMIN_LINKS.map(l => item(l.to, t(l.name), l.Icon)))}
         </nav>
       </aside>
     </div>
   )
 }
 
-function SearchBox() {
+/** A field on a wide screen, a button to the search page on a smaller one. */
+function SearchBox({ path }: { path: string }) {
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
+  const asked = useRouterState({ select: s => (s.location.search as { q?: string }).q ?? '' })
   const [q, setQ] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  useEffect(() => { if (open) input.current?.focus() }, [open])
+  useEffect(() => { setQ(path === '/search' ? asked : '') }, [path, asked])
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); setOpen(true) } }
+    const open = () => { if (input.current?.offsetParent) { input.current.focus(); input.current.select() } else void navigate({ to: '/search', search: { q: '' } }) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); open() } }
     // Plugins open it too (a rebound search key).
-    const onOpen = () => setOpen(true)
     window.addEventListener('keydown', onKey)
-    window.addEventListener('ath:open-search', onOpen)
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('ath:open-search', onOpen) }
-  }, [])
+    window.addEventListener('ath:open-search', open)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('ath:open-search', open) }
+  }, [navigate])
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (q.trim()) void navigate({ to: '/search', search: { q: q.trim() } }) }
-  return open ? (
-    <form onSubmit={submit} className="relative w-[min(22rem,55vw)]">
-      <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-dim" />
-      <input ref={input} className="input h-9 rounded-full pl-9" placeholder={t('Rechercher…')} value={q} onChange={e => setQ(e.target.value)} onBlur={() => !q && setOpen(false)} />
-    </form>
-  ) : (
-    <button className="btn btn-icon hover:bg-white/10" onClick={() => setOpen(true)} title={t('Rechercher (/)')}><Search size={20} /></button>
+  return (
+    <>
+      <form onSubmit={submit} role="search" className="find mx-1 hidden w-52 lg:flex xl:w-64">
+        <Search size={16} />
+        <input ref={input} className="input" placeholder={t('Rechercher…')} aria-label={t('Rechercher')} title={t('Rechercher (/)')} value={q} onChange={e => setQ(e.target.value)} />
+        {!q && <kbd>/</kbd>}
+      </form>
+      <Link to="/search" search={{ q: '' }} className="btn btn-icon hidden sm:inline-flex lg:hidden" title={t('Rechercher (/)')} aria-label={t('Rechercher')}><Search size={20} /></Link>
+    </>
   )
 }
 
@@ -216,42 +265,42 @@ function UserMenu() {
   const [quick, setQuick] = useState(false)
   const pick = (id: string) => { setTheme(id); saveTheme(id) }
   const logout = async () => { await api.post('api/auth/logout'); qc.clear(); location.reload() }
+  const heading = (Icon: typeof Home, name: string, value?: string) => <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Icon size={15} className="text-accent" />{name}{value && <span className="ms-auto text-xs font-medium text-dim">{value}</span>}</div>
   return (
     <div className="relative">
-      <button className="ml-1" onClick={() => setOpen(v => !v)} title={me.name}><Avatar name={me.name} k={me.avatar} size={36} /></button>
+      <button className="ms-1 block rounded-full ring-2 ring-transparent transition hover:ring-accent" onClick={() => setOpen(v => !v)} aria-expanded={open} title={me.name}><Avatar name={me.name} k={me.avatar} size={40} /></button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="glass absolute right-0 top-11 z-50 max-h-[calc(100dvh-4.5rem)] w-72 overflow-y-auto rounded-xl border border-line-dark p-2 shadow-2xl fade-in">
-            <div className="px-3 py-2">
-              <div className="font-semibold">{me.name}</div>
-              <div className="text-xs text-dim">{me.isAdmin ? t('Administrateur') : t('Utilisateur')}</div>
+          <div className="pop absolute end-0 top-[calc(100%+.8rem)] z-50 max-h-[calc(100dvh-6rem)] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto fade-in">
+            <Link to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-3 p-4 pb-3">
+              <Avatar name={me.name} k={me.avatar} size={52} />
+              <span className="min-w-0"><span className="block truncate text-lg font-bold leading-tight">{me.name}</span><span className="text-sm text-dim">{me.isAdmin ? t('Administrateur') : t('Utilisateur')}</span></span>
+            </Link>
+            <div className="px-2 pb-2">
+              <Link to="/profile" onClick={() => setOpen(false)} className="entry"><UserCog size={18} />{t('Mon profil')}</Link>
+              {canKeep && <Link to="/kept" onClick={() => setOpen(false)} className="entry"><Smartphone size={18} />{t('Sur cet appareil')}</Link>}
+              {quickOn && <button onClick={() => { setOpen(false); setQuick(true) }} className="entry"><MonitorSmartphone size={18} />{t('Connexion rapide')}</button>}
+              <ExtMenuEntries onPick={() => setOpen(false)} className="entry" />
             </div>
-            {quickOn && <button onClick={() => { setOpen(false); setQuick(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/8"><MonitorSmartphone size={16} />{t('Connexion rapide')}</button>}
-            <div className="my-1 border-t border-line-dark" />
-            <div className="label flex items-center gap-2 px-3 pt-1"><Languages size={13} />{t('Langue')}</div>
-            <LanguagePicker save={me.preferences} />
-            <div className="my-1 border-t border-line-dark" />
-            <div className="label flex items-center gap-2 px-3 pt-1"><Palette size={13} />{t('Thème')}</div>
-            <div className="grid max-h-56 grid-cols-2 gap-1 overflow-y-auto p-1">
-              {THEMES.map(th => (
-                <button key={th.id} onClick={() => pick(th.id)} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${theme === th.id ? 'bg-white/12 text-fg' : 'text-dim hover:bg-white/8'}`}>
-                  <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/20" style={{ background: th.accent }} />{t(th.name)}
-                </button>
-              ))}
+            <div className="space-y-4 border-y border-line-dark px-4 py-4">
+              <div>
+                {heading(Palette, t('Thème'), t(THEMES.find(x => x.id === theme)?.name ?? ''))}
+                <div className="grid grid-cols-8 gap-2">
+                  {THEMES.map(th => (
+                    <button key={th.id} onClick={() => pick(th.id)} title={t(th.name)} aria-label={t(th.name)} aria-pressed={theme === th.id} className="swatch"
+                      style={{ background: `linear-gradient(135deg, ${th.accent} 50%, ${th.bg} 50%)` }} />
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label>{heading(Languages, t('Langue'))}
+                  <select className="input h-9 text-sm" value={getLang()} onChange={e => saveLanguage(e.target.value as Lang)}>{LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+                <label>{heading(Type, t('Police'))}
+                  <select className="input h-9 text-sm" value={font} onChange={e => { setFont(e.target.value); saveFont(e.target.value) }}>{FONTS.map(f => <option key={f.id} value={f.id} style={{ fontFamily: f.family }}>{f.name}</option>)}</select></label>
+              </div>
             </div>
-            <div className="my-1 border-t border-line-dark" />
-            <div className="label flex items-center gap-2 px-3 pt-1"><Type size={13} />{t('Police')}</div>
-            <div className="grid max-h-40 grid-cols-2 gap-1 overflow-y-auto p-1">
-              {FONTS.map(f => (
-                <button key={f.id} onClick={() => { setFont(f.id); saveFont(f.id) }} style={{ fontFamily: f.family }}
-                  className={`rounded-lg px-2 py-1.5 text-left text-xs ${font === f.id ? 'bg-white/12 text-fg' : 'text-dim hover:bg-white/8'}`}>{f.name}</button>
-              ))}
-            </div>
-            <div className="my-1 border-t border-line-dark" />
-            <ExtMenuEntries onPick={() => setOpen(false)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/8" />
-            <Link to="/profile" onClick={() => setOpen(false)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/8"><UserCog size={16} />{t('Mon profil')}</Link>
-            <button onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/8"><LogOut size={16} />{t('Se déconnecter')}</button>
+            <div className="p-2"><button onClick={logout} className="entry"><LogOut size={18} className="flip" />{t('Se déconnecter')}</button></div>
           </div>
         </>
       )}

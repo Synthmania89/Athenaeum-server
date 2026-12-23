@@ -94,7 +94,7 @@ function ApproveDevice() {
       <h3 className="font-semibold">{t('L\'autre appareil affiche un code ?')}</h3>
       <p className="mt-1 text-sm text-dim">{t('Tapez-le ici pour connecter cet appareil à votre compte.')}</p>
       {device ? (
-        <div className="mt-4 rounded-xl bg-white/5 p-4">
+        <div className="mt-4 rounded-xl bg-fg/5 p-4">
           <p className="font-semibold">{t('Connecter « {device} » à votre compte ?', { device })}</p>
           <p className="mt-1 text-sm text-dim">{t('Seulement si c\'est bien l\'appareil que vous avez devant vous.')}</p>
           <div className="mt-3 flex gap-2"><button className="btn btn-primary" disabled={busy} onClick={() => void approve()}><Check size={16} />{t('Connecter')}</button><button className="btn btn-ghost" disabled={busy} onClick={() => setDevice(null)}>{t('Annuler')}</button></div>

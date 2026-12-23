@@ -127,6 +127,9 @@ object Finder {
         return Server(base, name.ifBlank { "Athenaeum" })
     }
 
+    /** Does this very server answer, now? */
+    fun alive(url: String, timeout: Int = 5000): Boolean = try { JSONObject(get("${url}api/health", timeout).first).optString("name") == "Athenaeum Server" } catch (_: Exception) { false }
+
     /** Host of the sign-in portal of this server, or null. */
     fun portalHost(url: String): String? = try {
         JSONObject(get("${url}api/auth/state", 7000).first).optJSONObject("portal")?.optString("url")?.let { Uri.parse(it).host }

@@ -7,7 +7,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <RootNamespace>Athenaeum.Requests</RootNamespace>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
@@ -23,6 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
+    <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
     <EmbeddedResource Include="web/requests.js" LogicalName="requests.js" />
     <EmbeddedResource Include="web/requests.css" LogicalName="requests.css" />
   </ItemGroup>

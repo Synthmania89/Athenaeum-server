@@ -114,98 +114,23 @@ Page custom ConfigPage ConfigLeave
 !define MUI_FINISHPAGE_RUN_TEXT "$(OpenBrowser)"
 !define MUI_FINISHPAGE_RUN_FUNCTION OpenBrowser
 !define MUI_FINISHPAGE_NOREBOOTSUPPORT
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShow
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
 ; English first: the fallback for every other Windows language.
-!insertmacro MUI_LANGUAGE "English"
-!insertmacro MUI_LANGUAGE "French"
+!include "languages\English.nsh"
+!include "languages\French.nsh"
+!include "languages\Spanish.nsh"
+!include "languages\Italian.nsh"
+!include "languages\PortugueseBR.nsh"
+!include "languages\German.nsh"
+!include "languages\Russian.nsh"
+!include "languages\Japanese.nsh"
+!include "languages\Arabic.nsh"
 !insertmacro MUI_RESERVEFILE_LANGDLL
-
-; ------------------------------------------------------------------ texts
-
-LangString WelcomeTitle ${LANG_ENGLISH} "Athenaeum Server ${VERSION}"
-LangString WelcomeTitle ${LANG_FRENCH} "Athenaeum Server ${VERSION}"
-LangString WelcomeNew ${LANG_ENGLISH} "This installs Athenaeum Server: comics, manga, books, audiobooks and podcasts, with its web interface.$\r$\n$\r$\nThe server runs as a Windows service and starts with Windows. Once installed, open it in a browser: a new server shows a wizard to create the administrator account and the libraries.$\r$\n$\r$\nClick Next to continue."
-LangString WelcomeNew ${LANG_FRENCH} "Ce programme installe Athenaeum Server : BD, mangas, livres, livres audio et podcasts, avec son interface web.$\r$\n$\r$\nLe serveur tourne comme service Windows et démarre avec Windows. Une fois installé, ouvrez-le dans un navigateur : un nouveau serveur affiche un assistant pour créer le compte administrateur et les bibliothèques.$\r$\n$\r$\nCliquez sur Suivant pour continuer."
-LangString WelcomeUpdate ${LANG_ENGLISH} "Athenaeum Server $OldVersion will be updated to ${VERSION} in:$\r$\n$OldDir$\r$\n$\r$\nThe port, the Base URL, the folders, the libraries, the accounts, the settings and the plugins are kept. The server is stopped for a moment and started again.$\r$\n$\r$\nClick Next to update."
-LangString WelcomeUpdate ${LANG_FRENCH} "Athenaeum Server $OldVersion sera mis à jour vers la version ${VERSION} dans :$\r$\n$OldDir$\r$\n$\r$\nLe port, la Base URL, les dossiers, les bibliothèques, les comptes, les réglages et les plugins sont conservés. Le serveur est arrêté un instant puis relancé.$\r$\n$\r$\nCliquez sur Suivant pour mettre à jour."
-LangString AskUpdate ${LANG_ENGLISH} "Athenaeum Server $OldVersion is already installed in:$\r$\n$OldDir$\r$\n$\r$\nUpdate it to version ${VERSION}?$\r$\n$\r$\nYes: update (settings, libraries and data are kept).$\r$\nNo: install again and choose the folder, the port and the other settings.$\r$\nCancel: quit."
-LangString AskUpdate ${LANG_FRENCH} "Athenaeum Server $OldVersion est déjà installé dans :$\r$\n$OldDir$\r$\n$\r$\nLe mettre à jour vers la version ${VERSION} ?$\r$\n$\r$\nOui : mettre à jour (réglages, bibliothèques et données conservés).$\r$\nNon : réinstaller en choisissant le dossier, le port et les autres réglages.$\r$\nAnnuler : quitter."
-LangString AskSame ${LANG_ENGLISH} "Athenaeum Server ${VERSION} is already installed in:$\r$\n$OldDir$\r$\n$\r$\nRepair it (copy the program files again, settings and data kept)?$\r$\n$\r$\nYes: repair.$\r$\nNo: install again with other settings.$\r$\nCancel: quit."
-LangString AskSame ${LANG_FRENCH} "Athenaeum Server ${VERSION} est déjà installé dans :$\r$\n$OldDir$\r$\n$\r$\nLe réparer (recopier les fichiers du programme, réglages et données conservés) ?$\r$\n$\r$\nOui : réparer.$\r$\nNon : réinstaller avec d'autres réglages.$\r$\nAnnuler : quitter."
-LangString AskDowngrade ${LANG_ENGLISH} "A newer version of Athenaeum Server ($OldVersion) is installed in:$\r$\n$OldDir$\r$\n$\r$\nInstall the older version ${VERSION} over it anyway? The database of a newer version may not open with an older one."
-LangString AskDowngrade ${LANG_FRENCH} "Une version plus récente d'Athenaeum Server ($OldVersion) est installée dans :$\r$\n$OldDir$\r$\n$\r$\nInstaller quand même l'ancienne version ${VERSION} par-dessus ? La base d'une version plus récente peut ne pas s'ouvrir avec une plus ancienne."
-LangString FromMsi ${LANG_ENGLISH} "This copy was installed with the .msi package. It will be removed first (settings and data are kept), then installed again by this installer."
-LangString FromMsi ${LANG_FRENCH} "Cette copie a été installée avec le paquet .msi. Elle sera d'abord désinstallée (réglages et données conservés), puis réinstallée par ce programme."
-LangString Need64 ${LANG_ENGLISH} "Athenaeum Server needs a 64-bit Windows (Windows 10, 11 or Server 2016 and later)."
-LangString Need64 ${LANG_FRENCH} "Athenaeum Server demande un Windows 64 bits (Windows 10, 11 ou Server 2016 et plus récent)."
-LangString ConfigTitle ${LANG_ENGLISH} "Server settings"
-LangString ConfigTitle ${LANG_FRENCH} "Réglages du serveur"
-LangString ConfigSub ${LANG_ENGLISH} "Where the server keeps its data, and how to reach it."
-LangString ConfigSub ${LANG_FRENCH} "Où le serveur garde ses données, et comment le joindre."
-LangString DataLabel ${LANG_ENGLISH} "Data folder (database, settings, plugins, covers, logs):"
-LangString DataLabel ${LANG_FRENCH} "Dossier de données (base, réglages, plugins, couvertures, journaux) :"
-LangString Browse ${LANG_ENGLISH} "Browse..."
-LangString Browse ${LANG_FRENCH} "Parcourir..."
-LangString DataHelp ${LANG_ENGLISH} "A fast local disk is best. A folder of an earlier install is reused as it is: its libraries, accounts and plugins come back."
-LangString DataHelp ${LANG_FRENCH} "Un disque local rapide de préférence. Le dossier d'une installation précédente est réutilisé tel quel : ses bibliothèques, comptes et plugins reviennent."
-LangString DataFound ${LANG_ENGLISH} "Data of an earlier Athenaeum Server found in this folder: it will be used."
-LangString DataFound ${LANG_FRENCH} "Données d'un Athenaeum Server précédent trouvées dans ce dossier : elles seront utilisées."
-LangString PortLabel ${LANG_ENGLISH} "HTTP port:"
-LangString PortLabel ${LANG_FRENCH} "Port HTTP :"
-LangString BaseLabel ${LANG_ENGLISH} "Base URL (optional, behind a reverse proxy):"
-LangString BaseLabel ${LANG_FRENCH} "Base URL (facultatif, derrière un proxy) :"
-LangString BaseHelp ${LANG_ENGLISH} "e.g. /srv: the server also answers under http://host:port/srv"
-LangString BaseHelp ${LANG_FRENCH} "ex. /srv : le serveur répond aussi sous http://hôte:port/srv"
-LangString OptService ${LANG_ENGLISH} "Run as a Windows service (starts with Windows, restarts after a crash)"
-LangString OptService ${LANG_FRENCH} "Installer comme service Windows (démarre avec Windows, redémarre après un plantage)"
-LangString OptFirewall ${LANG_ENGLISH} "Open the port in the Windows firewall for the local network"
-LangString OptFirewall ${LANG_FRENCH} "Ouvrir le port dans le pare-feu Windows pour le réseau local"
-LangString OptShortcut ${LANG_ENGLISH} "Start menu shortcuts"
-LangString OptShortcut ${LANG_FRENCH} "Raccourcis dans le menu Démarrer"
-LangString BadData ${LANG_ENGLISH} "Choose a full path for the data folder, e.g. C:\ProgramData\Athenaeum or D:\Athenaeum."
-LangString BadData ${LANG_FRENCH} "Choisissez un chemin complet pour le dossier de données, par exemple C:\ProgramData\Athenaeum ou D:\Athenaeum."
-LangString BadPort ${LANG_ENGLISH} "The port must be a number between 1 and 65535."
-LangString BadPort ${LANG_FRENCH} "Le port doit être un nombre entre 1 et 65535."
-LangString PortReserved ${LANG_ENGLISH} "Windows reserves ports $1 (Hyper-V, Docker Desktop or WSL), so port $Port cannot be used. Choose another one, e.g. 8200."
-LangString PortReserved ${LANG_FRENCH} "Windows réserve les ports $1 (Hyper-V, Docker Desktop ou WSL) : le port $Port est inutilisable. Choisissez-en un autre, par exemple 8200."
-LangString PortUsed ${LANG_ENGLISH} "Port $Port is already used by $1. Use it anyway?"
-LangString PortUsed ${LANG_FRENCH} "Le port $Port est déjà utilisé par $1. L'utiliser quand même ?"
-LangString Stopping ${LANG_ENGLISH} "Stopping Athenaeum Server..."
-LangString Stopping ${LANG_FRENCH} "Arrêt d'Athenaeum Server..."
-LangString RemovingMsi ${LANG_ENGLISH} "Removing the .msi copy (settings and data kept)..."
-LangString RemovingMsi ${LANG_FRENCH} "Désinstallation de la copie .msi (réglages et données conservés)..."
-LangString Configuring ${LANG_ENGLISH} "Configuring and starting the server..."
-LangString Configuring ${LANG_FRENCH} "Configuration et démarrage du serveur..."
-LangString OldFolder ${LANG_ENGLISH} "The former program folder $OldDir is no longer used; it can be deleted."
-LangString OldFolder ${LANG_FRENCH} "L'ancien dossier du programme $OldDir n'est plus utilisé ; il peut être supprimé."
-LangString ErrReserved ${LANG_ENGLISH} "The server is installed but cannot start: Windows reserves its port. Run this installer again, choose No to the update question and pick another port."
-LangString ErrReserved ${LANG_FRENCH} "Le serveur est installé mais ne peut pas démarrer : Windows réserve son port. Relancez cet installateur, répondez Non à la mise à jour et choisissez un autre port."
-LangString ErrStart ${LANG_ENGLISH} "The server is installed but did not answer after starting. What it reported is in:$\r$\n$APPDATA\Athenaeum Server\setup.log$\r$\n$APPDATA\Athenaeum Server\startup-error.txt"
-LangString ErrStart ${LANG_FRENCH} "Le serveur est installé mais ne répond pas après le démarrage. Ce qu'il a signalé se trouve dans :$\r$\n$APPDATA\Athenaeum Server\setup.log$\r$\n$APPDATA\Athenaeum Server\startup-error.txt"
-LangString ErrSetup ${LANG_ENGLISH} "The configuration step failed (code $SetupCode). Details: $APPDATA\Athenaeum Server\setup.log"
-LangString ErrSetup ${LANG_FRENCH} "L'étape de configuration a échoué (code $SetupCode). Détails : $APPDATA\Athenaeum Server\setup.log"
-LangString FinishTitle ${LANG_ENGLISH} "Athenaeum Server is ready"
-LangString FinishTitle ${LANG_FRENCH} "Athenaeum Server est prêt"
-LangString FinishOk ${LANG_ENGLISH} "Athenaeum Server ${VERSION} is installed and running.$\r$\n$\r$\nOn this computer: $Url$\r$\nFrom the network: replace localhost with this computer's name or IP address.$\r$\n$\r$\nThe owl next to the clock starts, stops and restarts the server. If you do not see it, click the ^ arrow."
-LangString FinishOk ${LANG_FRENCH} "Athenaeum Server ${VERSION} est installé et en marche.$\r$\n$\r$\nSur cet ordinateur : $Url$\r$\nDepuis le réseau : remplacez localhost par le nom ou l'adresse IP de cet ordinateur.$\r$\n$\r$\nLa chouette près de l'horloge démarre, arrête et redémarre le serveur. Si vous ne la voyez pas, cliquez sur la flèche ^."
-LangString FinishWarn ${LANG_ENGLISH} "Athenaeum Server ${VERSION} is installed, but the server is not answering yet. See $APPDATA\Athenaeum Server\setup.log."
-LangString FinishWarn ${LANG_FRENCH} "Athenaeum Server ${VERSION} est installé, mais le serveur ne répond pas encore. Voir $APPDATA\Athenaeum Server\setup.log."
-LangString FinishNoService ${LANG_ENGLISH} "Athenaeum Server ${VERSION} is installed. Start it with the Start menu shortcut, then open $Url"
-LangString FinishNoService ${LANG_FRENCH} "Athenaeum Server ${VERSION} est installé. Démarrez-le avec le raccourci du menu Démarrer, puis ouvrez $Url"
-LangString OpenBrowser ${LANG_ENGLISH} "Open Athenaeum in the browser"
-LangString OpenBrowser ${LANG_FRENCH} "Ouvrir Athenaeum dans le navigateur"
-LangString ShortcutStart ${LANG_ENGLISH} "Start Athenaeum Server"
-LangString ShortcutStart ${LANG_FRENCH} "Démarrer Athenaeum Server"
-LangString ShortcutTray ${LANG_ENGLISH} "Start, stop, restart (icon next to the clock)"
-LangString ShortcutTray ${LANG_FRENCH} "Démarrer, arrêter, redémarrer (icône près de l'horloge)"
-LangString ShortcutUninstall ${LANG_ENGLISH} "Uninstall Athenaeum Server"
-LangString ShortcutUninstall ${LANG_FRENCH} "Désinstaller Athenaeum Server"
-LangString AskPurge ${LANG_ENGLISH} "Also delete the server's data (libraries, accounts, settings, plugins, covers)?$\r$\n$\r$\nYes: delete everything.$\r$\nNo: remove the program only (recommended: installing again brings everything back).$\r$\nCancel: do nothing."
-LangString AskPurge ${LANG_FRENCH} "Supprimer aussi les données du serveur (bibliothèques, comptes, réglages, plugins, couvertures) ?$\r$\n$\r$\nOui : tout supprimer.$\r$\nNon : désinstaller le programme seulement (recommandé : une réinstallation retrouve tout).$\r$\nAnnuler : ne rien faire."
 
 ; ------------------------------------------------------------------ helpers
 
@@ -421,6 +346,22 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; The last page leaves five lines for its text; ours has up to ten in some languages: a higher text, the box under it.
+!macro PLACE control left top right bottom
+  System::Call '*(i ${left}, i ${top}, i ${right}, i ${bottom}) p.r1'
+  System::Call 'user32::MapDialogRect(p $HWNDPARENT, p r1)'
+  System::Call '*$1(i.r2, i.r3, i.r4, i.r5)'
+  System::Free $1
+  IntOp $4 $4 - $2
+  IntOp $5 $5 - $3
+  System::Call 'user32::SetWindowPos(p ${control}, p 0, i r2, i r3, i r4, i r5, i 0x14)'
+!macroend
+
+Function FinishShow
+  !insertmacro PLACE $mui.FinishPage.Text 120 40 315 136
+  !insertmacro PLACE $mui.FinishPage.Run 120 142 315 153
+FunctionEnd
+
 ; ------------------------------------------------------------------ configuration page
 
 Function ConfigPage
@@ -433,6 +374,7 @@ Function ConfigPage
   ${If} $0 == error
     Abort
   ${EndIf}
+  nsDialogs::SetRTL $(^RTL) ; Arabic
 
   ${NSD_CreateLabel} 0 0 100% 10u "$(DataLabel)"
   Pop $0
@@ -444,32 +386,32 @@ Function ConfigPage
   ${NSD_OnClick} $0 OnBrowse
   ${NSD_CreateLabel} 0 28u 100% 18u "$(DataHelp)"
   Pop $0
-  ${NSD_CreateLabel} 0 46u 100% 10u ""
+  ${NSD_CreateLabel} 0 45u 100% 10u ""
   Pop $hDataNote
   SetCtlColors $hDataNote 0x2E7D32 transparent
 
-  ${NSD_CreateLabel} 0 62u 30% 10u "$(PortLabel)"
+  ${NSD_CreateLabel} 0 57u 30% 10u "$(PortLabel)"
   Pop $0
-  ${NSD_CreateNumber} 0 74u 22% 13u "$Port"
+  ${NSD_CreateNumber} 0 68u 22% 13u "$Port"
   Pop $hPort
-  ${NSD_CreateLabel} 34% 62u 66% 10u "$(BaseLabel)"
+  ${NSD_CreateLabel} 34% 57u 66% 10u "$(BaseLabel)"
   Pop $0
-  ${NSD_CreateText} 34% 74u 40% 13u "$BaseUrl"
+  ${NSD_CreateText} 34% 68u 40% 13u "$BaseUrl"
   Pop $hBase
-  ${NSD_CreateLabel} 34% 89u 66% 10u "$(BaseHelp)"
+  ${NSD_CreateLabel} 34% 82u 66% 10u "$(BaseHelp)"
   Pop $0
 
-  ${NSD_CreateCheckbox} 0 106u 100% 11u "$(OptService)"
+  ${NSD_CreateCheckbox} 0 97u 100% 11u "$(OptService)"
   Pop $hService
   ${If} $OptService == 1
     ${NSD_Check} $hService
   ${EndIf}
-  ${NSD_CreateCheckbox} 0 119u 100% 11u "$(OptFirewall)"
+  ${NSD_CreateCheckbox} 0 111u 100% 11u "$(OptFirewall)"
   Pop $hFirewall
   ${If} $OptFirewall == 1
     ${NSD_Check} $hFirewall
   ${EndIf}
-  ${NSD_CreateCheckbox} 0 132u 100% 11u "$(OptShortcut)"
+  ${NSD_CreateCheckbox} 0 125u 100% 11u "$(OptShortcut)"
   Pop $hShortcut
   ${If} $OptShortcut == 1
     ${NSD_Check} $hShortcut
@@ -650,7 +592,8 @@ Section "Athenaeum Server" SecMain
     DetailPrint "$(OldFolder)"
   ${EndIf}
 
-  ; Shortcuts.
+  ; Shortcuts. Those of an earlier version go first: their names follow the language of Windows.
+  Delete "$SMPROGRAMS\Athenaeum Server\*.lnk"
   ${If} $OptShortcut == 1
   ${OrIf} $Update == 1
     CreateDirectory "$SMPROGRAMS\Athenaeum Server"

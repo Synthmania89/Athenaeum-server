@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -26,7 +26,7 @@
         <form id="form" novalidate>
           <label for="address" id="address-label"></label>
           <div class="field">
-            <input id="address" type="url" inputmode="url" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="athenaeum.example.com" />
+            <input id="address" type="url" dir="ltr" inputmode="url" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="athenaeum.example.com" />
             <button id="go" class="primary" type="submit"></button>
           </div>
           <p id="error" class="error" role="alert" hidden></p>
@@ -51,6 +51,7 @@
       </a>
       <p id="version" class="version"></p>
     </main>
+    <script src="texts.js"></script>
     <script src="connect.js"></script>
   </body>
 </html>

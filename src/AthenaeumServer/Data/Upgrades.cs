@@ -39,6 +39,21 @@ public static class Upgrades
                 catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException) { db.Settings.Remove(saved); }
             db.Settings.Add(new Setting { Key = "upgrade.repositories", Value = "1.6.2" });
         }
+        // 2.0: ratings of books are kept, and what a first source did not know is asked to the others. Entries that miss something get one more look.
+        if (await db.Settings.FindAsync("upgrade.fillIn") == null)
+        {
+            // Apple Books is a new source of books, with summaries and ratings: it goes at the end of a list somebody arranged.
+            foreach (var kind in new[] { "book", "comic" })
+                if (await db.Settings.FindAsync($"metadata.order.{kind}") is { Value.Length: > 0 } order && !order.Value.Split(',').Contains("itunes")) order.Value += ",itunes";
+            await db.Items.Where(i => i.MetadataFetchedAt != null && db.Libraries.Any(l => l.Id == i.LibraryId && (l.Kind == LibraryKind.Book || l.Kind == LibraryKind.Audiobook)) && (i.Summary == null || i.Genres == null || i.Rating == null))
+                .ExecuteUpdateAsync(u => u.SetProperty(i => i.MetadataCheckedAt, (DateTime?)null));
+            await db.Series.Where(s => s.MetadataFetchedAt != null && (s.Library!.Kind == LibraryKind.Comic || s.Library.Kind == LibraryKind.Manga) && (s.Summary == null || s.Genres == null || s.Rating == null))
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.MetadataCheckedAt, (DateTime?)null));
+            // The ones no source knew: there is a new source, and titles are also searched without what a file name adds.
+            await db.Items.Where(i => i.MetadataFetchedAt == null).ExecuteUpdateAsync(u => u.SetProperty(i => i.MetadataCheckedAt, (DateTime?)null));
+            await db.Series.Where(s => s.MetadataFetchedAt == null).ExecuteUpdateAsync(u => u.SetProperty(s => s.MetadataCheckedAt, (DateTime?)null));
+            db.Settings.Add(new Setting { Key = "upgrade.fillIn", Value = "2.0.0" });
+        }
         await db.SaveChangesAsync();
         // 1.6.2: a podcast has episodes, not volumes.
         await db.Items.Where(i => i.NumberKind != NumberKind.None && i.NumberKind != NumberKind.Episode && db.Libraries.Any(l => l.Id == i.LibraryId && l.Kind == LibraryKind.Podcast))

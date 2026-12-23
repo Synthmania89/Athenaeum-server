@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/server-Windows%20%7C%20Linux-7c3aed" alt="Server: Windows and Linux">
   <img src="https://img.shields.io/badge/apps-Android%20%7C%20Windows%20%7C%20Linux-0e7490" alt="Apps: Android, Windows and Linux">
-  <img src="https://img.shields.io/badge/languages-English%20%7C%20Fran%C3%A7ais-c2410c" alt="English and French">
+  <img src="https://img.shields.io/badge/languages-9-c2410c" alt="In nine languages: English, French, Spanish, Italian, Portuguese, German, Russian, Japanese, Arabic">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-c8a84b" alt="Licence: GPL-3.0"></a>
 </p>
 
@@ -60,6 +60,7 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
   left, or one long strip for webtoons.
 - **Books** in EPUB, right in the browser: size of the text, fonts (one of them for dyslexia), day and night colours, chapters, one page or two.
 - **Your place is kept**, down to the line, and follows you from one device to the next.
+- **Right to left** for manga, and for books in Arabic and Hebrew.
 - Even the sound of a page being turned, if you like it.
 
 ### Listen
@@ -67,7 +68,7 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 <img src="docs/images/player.webp" alt="An audiobook playing, with its visualizer">
 
 - **Audiobooks** in M4B, MP3, M4A, FLAC, OGG and OPUS, one file or a folder of them.
-- Chapters, speed, 30 second jumps, and a player that stays while you look around.
+- Chapters, speed, 30 second jumps, a volume that goes up to 150 %, and a player that stays while you look around.
 - A **visualizer** that moves with the voice, in the colours of your theme.
 
 ### Podcasts
@@ -76,6 +77,10 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 
 Podcasts are at home here, with a type of library of their own, not squeezed in among the audiobooks.
 
+- **Subscribe**, and new episodes arrive by themselves. Search a show by its name, paste the address of its feed, or bring all
+  your subscriptions from another app with an OPML file. For each show: every episode, the latest ones, or only those you pick,
+  and how many to keep.
+- **Your own files too**: a folder of episodes is a show like any other.
 - **A page for each show**: cover, summary, genres, and its episodes, the newest first.
 - **Notes and dates of the episodes** come from the feed of the show. Shows are recognized through Apple Podcasts, Podcast
   Index, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
@@ -91,6 +96,24 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
 Link an audiobook to its book, once. **Resume with the book** then opens the text with the voice underneath. *Go to the
 voice* brings the page to what is being read; *Listen from here* does the opposite.
 
+### Without a connection
+
+On Android, **Keep on this device** puts a comic, a book or an audiobook on the phone, or the next five of a series. On a plane, in
+the metro or at the cabin, the app opens on what you kept. The page where you stopped is sent to the server when it is back.
+
+### In your favourite reader
+
+<img src="docs/images/other-apps.webp" alt="The page Other apps, with the addresses for Mihon, OPDS readers and KOReader">
+
+You are used to another app? Athenaeum opens its shelves to it, with your own name and password:
+
+- **Mihon** reads your comics and manga, and marks the chapters as read here;
+- **KOReader**, on an e-reader, downloads your books and opens them at the page where you stopped in the browser. Close it, and the
+  browser knows where you are;
+- **Moon+ Reader, Librera, Panels** and every other **OPDS** app browse the library and download from it.
+
+The addresses are in **My profile › Other apps**. [How to set up each one](docs/other-apps.md).
+
 ### Find
 
 <img src="docs/images/library.webp" alt="A library of books, with badges on the covers">
@@ -98,6 +121,7 @@ voice* brings the page to what is being read; *Listen from here* does the opposi
 - **23 sources of covers and summaries**, among them Google Books, Open Library, Hardcover, Audible, ComicVine, Metron,
   MangaDex, AniList, MyAnimeList and Apple Podcasts. A main source and fallbacks for each library, your own keys, and a
   button to test them.
+- **What one source does not have, the next ones fill in**: the summary from here, the genres from there, the rating from a third.
 - What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags. A field
   that you edit by hand stays yours.
 - Search that forgives accents and word order.
@@ -130,13 +154,26 @@ administrator can turn all this off in **Administration › Settings**.
 **26 owls to be your picture**, each in 10 plumages and on 10 backgrounds. There is a wizard, a pirate, a bookworm and a rock
 star, and eleven for kids: a unicorn, a dinosaur, an astronaut, a robot, one still in its egg.
 
+### In your language
+
+<img src="docs/images/languages.webp" alt="The same page in German, Japanese and Arabic, which is written from right to left">
+
+**English, français, español, italiano, português, Deutsch, русский, 日本語 and العربية.** Not only the pages: the plugins, the
+apps, the installers, and the owl next to the clock. Arabic is written from right to left, everywhere. Each person chooses, and
+the summaries of the books can come in that language too.
+
+A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not speak all nine at home.
+
 ### Make it yours
 
 <img src="docs/images/themes.webp" alt="The same library in nine of the fifteen themes">
 
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
+- With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
 - Covers **as large or as small as you want**, with a slider in your profile.
 - A home page to arrange: what the banner shows, which rows, in which order.
+
+<img src="docs/images/badges.webp" alt="Three covers, with their badges in stained glass, in smoked crystal and in enamel">
 
 <p align="center"><img src="docs/images/card-size.webp" width="560" alt="The slider for the size of the cards"></p>
 
@@ -150,7 +187,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | | Plugin | What it brings |
 |---|---|---|
 | <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 23 sources of covers, summaries, genres and banners. |
-| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
+| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
 | <img src="plugins/Athenaeum.BookOfTheDay/logo.webp" width="84" alt=""> | **[Book of the Day](plugins/Athenaeum.BookOfTheDay)**<br>`Athenaeum.BookOfTheDay-….zip` | One book from your shelves, picked each day. Also the example to start your own plugin from. |
 
@@ -181,7 +218,7 @@ Everything is in the [latest release](../../releases/latest). Take the file for 
 | System | File | How |
 |---|---|---|
 | **Windows** 10, 11, Server | `AthenaeumServer-…-win-x64-setup.exe` | Double-click. Installs a Windows service. |
-| **Windows**, for administrators | `AthenaeumServer-…-win-x64-en.msi` or `-fr.msi` | For group policy and quiet installs. |
+| **Windows**, for administrators | `AthenaeumServer-…-win-x64-en.msi`, or `-fr`, `-es`, `-it`, `-pt`, `-de`, `-ru`, `-ja`, `-ar` | For group policy and quiet installs. |
 | **Debian, Ubuntu** | `athenaeum-server_…_amd64.deb` | `sudo apt install ./athenaeum-server_…_amd64.deb` |
 | **Any Linux** with systemd | `athenaeum-server-…-linux-x64.run` | `sudo bash athenaeum-server-…-linux-x64.run` |
 | **Docker**: a NAS, a Raspberry Pi, anything | [`compose.yaml`](compose.yaml) | `docker compose up -d`, see below |
@@ -200,7 +237,8 @@ docker run -d --name athenaeum --restart unless-stopped \
   ghcr.io/synthmania89/athenaeum-server:latest
 ```
 
-`/data` keeps your settings, accounts, covers and plugins. Mount your own folders under `/media`; read-only (`:ro`) is enough.
+`/data` keeps your settings, accounts, covers and plugins. Mount your own folders under `/media`; read-only (`:ro`) is enough,
+except for the podcasts that you subscribe to.
 The image is for Intel, AMD and ARM 64-bit machines. More in [the install guide](docs/install.md#docker).
 
 </details>
@@ -242,7 +280,7 @@ closes the owl, never the server; she comes back from the Start menu.
 
 At the first start, the app looks for your server on the network, or asks for its address. It then adds what a browser
 cannot do: listening with the screen off, buttons on the lock screen and the headset, media keys, an icon next to the clock,
-true full screen.
+true full screen, and on Android, books kept on the phone.
 
 On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
 
@@ -260,6 +298,7 @@ flowchart LR
   S --> W["Browser"]
   S --> A["Android app"]
   S --> C["Windows and Linux apps"]
+  S --> O["KOReader, Mihon,<br>OPDS readers"]
 ```
 
 1. **It scans.** The names of your folders and files, and the information inside them, become series, volumes and chapters.
@@ -320,7 +359,7 @@ more folders. Make as many as you like, they all appear in the menu.
 
 <img src="docs/images/admin-metadata.webp" alt="The sources of each type of library, with their order">
 
-**Administration › Metadata.** Most sources work right away. ComicVine, Metron, Hardcover and ISBNdb want a free key or an
+**Administration › Metadata.** Most sources work right away. ComicVine, Google Books, Metron, Hardcover and ISBNdb want a key or an
 account; paste it, press *Test*. If a book was taken for another, open it, then **⋮ › Identify**.
 
 ### 4. Invite people
@@ -353,10 +392,9 @@ nginx, IIS and a path such as `/books`: [Behind a reverse proxy](docs/server.md#
 
 What is not there yet, so that nothing takes you by surprise:
 
-- Podcasts play the episodes that are in your folders. Athenaeum does not subscribe to a feed and fetch the new ones by itself
-  yet.
-- There is no download for offline listening in the Android app yet. It is next on the list.
-- OPDS, and so KOReader or Mihon, is not there yet either.
+- Books kept on the device are for the Android app. The Windows and Linux apps need the server.
+- OPDS readers do not see the audiobooks and the podcasts: the format was made for reading.
+- Mihon and KOReader were tested against what their own code asks for, not yet on every device. Tell us if yours frowns.
 - Requests was tested with a real Shelfarr. Readarr has only been tried against a stand-in that imitates it: tell us how
   yours behaves.
 - Books protected by DRM cannot be opened.
@@ -367,6 +405,7 @@ What is not there yet, so that nothing takes you by surprise:
 |---|---|
 | **[Install guide](docs/install.md)** | the server and the apps, step by step, on every system |
 | **[Your files](docs/folders.md)** | how to name and arrange them, with an example of each kind |
+| **[Your library in other apps](docs/other-apps.md)** | Mihon, KOReader, OPDS readers |
 | [The server in detail](docs/server.md) | folders, command line, quiet installs, reverse proxy, sources |
 | [Make your own plugin](docs/plugins.md) | a guide, with an example and its source code |
 | [API](docs/api.md) | keys, routes, metadata |

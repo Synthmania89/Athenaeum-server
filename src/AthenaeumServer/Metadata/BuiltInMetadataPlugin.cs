@@ -17,10 +17,10 @@ public class BuiltInMetadataPlugin : IPlugin
 
     public IReadOnlyList<PluginSetting> Settings =>
     [
-        new("language", "Langue préférée des descriptions", SettingType.Select, "fr", "Utilisée quand la source propose plusieurs langues (MangaDex, Google Books).", ["fr", "en"]),
+        new("language", "Langue préférée des descriptions", SettingType.Select, "fr", "Utilisée quand la source propose plusieurs langues (MangaDex, Google Books).", ["fr", "en", "es", "it", "pt", "de", "ru", "ja", "ar"]),
         new("anilist.title", "Titre AniList", SettingType.Select, "english", "Titre affiché quand AniList en fournit plusieurs.", ["english", "romaji", "native"]),
         new("comicvine.apiKey", "Clé API ComicVine", SettingType.Password, null, "Obligatoire pour ComicVine. Gratuite sur comicvine.gamespot.com/api (200 requêtes/heure)."),
-        new("googlebooks.apiKey", "Clé API Google Books", SettingType.Password, null, "Facultative ; évite les limites de requêtes partagées."),
+        new("googlebooks.apiKey", "Clé API Google Books", SettingType.Password, null, "Nécessaire : Google ne répond plus sans clé. Gratuite sur console.cloud.google.com (Books API)."),
         new("podcastindex.apiKey", "Podcast Index : clé API", SettingType.Password, null, "Gratuite sur api.podcastindex.org (clé + secret)."),
         new("podcastindex.apiSecret", "Podcast Index : secret API", SettingType.Password, null),
         new("audible.region", "Région Audible", SettingType.Select, "ca", "Catalogue Audible interrogé.", ["ca", "com", "co.uk", "com.au", "fr", "de", "it", "es", "in", "co.jp"]),

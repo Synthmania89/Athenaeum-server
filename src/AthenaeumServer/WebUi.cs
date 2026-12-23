@@ -29,8 +29,21 @@ public static class WebUi
         });
     }
 
+    private static object? _files;
+
     public static void MapWebUiFallback(WebApplication app)
     {
+        // The files of the interface, for the app that keeps a copy of it to open books without the server.
+        app.MapGet("/api/offline/files", () =>
+        {
+            if (_files != null) return Results.Ok(_files);
+            var assets = new DirectoryInfo(Path.Combine(AppContext.BaseDirectory, "wwwroot", "assets"));
+            if (!assets.Exists) return Results.NotFound();
+            var list = assets.GetFiles().Where(f => f.Extension is ".js" or ".css" or ".woff2").OrderBy(f => f.Name, StringComparer.Ordinal).Select(f => new { url = "assets/" + f.Name, size = f.Length }).ToList();
+            // Their names change with their content.
+            var version = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', list.Select(f => f.url)))))[..12];
+            return Results.Ok(_files = new { version, files = list });
+        }).RequireAuthorization();
         app.MapFallback(async ctx =>
         {
             var path = ctx.Request.Path;

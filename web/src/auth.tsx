@@ -4,6 +4,9 @@ import { createContext, lazy, Suspense, useContext, useEffect, useState, type Fo
 import { api, ApiError, type AuthState, type Me } from './api'
 import { t } from './i18n'
 import { hydrate } from './userPrefs'
+import { offlineState, startOffline } from './offline'
+import { openPlaces } from './places'
+import { sendPlaces, syncPlaces } from './progress'
 import { OwlFace } from './components/Avatar'
 import { Coffee } from './components/Coffee'
 import { Spinner } from './components/Modal'
@@ -72,6 +75,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   // The account's settings (theme, font, language, reader, player) apply in every browser.
   useEffect(() => { if (me.data) hydrate(me.data) }, [me.data])
+  // Books kept on the phone, and the places read without the server.
+  const user = me.data?.id
+  useEffect(() => {
+    if (!user) return
+    const back = () => { void syncPlaces(qc, user).then(() => qc.invalidateQueries()) }
+    const network = () => { if (!offlineState().offline) void sendPlaces(qc) }
+    openPlaces(user)
+    const h = window.setTimeout(() => void syncPlaces(qc, user), 1500)
+    window.addEventListener('ath:online', back); window.addEventListener('online', network)
+    return () => { window.clearTimeout(h); window.removeEventListener('ath:online', back); window.removeEventListener('online', network) }
+  }, [user, qc])
+  useEffect(() => { if (me.data) startOffline(me.data) }, [me.data])
 
   if (state.isLoading) return <Spinner />
   if (state.error) return <Center><Owl pose="asleep" size={200} className="mb-4" /><p className="text-center text-dim">{t('Serveur injoignable : {msg}', { msg: (state.error as Error).message })}</p></Center>
@@ -89,11 +104,14 @@ function ChangeServer() {
   return app?.changeServer ? <button type="button" className="btn btn-ghost w-full" onClick={() => app.changeServer!()}>{t('Changer de serveur')}</button> : null
 }
 
+const WindowLight = () => <div className="window-light" aria-hidden><img src="avatars/back-violet.webp" alt="" /></div>
+
 function Center({ children, coffee }: { children: ReactNode; coffee?: boolean }) {
   return (
     <div className="flex min-h-full items-center justify-center p-6">
+      <WindowLight />
       <div className="w-full max-w-md">
-        <div className="surface rounded-2xl p-8 shadow-2xl fade-in">{children}</div>
+        <div className="surface p-8 !shadow-2xl fade-in">{children}</div>
         <div className="mt-4"><LanguagePicker compact /></div>
         {coffee && <Coffee className="mt-14" />}
       </div>
@@ -173,9 +191,10 @@ function Login({ siteName, portal, quick }: { siteName: string; portal: { url: s
   if (all.length > 0 && who === null) {
     return (
       <div className="flex min-h-full flex-col items-center px-5 py-10 fade-in sm:justify-center">
+        <WindowLight />
         <LogoMark size={132} className="owl-float mb-3" />
         <h1 className="text-3xl">{siteName.trim().toLowerCase() === 'athenaeum' ? <Wordmark height={72} className="mx-auto" /> : <SiteName name={siteName} />}</h1>
-        <h2 className="mb-6 mt-7 text-2xl font-semibold">{t('Qui lit aujourd\'hui ?')}</h2>
+        <h2 className="mb-7 mt-7 text-[1.7rem] font-bold tracking-[-.015em]">{t('Qui lit aujourd\'hui ?')}</h2>
         {all.length > 18 && <input className="input mb-6 max-w-xs" value={find} onChange={e => setFind(e.target.value)} placeholder={t('Chercher un nom')} aria-label={t('Chercher un nom')} />}
         <ul className="flex max-w-5xl flex-wrap justify-center gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-7">
           {shown.map(p => (
@@ -277,7 +296,7 @@ export function Steps({ current }: { current: number }) {
     <div className="mb-6 flex items-center justify-center gap-1.5">
       {names.map((n, i) => (
         <div key={n} className="flex items-center gap-1.5" title={n}>
-          <span className={`h-2 rounded-full transition-all ${i === current ? 'w-6 bg-accent' : i < current ? 'w-2 bg-accent/60' : 'w-2 bg-white/20'}`} />
+          <span className={`h-2 rounded-full transition-all ${i === current ? 'w-6 bg-accent' : i < current ? 'w-2 bg-accent/60' : 'w-2 bg-fg/20'}`} />
         </div>
       ))}
     </div>

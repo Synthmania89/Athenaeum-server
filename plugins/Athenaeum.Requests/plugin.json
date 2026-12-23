@@ -5,7 +5,7 @@
   "description": "Ask for a book, an audiobook or a comic that is missing. Shelfarr and Readarr look for it, Athenaeum follows the download, updates the library when it arrives and tells the person who asked.",
   "owner": "Synthmania",
   "category": "Requests",
-  "targetAbi": "1.6.0",
+  "targetAbi": "2.0.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "A logo, and updates from the Plugins page."
+  "changelog": "In nine languages, and in the new look of server 2.0."
 }

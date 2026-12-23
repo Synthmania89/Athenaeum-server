@@ -3,7 +3,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AuthGate } from './auth'
-import { getLang } from './i18n'
+import { getLang, ready } from './i18n'
 import { PlayerProvider } from './player/Player'
 import { router } from './router'
 import { applyTheme, savedTheme } from './theme'
@@ -43,7 +43,7 @@ function Localized() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(
+void ready.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <PlayerProvider>
@@ -51,4 +51,4 @@ createRoot(document.getElementById('root')!).render(
       </PlayerProvider>
     </QueryClientProvider>
   </StrictMode>,
-)
+))

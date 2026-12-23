@@ -119,16 +119,20 @@ public static partial class MediaEndpoints
             if (item == null || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult)) return Results.NotFound();
             var uid = ctx.User.UserId();
             var p = await db.Progress.FirstOrDefaultAsync(x => x.UserId == uid && x.ItemId == id, ct);
+            var at = DateTime.UtcNow - TimeSpan.FromSeconds(Math.Clamp(input.Ago ?? 0, 0, 400 * 86400.0));
+            // Read further on another device in the meantime: that is the place to keep.
+            if (p != null && input.Ago > 0 && p.UpdatedAt > at) return Results.Ok(Map.Progress(p));
             if (p == null) { p = new Progress { UserId = uid, ItemId = id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
             if (input.Page is { } page) p.Page = Math.Clamp(page, 0, Math.Max(0, item.PageCount - 1));
-            if (input.Locator != null) p.Locator = input.Locator;
+            // The two ways of writing a place go together: one without the other would be an old one.
+            if (input.Locator != null) { p.Locator = input.Locator; p.Pointer = input.Pointer; }
             if (input.Position is { } pos) p.Position = Math.Clamp(pos, 0, item.Duration > 0 ? item.Duration : double.MaxValue);
             p.Percent = input.Percent ?? (item.Duration > 0 ? p.Position / item.Duration : item.PageCount > 0 ? (p.Page + 1) / (double)item.PageCount : p.Percent);
             p.Percent = Math.Clamp(p.Percent, 0, 1);
             var finished = input.Finished ?? (p.Percent >= 0.985 || (item.Duration > 300 && p.Position > 0 && item.Duration - p.Position < 20));
-            if (finished && !p.Finished) p.FinishedAt = DateTime.UtcNow;
+            if (finished && !p.Finished) p.FinishedAt = at;
             p.Finished = finished;
-            p.UpdatedAt = DateTime.UtcNow;
+            p.UpdatedAt = at;
             await db.SaveChangesAsync(ct);
             return Results.Ok(Map.Progress(p));
         });

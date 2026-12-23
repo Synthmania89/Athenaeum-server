@@ -40,19 +40,8 @@ typedef enum { UNKNOWN, STOPPED, BUSY, RUNNING, MISSING } State;
 enum { DO_START = 1, DO_STOP, DO_RESTART };
 enum { DONE = 0, FAILED = 1, DENIED = 5, CANCELLED = 6 };
 
-enum { T_OPEN, T_START, T_STOP, T_RESTART, T_DATA, T_LOGS, T_SIGNIN, T_QUIT, T_RUNNING, T_STOPPED, T_BUSY, T_MISSING,
-       T_NOW_RUNNING, T_NOW_STOPPED, T_HELLO, T_FAILED, T_CLICK, T_COUNT };
-static const WCHAR *EN[T_COUNT] = {
-    L"Open Athenaeum", L"Start the server", L"Stop the server", L"Restart the server", L"Open the data folder", L"Open the logs",
-    L"Show this icon when Windows starts", L"Hide this icon (the server keeps running)", L"running", L"stopped", L"one moment...", L"not found on this computer",
-    L"The server is running.", L"The server has stopped. Nobody can read or listen until it is started again.",
-    L"I am here. Right-click the owl to start, stop or restart the server.", L"Windows could not do it. The logs may say why.", L"Double-click to open Athenaeum." };
-static const WCHAR *FR[T_COUNT] = {
-    L"Ouvrir Athenaeum", L"D\u00e9marrer le serveur", L"Arr\u00eater le serveur", L"Red\u00e9marrer le serveur", L"Ouvrir le dossier de donn\u00e9es", L"Ouvrir les journaux",
-    L"Afficher cette ic\u00f4ne au d\u00e9marrage de Windows", L"Masquer cette ic\u00f4ne (le serveur continue)", L"en marche", L"arr\u00eat\u00e9", L"un instant...", L"introuvable sur cet ordinateur",
-    L"Le serveur est en marche.", L"Le serveur est arr\u00eat\u00e9. Plus personne ne peut lire ni \u00e9couter jusqu\u2019\u00e0 ce qu\u2019il soit relanc\u00e9.",
-    L"Je suis ici. Clic droit sur la chouette pour d\u00e9marrer, arr\u00eater ou red\u00e9marrer le serveur.", L"Windows n\u2019a pas pu le faire. Les journaux disent peut-\u00eatre pourquoi.", L"Double-clic pour ouvrir Athenaeum." };
-static const WCHAR **T = EN;
+#include "texts.h"
+static const WCHAR *const *T = TEXTS[0].text;
 
 static HINSTANCE app;
 static HWND window;
@@ -356,11 +345,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE none, PWSTR line, int show) {
     WNDCLASSW c = { 0 };
     MSG msg;
     HWND other;
+    size_t i;
     (void)none; (void)show;
     app = instance;
     GetModuleFileNameW(NULL, folder, MAX_PATH);
     PathRemoveFileSpecW(folder);
-    if (PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_FRENCH) T = FR;
+    for (i = 0; i < ARRAYSIZE(TEXTS); i++) if (TEXTS[i].language == PRIMARYLANGID(GetUserDefaultUILanguage())) T = TEXTS[i].text;
+    if (PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_ARABIC) SetProcessDefaultLayout(LAYOUT_RTL);
 
     if (StrStrIW(line, L"--start")) return Do(DO_START);
     if (StrStrIW(line, L"--stop")) return Do(DO_STOP);
