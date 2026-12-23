@@ -113,10 +113,19 @@ voice* brings the page to what is being read; *Listen from here* does the opposi
 
 <p align="center"><img src="docs/images/owls.webp" width="800" alt="Sixteen of the owls to choose from: a wizard, a pirate, a bookworm, a unicorn, a dinosaur, an astronaut"></p>
 
-**Quick sign-in**: on a new phone, TV or computer, type the short code of your account menu instead of your password, or point
-the camera at it. It works the other way round too: the new device shows a code, and you approve it.
+#### Quick sign-in: no password to type
 
 <img src="docs/images/quick.webp" alt="Quick sign-in: the code of an account, and a phone that asks for it">
+
+A long password on a phone or a TV is nobody's idea of fun. Use a short code instead:
+
+1. On a device that is already signed in, click your picture, then **Quick sign-in**. Your code appears.
+2. On the new device, open Athenaeum, choose **Quick sign-in**, and type the code. Or point the phone's camera at the square.
+
+It works the other way round too: the new device shows six digits, and you type them in the same window to let it in.
+
+A code works **once**, for a few minutes, and wrong guesses are blocked. It opens *your* account, so keep it to yourself. The
+administrator can turn all this off in **Administration › Settings**.
 
 **26 owls to be your picture**, each in 10 plumages and on 10 backgrounds. There is a wizard, a pirate, a bookworm and a rock
 star, and eleven for kids: a unicorn, a dinosaur, an astronaut, a robot, one still in its egg.
@@ -199,14 +208,27 @@ The image is for Intel, AMD and ARM 64-bit machines. More in [the install guide]
 **Updating** is the same: run the newer file. It finds the server that is there and keeps your libraries, accounts, settings
 and plugins.
 
-On Windows, **an owl next to the clock** starts, stops and restarts the server. And when a newer version is out, the dashboard
-says so.
+When a newer version is out, the dashboard says so, with what is new and the right file.
 
 The installers are not signed yet, so Windows SmartScreen shows a warning: *More info*, then *Run anyway*. `SHA256SUMS.txt`
 in the release lets you check that a file is the right one.
 
 **Step by step, for each system:** [the install guide](docs/install.md), with the first start, updating, uninstalling, and what
 to do when something does not work. Ports, folders and the command line: [the server in detail](docs/server.md).
+
+### On Windows: the owl next to the clock
+
+<img src="docs/images/tray.webp" alt="The menu of the owl next to the clock, and her three looks: running, one moment, stopped">
+
+The server runs in the background, even when nobody is signed in. The owl is there to talk to it:
+
+- **double-click** her to open Athenaeum;
+- **right-click** her to start, stop or restart the server, or to open its data and its logs. Windows may ask for an
+  administrator;
+- if the server stops by itself, she turns grey and tells you.
+
+The installer puts her there. If you do not see her, click the `^` arrow and drag her next to the clock. *Hide this icon* only
+closes the owl, never the server; she comes back from the Start menu.
 
 ## Get the apps
 
@@ -379,6 +401,33 @@ because we love it and because we use it. So it moves in jumps, and we read ever
 
 Donations are never needed, and always very welcome. They go into the project, and into the coffee of those late nights.
 **[ko-fi.com/L8H62CY64I](https://ko-fi.com/L8H62CY64I)**
+
+## Why an owl?
+
+<img align="right" width="190" src="web/public/logo/owl-welcome.webp" alt="The owl of Athenaeum, on an open book">
+
+Athena, goddess of wisdom, could have picked any animal. A lion. An eagle. Something with a good roar. She picked a bird about
+as tall as a paperback.
+
+It was the little owl, and it was so much hers that science still calls it *Athene noctua*. Athens loved it enough to put it on
+its money. As for an *athenaeum*, it was first a house of Athena, then a place to read and learn. So the name came with a bird,
+and the bird came with a job:
+
+| She stands for | In Athens | Here |
+|---|---|---|
+| **Wisdom** | intelligence and good judgment | She knows that "just one more chapter" has never been one chapter. She says nothing. |
+| **Knowledge** | seeing what others cannot | She finds volume 7 in a folder called `New folder (3)`. |
+| **Vigilance** | seeing through darkness and deception | She knows the page where you fell asleep, whatever you say in the morning. |
+| **Protection** | guardian of the city and its people | Guardian of everyone still awake at 2 a.m. |
+
+That last one is us. We build this at night, after work, for people who read and listen at night. Somewhere around the third
+coffee, we looked up, and there she was on the screen, with those eyebrows, judging our code. She was right about the code. We
+kept her.
+
+So if you are under the covers right now, at an hour that you will not admit to, with the light turned down and your earbuds in:
+you are not up too late. **You are under the protection of a goddess.**
+
+Good night. Or, let us be honest: next chapter.
 
 ## Credits
 
