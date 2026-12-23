@@ -36,6 +36,14 @@ public static class BrowseEndpoints
             });
         });
 
+        // Where the person is in the books kept on a device.
+        api.MapGet("/me/progress", async (string ids, HttpContext ctx, AppDb db, CancellationToken ct) =>
+        {
+            var id = ctx.User.UserId();
+            var wanted = ids.Split(',').Select(x => int.TryParse(x, out var n) ? n : 0).Where(n => n > 0).Take(2000).ToList();
+            return (await db.Progress.AsNoTracking().Where(p => p.UserId == id && wanted.Contains(p.ItemId)).ToListAsync(ct)).ToDictionary(p => p.ItemId, p => Map.Progress(p));
+        });
+
         // "Other apps" in the profile.
         api.MapGet("/me/apps", async (HttpContext ctx, AppDb db, SettingsService settings, CancellationToken ct) =>
         {

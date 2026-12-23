@@ -135,6 +135,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (index < 0) index = 0
     const within = s - (tracks[index]?.offset ?? 0)
     if (index !== track || !a.src) loadTrack(index, within, autoplay ?? !a.paused)
+    // Still opening: the place asked first must not come back over this one.
+    else if (a.readyState === 0) pendingSeek.current = within
     else a.currentTime = within
     setPosition(s)
   }, [item, tracks, track, total, loadTrack])

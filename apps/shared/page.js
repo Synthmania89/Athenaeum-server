@@ -9,7 +9,11 @@
   const fr = () => (document.documentElement.lang || navigator.language || '').startsWith('fr')
   const post = (type, data) => { try { APP.post(type, data || {}) } catch { /* the app is closing */ } }
   // The web interface looks at this to offer what only an app can do.
-  window.AthenaeumApp = Object.freeze({ platform: APP.platform, version: APP.version, changeServer: () => post('server'), settings: () => post('settings') })
+  // On Android, books can be kept on the device: send() asks, listen() hears what changes.
+  let hear = null, missed = []
+  const offline = APP.platform === 'android' ? { send: (method, args) => post('offline', { method, args }), listen: f => { hear = f; missed.splice(0).forEach(f) } } : undefined
+  if (offline) Object.defineProperty(window, '__athOffline', { value: s => { if (hear) hear(s); else missed = [...missed.slice(-20), s] } })
+  window.AthenaeumApp = Object.freeze({ platform: APP.platform, version: APP.version, changeServer: () => post('server'), settings: () => post('settings'), offline })
 
   let A = null, item = null, wanted = 0
 

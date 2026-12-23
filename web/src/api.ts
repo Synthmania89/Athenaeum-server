@@ -67,7 +67,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     credentials: 'same-origin',
     headers: body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-  })
+  }).catch((e: unknown) => { window.dispatchEvent(new Event('ath:lost')); throw e })
+  // A proxy that answers for a stopped server.
+  if (res.status >= 502 && res.status <= 504 && !res.headers.has('x-offline')) window.dispatchEvent(new Event('ath:lost'))
   if (res.status === 401 && !url.startsWith('api/auth/')) {
     window.dispatchEvent(new Event('ath:unauthorized'))
   }

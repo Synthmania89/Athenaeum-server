@@ -8,6 +8,8 @@ import { savePref } from '../userPrefs'
 import { t } from '../i18n'
 import { pageSoundOn, playPageTurn } from './pageSound'
 import { setReader } from '../ext'
+import { Owl } from '../components/Logo'
+import { offlineState } from '../offline'
 import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
 
 const EpubReader = lazy(() => import('./EpubReader'))
@@ -48,8 +50,14 @@ export function ReaderPage() {
   const itemId = Number(id)
   // Always asked again when the reader opens: a copy kept in memory would open the book at an older place,
   // and the reader would then save that older place over the real one.
-  const { data: item } = useQuery({ queryKey: ['read', itemId], queryFn: () => freshItem(itemId), gcTime: 0, staleTime: Infinity })
+  const { data: item, error } = useQuery({ queryKey: ['read', itemId], queryFn: () => freshItem(itemId), gcTime: 0, staleTime: Infinity })
   const loading = <div className="fixed inset-0 grid place-items-center bg-black text-dim">{t('Chargement…')}</div>
+  if (!item && error) return (
+    <div className="fixed inset-0 grid place-items-center bg-black p-6 text-center">
+      <div><Owl pose="asleep" size={200} className="mb-5" /><p className="mb-5 text-dim">{offlineState().offline ? t('Ce livre n\'est pas sur l\'appareil, et le serveur est hors de portée.') : t('Ce livre ne s\'ouvre pas : {msg}', { msg: error.message })}</p>
+        <button className="btn btn-primary" onClick={() => history.length > 1 ? history.back() : location.assign(document.baseURI)}>{t('Retour')}</button></div>
+    </div>
+  )
   if (!item) return loading
   // EPUB is read in the browser too, like comics: no app to open.
   if (item.card.format === 'epub') return <Suspense fallback={loading}><EpubReader key={item.card.id} item={item} /></Suspense>

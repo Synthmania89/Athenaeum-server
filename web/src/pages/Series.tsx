@@ -16,6 +16,7 @@ import { Spinner } from '../components/Modal'
 import { playItem, usePlayer } from '../player/Player'
 import { FeedSection } from '../podcasts/Podcasts'
 import { locale, t } from '../i18n'
+import { KeepSeries } from './Kept'
 
 const STATUS: Record<string, string> = { ongoing: 'En cours', ended: 'Terminée', completed: 'Terminée', hiatus: 'En pause', cancelled: 'Annulée' }
 
@@ -94,6 +95,7 @@ export function SeriesPage() {
                 </button>
               )}
               {cont && !audio && paired.length > 0 && <button className="btn btn-ghost" onClick={() => void together(paired[0].card.id, cont.id)}><Headphones size={18} />{t('Lire et écouter')}</button>}
+              <KeepSeries s={s} />
               <button className="btn btn-ghost btn-icon" title={finishedAll ? t('Marquer non lu') : t('Marquer comme lu')} onClick={() => void markAll(!finishedAll)}>
                 {finishedAll ? <RotateCcw size={18} /> : <Check size={18} />}
               </button>

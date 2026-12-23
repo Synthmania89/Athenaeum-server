@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw, Star } from 'lucide-react'
 import { useState } from 'react'
-import { api, fileUrl, formatDuration, formatHours, isSquare, itemLabel, type ItemDetail } from '../api'
+import { api, fileUrl, formatDuration, formatHours, isSquare, itemLabel } from '../api'
 import { useMe } from '../auth'
 import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
@@ -15,6 +15,8 @@ import type { DetailInfo } from '../ext'
 import { useInLibrary } from '../here'
 import { binding } from '../components/Cards'
 import { locale, t } from '../i18n'
+import { freshItem } from '../progress'
+import { KeepButton } from './Kept'
 
 export function ItemPage() {
   const { id } = useParams({ strict: false }) as { id: string }
@@ -23,7 +25,7 @@ export function ItemPage() {
   const navigate = useNavigate()
   const player = usePlayer()
   const together = useReadAndListen()
-  const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => api.get<ItemDetail>(`api/items/${id}`) })
+  const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => freshItem(Number(id)) })
   const [more, setMore] = useState(false)
   useInLibrary(d?.libraryId)
   if (isLoading || !d) return <div className="pt-24"><Spinner /></div>
@@ -74,6 +76,7 @@ export function ItemPage() {
               </button>}
               {readable && <button className="btn btn-primary" onClick={() => void navigate({ to: '/read/$id', params: { id: String(i.id) } })}><Play size={18} />{pct > 0 && pct < 1 ? t('Reprendre') : t('Lire')}</button>}
               {readable && d.companions.length > 0 && <button className="btn btn-ghost" onClick={() => void together(d.companions[0].card.id, i.id)}><Headphones size={18} />{t('Lire et écouter')}</button>}
+              <KeepButton item={d} />
               <a className="btn btn-ghost btn-icon" href={fileUrl(i.id)} download title={t('Télécharger')}><Download size={18} /></a>
               <button className="btn btn-ghost btn-icon" title={i.progress?.finished ? t('Marquer non lu') : t('Marquer comme lu')} onClick={() => void mark(!i.progress?.finished)}>
                 {i.progress?.finished ? <RotateCcw size={18} /> : <Check size={18} />}

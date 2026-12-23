@@ -7,6 +7,7 @@ import { Layout } from './components/Layout'
 import { Owl } from './components/Logo'
 import { HomePage } from './pages/Home'
 import { ItemPage } from './pages/Item'
+import { KeptPage } from './pages/Kept'
 import { LibraryPage } from './pages/Library'
 import { SearchPage } from './pages/Search'
 import { SeriesPage } from './pages/Series'
@@ -32,6 +33,7 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/item/$id', component: ItemPage }),
     createRoute({ getParentRoute: () => shell, path: '/search', component: SearchPage, validateSearch: (s: Record<string, unknown>) => ({ q: typeof s.q === 'string' ? s.q : '' }) }),
     createRoute({ getParentRoute: () => shell, path: '/profile', component: ProfilePage }),
+    createRoute({ getParentRoute: () => shell, path: '/kept', component: KeptPage }),
     createRoute({ getParentRoute: () => shell, path: '/podcast/$id', component: PodcastPage }),
     createRoute({ getParentRoute: () => shell, path: '/p/$plugin/$page', component: PluginPageView }),
     admin('/admin', AdminDashboard),

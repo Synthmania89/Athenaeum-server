@@ -19,4 +19,6 @@
     <string name="close">Fermer</string>
     <string name="downloading">Téléchargement de %1$s</string>
     <string name="old_webview">Cet appareil a besoin d\'un « Android System WebView » plus récent. Mettez-le à jour dans le Play Store, puis rouvrez Athenaeum.</string>
+    <string name="downloads">Livres gardés sur cet appareil</string>
+    <string name="keeping">Téléchargement sur cet appareil</string>
 </resources>

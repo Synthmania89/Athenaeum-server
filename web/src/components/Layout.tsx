@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChevronDown, Headphones, Home, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Palette, Plus, Search, Settings, Type, UserCog, X, BookText, Layers } from 'lucide-react'
+import { BookOpen, ChevronDown, CloudOff, Headphones, Home, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Palette, Plus, Search, Settings, Smartphone, Type, UserCog, X, BookText, Layers } from 'lucide-react'
 import { FONTS, savedFont } from '../fonts'
 import { saveFont, saveLanguage, saveTheme } from '../userPrefs'
 import { Avatar } from './Avatar'
@@ -12,6 +12,8 @@ import { ADMIN_LINKS } from '../admin/links'
 import { api, type AuthState, type Library, type LibraryKind } from '../api'
 import { useMe } from '../auth'
 import { useHere } from '../here'
+import { canKeep, useOffline } from '../offline'
+import { KeptPage } from '../pages/Kept'
 import { currentTheme, THEMES } from '../theme'
 import { LogoMark, Wordmark } from './Logo'
 import { PlayerBar } from '../player/Player'
@@ -26,6 +28,9 @@ export function useLibraries() {
   return useQuery({ queryKey: ['libraries'], queryFn: () => api.get<{ library: Library; hidden: boolean }[]>('api/libraries'), staleTime: 60_000 })
 }
 
+/** False until a first page was shown: opened without the server, there is no page to stay on. */
+const opened = { done: false }
+
 /** The frame of every page: the bar at the top, the menu at the side, and on a phone the bar at the bottom. */
 export function Layout() {
   const me = useMe()
@@ -34,6 +39,12 @@ export function Layout() {
   const path = useRouterState({ select: s => s.location.pathname })
   const libs = useLibraries()
   const libraries = libs.data?.filter(l => !l.hidden).map(l => l.library) ?? []
+  // Out of reach of the server: the page on screen stays, the next ones are the books kept here.
+  const { offline } = useOffline()
+  const when = useRef<string | null>(null)
+  const [was, setWas] = useState(false)
+  if (offline !== was) { when.current = offline && opened.done ? path : null; setWas(offline) }
+  useEffect(() => { opened.done = true }, [])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -53,6 +64,7 @@ export function Layout() {
         </Link>
         <LibraryNav libraries={libraries} path={path} admin={me.isAdmin} />
         <div className="tray">
+          {offline && <Link to="/kept" className="chip me-1 inline-flex items-center gap-1.5 whitespace-nowrap"><CloudOff size={15} />{t('Hors ligne')}</Link>}
           <ExtHeaderButtons />
           <SearchBox path={path} />
           {me.isAdmin && <Link to="/admin" className="btn btn-icon hidden sm:inline-flex" title={t('Administration')} aria-label={t('Administration')} aria-current={path.startsWith('/admin') ? 'page' : undefined}><Settings size={20} /></Link>}
@@ -61,7 +73,7 @@ export function Layout() {
       </header>
 
       {drawer && <Drawer onClose={() => setDrawer(false)} libraries={libs.data?.map(x => x.library) ?? []} admin={me.isAdmin} path={path} />}
-      <main><Outlet /></main>
+      <main>{offline && path !== when.current ? <KeptPage /> : <Outlet />}</main>
       <PlayerBar />
       <Dock path={path} libraries={libraries} admin={me.isAdmin} onMenu={() => setDrawer(true)} />
     </div>
@@ -201,6 +213,7 @@ function Drawer({ onClose, libraries, admin, path }: { onClose: () => void; libr
         </div>
         <nav className="side side-tall">
           {item('/', t('Accueil'), Home)}
+          {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
           {libraries.length > 0 && group(t('Bibliothèques'), libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind))))}
           {pages.length > 0 && group(t('Plugins'), pages.map(p => (
             <Link key={p.path} to={p.path} aria-current={path === p.path ? 'page' : undefined}>
@@ -266,6 +279,7 @@ function UserMenu() {
             </Link>
             <div className="px-2 pb-2">
               <Link to="/profile" onClick={() => setOpen(false)} className="entry"><UserCog size={18} />{t('Mon profil')}</Link>
+              {canKeep && <Link to="/kept" onClick={() => setOpen(false)} className="entry"><Smartphone size={18} />{t('Sur cet appareil')}</Link>}
               {quickOn && <button onClick={() => { setOpen(false); setQuick(true) }} className="entry"><MonitorSmartphone size={18} />{t('Connexion rapide')}</button>}
               <ExtMenuEntries onPick={() => setOpen(false)} className="entry" />
             </div>

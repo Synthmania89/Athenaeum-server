@@ -4,6 +4,9 @@ import { createContext, lazy, Suspense, useContext, useEffect, useState, type Fo
 import { api, ApiError, type AuthState, type Me } from './api'
 import { t } from './i18n'
 import { hydrate } from './userPrefs'
+import { offlineState, startOffline } from './offline'
+import { openPlaces } from './places'
+import { sendPlaces, syncPlaces } from './progress'
 import { OwlFace } from './components/Avatar'
 import { Coffee } from './components/Coffee'
 import { Spinner } from './components/Modal'
@@ -72,6 +75,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   // The account's settings (theme, font, language, reader, player) apply in every browser.
   useEffect(() => { if (me.data) hydrate(me.data) }, [me.data])
+  // Books kept on the phone, and the places read without the server.
+  const user = me.data?.id
+  useEffect(() => {
+    if (!user) return
+    const back = () => { void syncPlaces(qc, user).then(() => qc.invalidateQueries()) }
+    const network = () => { if (!offlineState().offline) void sendPlaces(qc) }
+    openPlaces(user)
+    const h = window.setTimeout(() => void syncPlaces(qc, user), 1500)
+    window.addEventListener('ath:online', back); window.addEventListener('online', network)
+    return () => { window.clearTimeout(h); window.removeEventListener('ath:online', back); window.removeEventListener('online', network) }
+  }, [user, qc])
+  useEffect(() => { if (me.data) startOffline(me.data) }, [me.data])
 
   if (state.isLoading) return <Spinner />
   if (state.error) return <Center><Owl pose="asleep" size={200} className="mb-4" /><p className="text-center text-dim">{t('Serveur injoignable : {msg}', { msg: (state.error as Error).message })}</p></Center>

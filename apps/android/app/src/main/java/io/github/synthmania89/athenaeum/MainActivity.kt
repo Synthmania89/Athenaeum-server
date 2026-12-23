@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
@@ -76,6 +78,11 @@ class MainActivity : ComponentActivity() {
     private var script: ScriptHandler? = null
     private var clearHistory = false
     private var loaded = false
+    /** The server is out of reach: its pages and the books kept here come from the device. */
+    @Volatile private var offline = false
+    /** A page of the server is on screen. */
+    private var shown = false
+    private var tries = 0
 
     private var reading = false
     private var fullView: View? = null
@@ -110,6 +117,8 @@ class MainActivity : ComponentActivity() {
         store.current?.let { open(it) } ?: connect(null)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = back() })
+        Offline.tell = { o -> if (server != null) web.evaluateJavascript("window.__athOffline&&__athOffline($o)", null) }
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
         Playback.command = { name, value -> main.post { run(name, value) } }
     }
 
@@ -156,9 +165,70 @@ class MainActivity : ComponentActivity() {
         server = url
         problem = null
         clearHistory = true
+        shown = false
         allow(originOf(url), true)
+        Offline.use(url, null)
+        setOffline(Offline.ready && getSystemService(ConnectivityManager::class.java).activeNetwork == null)
         web.loadUrl(url)
+        if (offline) return
         thread { store.portal = Finder.portalHost(url) ?: return@thread }
+        // Away from home, a server can take minutes to not answer: the books kept here do not wait for it.
+        if (Offline.ready) thread { if (!Finder.alive(url)) main.post { if (server == url && !shown && !offline) leave() } }
+    }
+
+    // ------------------------------------------------------------------ without the server
+
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) { Offline.go(); main.postDelayed(look, 1500) }
+        override fun onLost(network: Network) { main.post { if (server != null && shown && Offline.ready) setOffline(true) } }
+    }
+
+    /** Out of reach: ask again from time to time. */
+    private val look = object : Runnable {
+        override fun run() {
+            main.removeCallbacks(this)
+            val url = server ?: return
+            if (!offline) return
+            thread { val back = Finder.alive(url); main.post { if (server == url && offline) { if (back) { setOffline(false); Offline.go() } else main.postDelayed(this, 45_000) } } }
+        }
+    }
+
+    private fun setOffline(on: Boolean) {
+        val change = offline != on
+        offline = on
+        Offline.offline = on
+        main.removeCallbacks(look)
+        if (on) main.postDelayed(look, 45_000)
+        if (change) Offline.state()
+    }
+
+    /** The page did not come: the one kept on the device instead. */
+    private fun leave() {
+        android.util.Log.i("Athenaeum", "The server does not answer: the books kept here")
+        tries = 0
+        setOffline(true)
+        main.post { web.loadUrl(server ?: return@post) }
+    }
+
+    /** What the page asks about the books kept here. */
+    private fun kept(m: JSONObject) {
+        val args = m.optJSONObject("args") ?: JSONObject()
+        when (m.optString("method")) {
+            "hello" -> { Offline.use(server ?: return, args.optString("user")); Offline.state() }
+            "save" -> {
+                if (args.optString("id") != Offline.SHELL) mayNotify()
+                thread { Offline.save(args.optString("id"), args.optString("version"), args.opt("info"), args.optJSONArray("files") ?: JSONArray()) }
+            }
+            "remove" -> Offline.remove(args.optString("id"))
+            "retry" -> Offline.retry()
+            "wifiOnly" -> { Offline.wifiOnly = args.optBoolean("on"); Offline.state() }
+            // A request of the page failed: is it the server, or the page?
+            "lost" -> { val url = server ?: return; if (!offline && Offline.ready) thread { if (!Finder.alive(url)) main.post { if (server == url) setOffline(true) } } }
+        }
+    }
+
+    private fun mayNotify() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun connect(because: JSONObject?) {
@@ -173,6 +243,11 @@ class MainActivity : ComponentActivity() {
 
     private fun failed(url: String, code: String) {
         if (server == null) return
+        if (Offline.ready) {
+            // The load that was given up can still report its end: that is not a failure of the pages kept here.
+            if (!offline) leave() else if (!shown && ++tries < 4) main.postDelayed({ if (server != null && offline && !shown) web.loadUrl(server!!) }, 400)
+            return
+        }
         connect(JSONObject().put("url", server ?: url).put("code", code))
     }
 
@@ -182,7 +257,18 @@ class MainActivity : ComponentActivity() {
 
     private inner class Client : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            if (request.url.host == Uri.parse(HOME).host) assets.shouldInterceptRequest(request.url) else null
+            if (request.url.host == Uri.parse(HOME).host) assets.shouldInterceptRequest(request.url) else fromHere(request)
+
+        /** Called off the main thread. Null: ask the server. */
+        private fun fromHere(request: WebResourceRequest): WebResourceResponse? {
+            val key = Offline.keyOf(request.url.toString()) ?: return null
+            if (request.method != "GET") return if (offline) Offline.nothing() else null
+            // Every page of the interface is the same document.
+            if (request.isForMainFrame) return if (offline) Offline.answer("", null) else null
+            val range = request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value
+            if (offline) return Offline.answer(key, range) ?: Offline.nothing()
+            return if (Offline.heavy(key)) Offline.answer(key, range) else null
+        }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (!request.isForMainFrame || isHere(request.url) || isPortal(request.url)) return false
@@ -190,7 +276,7 @@ class MainActivity : ComponentActivity() {
             return true
         }
 
-        override fun onPageCommitVisible(view: WebView, url: String) { loaded = true }
+        override fun onPageCommitVisible(view: WebView, url: String) { loaded = true; if (server != null && isHere(Uri.parse(url))) shown = true }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (clearHistory) { clearHistory = false; main.postDelayed({ view.clearHistory() }, 300) }
@@ -295,6 +381,7 @@ class MainActivity : ComponentActivity() {
             "theme" -> colour(m.optString("background"))
             "server" -> connect(null)
             "settings" -> settings()
+            "offline" -> kept(m)
         }
     }
 
@@ -304,8 +391,7 @@ class MainActivity : ComponentActivity() {
             NowPlaying(it.optInt("id"), text("title").orEmpty(), text("author").orEmpty(), text("album").orEmpty(), text("cover")?.takeIf { c -> isHere(Uri.parse(c)) }, it.optBoolean("playing"),
                 it.optDouble("position", 0.0), it.optDouble("duration", 0.0), it.optDouble("rate", 1.0).toFloat(), text("chapter")?.ifBlank { null }, it.optBoolean("chapters"))
         }
-        if (now?.playing == true && Playback.now == null && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (now?.playing == true && Playback.now == null) mayNotify()
         Playback.update(this, now)
     }
 
@@ -320,7 +406,7 @@ class MainActivity : ComponentActivity() {
             "check" -> thread { try { answer(Finder.check(args.optString("address")).json()) } catch (e: ServerProblem) { refuse(e.code) } }
             "scan" -> thread { answer(JSONArray(Finder.scan(this).map { it.json() })) }
             "open" -> { val s = Server(args.optString("url"), args.optString("name", "Athenaeum")); store.remember(s); answer(null); open(s.url) }
-            "forget" -> { store.forget(args.optString("url")); answer(null) }
+            "forget" -> { store.forget(args.optString("url")); Offline.forget(args.optString("url")); answer(null) }
             else -> refuse("invalid")
         }
     }
@@ -401,7 +487,12 @@ class MainActivity : ComponentActivity() {
     // The page is never paused: it saves the place in the book and keeps playing by itself.
     override fun onStop() { CookieManager.getInstance().flush(); super.onStop() }
 
+    override fun onStart() { super.onStart(); main.postDelayed(look, 500); Offline.go() }
+
     override fun onDestroy() {
+        try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) } catch (_: IllegalArgumentException) { }
+        main.removeCallbacks(look)
+        Offline.tell = null
         if (isFinishing) { Playback.command = null; Playback.update(this, null) }
         if (::web.isInitialized) { root.removeView(web); web.destroy() }
         super.onDestroy()

@@ -20,4 +20,6 @@
     <string name="close">Close</string>
     <string name="downloading">Downloading %1$s</string>
     <string name="old_webview">This device needs a newer “Android System WebView”. Update it in the Play Store, then open Athenaeum again.</string>
+    <string name="downloads">Books kept on this device</string>
+    <string name="keeping">Downloading to this device</string>
 </resources>

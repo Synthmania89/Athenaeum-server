@@ -158,7 +158,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       r.themes.register(name, { body: { background: `${c.bg} !important`, color: `${c.fg} !important` }, a: { color: `${c.link} !important` }, 'p, li, blockquote': { 'line-height': 'inherit' } })
 
     let gone = false
-    const seen = () => b.locations.length() > 0
+    // The list grows while the book is being cut, which takes a while on a phone: it counts once it is whole.
+    const seen = () => ((b.locations as unknown as { total?: number }).total ?? 0) > 0
     /** Share of the book read. Before the book is cut, an estimate from the chapter files. */
     const percentAt = (cfi: string, loc?: Location) => {
       if (seen()) return b.locations.percentageFromCfi(cfi)

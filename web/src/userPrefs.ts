@@ -19,17 +19,27 @@ function send() {
   window.clearTimeout(timer)
   timer = undefined
   // keepalive: a choice made just before the page is closed or reloaded still reaches the server.
-  if (current) void fetch('api/me/preferences', { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(current) }).catch(() => {})
+  if (!current) return
+  const body = JSON.stringify(current), mine = `ath.prefs.unsent.${hydratedFor}`
+  // Kept until the server has them: it may be out of reach (books kept on the phone).
+  try { localStorage.setItem(mine, body) } catch { /* off */ }
+  void fetch('api/me/preferences', { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body })
+    .then(r => { if (r.ok && localStorage.getItem(mine) === body) localStorage.removeItem(mine) }).catch(() => {})
 }
 window.addEventListener('pagehide', send)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send() })
+
+window.addEventListener('ath:online', () => { if (hydratedFor && localStorage.getItem(`ath.prefs.unsent.${hydratedFor}`)) push() })
 
 /** Apply what the account has saved: theme, font, language, reader and player settings. */
 export function hydrate(me: Me) {
   // Once per user and page load: later redraws (a language change) must not bring old values back.
   if (hydratedFor === me.id) return
   hydratedFor = me.id
-  current = { ...me.preferences, reader: { ...(me.preferences.reader ?? {}) } }
+  let late: Prefs | null = null
+  try { late = JSON.parse(localStorage.getItem(`ath.prefs.unsent.${me.id}`) ?? 'null') as Prefs | null } catch { /* off */ }
+  current = { ...me.preferences, ...late, reader: { ...(me.preferences.reader ?? {}), ...late?.reader } }
+  if (late) push()
   const p = current
   try { for (const [k, v] of Object.entries(p.reader)) localStorage.setItem(k, String(v)) } catch { /* storage off */ }
   if (p.theme) applyTheme(p.theme)
