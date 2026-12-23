@@ -1,0 +1,307 @@
+<p align="center">
+  <img src="docs/images/banner.webp" alt="Athenaeum. Your books, comics and audiobooks, on your own server.">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/server-Windows%20%7C%20Linux-7c3aed" alt="Server: Windows and Linux">
+  <img src="https://img.shields.io/badge/apps-Android%20%7C%20Windows%20%7C%20Linux-0e7490" alt="Apps: Android, Windows and Linux">
+  <img src="https://img.shields.io/badge/languages-English%20%7C%20Fran%C3%A7ais-c2410c" alt="English and French">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-c8a84b" alt="Licence: GPL-3.0"></a>
+</p>
+
+<p align="center">
+  <a href="#install-the-server"><b>Install</b></a> &nbsp;|&nbsp;
+  <a href="#get-the-apps"><b>Apps</b></a> &nbsp;|&nbsp;
+  <a href="#plugins"><b>Plugins</b></a> &nbsp;|&nbsp;
+  <a href="#what-it-does"><b>What it does</b></a> &nbsp;|&nbsp;
+  <a href="#how-it-works"><b>How it works</b></a> &nbsp;|&nbsp;
+  <a href="#how-to-use-it"><b>How to use it</b></a>
+</p>
+
+## In short
+
+**Athenaeum is a home server for everything you read and listen to:** books, comics, manga, audiobooks and podcasts. Point
+it at your folders. It sorts them, finds covers and summaries, and gives everyone at home a beautiful library to open from a
+browser, a phone or a computer. Read a comic on the couch, pick up the same page in bed, and let the audiobook carry on in
+the kitchen.
+
+It is free, it runs on your own machine, and it needs no account anywhere.
+
+### Why it exists
+
+This server was made because **nothing did the job we were looking for.**
+
+[Jellyfin](https://jellyfin.org) is wonderful for films and series: one place, good to look at, open, and yours to change
+with themes and plugins. It can open some books and audiobooks too, but that part of it is limited, and not good enough for a
+library that you really use. Other projects each do one part well, comics here, audiobooks there. That means several servers,
+with several addresses, several sets of accounts and several looks.
+
+We wanted what Jellyfin is to films, for everything that is read and listened to: books, comics, manga, audiobooks and
+podcasts, under one roof. So we built it.
+
+### From our shelf to yours
+
+For a long while this was an internal project, and it was not good enough to release. It kept growing. Today it is stable,
+complete, and frankly something we are proud of, so here it is: free, open, and yours to run.
+
+<p align="center"><img src="docs/images/devices.webp" alt="Athenaeum on a computer and on two phones"></p>
+
+## What it does
+
+### Read
+
+<img src="docs/images/comic.webp" alt="The comic reader, with two pages side by side">
+
+- **Comics and manga** in CBZ, CBR, CB7, ZIP, PDF or plain folders of pictures. One page or two, left to right or right to
+  left, or one long strip for webtoons.
+- **Books** in EPUB, right in the browser: size of the text, fonts, day and night colours, chapters, one page or two.
+- **Your place is kept**, down to the line, and follows you from one device to the next.
+- Even the sound of a page being turned, if you like it.
+
+### Listen
+
+<img src="docs/images/player.webp" alt="An audiobook playing, with its visualizer">
+
+- **Audiobooks** in M4B, MP3, M4A, FLAC, OGG and OPUS, one file or a folder of them.
+- Chapters, speed, 30 second jumps, and a player that stays while you look around.
+- A **visualizer** that moves with the voice, in the colours of your theme.
+
+### Podcasts
+
+<img src="docs/images/podcast.webp" alt="A podcast, with one of its episodes playing">
+
+Podcasts are at home here, with a type of library of their own, not squeezed in among the audiobooks.
+
+- **A page for each show**: cover, summary, genres, and its episodes, the newest first.
+- **Notes and dates of the episodes** come from the feed of the show. Shows are recognized through Apple Podcasts, Podcast
+  Index, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
+- **The same player as audiobooks**: chapters, speed, sleep timer, your place in every episode, the visualizer, and the lock
+  screen of your phone.
+- With Enhanced, **skip the first seconds** of every episode, where the jingle and the ads live, and put bookmarks on the
+  good parts.
+
+### Read and listen at the same time
+
+<img src="docs/images/readlisten.webp" alt="Alice's Adventures in Wonderland, open as a book while its audiobook plays">
+
+Link an audiobook to its book, once. **Resume with the book** then opens the text with the voice underneath. *Go to the
+voice* brings the page to what is being read; *Listen from here* does the opposite.
+
+### Find
+
+<img src="docs/images/library.webp" alt="A library of books, with badges on the covers">
+
+- **23 sources of covers and summaries**, among them Google Books, Open Library, Hardcover, Audible, ComicVine, Metron,
+  MangaDex, AniList, MyAnimeList and Apple Podcasts. A main source and fallbacks for each library, your own keys, and a
+  button to test them.
+- What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags. A field
+  that you edit by hand stays yours.
+- Search that forgives accents and word order.
+
+### Share
+
+<img src="docs/images/signin.webp" alt="The sign-in page: Who's reading today?">
+
+- **An account for each person**, with a picture to click on the sign-in page.
+- The administrator chooses **who opens which library**, and **who may see 18+ content**. That content never appears in the
+  banner of the home page unless it is turned on for the person.
+- Each person has their own theme, font, language, reading settings and places, on every device.
+
+### Make it yours
+
+<img src="docs/images/themes.webp" alt="The same library in nine of the fifteen themes">
+
+- **15 themes, 9 fonts, 3 logos**, and your own CSS on top.
+- Covers **as large or as small as you want**, with a slider in your profile.
+- A home page to arrange: what the banner shows, which rows, in which order.
+
+<p align="center"><img src="docs/images/card-size.webp" width="560" alt="The slider for the size of the cards"></p>
+
+## Plugins
+
+<img src="docs/images/admin-plugins.webp" alt="The Plugins page: a card for each plugin, with its logo, version and description">
+
+Plugins give Athenaeum its extras, and you can write your own. One is built in, the others are downloads: **Administration ›
+Plugins › Catalog**, or the `.zip` files of the [latest release](../../releases/latest), next to the server and the apps.
+
+| | Plugin | What it brings |
+|---|---|---|
+| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 23 sources of covers, summaries, genres and banners. |
+| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
+| <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
+| <img src="plugins/Athenaeum.BookOfTheDay/logo.webp" width="84" alt=""> | **[Book of the Day](plugins/Athenaeum.BookOfTheDay)**<br>`Athenaeum.BookOfTheDay-….zip` | One book from your shelves, picked each day. Also the example to start your own plugin from. |
+
+<img src="docs/images/requests.webp" alt="The Requests page, with three books to ask for">
+
+**Our repository of plugins** is already in every server. This is its link, should you need it:
+
+```
+https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json
+```
+
+**Add plugins from someone else:** Administration › Plugins › Catalog › *Add by link*. Paste the link of their `manifest.json`, of
+their GitHub project, or of a `.zip`.
+
+**Install one from its file:** Administration › Plugins › *Install a .zip*, then *Restart*.
+
+**Keep them up to date.** Each plugin has an id and a version. The server compares them with the releases of this project, and
+puts an **Update** button on the card when a newer one is out, with what is new. Your settings stay.
+
+**Write your own:** [Make your own plugin](docs/plugins.md) takes you from an empty folder to a plugin in the catalog, with a
+complete example and its source code.
+
+## Install the server
+
+Everything is in the [latest release](../../releases/latest). Take the file for your system, run it, then open
+**http://localhost:8100**. A short assistant makes your account and your first libraries.
+
+| System | File | How |
+|---|---|---|
+| **Windows** 10, 11, Server | `AthenaeumServer-…-win-x64-setup.exe` | Double-click. Installs a Windows service. |
+| **Windows**, for administrators | `AthenaeumServer-…-win-x64-en.msi` or `-fr.msi` | For group policy and quiet installs. |
+| **Debian, Ubuntu** | `athenaeum-server_…_amd64.deb` | `sudo apt install ./athenaeum-server_…_amd64.deb` |
+| **Any Linux** with systemd | `athenaeum-server-…-linux-x64.run` | `sudo bash athenaeum-server-…-linux-x64.run` |
+
+**Updating** is the same: run the newer file. It finds the server that is there and keeps your libraries, accounts, settings
+and plugins.
+
+The installers are not signed yet, so Windows SmartScreen shows a warning: *More info*, then *Run anyway*. `SHA256SUMS.txt`
+in the release lets you check that a file is the right one.
+
+Ports, folders, quiet installs and the command line: [The server in detail](docs/server.md).
+
+## Get the apps
+
+<img src="docs/images/app-connect.webp" alt="The first page of the apps, which found a server on the network">
+
+| | File |
+|---|---|
+| **Android** 8 and later | `Athenaeum-…-android.apk` |
+| **Windows** 10 and 11 | `Athenaeum-…-windows-setup.exe`, or the `portable.zip` that needs no install |
+| **Linux** | `Athenaeum_…_amd64.deb`, `Athenaeum-….x86_64.rpm` or the AppImage |
+
+At the first start, the app looks for your server on the network, or asks for its address. It then adds what a browser
+cannot do: listening with the screen off, buttons on the lock screen and the headset, media keys, an icon next to the clock,
+true full screen.
+
+On an iPhone, a Mac or a TV, open the same address in the browser.
+
+## How it works
+
+```mermaid
+flowchart LR
+  F["Your folders<br>books, comics, audiobooks"] -->|scan, then watch| S
+  M["23 online sources"] -->|covers, summaries| S
+  P["Plugins"] --- S
+  S["Athenaeum Server"] --> D[("Library<br>one SQLite file")]
+  S --> W["Browser"]
+  S --> A["Android app"]
+  S --> C["Windows and Linux apps"]
+```
+
+1. **It scans.** The names of your folders and files, and the information inside them, become series, volumes and chapters.
+   New files are noticed by themselves. Your files are never moved, renamed or changed.
+2. **It completes.** Covers, summaries, genres and banners come from the sources that you choose, and are kept on your
+   machine.
+3. **It serves.** One program, one port, one address. The web interface, the pages of a comic at the right size for the
+   screen, the sound: everything comes from it. Nothing else to install, no database, no Docker.
+4. **It remembers.** Where each person is in each book, on the server, so that every device agrees.
+
+## How to use it
+
+### 1. Arrange your files
+
+Any clear arrangement works. These are the ones it understands best:
+
+```
+Comics/The Midnight Owl/The Midnight Owl v01.cbz
+Manga/Series name/Series name v01.cbz
+Books/Jules Verne/Twenty Thousand Leagues Under the Seas.epub
+Audiobooks/H. G. Wells/The War of the Worlds/…one .m4b, or a folder of .mp3
+Podcasts/Name of the show/episode.mp3
+```
+
+### 2. Make your libraries
+
+The assistant asks for them at the first start. Later: **Administration › Libraries › Add**. Choose a type, a name, and one or
+more folders. Make as many as you like, they all appear in the menu.
+
+### 3. Choose where covers come from
+
+<img src="docs/images/admin-metadata.webp" alt="The sources of each type of library, with their order">
+
+**Administration › Metadata.** Most sources work right away. ComicVine, Metron, Hardcover and ISBNdb want a free key or an
+account; paste it, press *Test*. If a book was taken for another, open it, then **⋮ › Identify**.
+
+### 4. Invite people
+
+<img src="docs/images/admin-users.webp" alt="The accounts, with their libraries and the 18+ switch">
+
+**Administration › Users › Local account.** Then switch on the libraries that each person may open.
+
+### 5. Read and listen
+
+- Click a cover, then *Read* or *Listen*. The home page keeps what you started under **Continue**.
+- In a reader, the button at the top right holds the settings: pages, direction, text.
+- To pair an audiobook with its book: open the audiobook, **Read and listen › Link a book**.
+- With Enhanced, press `?` for every shortcut. The most useful: `/` search, `R` something at random, `K` play or pause, `B`
+  bookmark, `T` sleep timer.
+
+### 6. Open it from outside
+
+Put a reverse proxy with https in front of port 8100. With [Caddy](https://caddyserver.com), this is the whole file:
+
+```
+books.example.com {
+    reverse_proxy localhost:8100
+}
+```
+
+nginx, IIS and a path such as `/books`: [Behind a reverse proxy](docs/server.md#behind-a-reverse-proxy).
+
+## Good to know
+
+- Podcasts play the episodes that are in your folders. Athenaeum does not subscribe to a feed and fetch the new ones by itself
+  yet.
+- There is no download for offline listening in the Android app yet. It is next on the list.
+- OPDS, and so KOReader or Mihon, is not there yet either.
+- Requests was tested with a real Shelfarr. Readarr has only been tried against a stand-in that imitates it: tell us how
+  yours behaves.
+- Books protected by DRM cannot be opened.
+
+## More
+
+| | |
+|---|---|
+| [The server in detail](docs/server.md) | folders, command line, quiet installs, reverse proxy, sources |
+| [Make your own plugin](docs/plugins.md) | a guide, with an example and its source code |
+| [API](docs/api.md) | keys, routes, metadata |
+| [Sign in from another website](docs/single-sign-on.md) | for a portal that already has members |
+| [The apps](apps/README.md) | how they are built |
+| [Changes](CHANGELOG.md) | what is new in each version |
+
+### Build it yourself
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js 22](https://nodejs.org).
+
+```sh
+git clone https://github.com/Synthmania89/athenaeum-server
+cd athenaeum-server/web && npm ci && npm run build && cd ..
+dotnet run --project src/AthenaeumServer
+```
+
+### Help out
+
+A bug, an idea, a translation: [open an issue](../../issues), or read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+**Built by [Synthmania](https://github.com/Synthmania89) and Nyx.**
+
+Athenaeum is an independent project, not affiliated with the sources and services it can use. The libraries, fonts, icons and
+ideas it is made with are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+
+The covers in the pictures were drawn for this page. The books they show are in the public domain, except the four comics,
+which do not exist. Yet.
+
+Athenaeum is free software, under the [GNU General Public License, version 3](LICENSE).

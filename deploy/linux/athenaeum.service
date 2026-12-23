@@ -1,0 +1,27 @@
+# Athenaeum Server - written by the Athenaeum installer (.run or .deb).
+# Local changes: "sudo systemctl edit athenaeum" (kept across updates).
+[Unit]
+Description=Athenaeum Server (comics, manga, books, audiobooks, podcasts)
+Documentation=https://github.com/Synthmania89/athenaeum-server
+After=network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=athenaeum
+Group=athenaeum
+Environment=ATHENAEUM_CONFIG=/etc/athenaeum/athenaeum.json
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+WorkingDirectory=/opt/athenaeum
+ExecStart=/opt/athenaeum/AthenaeumServer
+# "Restart" in the dashboard exits with code 75; "Stop" exits with 0 and stays stopped.
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/etc/athenaeum
+
+[Install]
+WantedBy=multi-user.target

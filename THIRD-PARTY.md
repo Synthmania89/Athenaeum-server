@@ -1,0 +1,24 @@
+# What Athenaeum is built with
+
+| Part | Licence |
+|---|---|
+| [.NET](https://github.com/dotnet/runtime), ASP.NET Core, Entity Framework Core | MIT |
+| [SQLite](https://sqlite.org) | public domain |
+| [React](https://react.dev), [TanStack](https://tanstack.com) Router, Query and Virtual, [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com) | MIT |
+| [epub.js](https://github.com/futurepress/epub.js) | BSD 2-Clause |
+| [Lucide](https://lucide.dev) icons | ISC |
+| [Tauri](https://tauri.app) (Windows and Linux apps) | MIT or Apache 2.0 |
+| [AndroidX](https://developer.android.com/jetpack/androidx), [Kotlin](https://kotlinlang.org) (Android app) | Apache 2.0 |
+| [SkiaSharp](https://github.com/mono/SkiaSharp) and Skia | MIT, BSD 3-Clause |
+| [SharpCompress](https://github.com/adamhathcock/sharpcompress) | MIT |
+| [TagLib#](https://github.com/mono/taglib-sharp) | LGPL 2.1 |
+| [Docnet](https://github.com/GowenGit/docnet) and PDFium | MIT, BSD 3-Clause and Apache 2.0 |
+| [Serilog](https://serilog.net) | Apache 2.0 |
+
+Fonts, all under the SIL Open Font License: Outfit, Plus Jakarta Sans, Inter, Noto Sans, Manrope, Figtree, Lexend,
+Nunito, Poppins, Uncial Antiqua, Cinzel Decorative.
+
+The plugin **Enhanced** follows the ideas of [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) by
+n00bcodr; its code was written for Athenaeum.
+
+The stained-glass owl and the letters were drawn for this project (`deploy/tools/logo`).

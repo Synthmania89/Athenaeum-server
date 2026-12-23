@@ -1,0 +1,271 @@
+# Make your own plugin
+
+A plugin can add a page, a button, badges on the covers, a source of metadata, a theme, or work that runs in the background.
+It is a small .NET project and, if it shows something, a file of plain JavaScript.
+
+The best way to start is to copy one that works. **[Book of the Day](../plugins/Athenaeum.BookOfTheDay)** was written for
+that: 100 lines of C#, 60 of JavaScript, every one of them explained. It picks a book from your shelves each day, with a
+button, a page and a badge.
+
+<img src="images/plugin-example.webp" alt="The page of the Book of the Day plugin">
+
+- [Your first plugin, in ten minutes](#your-first-plugin-in-ten-minutes)
+- [What is in it](#what-is-in-it)
+- [Identity and versions](#identity-and-versions)
+- [In the server](#in-the-server)
+- [In the interface](#in-the-interface)
+- [A source of metadata](#a-source-of-metadata)
+- [Give it to others](#give-it-to-others)
+- [Good manners](#good-manners)
+
+## Your first plugin, in ten minutes
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), Git, and an Athenaeum Server to try it on.
+
+**1. Copy the example.** In PowerShell on Windows, or in a terminal on Linux:
+
+```sh
+git clone https://github.com/Synthmania89/athenaeum-server
+cd athenaeum-server/plugins
+cp -r Athenaeum.BookOfTheDay My.Plugin
+```
+
+**2. Give it its name.** In `My.Plugin`, rename `Athenaeum.BookOfTheDay.csproj` to `My.Plugin.csproj`. The folder and the
+project must have the same name, that is how the build finds it.
+
+**3. Give it its identity.** Make a new id, with `[guid]::NewGuid()` in PowerShell or `uuidgen` on Linux. Put it in two places:
+`guid` in `plugin.json`, and `PluginId` in the `.cs` file. Change the name and the description there too. Then replace
+`book-of-the-day` with a short name of your own everywhere it appears, in the `.cs`, the `.js` and the `.csproj`, and
+`__bookOfTheDay` in the `.js`: two plugins must not answer at the same address.
+
+**4. Build the zip.**
+
+```powershell
+.\build.ps1 My.Plugin                    # Windows, in the plugins folder
+```
+```sh
+../deploy/build-plugins.sh               # Linux: every plugin
+```
+
+**5. Try it.** The zip is in `dist`. In Athenaeum: **Administration › Plugins › Install a .zip**, then **Restart**.
+
+Change something, raise `<Version>` in the `.csproj`, build, install the new zip: it takes the place of the old one.
+
+## What is in it
+
+```
+My.Plugin/
+  My.Plugin.csproj      the project, and the version
+  plugin.json           who it is: id, name, description
+  logo.webp             its square picture, 320 x 320 (.png and .jpg work too)
+  MyPlugin.cs           the server's half
+  web/my-plugin.js      the browser's half, if it shows something
+```
+
+The heart of it is one class:
+
+```csharp
+public class BookOfTheDayPlugin : IPlugin
+{
+    public static readonly Guid PluginId = Guid.Parse("d3a0c5e7-41b9-4f6e-8c2d-9b7f15e6a840");
+
+    public Guid Id => PluginId;
+    public string Name => "Book of the Day";
+    public string Description => "One book from your own library, picked each day.";
+    public Version Version => typeof(BookOfTheDayPlugin).Assembly.GetName().Version!;
+
+    // A form in the administration. The server draws it and saves the answers.
+    public IReadOnlyList<PluginSetting> Settings =>
+    [
+        new("from", "Pick from", SettingType.Select, "Everything", null, ["Everything", "Books", "Comics and manga", "Audiobooks"]),
+        new("badge", "Mark today's book on its cover", SettingType.Bool, "true"),
+    ];
+
+    // Loaded in the browser once somebody is signed in.
+    public IReadOnlyList<ClientAsset> ClientAssets => [new("js", $"api/plugins/book-of-the-day/script.js?v={Version}")];
+
+    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<Picker>();
+
+    public void MapEndpoints(IEndpointRouteBuilder routes) { /* your addresses, under /api/plugins/<name>/ */ }
+}
+```
+
+And in the browser:
+
+```js
+const A = window.Athenaeum.plugin('book-of-the-day')
+
+A.header.register('open', { label: 'Book of the Day', icon: SUN, run: () => A.navigate('/p/book-of-the-day/today') })
+
+A.pages.register('today', { title: 'Book of the Day', icon: SUN, render: async el => {
+  const { book } = await A.api.get('api/plugins/book-of-the-day/today')
+  el.textContent = book ? `Today: ${book.id}` : 'No book for today.'
+} })
+```
+
+The whole of it: [BookOfTheDayPlugin.cs](../plugins/Athenaeum.BookOfTheDay/BookOfTheDayPlugin.cs) and
+[book-of-the-day.js](../plugins/Athenaeum.BookOfTheDay/web/book-of-the-day.js).
+
+## Identity and versions
+
+`plugin.json` travels in the zip, next to the DLL. The server reads it without running anything.
+
+```json
+{
+  "guid": "d3a0c5e7-41b9-4f6e-8c2d-9b7f15e6a840",
+  "name": "Book of the Day",
+  "description": "One book from your own library, picked each day.",
+  "owner": "Synthmania",
+  "category": "Example",
+  "targetAbi": "1.6.2",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version."
+}
+```
+
+| | |
+|---|---|
+| `guid` | The plugin's **id, for life**. The same as `IPlugin.Id`. A zip with an id that the server knows is an update, whatever the file is called. |
+| version | Written once, as `<Version>` in the `.csproj`. The build copies it into the zip. |
+| `targetAbi` | The oldest server it runs on. An older server refuses it, and says which version it needs. |
+| `repository` | The `manifest.json` where its new versions come out ([Give it to others](#give-it-to-others)). Leave it out if you have none. |
+| `changelog` | What is new. Shown next to the **Update** button. |
+
+**How updates work.** The server compares the installed version with those in its repositories, by id. A newer one shows up on
+the plugin's card, with its changelog and an **Update** button. The new version is put next to the old one, takes its place
+at the next start, and keeps the settings and the data, since both belong to the id. A plugin only takes updates from the
+repository it comes from, so that nobody else can publish one under its id.
+
+<img src="images/admin-plugins.webp" alt="The Plugins page: each plugin with its logo, version and description, and an update that is ready">
+
+## In the server
+
+Ask for these in the constructor of your services, or as parameters of your endpoints.
+
+| Contract | Gives |
+|---|---|
+| `IPluginSettings` | the answers to your settings: `settings.Get(PluginId, "key")` |
+| `IPluginStorage` | a folder of your own for data: `storage.Folder(PluginId)` |
+| `ILibraryHost` | the libraries: list, books, search by title, scan, and what each account may open |
+| `IHttpClientFactory`, `ILogger<T>` | the usual tools of ASP.NET Core |
+
+Settings can be `Text`, `Password`, `Number`, `Bool`, `Select` and `TextArea`.
+
+Who is asking, in an endpoint:
+
+```csharp
+api.MapGet("/today", (HttpContext http) =>
+{
+    var userId = int.Parse(http.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    var isAdmin = http.User.IsInRole("admin");
+    …
+}).RequireAuthorization();          // signed-in people only; RequireAuthorization("admin") for administrators
+```
+
+For work in the background, register a `BackgroundService` with `services.AddHostedService<MyWorker>()`.
+
+The contracts are all in one file, with comments: [Contracts.cs](../src/Athenaeum.Plugins/Contracts.cs).
+
+## In the interface
+
+`Athenaeum.plugin('name')` gives your plugin a space of its own. You register small functions, the interface draws what they
+return in its own style, so everything follows the theme.
+
+| | |
+|---|---|
+| `A.badges.register(id, card => [...])` | badges on the covers. A badge is `{ pos: 'tl' \| 'tr' \| 'bl' \| 'br', text or icon, bg, color, label }` |
+| `A.cards.registerFilter(id, card => bool)` | hide some cards |
+| `A.cards.registerActions(id, card => [...])` | small buttons on the cards |
+| `A.details.registerInfo`, `registerLinks`, `registerActions` | rows, links and buttons on the pages of series and books |
+| `A.details.registerSection(id, (el, detail) => …)` | a section of your own on those pages |
+| `A.pages.register(id, { title, icon, render })` | a page of your own, at `/p/<plugin>/<id>`, listed in the side menu |
+| `A.search.registerSection(id, (el, { q, found }) => …)` | a section under the search results |
+| `A.header.register(id, { label, icon, run, badge })` | a button at the top |
+| `A.menu.register(id, { label, icon, run })` | an entry in the account menu |
+| `A.shortcuts.register(id, [{ id, keys, label, run }])` | keys, such as `Shift+H` or `K` |
+| `A.player.state()`, `toggle()`, `seek(s)`, `setRate(r)`, `playItem(id)` | the audio player |
+| `A.player.registerMarkers(id, itemId => [...])` | marks on the progress bar |
+| `A.reader.state()` | what is open in the reader, and where |
+| `A.prefs.get(key)`, `set(key, value)` | choices of each person, kept with the account on every device |
+| `A.api.get`, `post`, `put`, `del` | talk to the server, signed in |
+| `A.navigate(path)`, `A.toast(text)`, `A.lang()`, `A.me()` | change page, show a message, the language, the account |
+| `A.on('route' \| 'player' \| 'player:time' \| 'reader', …)` | be told when something happens |
+
+A card holds what badges need: `type`, `id`, `title` or `name`, `genres`, `language`, `rating`, `formats`, `progress`. An icon is
+the text of an SVG, 24 by 24.
+
+**Colours and pieces**: `var(--accent)`, `var(--text)`, `var(--dim)`, `var(--bg)`, `var(--card)`; the classes `surface`, `btn`,
+`btn-primary`, `btn-ghost`, `chip` and `input`. With them, your page looks right in all fifteen themes.
+
+## A source of metadata
+
+Implement `IMetadataProvider`, and register it. It then appears in Administration › Metadata, next to the built-in ones.
+
+```csharp
+public class MySource(IHttpClientFactory http) : IMetadataProvider
+{
+    public string Key => "mysource";
+    public string Name => "My source";
+    public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Book };
+
+    public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery query, CancellationToken ct)
+    {
+        // Ask your source for query.Title and query.Author, and return what it knows.
+        return [new MetadataCandidate(Key, "42", "The Time Machine", 1895, "H. G. Wells")];
+    }
+
+    public async Task<MetadataResult?> GetAsync(string externalId, CancellationToken ct) => new()
+    {
+        Provider = Key, ExternalId = externalId, Title = "The Time Machine", Authors = ["H. G. Wells"], Genres = ["Science Fiction"],
+        Images = [new RemoteImage("https://example.com/cover.jpg")],
+    };
+}
+
+// in your plugin
+public void ConfigureServices(IServiceCollection services) => services.AddSingleton<IMetadataProvider, MySource>();
+```
+
+## Give it to others
+
+**A file.** Send the zip, that is enough.
+
+**A repository**, so that people get updates. It is a JSON file somewhere on the web, a `manifest.json`. `deploy/build-plugins.sh <address>` writes it for you, as `dist/manifest.json`:
+
+```json
+[{
+  "guid": "d3a0c5e7-41b9-4f6e-8c2d-9b7f15e6a840",
+  "name": "Book of the Day",
+  "overview": "One book from your shelves, picked each morning.",
+  "owner": "Synthmania",
+  "category": "Example",
+  "imageUrl": "https://example.com/Athenaeum.BookOfTheDay.webp",
+  "versions": [{
+    "version": "1.0.0",
+    "targetAbi": "1.6.2",
+    "changelog": "First version.",
+    "sourceUrl": "https://example.com/Athenaeum.BookOfTheDay-1.0.0.zip",
+    "checksum": "the MD5 of the zip",
+    "timestamp": "2026-12-22T00:00:00Z"
+  }]
+}]
+```
+
+<img src="images/admin-catalog.webp" alt="The Catalog, with the field to add plugins by link">
+
+People paste its link in **Administration › Plugins › Catalog › Add by link**, and your plugins show up right below. The
+address of your GitHub project is enough, if its latest release or its main branch has a `manifest.json`. A GitHub release
+is a fine place for these files: the address `https://github.com/<you>/<project>/releases/latest/download/manifest.json` always
+gives the newest one. New versions go at the top of `versions`.
+
+The plugins of this project come out that way, in the same [releases](../../../releases/latest) as the server and the apps. Every
+server knows that repository from the start.
+
+## Good manners
+
+- **Rights.** `ILibraryHost` shows everything. Check `AllowedLibraries(userId)`, and `HostBook.Adult`, before you show a book to
+  somebody. The example does both.
+- **Titles are text.** Put them in the page with `textContent`, never with `innerHTML`.
+- **Addresses.** Keep to `/api/plugins/<your name>/`.
+- **Files.** Never change or delete a file in a library.
+- **Trust.** A plugin runs inside the server, with all its rights. Install only those whose author you trust, and say plainly
+  what yours sends over the Internet.

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local",
+  "description": "The \"which server?\" page shipped in the app",
+  "windows": ["main"],
+  "permissions": ["allow-host"]
+}

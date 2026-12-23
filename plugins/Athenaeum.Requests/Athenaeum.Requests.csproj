@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Requests: ask for a missing book from Athenaeum; Shelfarr and Readarr find it. Build: dotnet build -c Release,
+    then zip the DLL (plugins/build.ps1 does both) and install it from Administration > Plugins. Needs Athenaeum Server 1.6.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.1</Version>
+    <RootNamespace>Athenaeum.Requests</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contracts come from the server: not copied next to the plugin. -->
+    <ProjectReference Include="../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
+    <EmbeddedResource Include="web/requests.js" LogicalName="requests.js" />
+    <EmbeddedResource Include="web/requests.css" LogicalName="requests.css" />
+  </ItemGroup>
+</Project>

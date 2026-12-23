@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The version of the plugin. The only place where it is written: the code and the zip read it from here. -->
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Brings the types of ASP.NET Core (endpoints, services). They are part of the server: nothing is copied. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!--
+      The contracts, IPlugin and the others. The server has them too, so they must not be in your zip.
+      Outside this repository, point at the DLL of an installed server instead:
+        <Reference Include="Athenaeum.Plugins"><HintPath>C:\Program Files\Athenaeum Server\Athenaeum.Plugins.dll</HintPath><Private>false</Private></Reference>
+    -->
+    <ProjectReference Include="../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The script travels inside the DLL. -->
+    <EmbeddedResource Include="web/book-of-the-day.js" LogicalName="book-of-the-day.js" />
+  </ItemGroup>
+</Project>

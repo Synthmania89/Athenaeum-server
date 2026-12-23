@@ -1,0 +1,32 @@
+name: Something does not work / Quelque chose ne marche pas
+description: English or French, both are fine. En français ou en anglais.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should happen / Ce qui arrive, et ce qui devrait arriver
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it / Comment le voir
+      placeholder: "1. Open a book… 2. …"
+  - type: input
+    id: version
+    attributes:
+      label: Version of the server / Version du serveur
+      description: Administration > Dashboard / Tableau de bord
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where / Où
+      multiple: true
+      options: [Web browser / Navigateur, Android app, Windows app, Linux app, Server on Windows, Server on Linux]
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / Journal
+      description: Administration > Logs. Remove anything private first. Enlevez d'abord ce qui est privé.
+      render: text

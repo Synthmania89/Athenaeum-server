@@ -1,0 +1,35 @@
+# .NET
+bin/
+obj/
+out/
+dist/
+*.db
+*.db-shm
+*.db-wal
+
+# The web interface, built into the server's folder
+src/AthenaeumServer/wwwroot/
+node_modules/
+
+# Plugins, ready to install
+plugins/*/*.zip
+
+# Apps
+apps/desktop/gen/
+target/
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/**/build/
+apps/android/local.properties
+
+# Never in the repository
+keystore.properties
+*.jks
+*.keystore
+token-secret.txt
+.env
+
+.vs/
+.idea/
+.vscode/
+.DS_Store

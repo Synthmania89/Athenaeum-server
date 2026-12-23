@@ -1,0 +1,250 @@
+namespace AthenaeumServer.Data;
+
+/// <summary>What a library holds. Drives the scanner, the labels and the reader.</summary>
+public enum LibraryKind { Comic = 0, Manga = 1, Book = 2, Audiobook = 3, Podcast = 4 }
+
+/// <summary>Physical shape of an item.</summary>
+public enum ItemFormat { Archive = 0, Pdf = 1, Epub = 2, ImageFolder = 3, Audio = 4 }
+
+/// <summary>What the item number means. Display labels come from this ("Tome 3", "Chapitre 12").</summary>
+public enum NumberKind { None = 0, Volume = 1, Chapter = 2, Issue = 3, Episode = 4 }
+
+/// <summary>How the scanner groups files into series.</summary>
+public enum GroupingMode { Folder = 0, EmbeddedMetadata = 1 }
+
+public class Library
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public LibraryKind Kind { get; set; }
+    /// <summary>Root folders, one per line.</summary>
+    public string Paths { get; set; } = "";
+    public int SortOrder { get; set; }
+    public bool Visible { get; set; } = true;
+    /// <summary>Adult libraries are hidden from every user who has not been granted access explicitly.</summary>
+    public bool Adult { get; set; }
+    public GroupingMode Grouping { get; set; } = GroupingMode.Folder;
+    /// <summary>Read metadata.json / metadata.opf / ComicInfo.xml found next to or inside the files.</summary>
+    public bool UseLocalMetadata { get; set; } = true;
+    /// <summary>Treat a folder of loose images as one book.</summary>
+    public bool ImageFolders { get; set; } = true;
+    /// <summary>Look up descriptions and covers online for new series (off for adult image folders by default).</summary>
+    public bool FetchMetadata { get; set; } = true;
+    /// <summary>Metadata providers for this library, in order (comma separated); null = the defaults of its kind.</summary>
+    public string? MetadataProviders { get; set; }
+    /// <summary>Preferred metadata language for this library ("fr", "en"...); null = the server default.</summary>
+    public string? MetadataLanguage { get; set; }
+    /// <summary>Custom tile image key (uploaded), or null to use a series collage.</summary>
+    public string? CoverKey { get; set; }
+    public DateTime? LastScanAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public IEnumerable<string> PathList => Paths.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+
+public class Series
+{
+    public int Id { get; set; }
+    public int LibraryId { get; set; }
+    public Library? Library { get; set; }
+    /// <summary>Stable grouping key computed by the scanner (folder path or normalized metadata name).</summary>
+    public string GroupKey { get; set; } = "";
+    public string FolderPath { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string SortName { get; set; } = "";
+    public string? OriginalName { get; set; }
+    public string SearchText { get; set; } = "";
+    public string? Summary { get; set; }
+    public string? Authors { get; set; }
+    public string? Narrators { get; set; }
+    public string? Genres { get; set; }
+    public string? Tags { get; set; }
+    public string? Publisher { get; set; }
+    public string? Language { get; set; }
+    public int? Year { get; set; }
+    public string? Status { get; set; }
+    public string? AgeRating { get; set; }
+    /// <summary>For adults, from the age rating, genres and tags; kept up to date by <see cref="AppDb"/>. Null: not worked out yet.</summary>
+    public bool? Adult { get; set; }
+    public string? CoverKey { get; set; }
+    public string? CoverBlurhash { get; set; }
+    public float CoverAspect { get; set; } = 0.7f;
+    /// <summary>Wide banner image from a metadata provider (AniList banner, Audible hero), used behind the series page.</summary>
+    public string? BackdropKey { get; set; }
+    public string? BackdropBlurhash { get; set; }
+    public double? Rating { get; set; }
+    /// <summary>True when the cover was chosen by an admin or a metadata provider; the scanner then leaves it alone.</summary>
+    public bool CoverLocked { get; set; }
+    /// <summary>Comma separated field names the scanner and providers must not overwrite.</summary>
+    public string LockedFields { get; set; } = "";
+    /// <summary>JSON object: provider name to external id.</summary>
+    public string ProviderIds { get; set; } = "{}";
+    public int ItemCount { get; set; }
+    public long TotalPages { get; set; }
+    public double TotalDuration { get; set; }
+    public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? MetadataFetchedAt { get; set; }
+    /// <summary>Last automatic lookup, matched or not, so unmatched series are not searched again on every pass.</summary>
+    public DateTime? MetadataCheckedAt { get; set; }
+    public List<Item> Items { get; set; } = [];
+}
+
+public class Item
+{
+    public int Id { get; set; }
+    public int SeriesId { get; set; }
+    public Series? Series { get; set; }
+    public int LibraryId { get; set; }
+    public ItemFormat Format { get; set; }
+    /// <summary>File path, or folder path for image folders and multi-file audiobooks.</summary>
+    public string Path { get; set; } = "";
+    public string FileName { get; set; } = "";
+    public string? Title { get; set; }
+    public double? Number { get; set; }
+    public string? NumberLabel { get; set; }
+    public NumberKind NumberKind { get; set; }
+    public double SortKey { get; set; }
+    public bool IsSpecial { get; set; }
+    public string SearchText { get; set; } = "";
+    public string? Summary { get; set; }
+    public string? Authors { get; set; }
+    public string? Narrators { get; set; }
+    public string? Genres { get; set; }
+    public string? Publisher { get; set; }
+    public string? Language { get; set; }
+    public string? Isbn { get; set; }
+    public int? Year { get; set; }
+    public long Size { get; set; }
+    /// <summary>Change detector: size + last write ticks of the file (or newest file of a folder).</summary>
+    public string Signature { get; set; } = "";
+    public int PageCount { get; set; }
+    /// <summary>Ordered page entry names (archive entries or file names) separated by '\n'.</summary>
+    public string? Pages { get; set; }
+    public double Duration { get; set; }
+    public string? CoverKey { get; set; }
+    public string? CoverBlurhash { get; set; }
+    public float CoverAspect { get; set; } = 0.7f;
+    public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Podcast episodes: publication date from the feed or the file.</summary>
+    public DateTime? PublishedAt { get; set; }
+    /// <summary>JSON object of external ids: "isbn", "audible" (ASIN), "googlebooks", "openlibrary", "itunes", ...</summary>
+    public string ProviderIds { get; set; } = "{}";
+    /// <summary>Comma separated fields an admin edited; rescans and providers leave them alone.</summary>
+    public string LockedFields { get; set; } = "";
+    public bool CoverLocked { get; set; }
+    public DateTime? MetadataFetchedAt { get; set; }
+    public DateTime? MetadataCheckedAt { get; set; }
+    public List<AudioTrack> Tracks { get; set; } = [];
+    public List<AudioChapter> Chapters { get; set; } = [];
+}
+
+public class AudioTrack
+{
+    public int Id { get; set; }
+    public int ItemId { get; set; }
+    public int Index { get; set; }
+    public string Path { get; set; } = "";
+    public string? Title { get; set; }
+    public double Duration { get; set; }
+    /// <summary>Position of this track's first second inside the whole book.</summary>
+    public double Offset { get; set; }
+    public string Mime { get; set; } = "audio/mpeg";
+    public long Size { get; set; }
+    public int Bitrate { get; set; }
+}
+
+public class AudioChapter
+{
+    public int Id { get; set; }
+    public int ItemId { get; set; }
+    public int Index { get; set; }
+    public string Title { get; set; } = "";
+    public double Start { get; set; }
+    public double End { get; set; }
+}
+
+/// <summary>
+/// An audiobook and the same book as text, linked by an admin so both open together ("read and listen").
+/// An audiobook has one book; a book may have several audiobooks (two narrators, two languages, parts).
+/// </summary>
+public class ItemLink
+{
+    public int AudioItemId { get; set; }
+    public int BookItemId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class User
+{
+    /// <summary>Same id as the portal's users table.</summary>
+    public int Id { get; set; }
+    public string Username { get; set; } = "";
+    public string Role { get; set; } = "user";
+    /// <summary>Image key of the user's avatar (served by /img/{key}/{w}).</summary>
+    public string? AvatarUrl { get; set; }
+    public DateTime FirstSeenAt { get; set; } = DateTime.UtcNow;
+    public DateTime LastSeenAt { get; set; } = DateTime.UtcNow;
+    /// <summary>JSON blob for reader and player preferences (reading direction, speed, theme...).</summary>
+    public string Preferences { get; set; } = "{}";
+    /// <summary>Local accounts (created on this server) have a password; portal users do not.</summary>
+    public string? PasswordHash { get; set; }
+    /// <summary>A disabled account cannot sign in or use the API.</summary>
+    public bool Disabled { get; set; }
+    /// <summary>The role was set in Athenaeum's admin page: it wins over the role the portal sends.</summary>
+    public bool RoleSetHere { get; set; }
+    /// <summary>Not listed on the login page; signs in by typing the name.</summary>
+    public bool HiddenOnLogin { get; set; }
+    /// <summary>May see 18+ content: series rated so, and adult libraries by default. Null: administrators yes, the others no.</summary>
+    public bool? AllowAdult { get; set; }
+    public bool SeesAdult => AllowAdult ?? IsAdmin;
+    /// <summary>18+ content in the big banner of the home page too: only when an administrator turned it on for this person.</summary>
+    public bool AdultInBanner { get; set; }
+    public bool IsLocal => PasswordHash != null;
+    public bool IsAdmin => Role.Equals("admin", StringComparison.OrdinalIgnoreCase);
+}
+
+public class UserLibraryAccess
+{
+    public int UserId { get; set; }
+    public int LibraryId { get; set; }
+    public bool Allowed { get; set; }
+}
+
+public class Progress
+{
+    public int UserId { get; set; }
+    public int ItemId { get; set; }
+    public int SeriesId { get; set; }
+    /// <summary>0-based page for comics, PDFs and image folders.</summary>
+    public int Page { get; set; }
+    /// <summary>EPUB CFI or any reader-specific locator.</summary>
+    public string? Locator { get; set; }
+    /// <summary>Seconds into the book for audio.</summary>
+    public double Position { get; set; }
+    public double Percent { get; set; }
+    public bool Finished { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? FinishedAt { get; set; }
+}
+
+public class Setting
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+}
+
+/// <summary>A named API key for an app or script, acting as the admin who created it.</summary>
+public class ApiKey
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>SHA-256 of the key; the key itself is shown once, at creation.</summary>
+    public string KeyHash { get; set; } = "";
+    /// <summary>First characters, to recognise a key in the list.</summary>
+    public string Prefix { get; set; } = "";
+    public int UserId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastUsedAt { get; set; }
+}

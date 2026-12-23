@@ -1,0 +1,142 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
+using AthenaeumServer.Data;
+using AthenaeumServer.Media;
+using Microsoft.EntityFrameworkCore;
+
+namespace AthenaeumServer.Auth;
+
+/// <summary>Named API keys. Only a hash is stored.</summary>
+public class ApiKeyService(IDbContextFactory<AppDb> dbf)
+{
+    private readonly ConcurrentDictionary<string, (int Id, int UserId)?> _cache = new();
+    private readonly ConcurrentDictionary<int, DateTime> _used = new();
+
+    public static string Hash(string key) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key.Trim())));
+
+    public static string NewKey() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
+
+    /// <summary>The owner's user id for a valid key.</summary>
+    public async Task<int?> ValidateAsync(string key)
+    {
+        if (key.Length < 16 || key.Length > 128) return null;
+        var hash = Hash(key);
+        if (!_cache.TryGetValue(hash, out var hit))
+        {
+            await using var db = await dbf.CreateDbContextAsync();
+            var row = await db.ApiKeys.AsNoTracking().FirstOrDefaultAsync(k => k.KeyHash == hash);
+            hit = row == null ? null : (row.Id, row.UserId);
+            _cache[hash] = hit;
+        }
+        if (hit is not { } h) return null;
+        if (!_used.TryGetValue(h.Id, out var last) || DateTime.UtcNow - last > TimeSpan.FromMinutes(5))
+        {
+            _used[h.Id] = DateTime.UtcNow;
+            await using var db = await dbf.CreateDbContextAsync();
+            await db.ApiKeys.Where(k => k.Id == h.Id).ExecuteUpdateAsync(u => u.SetProperty(k => k.LastUsedAt, DateTime.UtcNow));
+        }
+        return h.UserId;
+    }
+
+    public void Invalidate() => _cache.Clear();
+}
+
+public record ApiKeyInput(string Name);
+public record AccountUpdateInput(string? Role, bool? Disabled, bool? HiddenOnLogin = null, bool? AllowAdult = null, bool? AdultInBanner = null);
+public record OwnPasswordInput(string? Current, string Password);
+
+public static class AccountEndpoints
+{
+    public static void MapAccounts(this IEndpointRouteBuilder app)
+    {
+        var admin = app.MapGroup("/api/admin").RequireAuthorization("admin");
+
+        admin.MapGet("/apikeys", async (AppDb db, CancellationToken ct) =>
+            await db.ApiKeys.AsNoTracking().OrderBy(k => k.Name)
+                .Select(k => new { k.Id, k.Name, k.Prefix, k.CreatedAt, k.LastUsedAt, owner = db.Users.Where(u => u.Id == k.UserId).Select(u => u.Username).FirstOrDefault() })
+                .ToListAsync(ct));
+
+        // The key is returned once; only its hash is kept.
+        admin.MapPost("/apikeys", async (ApiKeyInput input, HttpContext ctx, AppDb db, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(input.Name)) return Results.BadRequest(new { error = "Nom requis." });
+            var key = ApiKeyService.NewKey();
+            var row = new ApiKey { Name = input.Name.Trim(), KeyHash = ApiKeyService.Hash(key), Prefix = key[..8], UserId = ctx.User.UserId() };
+            db.ApiKeys.Add(row);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { row.Id, row.Name, key });
+        });
+
+        admin.MapDelete("/apikeys/{id:int}", async (int id, AppDb db, ApiKeyService keys, CancellationToken ct) =>
+        {
+            await db.ApiKeys.Where(k => k.Id == id).ExecuteDeleteAsync(ct);
+            keys.Invalidate();
+            return Results.NoContent();
+        });
+
+        // Promote / demote a local account, disable any account.
+        admin.MapPut("/accounts/{id:int}", async (int id, AccountUpdateInput input, HttpContext ctx, AppDb db, UserService users, CancellationToken ct) =>
+        {
+            var user = await db.Users.FindAsync([id], ct);
+            if (user == null) return Results.NotFound();
+            if (id == ctx.User.UserId() && (input.Disabled == true || input.Role == "user"))
+                return Results.BadRequest(new { error = "Impossible de retirer ses propres droits." });
+            if (input.Role != null)
+            {
+                user.Role = input.Role == "admin" ? "admin" : "user";
+                if (user.PasswordHash == null) user.RoleSetHere = true;   // portal account: Athenaeum's choice wins from now on
+            }
+            if (input.Disabled != null) user.Disabled = input.Disabled.Value;
+            if (input.HiddenOnLogin != null) user.HiddenOnLogin = input.HiddenOnLogin.Value;
+            if (input.AllowAdult != null) user.AllowAdult = input.AllowAdult.Value;
+            if (input.AdultInBanner != null) user.AdultInBanner = input.AdultInBanner.Value;
+            await db.SaveChangesAsync(ct);
+            users.Invalidate();
+            return Results.NoContent();
+        });
+
+        // Avatars: each user sets their own; admins can set anyone's.
+        app.MapPost("/api/me/avatar", (IFormFile file, HttpContext ctx, AppDb db, ImageService images, UserService users, CancellationToken ct) =>
+            SetAvatar(ctx.User.UserId(), file, db, images, users, ct)).RequireAuthorization().DisableAntiforgery();
+        app.MapDelete("/api/me/avatar", (HttpContext ctx, AppDb db, UserService users, CancellationToken ct) =>
+            ClearAvatar(ctx.User.UserId(), db, users, ct)).RequireAuthorization();
+        admin.MapPost("/accounts/{id:int}/avatar", (int id, IFormFile file, AppDb db, ImageService images, UserService users, CancellationToken ct) =>
+            SetAvatar(id, file, db, images, users, ct)).DisableAntiforgery();
+        admin.MapDelete("/accounts/{id:int}/avatar", (int id, AppDb db, UserService users, CancellationToken ct) => ClearAvatar(id, db, users, ct));
+
+        // Users change their own password (local accounts).
+        app.MapPut("/api/me/password", async (OwnPasswordInput input, HttpContext ctx, AppDb db, CancellationToken ct) =>
+        {
+            var user = await db.Users.FindAsync([ctx.User.UserId()], ct);
+            if (user?.PasswordHash == null) return Results.BadRequest(new { error = "Ce compte se connecte par le portail." });
+            if (!Passwords.Verify(input.Current ?? "", user.PasswordHash)) return Results.BadRequest(new { error = "Mot de passe actuel incorrect." });
+            if (input.Password.Length < 6) return Results.BadRequest(new { error = "6 caractères minimum." });
+            user.PasswordHash = Passwords.Hash(input.Password);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        }).RequireAuthorization();
+    }
+
+    private static async Task<IResult> SetAvatar(int userId, IFormFile file, AppDb db, ImageService images, UserService users, CancellationToken ct)
+    {
+        if (file.Length is 0 or > 10_000_000) return Results.BadRequest(new { error = "Image illisible." });
+        var user = await db.Users.FindAsync([userId], ct);
+        if (user == null) return Results.NotFound();
+        using var ms = new MemoryStream();
+        await file.CopyToAsync(ms, ct);
+        var key = ImageService.KeyFor($"avatar:{userId}:{DateTime.UtcNow.Ticks}");
+        if (images.Generate(ms.ToArray(), key, force: true, [200, 400]) == null) return Results.BadRequest(new { error = "Image illisible." });
+        user.AvatarUrl = key;
+        await db.SaveChangesAsync(ct);
+        users.Invalidate();
+        return Results.Ok(new { avatar = key });
+    }
+
+    private static async Task<IResult> ClearAvatar(int userId, AppDb db, UserService users, CancellationToken ct)
+    {
+        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(u => u.SetProperty(x => x.AvatarUrl, (string?)null), ct);
+        users.Invalidate();
+        return Results.NoContent();
+    }
+}

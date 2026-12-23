@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Athenaeum",
+  "version": "1.0.1",
+  "identifier": "io.github.synthmania89.athenaeum",
+  "build": { "frontendDist": "../shared/connect" },
+  "app": {
+    "windows": [],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "rpm"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.ico"],
+    "category": "Education",
+    "publisher": "Synthmania",
+    "homepage": "https://github.com/Synthmania89/athenaeum-server",
+    "shortDescription": "Your books, comics and audiobooks",
+    "longDescription": "Athenaeum opens your own Athenaeum Server: books, comics, manga, audiobooks and podcasts, with media keys and listening in the background.",
+    "linux": {
+      "deb": { "section": "web", "depends": ["gstreamer1.0-plugins-good", "gstreamer1.0-libav"] },
+      "rpm": { "depends": [] }
+    }
+  }
+}

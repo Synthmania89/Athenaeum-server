@@ -1,0 +1,253 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Athenaeum.Plugins;
+using AthenaeumServer.Scanning;
+
+namespace AthenaeumServer.Metadata;
+
+/// <summary>Shared plumbing for providers: one HTTP client with a real User-Agent, polite throttling, retries on 429.</summary>
+public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSettings settings, ILogger log, TimeSpan minInterval) : IMetadataProviderSetup
+{
+    /// <summary>Some services (Bangumi, MangaBaka) require "Name/version (+url)".</summary>
+    public const string UserAgent = "AthenaeumServer/1.2 (+https://github.com/athenaeum-server/athenaeum)";
+
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private DateTime _last = DateTime.MinValue;
+    private DateTime _blockedUntil = DateTime.MinValue;
+    protected IPluginSettings Settings => settings;
+    protected string? Setting(string key) => settings.Get(BuiltInMetadataPlugin.PluginId, key);
+    protected string Language => MetadataContext.Language.Value ?? Setting("language") ?? "fr";
+
+    protected async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken ct, HttpContent? post = null, IDictionary<string, string>? headers = null)
+    {
+        if (DateTime.UtcNow < _blockedUntil) return null;
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            await _gate.WaitAsync(ct);
+            try
+            {
+                var wait = _last + minInterval - DateTime.UtcNow;
+                if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+                _last = DateTime.UtcNow;
+            }
+            finally { _gate.Release(); }
+
+            using var client = http.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(20);
+            using var req = new HttpRequestMessage(post == null ? HttpMethod.Get : HttpMethod.Post, url) { Content = post };
+            req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+            if (headers == null || !headers.ContainsKey("Accept")) req.Headers.Accept.ParseAdd("application/json");
+            if (headers != null) foreach (var (k, v) in headers) req.Headers.TryAddWithoutValidation(k, v);
+            try
+            {
+                using var res = await client.SendAsync(req, ct);
+                if (res.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    var retry = res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
+                    if (retry > TimeSpan.FromSeconds(30) || attempt >= 1)
+                    {
+                        // Circuit breaker: stop calling a provider that keeps refusing; the others carry on.
+                        _blockedUntil = DateTime.UtcNow + (retry > TimeSpan.FromMinutes(5) ? retry : TimeSpan.FromMinutes(5));
+                        log.LogWarning("{Provider} is rate limiting this server; paused until {Until:HH:mm}", GetType().Name, _blockedUntil.ToLocalTime());
+                        return null;
+                    }
+                    log.LogInformation("{Provider} rate limited, waiting {Seconds}s", GetType().Name, retry.TotalSeconds);
+                    await Task.Delay(retry, ct);
+                    post = post == null ? null : await Clone(post);
+                    continue;
+                }
+                if (!res.IsSuccessStatusCode) { log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url); return null; }
+                return await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+            {
+                log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Raw text (RSS, XML). Same throttle and User-Agent as JSON calls.</summary>
+    protected async Task<string?> GetTextAsync(string url, CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct);
+        try
+        {
+            var wait = _last + minInterval - DateTime.UtcNow;
+            if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+            _last = DateTime.UtcNow;
+        }
+        finally { _gate.Release(); }
+        try
+        {
+            using var client = http.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(30);
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+            using var res = await client.SendAsync(req, ct);
+            return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync(ct) : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ setup card and check
+
+    public virtual string Description => "";
+    public virtual string? SignupUrl => null;
+    public virtual KeyNeed KeyNeed => KeyNeed.None;
+    public Guid SettingsPluginId => BuiltInMetadataPlugin.PluginId;
+    public virtual IReadOnlyList<string> SettingKeys => [];
+
+    /// <summary>The request the "Test" button sends. Null: run a sample search instead.</summary>
+    protected virtual HttpRequestMessage? CheckRequest() => null;
+
+    private static readonly Dictionary<MediaKind, string> Samples = new()
+    {
+        [MediaKind.Comic] = "Batman", [MediaKind.Manga] = "One Piece", [MediaKind.Book] = "Dune",
+        [MediaKind.Audiobook] = "Dune", [MediaKind.Podcast] = "Serial",
+    };
+
+    public virtual async Task<ProviderCheck> CheckAsync(CancellationToken ct)
+    {
+        var self = this as IMetadataProvider;
+        if (self is { IsConfigured: false }) return new ProviderCheck(false, "missing");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        using var req = CheckRequest();
+        if (req == null)
+        {
+            if (self == null) return new ProviderCheck(false, "http");
+            _blockedUntil = DateTime.MinValue;
+            var kind = self.Supports.Order().First();
+            var found = await self.SearchAsync(new MetadataQuery(kind, Samples[kind]), ct);
+            return found.Count > 0 ? new ProviderCheck(true, "ok", 200, watch.ElapsedMilliseconds, found[0].Title) : new ProviderCheck(false, "empty", null, watch.ElapsedMilliseconds);
+        }
+        try
+        {
+            using var client = http.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(20);
+            req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+            if (req.Headers.Accept.Count == 0) req.Headers.Accept.ParseAdd("application/json");
+            using var res = await client.SendAsync(req, ct);
+            var status = (int)res.StatusCode;
+            var body = await res.Content.ReadAsStringAsync(ct);
+            var ms = watch.ElapsedMilliseconds;
+            if (res.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return new ProviderCheck(false, "rejected", status, ms, Snippet(body));
+            if (res.StatusCode == HttpStatusCode.TooManyRequests) return new ProviderCheck(false, "limited", status, ms);
+            if (!res.IsSuccessStatusCode) return new ProviderCheck(false, "http", status, ms, Snippet(body));
+            // Some APIs answer 200 with an error inside (ComicVine, GraphQL).
+            var problem = CheckBody(body);
+            if (problem != null) return new ProviderCheck(false, "rejected", status, ms, problem);
+            _blockedUntil = DateTime.MinValue;
+            return new ProviderCheck(true, "ok", status, ms);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            return new ProviderCheck(false, "unreachable", null, watch.ElapsedMilliseconds, ex.Message);
+        }
+    }
+
+    /// <summary>Error message hidden in a 200 answer, or null when the body is fine.</summary>
+    protected virtual string? CheckBody(string body)
+    {
+        if (!body.TrimStart().StartsWith('{')) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array && errors.GetArrayLength() > 0)
+                return Str(errors[0], "message") ?? "error";
+        }
+        catch (JsonException) { }
+        return null;
+    }
+
+    private static string? Snippet(string body)
+    {
+        var s = Plain(body);
+        return s == null ? null : s.Length > 160 ? s[..160] + "…" : s;
+    }
+
+    protected static HttpRequestMessage Get(string url, IDictionary<string, string>? headers = null)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Get, url);
+        if (headers != null) foreach (var (k, v) in headers) req.Headers.TryAddWithoutValidation(k, v);
+        return req;
+    }
+
+    protected static HttpRequestMessage PostJson(string url, string json, IDictionary<string, string>? headers = null)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
+        if (headers != null) foreach (var (k, v) in headers) req.Headers.TryAddWithoutValidation(k, v);
+        return req;
+    }
+
+    private static async Task<HttpContent> Clone(HttpContent c)
+    {
+        var bytes = await c.ReadAsByteArrayAsync();
+        var copy = new ByteArrayContent(bytes);
+        foreach (var h in c.Headers) copy.Headers.TryAddWithoutValidation(h.Key, h.Value);
+        return copy;
+    }
+
+    [GeneratedRegex("<br\\s*/?>|</p>", RegexOptions.IgnoreCase)] private static partial Regex Breaks();
+    [GeneratedRegex("<[^>]+>")] private static partial Regex Tags();
+    [GeneratedRegex("\\n{3,}")] private static partial Regex ManyLines();
+    [GeneratedRegex("[ \\t\\u00A0]{2,}")] private static partial Regex ManySpaces();
+
+    /// <summary>HTML description to plain text with paragraph breaks.</summary>
+    public static string? Plain(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return null;
+        var s = Breaks().Replace(html, "\n");
+        s = WebUtility.HtmlDecode(Tags().Replace(s, ""));
+        s = ManySpaces().Replace(s.Replace('\u00A0', ' '), " ");
+        s = ManyLines().Replace(s.Replace("\r", "").Replace(" \n", "\n").Replace("\n ", "\n"), "\n\n").Trim();
+        return s.Length == 0 ? null : s;
+    }
+
+    /// <summary>0..1 similarity of two titles (token overlap with a bonus for exact and prefix matches).</summary>
+    public static double TitleScore(string a, string b)
+    {
+        var na = NameParser.Normalize(a); var nb = NameParser.Normalize(b);
+        if (na.Length == 0 || nb.Length == 0) return 0;
+        if (na == nb) return 1;
+        var ta = na.Split(' ').ToHashSet(); var tb = nb.Split(' ').ToHashSet();
+        var jaccard = ta.Intersect(tb).Count() / (double)ta.Union(tb).Count();
+        var prefix = nb.StartsWith(na) || na.StartsWith(nb) ? 0.15 : 0;
+        return Math.Min(0.99, jaccard * 0.85 + prefix);
+    }
+
+    protected static double Score(MetadataQuery q, string title, int? year, IEnumerable<string>? altTitles = null)
+    {
+        var best = new[] { title }.Concat(altTitles ?? []).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => TitleScore(q.Title, t)).DefaultIfEmpty(0).Max();
+        if (q.Year != null && year != null) best += Math.Abs(q.Year.Value - year.Value) <= 1 ? 0.05 : -0.05;
+        return Math.Round(Math.Clamp(best, 0, 1), 3);
+    }
+
+    protected static string? Str(JsonElement e, params string[] path)
+    {
+        foreach (var p in path)
+        {
+            if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(p, out e)) return null;
+        }
+        return e.ValueKind switch { JsonValueKind.String => e.GetString(), JsonValueKind.Number => e.GetRawText(), _ => null };
+    }
+
+    protected static int? Int(JsonElement e, params string[] path) => int.TryParse(Str(e, path), out var i) ? i : null;
+
+    protected static IEnumerable<JsonElement> Arr(JsonElement e, params string[] path)
+    {
+        foreach (var p in path)
+        {
+            if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(p, out e)) return [];
+        }
+        return e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().ToList() : [];
+    }
+
+    protected static int? YearOf(string? date) => date is { Length: >= 4 } && int.TryParse(date[..4], out var y) ? y : null;
+}

@@ -1,0 +1,9 @@
+name: An idea / Une idée
+description: English or French, both are fine. En français ou en anglais.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do? / Que voudriez-vous pouvoir faire ?
+    validations: { required: true }

@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.service text eol=lf
+gradlew text eol=lf
+deploy/linux/** text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.webp binary
+*.woff2 binary
+*.ico binary

@@ -1,0 +1,139 @@
+import { useMutation } from '@tanstack/react-query'
+import { AlertTriangle, Folder, FolderOpen, Globe, Save, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { api, ApiError, kindLabel, type LibraryKind } from '../api'
+import { kindIcon } from '../components/Layout'
+import { Modal } from '../components/Modal'
+import { t } from '../i18n'
+import { ProviderOrderList, useProviders } from './Sources'
+import { FolderPicker, KINDS, Toggle, type AdminLibrary } from './ui'
+
+export type LibraryDraft = Omit<AdminLibrary, 'id' | 'series' | 'items' | 'coverKey' | 'lastScanAt' | 'sortOrder'> & { id?: number }
+
+export const emptyLib = (kind: LibraryKind = 'comic'): LibraryDraft => ({
+  name: '', kind, paths: [], visible: true, adult: false, grouping: 'folder', useLocalMetadata: true, imageFolders: true, fetchMetadata: true,
+  metadataProviders: null, metadataLanguage: null,
+})
+
+/** What each content type reads, shown under the type picker. */
+export const KIND_HELP: Record<LibraryKind, string> = {
+  comic: 'BD et comics : CBZ, CBR, CB7, PDF et dossiers d\'images. Une série par dossier, lecture de gauche à droite.',
+  manga: 'Mangas, manhwas et webtoons : CBZ, CBR, PDF et dossiers d\'images. Lecture de droite à gauche par défaut, mode défilement pour les webtoons.',
+  book: 'Livres : EPUB et PDF, lus dans le navigateur. Les fichiers OPF sont reconnus.',
+  audiobook: 'Livres audio : M4B, MP3, M4A, FLAC, OGG, OPUS. Un livre par dossier ; chapitres et metadata.json lus.',
+  podcast: 'Podcasts : un dossier par émission avec ses épisodes audio.',
+}
+
+/** "Hentai", "Collection adulte", "BD 18+"...: 18+ by itself, until the switch is touched. Same rule as the server (AdultContent.cs). */
+const ADULT_NAME = /hentai|porn|\bxxx\b|erotic|érotique|erotique|(?<!young[\s_-]*)\badults?\b|(?<!jeunes?[\s_-]*)\badultes?\b|18\s*\+/i
+
+/** Default name for a new library of this type: the type itself, until the name is typed. */
+const defaultName = (k: LibraryKind) => kindLabel(k)
+
+/** Add or edit a library: content type, display name, folders, options, metadata sources. */
+export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; onClose: () => void; onSaved: (msg: string) => void }) {
+  const isNew = lib.id == null
+  const [v, setV] = useState<LibraryDraft>(() => (isNew && !lib.name ? { ...lib, name: defaultName(lib.kind) } : lib))
+  const [named, setNamed] = useState(!isNew || !!lib.name)
+  const [adultChosen, setAdultChosen] = useState(!isNew)
+  const [error, setError] = useState<string | null>(null)
+  const [browse, setBrowse] = useState(false)
+  const [manual, setManual] = useState('')
+  const prov = useProviders()
+  const set = <K extends keyof LibraryDraft>(k: K, value: LibraryDraft[K]) => setV(o => ({ ...o, [k]: value }))
+  const pickKind = (k: LibraryKind) => setV(o => ({
+    ...o, kind: k, name: named ? o.name : defaultName(k),
+    // Another type has other sources: back to that type's defaults.
+    metadataProviders: o.kind === k ? o.metadataProviders : null,
+    imageFolders: k === 'audiobook' || k === 'podcast' ? false : o.imageFolders,
+  }))
+  const kindChanged = !isNew && lib.kind !== v.kind
+  const save = useMutation({
+    mutationFn: () => {
+      const body = { name: v.name.trim(), kind: v.kind, paths: v.paths, visible: v.visible, adult: v.adult, grouping: v.grouping, useLocalMetadata: v.useLocalMetadata, imageFolders: v.imageFolders, fetchMetadata: v.fetchMetadata,
+        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '' }
+      return v.id ? api.put(`api/admin/libraries/${v.id}`, body) : api.post('api/admin/libraries', body)
+    },
+    onSuccess: () => { onSaved(v.id ? t('Bibliothèque enregistrée.') : t('Bibliothèque créée, scan lancé.')); onClose() },
+    onError: e => setError(e instanceof ApiError ? e.message : t('Erreur')),
+  })
+  const addPath = (p: string) => { const x = p.trim(); if (x && !v.paths.includes(x)) set('paths', [...v.paths, x]) }
+  const visual = v.kind !== 'audiobook' && v.kind !== 'podcast'
+  const own = v.metadataProviders != null
+  const order = own ? v.metadataProviders!.split(',').filter(Boolean) : prov.data?.order[v.kind] ?? []
+
+  return (
+    <Modal title={isNew ? t('Ajouter une bibliothèque') : t('Modifier « {name} »', { name: lib.name })} onClose={onClose}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-primary" disabled={!v.name.trim() || v.paths.length === 0 || save.isPending} onClick={() => save.mutate()}><Save size={16} />{isNew ? t('Ajouter') : t('Enregistrer')}</button></>}>
+      <div className="space-y-5">
+        <div>
+          <label className="label">{t('Type de contenu')}</label>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {KINDS.map(k => { const Icon = kindIcon(k); return (
+              <button key={k} type="button" onClick={() => pickKind(k)} className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-xs ${v.kind === k ? 'border-accent bg-accent-soft text-accent' : 'border-line-dark hover:bg-white/5'}`}><Icon size={20} />{kindLabel(k)}</button>
+            ) })}
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-dim">{t(KIND_HELP[v.kind])}</p>
+          {kindChanged && <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-300"><AlertTriangle size={14} className="mt-px shrink-0" />{t('Changer le type relit toute la bibliothèque : séries et progression de lecture de cette bibliothèque sont recréées.')}</p>}
+        </div>
+
+        <div>
+          <label className="label">{t('Nom d\'affichage')}</label>
+          <input className="input" value={v.name} onChange={e => { setNamed(true); if (!adultChosen) set('adult', ADULT_NAME.test(e.target.value)); set('name', e.target.value) }} placeholder={defaultName(v.kind)} />
+          <p className="mt-1 text-xs text-dim">{t('Affiché dans le menu du haut et sur l\'accueil. Modifiable à tout moment.')}</p>
+        </div>
+
+        <div>
+          <label className="label">{t('Dossiers')}</label>
+          {v.paths.map((p, n) => (
+            <div key={p} className="mb-1.5 flex items-center gap-2 rounded-lg bg-black/25 px-3 py-2 text-sm">
+              <Folder size={15} className="text-accent" /><span className="flex-1 truncate font-mono text-xs">{p}</span>
+              <button className="text-dim hover:text-red-300" onClick={() => set('paths', v.paths.filter((_, i) => i !== n))}><Trash2 size={14} /></button>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-ghost h-9 text-sm" onClick={() => setBrowse(true)}><FolderOpen size={16} />{t('Parcourir…')}</button>
+            <form className="flex min-w-[14rem] flex-1 gap-2" onSubmit={e => { e.preventDefault(); addPath(manual); setManual('') }}>
+              <input className="input h-9 flex-1 font-mono text-xs" placeholder={t('ou collez un chemin : D:\\Livres\\BD')} value={manual} onChange={e => setManual(e.target.value)} />
+              {manual.trim() && <button className="btn btn-ghost h-9 text-sm">{t('Ajouter')}</button>}
+            </form>
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-black/15 p-3">
+          <div className="mb-1 text-sm font-semibold">{t('Options')}</div>
+          <Toggle checked={v.useLocalMetadata} onChange={x => set('useLocalMetadata', x)} label={t('Lire les métadonnées des fichiers')}
+            help={visual ? t('ComicInfo.xml et OPF ; prioritaires sur le premier rapprochement.') : t('Balises des fichiers audio et metadata.json.')} />
+          {(v.kind === 'book' || v.kind === 'audiobook') && <Toggle checked={v.grouping === 'embeddedMetadata'} onChange={x => set('grouping', x ? 'embeddedMetadata' : 'folder')} label={t('Regrouper par série des métadonnées')} help={t('La série écrite dans l\'OPF plutôt que le dossier.')} />}
+          {visual && <Toggle checked={v.imageFolders} onChange={x => set('imageFolders', x)} label={t('Dossiers d\'images = un livre')} help={t('Un dossier d\'au moins 10 images devient un tome.')} />}
+          <Toggle checked={v.visible} onChange={x => set('visible', x)} label={t('Visible')} help={t('Décochée : retirée des menus et de l\'accueil, sans être supprimée.')} />
+          <Toggle checked={v.adult} onChange={x => { setAdultChosen(true); set('adult', x) }} label={t('Contenu 18+')} help={t('Seulement pour les comptes qui ont le droit au 18+ (Administration › Utilisateurs).')} />
+        </div>
+
+        <div className="rounded-xl bg-black/15 p-3">
+          <Toggle checked={v.fetchMetadata} onChange={x => set('fetchMetadata', x)} label={t('Chercher les métadonnées en ligne')} help={t('Résumés, genres, couvertures et bannières.')} />
+          {v.fetchMetadata && prov.data && (
+            <div className="mt-2 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">{t('Sources de métadonnées')}</span>
+                <Toggle checked={!own} onChange={x => set('metadataProviders', x ? null : (prov.data.order[v.kind] ?? []).join(','))} label={t('Celles du type')} />
+              </div>
+              {own
+                ? <ProviderOrderList kind={v.kind} all={prov.data.providers} order={order} onChange={list => set('metadataProviders', list.join(','))} />
+                : <p className="text-xs text-dim">{order.map(k => prov.data.providers.find(p => p.key === k)?.name).filter(Boolean).join(' → ') || t('Aucune')}</p>}
+              <div className="flex items-center gap-2">
+                <Globe size={15} className="text-dim" />
+                <label className="text-sm">{t('Langue des métadonnées')}</label>
+                <select className="input h-8 w-40 text-xs" value={v.metadataLanguage ?? ''} onChange={e => set('metadataLanguage', e.target.value || null)}>
+                  <option value="">{t('Par défaut')}</option><option value="fr">Français</option><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="de">Deutsch</option>
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
+        {error && <p className="text-sm text-red-400">{error}</p>}
+      </div>
+      {browse && <FolderPicker onClose={() => setBrowse(false)} onPick={p => { addPath(p); setBrowse(false) }} />}
+    </Modal>
+  )
+}

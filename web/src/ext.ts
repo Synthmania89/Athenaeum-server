@@ -1,0 +1,227 @@
+import { useSyncExternalStore } from 'react'
+import { api, type ItemCard, type LibraryKind, type Me, type SeriesCard } from './api'
+import { getLang } from './i18n'
+import { savePref } from './userPrefs'
+
+/**
+ * The plugin API of the web interface: `window.Athenaeum`.
+ *
+ * Plugin scripts (ClientAssets of a server plugin, loaded after sign-in) are plain JavaScript. They
+ * register small functions that return data (badges, links, info rows, shortcuts...) and the interface
+ * draws them in its own components, so they survive re-renders and follow the theme. Athenaeum Enhanced
+ * is built on it. Everything here is additive: with no plugin, nothing changes.
+ */
+
+export type BadgePos = 'tl' | 'tr' | 'bl' | 'br'
+/** A badge on a poster. `icon` is SVG markup (24×24 viewBox), `color`/`bg` any CSS colour. */
+/** `label` (with an icon and no text): a name that slides out of the icon while the card is pointed at. */
+export interface Badge { pos: BadgePos; text?: string; icon?: string; label?: string; title?: string; color?: string; bg?: string; className?: string; order?: number }
+export type CardContext = 'library' | 'home' | 'continue' | 'upNext' | 'series' | 'search'
+export type CardInfo =
+  | ({ type: 'series'; context: CardContext } & SeriesCard)
+  | ({ type: 'item'; context: CardContext; kind?: LibraryKind; seriesName?: string } & ItemCard)
+export interface DetailInfo { type: 'series' | 'item'; [k: string]: unknown }
+export interface ExtLink { label: string; url: string; icon?: string; group?: string; title?: string }
+export interface InfoRow { label: string; value: string; icon?: string; title?: string }
+export interface ExtAction { label: string; icon?: string; run: () => void; title?: string; active?: boolean }
+export type Scope = 'browse' | 'player' | 'reader' | 'any'
+export interface Shortcut { id: string; keys: string; label: string; scope?: Scope; run: (e: KeyboardEvent) => void | boolean }
+/** `badge`: a small number on a header button (things that wait), 0 or absent for none. */
+export interface MenuEntry { label: string; icon?: string; run: () => void; badge?: number }
+/** A page of its own at /p/<plugin>/<id>, drawn by the plugin into `el`; listed in the side menu unless `menu` is false. */
+export interface PluginPage { title: string; icon?: string; menu?: boolean; badge?: number; render: (el: HTMLElement) => void | (() => void) }
+/** A section under the search results; `found` is how many the libraries gave. */
+export type SearchSection = (el: HTMLElement, search: { q: string; found: number }) => void | (() => void)
+export interface Marker { time: number; label?: string }
+/** A section of a detail page drawn by the plugin itself into `el`; may return a cleanup function. */
+export type SectionRenderer = (el: HTMLElement, detail: DetailInfo) => void | (() => void)
+
+export interface PlayerBridge {
+  state: () => { itemId: number | null; seriesId: number | null; title: string | null; playing: boolean; position: number; duration: number; rate: number; volume: number; chapters: { title: string; start: number; end: number }[]; kind: LibraryKind | null }
+  toggle: () => void; play: () => void; pause: () => void; seek: (s: number) => void
+  setRate: (r: number) => void; setVolume: (v: number) => void; playItem: (id: number, from?: number) => Promise<void>
+}
+export interface ReaderState { itemId: number; seriesId: number; format: string; page: number; count: number; locator: string | null; percent: number }
+
+type Fn<A, R> = (a: A) => R
+const registry = {
+  badges: new Map<string, Fn<CardInfo, Badge[] | null | undefined>>(),
+  filters: new Map<string, Fn<CardInfo, boolean>>(),
+  cardActions: new Map<string, Fn<CardInfo, ExtAction[] | null | undefined>>(),
+  links: new Map<string, Fn<DetailInfo, ExtLink[] | null | undefined>>(),
+  info: new Map<string, Fn<DetailInfo, InfoRow[] | null | undefined>>(),
+  actions: new Map<string, Fn<DetailInfo, ExtAction[] | null | undefined>>(),
+  sections: new Map<string, SectionRenderer>(),
+  shortcuts: new Map<string, Shortcut[]>(),
+  menu: new Map<string, MenuEntry>(),
+  header: new Map<string, MenuEntry>(),
+  markers: new Map<string, Fn<number, Marker[] | null | undefined>>(),
+  pages: new Map<string, PluginPage>(),
+  search: new Map<string, SearchSection>(),
+}
+let hideBuiltInBadges = false
+
+// ------------------------------------------------------------------ change notification for React
+
+let version = 0
+const subscribers = new Set<() => void>()
+export function refresh() { version++; subscribers.forEach(s => s()) }
+const subscribe = (s: () => void) => { subscribers.add(s); return () => { subscribers.delete(s) } }
+/** Components that draw plugin output re-render when a plugin registers something or calls refresh(). */
+export const useExt = () => useSyncExternalStore(subscribe, () => version)
+
+const safe = <T,>(what: string, f: () => T): T | null => { try { return f() } catch (e) { console.warn(`[Athenaeum plugin] ${what}`, e); return null } }
+const collect = <A, R>(m: Map<string, Fn<A, R[] | null | undefined>>, arg: A, what: string): R[] =>
+  [...m.entries()].flatMap(([id, f]) => safe(`${what} ${id}`, () => f(arg)) ?? [])
+
+export const ext = {
+  badges: (c: CardInfo) => collect(registry.badges, c, 'badges').sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+  hideBuiltInBadges: () => hideBuiltInBadges,
+  visible: (c: CardInfo) => [...registry.filters.entries()].every(([id, f]) => safe(`filter ${id}`, () => f(c)) !== false),
+  cardActions: (c: CardInfo) => collect(registry.cardActions, c, 'card action'),
+  links: (d: DetailInfo) => collect(registry.links, d, 'links'),
+  info: (d: DetailInfo) => collect(registry.info, d, 'info'),
+  actions: (d: DetailInfo) => collect(registry.actions, d, 'actions'),
+  sections: () => [...registry.sections.entries()],
+  menu: () => [...registry.menu.values()],
+  header: () => [...registry.header.values()],
+  pages: () => [...registry.pages.entries()].map(([id, p]) => ({ path: `/p/${id.replace(':', '/')}`, ...p })),
+  page: (plugin: string, id: string) => registry.pages.get(`${plugin}:${id}`),
+  search: () => [...registry.search.entries()],
+  markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),
+}
+
+// ------------------------------------------------------------------ events
+
+type Listener = (data: unknown) => void
+const listeners = new Map<string, Set<Listener>>()
+export function emit(event: string, data?: unknown) {
+  listeners.get(event)?.forEach(l => safe(`event ${event}`, () => l(data)))
+}
+function on(event: string, fn: Listener) {
+  if (!listeners.has(event)) listeners.set(event, new Set())
+  listeners.get(event)!.add(fn)
+  return () => { listeners.get(event)?.delete(fn) }
+}
+
+// ------------------------------------------------------------------ bridges set by the app
+
+let me: Me | null = null
+let navigateFn: (path: string) => void = p => { location.href = new URL(p.replace(/^\//, ''), document.baseURI).href }
+let player: PlayerBridge | null = null
+let reader: ReaderState | null = null
+let path = '/'
+
+export const bindMe = (m: Me) => { me = m }
+export const bindNavigate = (f: (path: string) => void) => { navigateFn = f }
+export const bindPlayer = (p: PlayerBridge) => { player = p }
+export function setReader(s: ReaderState | null) { reader = s; emit('reader', s) }
+export function setRoute(p: string) { if (p !== path) { path = p; emit('route', p) } }
+const scope = (): Scope => (path.startsWith('/read/') ? 'reader' : 'browse')
+
+// ------------------------------------------------------------------ keyboard
+
+/** "Shift+H", "?", "K", "ArrowLeft", "Ctrl+K": letters upper-case; Shift only counts for letters and named keys. */
+export function keyName(e: KeyboardEvent) {
+  let k = e.key
+  if (k === ' ') k = 'Space'
+  const letter = k.length === 1 && /[a-z]/i.test(k)
+  if (letter) k = k.toUpperCase()
+  const mods = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.metaKey && 'Meta', e.shiftKey && (letter || k.length > 1) && 'Shift'].filter(Boolean)
+  return [...mods, k].join('+')
+}
+
+function typing(t: EventTarget | null) {
+  const el = t as HTMLElement | null
+  if (!el) return false
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
+}
+
+function onKey(e: KeyboardEvent) {
+  if (e.defaultPrevented || e.isComposing || typing(e.target)) return
+  const name = keyName(e)
+  const here = scope()
+  const audio = !!player?.state().itemId
+  for (const list of registry.shortcuts.values()) {
+    for (const s of list) {
+      if (s.keys !== name) continue
+      const sc = s.scope ?? 'browse'
+      const ok = sc === 'any' || sc === here || (sc === 'player' && audio && here !== 'reader')
+      if (!ok) continue
+      const r = safe(`shortcut ${s.id}`, () => s.run(e))
+      if (r !== false) { e.preventDefault(); e.stopPropagation(); return }
+    }
+  }
+}
+
+// ------------------------------------------------------------------ toast
+
+function toast(message: string, tone: 'ok' | 'error' | 'info' = 'info', ms = 2600) {
+  let host = document.getElementById('ath-ext-toasts')
+  if (!host) {
+    host = document.createElement('div')
+    host.id = 'ath-ext-toasts'
+    host.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--player-h,0px) + 1.5rem);transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none'
+    document.body.appendChild(host)
+  }
+  const el = document.createElement('div')
+  el.className = 'glass fade-in'
+  el.style.cssText = `pointer-events:auto;padding:.6rem 1rem;border-radius:.75rem;font-size:.875rem;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.4);border:1px solid ${tone === 'error' ? 'rgba(248,113,113,.5)' : 'var(--line-dark, rgba(255,255,255,.1))'};color:${tone === 'error' ? '#fca5a5' : 'var(--fg)'}`
+  el.textContent = message
+  host.appendChild(el)
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320) }, ms)
+}
+
+// ------------------------------------------------------------------ the public object
+
+function makePublic(ns: string) {
+  const reg = <V,>(m: Map<string, V>) => (id: string, v: V) => { m.set(`${ns}:${id}`, v); refresh(); return () => { m.delete(`${ns}:${id}`); refresh() } }
+  return {
+    badges: { register: reg(registry.badges), hideBuiltIn: (on = true) => { hideBuiltInBadges = on; refresh() } },
+    cards: { registerFilter: reg(registry.filters), registerActions: reg(registry.cardActions) },
+    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections) },
+    shortcuts: {
+      register: (id: string, list: Shortcut[]) => { registry.shortcuts.set(`${ns}:${id}`, list); return () => registry.shortcuts.delete(`${ns}:${id}`) },
+      keyName,
+    },
+    menu: { register: reg(registry.menu) },
+    header: { register: reg(registry.header) },
+    pages: { register: reg(registry.pages) },
+    search: { registerSection: reg(registry.search) },
+    player: {
+      state: () => player?.state() ?? null,
+      toggle: () => player?.toggle(), play: () => player?.play(), pause: () => player?.pause(),
+      seek: (s: number) => player?.seek(s), setRate: (r: number) => player?.setRate(r), setVolume: (v: number) => player?.setVolume(v),
+      playItem: (id: number, from?: number) => player?.playItem(id, from),
+      registerMarkers: reg(registry.markers),
+    },
+    reader: { state: () => reader },
+    /** Per-user values saved on the server with the account (roaming), under this plugin's name. */
+    prefs: {
+      get: (key: string) => { try { return localStorage.getItem(`ath.plugin.${ns}.${key}`) } catch { return null } },
+      set: (key: string, value: string) => savePref(`ath.plugin.${ns}.${key}`, value),
+    },
+  }
+}
+
+export function installGlobal() {
+  const w = window as unknown as Record<string, unknown>
+  if (w.Athenaeum) return
+  window.addEventListener('keydown', onKey, true)
+  w.Athenaeum = {
+    version: '1.5',
+    /** One namespace per plugin: `const A = Athenaeum.plugin('enhanced')`. */
+    plugin: (ns: string) => ({ ...base, ...makePublic(ns) }),
+  }
+  const base = {
+    api: { get: api.get, post: api.post, put: api.put, del: api.del },
+    base: () => document.baseURI,
+    lang: () => getLang(),
+    me: () => me,
+    path: () => path,
+    navigate: (p: string) => navigateFn(p),
+    toast,
+    refresh,
+    on,
+  }
+}

@@ -1,0 +1,123 @@
+# The server in detail
+
+- [Files and folders](#files-and-folders)
+- [Command line](#command-line)
+- [Quiet installs](#quiet-installs)
+- [Behind a reverse proxy](#behind-a-reverse-proxy)
+- [Metadata sources](#metadata-sources)
+- [Where the code is](#where-the-code-is)
+- [Building](#building)
+
+## Files and folders
+
+The port, the Base URL and the folders are written in one small file, apart from the program. Updates and uninstalls keep it.
+
+| | Windows | Linux |
+|---|---|---|
+| Program | `C:\Program Files\Athenaeum Server` | `/opt/athenaeum` |
+| Settings file | `C:\ProgramData\Athenaeum Server\athenaeum.json` | `/etc/athenaeum/athenaeum.json` |
+| Setup log | `setup.log` and `startup-error.txt` next to it | `journalctl -u athenaeum` |
+
+Another place: `--config <file>`, or the variable `ATHENAEUM_CONFIG`. An `athenaeum.json` next to the program makes it
+portable.
+
+The **data folder** holds the database, the covers, the plugins and the logs. It can be changed in **Administration ›
+Settings › Server folders**, with separate folders for the metadata and the cache; the files are moved at the next start.
+Choosing a folder that already holds an Athenaeum database takes it back as it is, with its libraries, accounts, settings
+and plugins. Nothing is ever overwritten: a database that has to make room is put aside in `backup-…`.
+
+## Command line
+
+The installers call the program itself. So can you (`AthenaeumServer.exe` on Windows, `athenaeum` on Linux):
+
+```
+setup [--data-dir D] [--port N] [--base-url /x] [--metadata-dir D] [--cache-dir D]
+      [--service install|skip] [--firewall localsubnet|any|off|keep] [--start]
+uninstall [--purge]
+config path | get port|url|DataDir|<key> | inspect <folder>
+open
+```
+
+## Quiet installs
+
+```
+AthenaeumServer-<version>-win-x64-setup.exe /S /DATADIR=D:\Athenaeum /PORT=8100 /BASEURL=/books
+msiexec /i AthenaeumServer-<version>-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100
+sudo bash athenaeum-server-<version>-linux-x64.run --help
+```
+
+## Behind a reverse proxy
+
+Send everything to port 8100 and let large requests and long answers through. With [Caddy](https://caddyserver.com), https
+included:
+
+```
+books.example.com {
+    reverse_proxy 192.168.0.10:8100
+}
+```
+
+With nginx:
+
+```nginx
+location / {
+    proxy_pass http://192.168.0.10:8100;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    client_max_body_size 0;
+}
+```
+
+With IIS: Application Request Routing and URL Rewrite, one rule that rewrites `(.*)` to `http://192.168.0.10:8100/{R:1}`.
+
+To live under a path (`example.com/books`), set the Base URL `/books` in the installer or in the settings file.
+
+A website that already has members can sign them in to Athenaeum without a second password:
+[sign in from another website](single-sign-on.md).
+
+## Metadata sources
+
+Each library has a main source and fallbacks. Fields that you edit by hand are locked and stay yours.
+
+| For | Sources |
+|---|---|
+| Manga | MangaDex, AniList, MangaUpdates, MyAnimeList, Kitsu, MangaBaka, Bangumi |
+| Comics | ComicVine (key), Metron (account), Grand Comics Database |
+| Books | Google Books, Open Library, Hardcover (token), ISBNdb (key), FantLab |
+| Audiobooks | Audible (10 regions), Audnexus, Apple Books, Hardcover, FantLab |
+| Podcasts | Apple Podcasts, Podcast Index (key), Taddy (key), Listen Notes (key), fyyd, RSS |
+
+Any source that speaks the "custom metadata provider" format works too. Keys go in **Administration › Metadata**, each
+with a **Test** button.
+
+What is already next to your files comes first: `ComicInfo.xml`, the OPF of an EPUB or next to it, `metadata.json`, audio
+tags, chapters of an M4B.
+
+## Where the code is
+
+| Folder | |
+|---|---|
+| `src/AthenaeumServer` | the server: API, scanner, pictures, readers, metadata, plugins (.NET 10, SQLite) |
+| `src/Athenaeum.Plugins` | what a plugin can use |
+| `web` | the interface (React 19, Vite, TanStack, Tailwind), built into the server's `wwwroot` |
+| `apps` | Android (Kotlin), Windows and Linux (Tauri) |
+| `plugins` | Enhanced, Requests, and Book of the Day, the example |
+| `deploy` | installers: NSIS and MSI for Windows, `.run` and `.deb` for Linux |
+
+The owl and the letters are drawn by `deploy/tools/logo` : one picture per theme, in `web/public/logo`.
+
+## Building
+
+```sh
+cd web && npm ci && npm run build && cd ..
+dotnet run --project src/AthenaeumServer          # http://localhost:8100
+
+deploy/build-installers.sh                        # every installer, into dist/ (Linux: nsis, msitools, wixl, python3)
+deploy/build-plugins.sh                           # the plugins' zips, into dist/
+apps/desktop/build.sh                             # the Windows and Linux apps
+```
+
+A change to a database entity needs a migration: `dotnet ef migrations add <Name> -o Data/Migrations` in
+`src/AthenaeumServer`.

@@ -1,0 +1,111 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
+using AthenaeumServer.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace AthenaeumServer.Auth;
+
+/// <summary>
+/// Keeps a local copy of portal users (created the first time a token is seen) and answers
+/// "which libraries may this user open" from memory.
+/// </summary>
+public class UserService(IDbContextFactory<AppDb> dbf)
+{
+    private readonly ConcurrentDictionary<int, DateTime> _touched = new();
+    private readonly ConcurrentDictionary<int, HashSet<int>> _access = new();
+    private volatile List<Library>? _libraries;
+
+    public async Task TouchAsync(TokenPayload p)
+    {
+        if (_touched.TryGetValue(p.Uid, out var last) && DateTime.UtcNow - last < TimeSpan.FromMinutes(5)) return;
+        _touched[p.Uid] = DateTime.UtcNow;
+        await using var db = await dbf.CreateDbContextAsync();
+        var u = await db.Users.FindAsync(p.Uid);
+        if (u == null) db.Users.Add(new User { Id = p.Uid, Username = p.Name, Role = p.Role });
+        else { if (u.PasswordHash == null) { u.Username = p.Name; if (!u.RoleSetHere) u.Role = p.Role; } u.LastSeenAt = DateTime.UtcNow; }
+        // Role and rights were read before the account existed here, or have just changed on the portal.
+        var changed = db.ChangeTracker.Entries<User>().Any(e => e.State == EntityState.Added || e.Property(x => x.Role).IsModified);
+        await db.SaveChangesAsync();
+        if (changed) { _states.TryRemove(p.Uid, out _); _access.TryRemove(p.Uid, out _); }
+    }
+
+    public List<Library> Libraries()
+    {
+        var libs = _libraries;
+        if (libs != null) return libs;
+        using var db = dbf.CreateDbContext();
+        return _libraries = db.Libraries.AsNoTracking().OrderBy(l => l.SortOrder).ThenBy(l => l.Name).ToList();
+    }
+
+    /// <summary>May this account see 18+ content?</summary>
+    public bool SeesAdult(int userId) => State(userId).Adult;
+
+    /// <summary>May this account open this book (or series) of this library?</summary>
+    public bool CanOpen(int userId, int libraryId, bool adult) => AllowedLibraryIds(userId).Contains(libraryId) && (!adult || SeesAdult(userId));
+
+    /// <summary>Libraries this user may open: the rule set for that person, else every visible one, adult libraries only for those who may see 18+ content.</summary>
+    public HashSet<int> AllowedLibraryIds(int userId)
+    {
+        if (_access.TryGetValue(userId, out var cached)) return cached;
+        using var db = dbf.CreateDbContext();
+        var rules = db.UserLibraryAccess.AsNoTracking().Where(a => a.UserId == userId).ToDictionary(a => a.LibraryId, a => a.Allowed);
+        var adult = SeesAdult(userId);
+        var set = Libraries().Where(l => l.Visible && (rules.TryGetValue(l.Id, out var allowed) ? allowed : !l.Adult || adult)).Select(l => l.Id).ToHashSet();
+        _access[userId] = set;
+        return set;
+    }
+
+    /// <summary>Allowed libraries minus the ones the user chose to hide from their own home page.</summary>
+    public HashSet<int> HomeLibraryIds(int userId)
+    {
+        var allowed = new HashSet<int>(AllowedLibraryIds(userId));
+        foreach (var id in Preferences(userId).HiddenLibraries) allowed.Remove(id);
+        return allowed;
+    }
+
+    public UserPreferences Preferences(int userId)
+    {
+        using var db = dbf.CreateDbContext();
+        var json = db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.Preferences).FirstOrDefault();
+        try { return JsonSerializer.Deserialize<UserPreferences>(json ?? "{}", JsonOpts) ?? new(); } catch { return new(); }
+    }
+
+    public async Task SavePreferencesAsync(int userId, UserPreferences prefs)
+    {
+        await using var db = await dbf.CreateDbContextAsync();
+        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.Preferences, JsonSerializer.Serialize(prefs, JsonOpts)));
+    }
+
+    /// <summary>Call after any change to libraries or access rules.</summary>
+    public void Invalidate()
+    {
+        _libraries = null;
+        _access.Clear();
+        _states.Clear();
+    }
+
+    private readonly ConcurrentDictionary<int, UserState> _states = new();
+
+    /// <summary>Disabled flag and, for local accounts, the current role (a token keeps the role it was issued with).</summary>
+    public UserState State(int uid) => _states.GetOrAdd(uid, id =>
+    {
+        using var db = dbf.CreateDbContext();
+        var u = db.Users.AsNoTracking().FirstOrDefault(x => x.Id == id);
+        return new UserState(u?.Disabled ?? false, u != null && (u.PasswordHash != null || u.RoleSetHere) ? u.Role : null, u?.Username, u?.AvatarUrl, u?.SeesAdult ?? false, u is { SeesAdult: true, AdultInBanner: true });
+    });
+
+    public static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+}
+
+public class UserPreferences
+{
+    public List<int> HiddenLibraries { get; set; } = [];
+    /// <summary>Theme, font and language follow the user to every browser; null = the server defaults.</summary>
+    public string? Theme { get; set; }
+    public string? Font { get; set; }
+    public string? Language { get; set; }
+    /// <summary>Free-form reader / player settings owned by the frontend (direction, fit, speed, sleep...).</summary>
+    public Dictionary<string, JsonElement> Reader { get; set; } = [];
+}
+
+public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false);

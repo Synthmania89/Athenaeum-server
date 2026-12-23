@@ -1,0 +1,261 @@
+using Microsoft.Extensions.Caching.Memory;
+using AthenaeumServer.Auth;
+using AthenaeumServer.Background;
+using AthenaeumServer.Data;
+using AthenaeumServer.Media;
+using AthenaeumServer.Scanning;
+using Microsoft.EntityFrameworkCore;
+
+namespace AthenaeumServer.Api;
+
+public static class AdminEndpoints
+{
+    public static void MapAdmin(this IEndpointRouteBuilder app)
+    {
+        var admin = app.MapGroup("/api/admin").RequireAuthorization("admin");
+
+        // ---------------- libraries
+        admin.MapGet("/libraries", async (AppDb db, CancellationToken ct) =>
+            await db.Libraries.AsNoTracking().OrderBy(l => l.SortOrder).ThenBy(l => l.Name).Select(l => new
+            {
+                l.Id, l.Name, l.Kind, paths = l.Paths.Split('\n', StringSplitOptions.RemoveEmptyEntries), l.SortOrder, l.Visible, l.Adult,
+                l.Grouping, l.UseLocalMetadata, l.ImageFolders, l.FetchMetadata,
+                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.CoverKey, l.LastScanAt,
+                series = db.Series.Count(s => s.LibraryId == l.Id), items = db.Items.Count(i => i.LibraryId == l.Id),
+            }).ToListAsync(ct));
+
+        admin.MapPost("/libraries", async (LibraryInput input, AppDb db, UserService users, ScanQueue queue, CancellationToken ct) =>
+        {
+            var missing = input.Paths.Where(p => !Directory.Exists(p)).ToList();
+            if (missing.Count > 0) return Results.BadRequest(new { error = $"Dossier introuvable : {string.Join(", ", missing)}" });
+            var lib = new Library { Name = input.Name.Trim(), Kind = input.Kind, SortOrder = input.SortOrder ?? await db.Libraries.CountAsync(ct) };
+            Apply(lib, input);
+            db.Libraries.Add(lib);
+            await db.SaveChangesAsync(ct);
+            users.Invalidate();
+            queue.Enqueue(lib.Id, false);
+            return Results.Ok(new { lib.Id });
+        });
+
+        admin.MapPut("/libraries/{id:int}", async (int id, LibraryInput input, AppDb db, UserService users, ScanQueue queue, CancellationToken ct) =>
+        {
+            var lib = await db.Libraries.FindAsync([id], ct);
+            if (lib == null) return Results.NotFound();
+            var missing = input.Paths.Where(p => !Directory.Exists(p)).ToList();
+            if (missing.Count > 0) return Results.BadRequest(new { error = $"Dossier introuvable : {string.Join(", ", missing)}" });
+            var kindChanged = lib.Kind != input.Kind;
+            var pathsChanged = !lib.PathList.OrderBy(x => x).SequenceEqual(input.Paths.OrderBy(x => x));
+            lib.Name = input.Name.Trim();
+            lib.Kind = input.Kind;
+            if (input.SortOrder != null) lib.SortOrder = input.SortOrder.Value;
+            Apply(lib, input);
+            await db.SaveChangesAsync(ct);
+            if (kindChanged)
+            {
+                // Another content type reads the folders differently (series, chapters, tracks): start over.
+                await db.Series.Where(s => s.LibraryId == id).ExecuteDeleteAsync(ct);
+                await DropOrphanProgress(db, ct);
+            }
+            users.Invalidate();
+            if (kindChanged || pathsChanged) queue.Enqueue(lib.Id, kindChanged);
+            return Results.NoContent();
+        });
+
+        // Order of libraries in menus and on the home page: body is the list of ids in order.
+        admin.MapPut("/libraries/order", async (List<int> ids, AppDb db, UserService users, CancellationToken ct) =>
+        {
+            var libs = await db.Libraries.ToListAsync(ct);
+            foreach (var l in libs) l.SortOrder = ids.IndexOf(l.Id) is var i && i >= 0 ? i : 999;
+            await db.SaveChangesAsync(ct);
+            users.Invalidate();
+            return Results.NoContent();
+        });
+
+        admin.MapDelete("/libraries/{id:int}", async (int id, AppDb db, UserService users, CancellationToken ct) =>
+        {
+            await db.Libraries.Where(l => l.Id == id).ExecuteDeleteAsync(ct);
+            await db.UserLibraryAccess.Where(a => a.LibraryId == id).ExecuteDeleteAsync(ct);
+            await DropOrphanProgress(db, ct);
+            users.Invalidate();
+            return Results.NoContent();
+        });
+
+        admin.MapPost("/libraries/{id:int}/cover", async (int id, IFormFile file, AppDb db, ImageService images, UserService users, CancellationToken ct) =>
+        {
+            var lib = await db.Libraries.FindAsync([id], ct);
+            if (lib == null) return Results.NotFound();
+            using var ms = new MemoryStream();
+            await file.CopyToAsync(ms, ct);
+            var bytes = ms.ToArray();
+            var t = images.Generate(bytes, ImageService.KeyFor(Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(bytes)) + "|library"));
+            if (t == null) return Results.BadRequest(new { error = "Image illisible" });
+            lib.CoverKey = t.Key;
+            await db.SaveChangesAsync(ct);
+            users.Invalidate();
+            return Results.Ok(new { cover = t.Key });
+        }).DisableAntiforgery();
+
+        admin.MapDelete("/libraries/{id:int}/cover", async (int id, AppDb db, UserService users, CancellationToken ct) =>
+        {
+            await db.Libraries.Where(l => l.Id == id).ExecuteUpdateAsync(s => s.SetProperty(l => l.CoverKey, (string?)null), ct);
+            users.Invalidate();
+            return Results.NoContent();
+        });
+
+        // ---------------- scanning
+        admin.MapPost("/libraries/{id:int}/scan", (int id, ScanQueue queue, bool force = false) => { queue.Enqueue(id, force); return Results.Accepted(); });
+        admin.MapPost("/scan", async (AppDb db, ScanQueue queue, CancellationToken ct, bool force = false) =>
+        {
+            foreach (var id in await db.Libraries.Select(l => l.Id).ToListAsync(ct)) queue.Enqueue(id, force);
+            return Results.Accepted();
+        });
+        admin.MapGet("/scan/status", (ScanStatus status, ScanQueue queue) => Results.Ok(new { status = status.Snapshot(), queued = queue.Pending() }));
+
+        // Folder browser for the "add library" dialog.
+        admin.MapGet("/fs", (string? path) =>
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                return Results.Ok(DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => new { name = d.Name, path = d.RootDirectory.FullName }));
+            if (!Directory.Exists(path)) return Results.NotFound();
+            try
+            {
+                return Results.Ok(Directory.GetDirectories(path).OrderBy(d => d, NaturalComparer.Instance)
+                    .Select(d => new { name = Path.GetFileName(d), path = d }));
+            }
+            catch (UnauthorizedAccessException) { return Results.Forbid(); }
+        });
+
+        // ---------------- settings
+        admin.MapGet("/settings", (SettingsService s) => Results.Ok(s.All()));
+        admin.MapPut("/settings", (Dictionary<string, string> values, SettingsService s) => { s.Save(values); return Results.NoContent(); });
+
+        // ---------------- users and access
+        admin.MapGet("/users", async (AppDb db, CancellationToken ct) =>
+        {
+            var users = await db.Users.AsNoTracking().OrderBy(u => u.Username).ToListAsync(ct);
+            var rules = await db.UserLibraryAccess.AsNoTracking().ToListAsync(ct);
+            return Results.Ok(users.Select(u => new
+            {
+                u.Id, u.Username, u.Role, u.FirstSeenAt, u.LastSeenAt, local = u.PasswordHash != null, u.Disabled, u.HiddenOnLogin, seesAdult = u.SeesAdult, u.AdultInBanner, avatar = u.AvatarUrl,
+                access = rules.Where(r => r.UserId == u.Id).ToDictionary(r => r.LibraryId.ToString(), r => r.Allowed),
+            }));
+        });
+
+        // Body: { "libraryId": true|false|null } — null removes the rule (back to the library default).
+        admin.MapPut("/users/{id:int}/access", async (int id, Dictionary<int, bool?> rules, AppDb db, UserService users, CancellationToken ct) =>
+        {
+            foreach (var (libraryId, allowed) in rules)
+            {
+                var row = await db.UserLibraryAccess.FindAsync([id, libraryId], ct);
+                if (allowed == null) { if (row != null) db.UserLibraryAccess.Remove(row); }
+                else if (row == null) db.UserLibraryAccess.Add(new UserLibraryAccess { UserId = id, LibraryId = libraryId, Allowed = allowed.Value });
+                else row.Allowed = allowed.Value;
+            }
+            await db.SaveChangesAsync(ct);
+            users.Invalidate();
+            return Results.NoContent();
+        });
+
+        // ---------------- metadata editing
+        // Edited fields are locked automatically, so rescans and metadata refreshes keep them.
+        // Send lockedFields to set the locks explicitly instead.
+        admin.MapPut("/series/{id:int}", async (int id, SeriesEditInput input, AppDb db, CancellationToken ct) =>
+        {
+            var s = await db.Series.FindAsync([id], ct);
+            if (s == null) return Results.NotFound();
+            var locks = Locks(s.LockedFields);
+            void Set<T>(string field, T? value, Func<T?> get, Action<T?> set)
+            {
+                if (value is null || Equals(value, get())) return;
+                set(value);
+                locks.Add(field);
+            }
+            Set("name", input.Name?.Trim(), () => s.Name, v => { s.Name = v!; s.SortName = NameParser.SortName(v!); });
+            Set("originalName", input.OriginalName, () => s.OriginalName ?? "", v => s.OriginalName = NullIfEmpty(v!));
+            Set("summary", input.Summary, () => s.Summary ?? "", v => s.Summary = NullIfEmpty(v!));
+            Set("authors", input.Authors, () => s.Authors ?? "", v => s.Authors = NullIfEmpty(v!));
+            Set("narrators", input.Narrators, () => s.Narrators ?? "", v => s.Narrators = NullIfEmpty(v!));
+            Set("genres", input.Genres, () => s.Genres ?? "", v => s.Genres = NullIfEmpty(v!));
+            Set("tags", input.Tags, () => s.Tags ?? "", v => s.Tags = NullIfEmpty(v!));
+            Set("publisher", input.Publisher, () => s.Publisher ?? "", v => s.Publisher = NullIfEmpty(v!));
+            Set("language", input.Language, () => s.Language ?? "", v => s.Language = NullIfEmpty(v!));
+            if (input.Year != null && input.Year != (s.Year ?? 0)) { s.Year = input.Year == 0 ? null : input.Year; locks.Add("year"); }
+            Set("status", input.Status, () => s.Status ?? "", v => s.Status = NullIfEmpty(v!));
+            Set("ageRating", input.AgeRating, () => s.AgeRating ?? "", v => s.AgeRating = NullIfEmpty(v!));
+            s.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
+            s.SearchText = string.Join(' ', NameParser.Normalize($"{s.Name} {s.OriginalName} {s.Authors} {s.Narrators} {s.SearchText}").Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct());
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        admin.MapPut("/items/{id:int}", async (int id, ItemEditInput input, AppDb db, IMemoryCache cache, CancellationToken ct) =>
+        {
+            var i = await db.Items.FindAsync([id], ct);
+            if (i == null) return Results.NotFound();
+            var locks = Locks(i.LockedFields);
+            void Set(string field, string? value, string? current, Action<string?> set)
+            {
+                if (value is null || value == (current ?? "")) return;
+                set(NullIfEmpty(value));
+                locks.Add(field);
+            }
+            Set("title", input.Title, i.Title, v => i.Title = v);
+            Set("summary", input.Summary, i.Summary, v => i.Summary = v);
+            Set("authors", input.Authors, i.Authors, v => i.Authors = v);
+            Set("narrators", input.Narrators, i.Narrators, v => i.Narrators = v);
+            Set("genres", input.Genres, i.Genres, v => i.Genres = v);
+            Set("publisher", input.Publisher, i.Publisher, v => i.Publisher = v);
+            Set("language", input.Language, i.Language, v => i.Language = v);
+            Set("isbn", input.Isbn, i.Isbn, v => i.Isbn = v);
+            if (input.Year != null && input.Year != (i.Year ?? 0)) { i.Year = input.Year == 0 ? null : input.Year; locks.Add("year"); }
+            if (input.Number != null && input.Number != i.Number) { i.Number = input.Number < 0 ? null : input.Number; i.NumberKind = input.NumberKind ?? i.NumberKind; locks.Add("number"); }
+            i.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
+            await db.SaveChangesAsync(ct);
+            cache.Remove($"item:{id}");
+            return Results.NoContent();
+        });
+
+        admin.MapPost("/series/{id:int}/cover", async (int id, IFormFile file, AppDb db, ImageService images, CancellationToken ct) =>
+        {
+            var s = await db.Series.FindAsync([id], ct);
+            if (s == null) return Results.NotFound();
+            using var ms = new MemoryStream();
+            await file.CopyToAsync(ms, ct);
+            var bytes = ms.ToArray();
+            var t = images.Generate(bytes, ImageService.KeyFor(Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(bytes)) + "|series"));
+            if (t == null) return Results.BadRequest(new { error = "Image illisible" });
+            s.CoverKey = t.Key; s.CoverBlurhash = t.Blurhash; s.CoverAspect = t.Aspect; s.CoverLocked = true;
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { cover = t.Key });
+        }).DisableAntiforgery();
+
+        admin.MapDelete("/series/{id:int}/cover", async (int id, AppDb db, CancellationToken ct) =>
+        {
+            await db.Series.Where(s => s.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.CoverLocked, false), ct);
+            return Results.NoContent();
+        });
+    }
+
+    /// <summary>Reading progress of books that no longer exist (library deleted or rebuilt).</summary>
+    private static Task<int> DropOrphanProgress(AppDb db, CancellationToken ct) =>
+        db.Progress.Where(p => !db.Items.Any(i => i.Id == p.ItemId)).ExecuteDeleteAsync(ct);
+
+    private static void Apply(Library lib, LibraryInput input)
+    {
+        lib.Paths = string.Join('\n', input.Paths.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase));
+        if (input.Visible != null) lib.Visible = input.Visible.Value;
+        if (input.Adult != null) lib.Adult = input.Adult.Value;
+        if (input.Grouping != null) lib.Grouping = input.Grouping.Value;
+        if (input.UseLocalMetadata != null) lib.UseLocalMetadata = input.UseLocalMetadata.Value;
+        if (input.ImageFolders != null) lib.ImageFolders = input.ImageFolders.Value;
+        if (input.FetchMetadata != null) lib.FetchMetadata = input.FetchMetadata.Value;
+        // An empty list (or none) means "the defaults of this kind".
+        if (input.MetadataProviders != null) lib.MetadataProviders = input.MetadataProviders.Count == 0 ? null : string.Join(',', input.MetadataProviders.Distinct());
+        if (input.MetadataLanguage != null) lib.MetadataLanguage = string.IsNullOrWhiteSpace(input.MetadataLanguage) ? null : input.MetadataLanguage.Trim();
+    }
+
+    private static string? NullIfEmpty(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static HashSet<string> Locks(string fields) =>
+        fields.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+}

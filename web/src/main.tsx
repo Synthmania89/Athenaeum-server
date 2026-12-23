@@ -1,0 +1,54 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { RouterProvider } from '@tanstack/react-router'
+import { StrictMode, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { AuthGate } from './auth'
+import { getLang } from './i18n'
+import { PlayerProvider } from './player/Player'
+import { router } from './router'
+import { applyTheme, savedTheme } from './theme'
+import { applyCardSize } from './cardSize'
+import { applyFont, savedFont } from './fonts'
+import '@fontsource/uncial-antiqua/latin-400.css'
+import '@fontsource/cinzel-decorative/latin-900.css'
+import './styles.css'
+import { bindNavigate, installGlobal, setRoute } from './ext'
+
+applyTheme(savedTheme(), false)
+applyFont(savedFont())
+applyCardSize()
+window.addEventListener('ath:prefs', () => applyCardSize())
+
+// window.Athenaeum for plugin scripts, before any of them loads.
+installGlobal()
+bindNavigate(p => void router.navigate({ to: p } as never))
+router.subscribe('onResolved', e => setRoute(e.toLocation.pathname))
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 20_000, refetchOnWindowFocus: false, retry: (n, e) => n < 1 && (e as { status?: number }).status !== 404 } },
+})
+
+/** Changing language redraws every page; the audio player above keeps playing. */
+function Localized() {
+  const [lang, setLang] = useState(getLang())
+  useEffect(() => {
+    const on = () => setLang(getLang())
+    window.addEventListener('ath:lang', on)
+    return () => window.removeEventListener('ath:lang', on)
+  }, [])
+  return (
+    <AuthGate key={lang}>
+      <RouterProvider router={router} />
+    </AuthGate>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <PlayerProvider>
+        <Localized />
+      </PlayerProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+)

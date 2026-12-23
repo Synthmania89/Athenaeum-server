@@ -1,0 +1,39 @@
+# Changes
+
+## 1.6.2
+
+First public version.
+
+**New**
+- Apps for Android, Windows and Linux.
+- The size of the posters is chosen by each person, in My profile, and kept on the server.
+- The administrator decides, person by person, who sees 18+ content. It never shows in the home page's banner unless the
+  administrator also turns that on for the person.
+- A book without a cover shows its title on a plain binding.
+- Podcasts: episodes are numbered as episodes, dated from their file name or their feed, with the chapters of their MP3.
+- The Plugins page: a logo, a version and a description for each plugin, and an **Update** button when a newer version is out.
+  Plugins are recognized by their id, and those of this project are in the catalog from the start.
+- Add the plugins of others by link: a `manifest.json`, a GitHub project, or a `.zip`.
+- Installing the .zip of a newer plugin replaces the old one at the next start.
+- [Make your own plugin](https://github.com/Synthmania89/athenaeum-server/blob/main/docs/plugins.md): a guide, and an example to copy.
+- The rainbow owl is the logo of everyone who has not picked another one.
+
+**Enhanced 1.1.1**
+- A logo, and sizes in MB in English.
+- Genre badges on series of books; their name slides out when the card is pointed at.
+- The right format on audiobooks kept in folders.
+
+**Requests 1.0.1**
+- A logo, and updates from the Plugins page.
+
+**Book of the Day 1.0.0**
+- One book from your shelves, picked each day.
+
+**Apps 1.0.1**
+- The cover of the show on the lock screen when an episode plays.
+
+**Fixed**
+- The first poster of a row touched the edge of the screen in Safari and in the Linux app.
+- The menu stays readable over a bright banner and in the light themes.
+- In the light themes, fields and buttons are no longer grey.
+- The open page is marked in the menu.

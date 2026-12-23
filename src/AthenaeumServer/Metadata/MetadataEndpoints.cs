@@ -1,0 +1,114 @@
+using Athenaeum.Plugins;
+using AthenaeumServer.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace AthenaeumServer.Metadata;
+
+public record ProviderOrderInput(LibraryKind Kind, List<string> Providers);
+public record MetadataApplyInput(string Provider, string ExternalId);
+public record RemoteImageInput(string Url, ImageKind Kind = ImageKind.Cover);
+
+/// <summary>
+/// The admin side of metadata:
+/// Identify, Refresh metadata (missing / replace all, with or without images), External ids, Images.
+/// Every action exists for a series and for a single book or episode.
+/// </summary>
+public static class MetadataEndpoints
+{
+    /// <summary>"missing" (default) or "replaceAll", any case.</summary>
+    private static RefreshMode Mode(string? s) => Enum.TryParse<RefreshMode>(s, true, out var m) ? m : RefreshMode.Missing;
+
+    public static void MapMetadata(this IEndpointRouteBuilder app)
+    {
+        var admin = app.MapGroup("/api/admin").RequireAuthorization("admin");
+
+        // ---------------- providers
+        admin.MapGet("/metadata/providers", (MetadataService meta, SettingsService settings) => new
+        {
+            providers = meta.All.Select(p => new
+            {
+                p.Key, p.Name, p.IdLabel, supports = p.Supports.Order(), configured = p.IsConfigured, images = p is IMetadataImageProvider, perItem = p.PerItem,
+                custom = p is CustomAbsProvider,
+                description = (p as IMetadataProviderSetup)?.Description, signupUrl = (p as IMetadataProviderSetup)?.SignupUrl,
+                keyNeed = (p as IMetadataProviderSetup)?.KeyNeed ?? KeyNeed.None, pluginId = (p as IMetadataProviderSetup)?.SettingsPluginId,
+                settingKeys = (p as IMetadataProviderSetup)?.SettingKeys ?? [],
+            }),
+            order = Enum.GetValues<LibraryKind>().ToDictionary(k => k.ToString().ToLowerInvariant(),
+                k => settings.Get(MetadataService.OrderKey(k)).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)),
+            // Ids that are not a provider but are still worth storing and showing.
+            extraIds = new[] { new { key = "isbn", label = "ISBN" }, new { key = "mal", label = "MyAnimeList id" }, new { key = "mangaupdates", label = "MangaUpdates id" } },
+        });
+
+        // "Test" button of a provider card: one real request with the saved keys.
+        admin.MapPost("/metadata/providers/{key}/check", async (string key, MetadataService meta, CancellationToken ct) =>
+        {
+            var p = meta.All.FirstOrDefault(x => x.Key == key);
+            if (p == null) return Results.NotFound();
+            if (p is not IMetadataProviderSetup setup) return Results.Ok(new ProviderCheck(true, "ok"));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(25));
+            try { return Results.Ok(await setup.CheckAsync(timeout.Token)); }
+            catch (OperationCanceledException) { return Results.Ok(new ProviderCheck(false, "unreachable", Detail: "timeout")); }
+        });
+
+        // Providers left out of the list are turned off for that kind.
+        admin.MapPut("/metadata/order", (ProviderOrderInput input, MetadataService meta, SettingsService settings) =>
+        {
+            var kind = MetadataService.KindOf(input.Kind);
+            var valid = input.Providers.Where(k => meta.All.Any(p => p.Key == k && p.Supports.Contains(kind))).Distinct().ToList();
+            settings.Save(new Dictionary<string, string> { [MetadataService.OrderKey(input.Kind)] = string.Join(',', valid) });
+            return Results.Ok(valid);
+        });
+
+        admin.MapGet("/metadata/status", (MetadataService meta) => meta.Status());
+
+        // mode=missing (default) fills what is empty; mode=replaceAll re-fetches everything not locked. images=true also replaces covers.
+        admin.MapPost("/libraries/{id:int}/metadata/refresh", async (int id, AppDb db, MetadataService meta, CancellationToken ct,
+            string? mode = null, bool images = false) =>
+        {
+            if (!await db.Libraries.AnyAsync(l => l.Id == id, ct)) return Results.NotFound();
+            meta.Enqueue(id, Mode(mode), images);
+            return Results.Accepted();
+        });
+
+        // ---------------- series
+        var series = admin.MapGroup("/series/{id:int}");
+        series.MapPost("/identify", async (int id, IdentifyInput input, MetadataService meta, CancellationToken ct) =>
+            Results.Ok(await meta.IdentifySeriesAsync(id, input, ct)));
+        series.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CancellationToken ct) =>
+            await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
+        series.MapPost("/metadata/refresh", async (int id, MetadataService meta, CancellationToken ct, string? mode = null, bool images = false) =>
+            await meta.RefreshSeriesAsync(id, Mode(mode), images, ct) ? Results.NoContent() : Results.Ok(new { matched = false }));
+        series.MapPut("/ids", async (int id, Dictionary<string, string?> ids, MetadataService meta, CancellationToken ct) =>
+            await meta.SetSeriesIdsAsync(id, ids, ct) ? Results.NoContent() : Results.NotFound());
+        series.MapGet("/images/remote", async (int id, MetadataService meta, CancellationToken ct, string? type = null) =>
+            Results.Ok((await meta.RemoteImagesForSeriesAsync(id, ct)).Where(x => type == null || x.Kind.ToString().Equals(type, StringComparison.OrdinalIgnoreCase))));
+        series.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
+            await meta.SetSeriesImageAsync(id, input.Url, input.Kind, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
+        series.MapDelete("/metadata", async (int id, MetadataService meta, CancellationToken ct) =>
+        {
+            await meta.ResetSeriesAsync(id, ct);
+            return Results.NoContent();
+        });
+
+        // ---------------- single book, volume or episode
+        var item = admin.MapGroup("/items/{id:int}");
+        item.MapPost("/identify", async (int id, IdentifyInput input, MetadataService meta, CancellationToken ct) =>
+            Results.Ok(await meta.IdentifyItemAsync(id, input, ct)));
+        item.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CancellationToken ct) =>
+            await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
+        item.MapPost("/metadata/refresh", async (int id, MetadataService meta, CancellationToken ct, string? mode = null, bool images = false) =>
+            await meta.RefreshItemAsync(id, Mode(mode), images, ct) ? Results.NoContent() : Results.Ok(new { matched = false }));
+        item.MapPut("/ids", async (int id, Dictionary<string, string?> ids, MetadataService meta, CancellationToken ct) =>
+            await meta.SetItemIdsAsync(id, ids, ct) ? Results.NoContent() : Results.NotFound());
+        item.MapGet("/images/remote", async (int id, MetadataService meta, CancellationToken ct) =>
+            Results.Ok(await meta.RemoteImagesForItemAsync(id, ct)));
+        item.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
+            await meta.SetItemImageAsync(id, input.Url, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
+        item.MapDelete("/metadata", async (int id, MetadataService meta, CancellationToken ct) =>
+        {
+            await meta.ResetItemAsync(id, ct);
+            return Results.NoContent();
+        });
+    }
+}

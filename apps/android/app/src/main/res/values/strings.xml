@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Athenaeum</string>
+    <string name="playback">Playback</string>
+    <string name="playback_channel">Listening controls</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="back30">Back 30 seconds</string>
+    <string name="forward30">Forward 30 seconds</string>
+    <string name="previous_chapter">Previous chapter</string>
+    <string name="next_chapter">Next chapter</string>
+    <string name="stop">Stop</string>
+    <string name="settings">App settings</string>
+    <string name="change_server">Change server</string>
+    <string name="keep_awake">Keep the screen on while reading</string>
+    <string name="full_screen">Read in full screen</string>
+    <string name="volume_pages">Turn pages with the volume keys</string>
+    <string name="credit">Built by Synthmania and Nyx</string>
+    <string name="reload">Reload</string>
+    <string name="close">Close</string>
+    <string name="downloading">Downloading %1$s</string>
+    <string name="old_webview">This device needs a newer “Android System WebView”. Update it in the Play Store, then open Athenaeum again.</string>
+</resources>

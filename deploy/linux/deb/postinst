@@ -1,0 +1,45 @@
+#!/bin/sh
+# Athenaeum Server: user, settings, data folder and service. Upgrades keep every setting.
+set -e
+CONF_DIR=/etc/athenaeum
+CONF=$CONF_DIR/athenaeum.json
+DEFAULT_DATA=/var/lib/athenaeum
+EXE=/opt/athenaeum/AthenaeumServer
+
+case "$1" in
+  configure)
+    if ! id athenaeum >/dev/null 2>&1; then
+      if command -v adduser >/dev/null 2>&1; then
+        adduser --system --group --home "$DEFAULT_DATA" --no-create-home --shell /usr/sbin/nologin athenaeum >/dev/null
+      else
+        useradd --system --user-group --home-dir "$DEFAULT_DATA" --no-create-home --shell /usr/sbin/nologin athenaeum
+      fi
+    fi
+    mkdir -p "$CONF_DIR"
+    # Left by the .run installer: the package's own unit and command take over.
+    if [ -f /etc/systemd/system/athenaeum.service ] && grep -q "written by the Athenaeum installer" /etc/systemd/system/athenaeum.service; then
+      rm -f /etc/systemd/system/athenaeum.service
+    fi
+    rm -f /usr/local/bin/athenaeum /opt/athenaeum/athenaeum-installer.run
+    if [ -f "$CONF" ]; then
+      ATHENAEUM_CONFIG="$CONF" "$EXE" setup --log "$CONF_DIR/setup.log" || true
+    else
+      ATHENAEUM_CONFIG="$CONF" "$EXE" setup --log "$CONF_DIR/setup.log" --data-dir "$DEFAULT_DATA" --port "${ATHENAEUM_PORT:-8100}" || true
+    fi
+    DATA=$(ATHENAEUM_CONFIG="$CONF" "$EXE" config get DataDir 2>/dev/null | tail -n 1)
+    [ -n "$DATA" ] || DATA="$DEFAULT_DATA"
+    mkdir -p "$DATA"
+    chown -R athenaeum:athenaeum "$CONF_DIR"
+    chmod 750 "$CONF_DIR"
+    if [ "$(stat -c %U "$DATA")" != athenaeum ]; then chown -R athenaeum:athenaeum "$DATA"; fi
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload >/dev/null 2>&1 || true
+      systemctl enable athenaeum >/dev/null 2>&1 || true
+      systemctl restart athenaeum >/dev/null 2>&1 || true
+    fi
+    URL=$(ATHENAEUM_CONFIG="$CONF" "$EXE" config get url 2>/dev/null | tail -n 1)
+    echo "Athenaeum Server: $URL/  (data: $DATA, settings: $CONF)"
+    echo "The \"athenaeum\" account must be able to read your book and comic folders."
+    ;;
+esac
+exit 0

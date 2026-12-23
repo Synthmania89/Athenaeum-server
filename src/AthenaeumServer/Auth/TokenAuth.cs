@@ -1,0 +1,108 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using AthenaeumServer.Data;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Options;
+
+namespace AthenaeumServer.Auth;
+
+public record TokenPayload(int Uid, string Name, string Role, long Exp);
+
+/// <summary>
+/// Signed tokens: base64url(json) + "." + base64url(HMAC-SHA256). Another website that has the same key can sign
+/// its own members in (docs/single-sign-on.md): this server only checks the signature.
+/// </summary>
+public class TokenService(AppOptions options)
+{
+    public const string CookieName = "ath_token";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private byte[] Key => Encoding.UTF8.GetBytes(options.TokenSecret);
+
+    public string Issue(int uid, string name, string role, TimeSpan ttl)
+    {
+        var payload = B64(JsonSerializer.SerializeToUtf8Bytes(new { uid, name, role, exp = DateTimeOffset.UtcNow.Add(ttl).ToUnixTimeSeconds() }, Json));
+        return payload + "." + B64(HMACSHA256.HashData(Key, Encoding.ASCII.GetBytes(payload)));
+    }
+
+    public TokenPayload? Validate(string? token)
+    {
+        if (string.IsNullOrEmpty(token) || options.TokenSecret.Length < 16) return null;
+        var dot = token.IndexOf('.');
+        if (dot <= 0 || dot == token.Length - 1) return null;
+        var payload = token[..dot];
+        var expected = HMACSHA256.HashData(Key, Encoding.ASCII.GetBytes(payload));
+        byte[] given;
+        try { given = UnB64(token[(dot + 1)..]); } catch { return null; }
+        if (!CryptographicOperations.FixedTimeEquals(expected, given)) return null;
+        try
+        {
+            var p = JsonSerializer.Deserialize<TokenPayload>(UnB64(payload), Json);
+            if (p == null || p.Uid <= 0 || p.Exp < DateTimeOffset.UtcNow.ToUnixTimeSeconds()) return null;
+            return p;
+        }
+        catch { return null; }
+    }
+
+    private static string B64(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    private static byte[] UnB64(string s)
+    {
+        s = s.Replace('-', '+').Replace('_', '/');
+        return Convert.FromBase64String(s.PadRight(s.Length + (4 - s.Length % 4) % 4, '='));
+    }
+}
+
+public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, ILoggerFactory l, UrlEncoder e, TokenService tokens, UserService users, ApiKeyService apiKeys)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(o, l, e)
+{
+    public const string SchemeName = "AthToken";
+
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        // API keys: X-Api-Key header or ?api_key= (also ?ApiKey=).
+        var key = Request.Headers["X-Api-Key"].FirstOrDefault()
+            ?? Request.Query["api_key"].FirstOrDefault() ?? Request.Query["ApiKey"].FirstOrDefault();
+        if (key != null)
+        {
+            var owner = await apiKeys.ValidateAsync(key);
+            if (owner == null) return AuthenticateResult.Fail("invalid api key");
+            var st = users.State(owner.Value);
+            if (st.Disabled) return AuthenticateResult.Fail("disabled");
+            return Success(owner.Value, st.Name ?? "api", st.LocalRole ?? "admin");
+        }
+
+        string? raw = null;
+        var auth = Request.Headers.Authorization.ToString();
+        if (auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) raw = auth[7..].Trim();
+        raw ??= Request.Cookies[TokenService.CookieName];
+        // Media elements and future mobile clients can pass the token in the query string.
+        raw ??= Request.Query["token"].FirstOrDefault();
+        if (raw == null) return AuthenticateResult.NoResult();
+
+        var p = tokens.Validate(raw);
+        if (p == null) return AuthenticateResult.Fail("invalid token");
+        var state = users.State(p.Uid);
+        if (state.Disabled) return AuthenticateResult.Fail("disabled");
+        await users.TouchAsync(p);
+        return Success(p.Uid, p.Name, state.LocalRole ?? p.Role);
+    }
+
+    private static AuthenticateResult Success(int uid, string name, string role)
+    {
+        var identity = new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.NameIdentifier, uid.ToString()),
+            new Claim(ClaimTypes.Name, name),
+            new Claim(ClaimTypes.Role, role),
+        ], SchemeName);
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+    }
+}
+
+public static class ClaimsExtensions
+{
+    public static int UserId(this ClaimsPrincipal u) => int.Parse(u.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
+    public static bool IsAdmin(this ClaimsPrincipal u) => u.IsInRole("admin");
+}

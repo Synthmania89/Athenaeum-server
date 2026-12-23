@@ -1,0 +1,38 @@
+# API
+
+Sign in with the cookie `ath_token`, with `Authorization: Bearer`, or with an API key made in **Administration › API keys**,
+sent as `X-Api-Key` or `?api_key=`.
+
+## Reading
+
+| | |
+|---|---|
+| `GET /api/me` | the account and its settings |
+| `GET /api/home` | the home page |
+| `GET /api/libraries` | the libraries this account can see |
+| `GET /api/libraries/{id}/series?sort=&q=&letter=&offset=&limit=` | the series of a library |
+| `GET /api/series/{id}`, `GET /api/items/{id}` | a series, a book |
+| `GET /api/search?q=` | search |
+| `GET /img/{key}/{width}` | a cover |
+| `GET /api/items/{id}/pages/{n}?w=` | a page of a comic |
+| `GET /api/items/{id}/file` | the file |
+| `GET /api/items/{id}/tracks/{i}` | a track of an audiobook |
+| `GET`, `PUT`, `DELETE /api/items/{id}/progress` | where the person is |
+
+## Metadata
+
+The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`.
+
+| Action | |
+|---|---|
+| Identify | `POST …/identify` `{name, year, author, ids: {isbn, audible, anilist…}, provider}` |
+| Take a result | `POST …/metadata/apply` `{provider, externalId}` |
+| Refresh | `POST …/metadata/refresh?mode=missing\|replaceAll&images=true` |
+| External ids | `PUT …/ids` `{"anilist": "105778", "isbn": ""}` (empty removes it) |
+| Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind}` |
+| Forget what came from the Internet | `DELETE …/metadata` |
+
+## Administration
+
+Under `/api/admin`: libraries, scans, settings, people and their rights, API keys, plugins (`/plugins/installed`, `/updates`, `/upload`, `/link`,
+`/catalog`, `/install`, `/repositories`) and the system (`/system/info`, `/paths`, `/restart`).

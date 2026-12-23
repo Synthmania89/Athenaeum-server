@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Athenaeum.Plugins/Athenaeum.Plugins.csproj" />
+    <Project Path="src/AthenaeumServer/AthenaeumServer.csproj" />
+  </Folder>
+  <Folder Name="/plugins/">
+    <Project Path="plugins/Athenaeum.Enhanced/Athenaeum.Enhanced.csproj" />
+  </Folder>
+</Solution>

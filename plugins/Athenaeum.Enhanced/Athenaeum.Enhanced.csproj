@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Athenaeum Enhanced: badges on posters, keyboard shortcuts, random, hidden content, bookmarks, reviews,
+    sleep timer and links. Build: dotnet build -c Release, then zip the DLL
+    (plugins/build.ps1 does both) and install it from Administration > Plugins.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.1.1</Version>
+    <RootNamespace>Athenaeum.Enhanced</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contracts come from the server: not copied next to the plugin. -->
+    <ProjectReference Include="../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
+    <EmbeddedResource Include="web/enhanced.js" LogicalName="enhanced.js" />
+    <EmbeddedResource Include="web/enhanced.css" LogicalName="enhanced.css" />
+  </ItemGroup>
+</Project>

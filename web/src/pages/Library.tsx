@@ -1,0 +1,97 @@
+import { Owl } from '../components/Logo'
+import { useQuery } from '@tanstack/react-query'
+import { useParams } from '@tanstack/react-router'
+import { useWindowVirtualizer } from '@tanstack/react-virtual'
+import { ArrowDownAZ, ArrowUpZA } from 'lucide-react'
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { api, isSquare, kindLabel, type PagedSeries } from '../api'
+import { useCardSize } from '../cardSize'
+import { SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
+import { useLibraries } from '../components/Layout'
+import { Spinner } from '../components/Modal'
+import { t, tn } from '../i18n'
+
+const SORTS = [['name', 'Nom'], ['added', 'Date d\u2019ajout'], ['updated', 'Mise à jour'], ['year', 'Année'], ['count', 'Nombre de tomes'], ['random', 'Aléatoire']] as const
+const LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
+
+/** The whole library in one request, drawn with a virtual grid: thousands of series scroll smoothly. */
+export function LibraryPage() {
+  const { id } = useParams({ strict: false }) as { id: string }
+  const libs = useLibraries()
+  const lib = libs.data?.find(l => l.library.id === Number(id))?.library
+  const [sort, setSort] = useState(() => sessionStorage.getItem(`ath.sort.${id}`) ?? 'name')
+  const [dir, setDir] = useState<'asc' | 'desc'>('asc')
+  const [letter, setLetter] = useState<string | null>(null)
+  const [filter, setFilter] = useState('')
+  const q = useDeferredValue(filter)
+  useEffect(() => { sessionStorage.setItem(`ath.sort.${id}`, sort) }, [id, sort])
+
+  const params = new URLSearchParams({ sort, dir, limit: '0' })
+  if (q.trim()) params.set('q', q.trim())
+  if (letter) params.set('letter', letter)
+  const visible = useVisible()
+  const { data, isLoading } = useQuery({
+    queryKey: ['series-list', id, sort, dir, letter, q],
+    queryFn: () => api.get<PagedSeries>(`api/libraries/${id}/series?${params}`),
+    placeholderData: prev => prev,
+    staleTime: 30_000,
+  })
+  const square = lib ? isSquare(lib.kind) : false
+
+  return (
+    <div className="mx-auto max-w-[1900px] px-4 pt-20 sm:px-8">
+      <div className="mb-5 flex flex-wrap items-end gap-3">
+        <div className="mr-auto">
+          <div className="text-xs font-semibold uppercase tracking-wider text-accent">{lib ? kindLabel(lib.kind) : ''}</div>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">{lib?.name ?? '…'}</h1>
+          <div className="text-sm text-dim">{data ? tn('{n} série', '{n} séries', data.total) : '\u00a0'}</div>
+        </div>
+        <input className="input h-9 w-full sm:w-56" placeholder={t('Filtrer…')} value={filter} onChange={e => setFilter(e.target.value)} />
+        <select className="input h-9 w-44" value={sort} onChange={e => setSort(e.target.value)}>
+          {SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
+        </select>
+        <button className="btn btn-ghost btn-icon h-9 w-9" onClick={() => setDir(d => (d === 'asc' ? 'desc' : 'asc'))} title={t('Ordre')}>{dir === 'asc' ? <ArrowDownAZ size={18} /> : <ArrowUpZA size={18} />}</button>
+      </div>
+      <div className="mb-5 flex flex-wrap gap-1">
+        <button className={`chip ${letter == null ? 'chip-accent' : ''}`} onClick={() => setLetter(null)}>{t('Tout')}</button>
+        {LETTERS.map(l => <button key={l} className={`chip w-7 justify-center px-0 ${letter === l ? 'chip-accent' : ''}`} onClick={() => setLetter(letter === l ? null : l)}>{l}</button>)}
+      </div>
+      {isLoading && !data ? <Spinner /> : <VirtualGrid items={(data?.items ?? []).filter(s => visible(seriesInfo(s, 'library')))} square={square} />}
+    </div>
+  )
+}
+
+function VirtualGrid({ items, square }: { items: PagedSeries['items']; square: boolean }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(1200)
+  const [offset, setOffset] = useState(0)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const ro = new ResizeObserver(() => { setWidth(el.clientWidth); setOffset(el.getBoundingClientRect().top + window.scrollY) })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const cardW = (width < 640 ? (square ? 168 : 144) : square ? 184 : 164) * useCardSize()
+  const gap = 16
+  const cols = Math.max(1, Math.floor((width + gap) / (cardW + gap)))
+  // The posters fill the row, so they are a little wider than asked.
+  const real = (width - gap * (cols - 1)) / cols
+  const rowH = (square ? real : real * 1.5) + 58
+  const rows = useMemo(() => Math.ceil(items.length / cols), [items.length, cols])
+  const v = useWindowVirtualizer({ count: rows, estimateSize: () => rowH + gap, overscan: 4, scrollMargin: offset })
+  useEffect(() => { v.measure() }, [rowH, v])
+
+  if (items.length === 0) return <div className="py-14 text-center text-dim"><Owl pose={square ? 'listening' : 'searching'} size={220} className="mb-3" />{t('Aucune série.')}</div>
+  return (
+    <div ref={box} className="relative pb-10" style={{ height: v.getTotalSize() }}>
+      {v.getVirtualItems().map(r => (
+        <div key={r.key} className="absolute inset-x-0 grid" style={{ transform: `translateY(${r.start - offset}px)`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap }}>
+          {items.slice(r.index * cols, r.index * cols + cols).map(s => (
+            <div key={s.id} className="[&>a]:w-full"><SeriesPoster s={s} square={square} /></div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}

@@ -1,0 +1,49 @@
+import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import { AdminApiKeys, AdminDashboard, AdminLibraries, AdminMetadata, AdminSettings, AdminUsers } from './admin/Admin'
+import { AdminPlugins } from './admin/Plugins'
+import { useMe } from './auth'
+import { PluginPageView } from './components/ExtSlots'
+import { Layout } from './components/Layout'
+import { Owl } from './components/Logo'
+import { HomePage } from './pages/Home'
+import { ItemPage } from './pages/Item'
+import { LibraryPage } from './pages/Library'
+import { SearchPage } from './pages/Search'
+import { SeriesPage } from './pages/Series'
+import { ProfilePage } from './pages/Profile'
+import { ReaderPage } from './reader/Reader'
+import { t } from './i18n'
+
+const root = createRootRoute({ component: () => <Outlet />, notFoundComponent: () => <div className="pt-28 text-center text-dim"><Owl pose="oops" size={260} className="mb-4" />{t('Page introuvable.')}</div> })
+const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Layout })
+
+function AdminOnly({ children }: { children: React.ReactNode }) {
+  const me = useMe()
+  return me.isAdmin ? <>{children}</> : <div className="pt-32 text-center text-dim">{t('Réservé aux administrateurs.')}</div>
+}
+const admin = (path: string, C: () => React.ReactNode) => createRoute({ getParentRoute: () => shell, path, component: () => <AdminOnly><C /></AdminOnly> })
+
+const routeTree = root.addChildren([
+  shell.addChildren([
+    createRoute({ getParentRoute: () => shell, path: '/', component: HomePage }),
+    createRoute({ getParentRoute: () => shell, path: '/library/$id', component: LibraryPage }),
+    createRoute({ getParentRoute: () => shell, path: '/series/$id', component: SeriesPage }),
+    createRoute({ getParentRoute: () => shell, path: '/item/$id', component: ItemPage }),
+    createRoute({ getParentRoute: () => shell, path: '/search', component: SearchPage, validateSearch: (s: Record<string, unknown>) => ({ q: typeof s.q === 'string' ? s.q : '' }) }),
+    createRoute({ getParentRoute: () => shell, path: '/profile', component: ProfilePage }),
+    createRoute({ getParentRoute: () => shell, path: '/p/$plugin/$page', component: PluginPageView }),
+    admin('/admin', AdminDashboard),
+    admin('/admin/apikeys', AdminApiKeys),
+    admin('/admin/libraries', AdminLibraries),
+    admin('/admin/metadata', AdminMetadata),
+    admin('/admin/users', AdminUsers),
+    admin('/admin/settings', AdminSettings),
+    admin('/admin/plugins', AdminPlugins),
+  ]),
+  createRoute({ getParentRoute: () => root, path: '/read/$id', component: ReaderPage }),
+])
+
+/** The server tells us where we live with <base href> ("/" or "/srv/"). */
+const basepath = new URL(document.baseURI).pathname.replace(/\/$/, '') || '/'
+
+export const router = createRouter({ routeTree, basepath, defaultPreload: 'intent', scrollRestoration: true })

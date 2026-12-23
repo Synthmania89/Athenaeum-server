@@ -1,0 +1,1 @@
+{ "private": true, "dependencies": { "@fontsource/alfa-slab-one": "*", "@fontsource/cinzel": "*", "@fontsource/cinzel-decorative": "*", "@fontsource/lilita-one": "*", "@fontsource/uncial-antiqua": "*", "d3-delaunay": "^5", "playwright": "*" } }

@@ -1,0 +1,7 @@
+{
+  "name": "athenaeum-desktop",
+  "private": true,
+  "version": "1.0.1",
+  "scripts": { "dev": "tauri dev", "build": "tauri build" },
+  "devDependencies": { "@tauri-apps/cli": "^2.13.1" }
+}

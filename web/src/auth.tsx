@@ -1,0 +1,272 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, LogIn } from 'lucide-react'
+import { createContext, lazy, Suspense, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { api, ApiError, type AuthState, type Me } from './api'
+import { t } from './i18n'
+import { hydrate } from './userPrefs'
+import { Spinner } from './components/Modal'
+import { LogoMark, Owl, setServerDefaultLogo, SiteName, Wordmark, type OwlPose } from './components/Logo'
+import { LanguagePicker } from './components/LanguagePicker'
+import { setServerDefaultFont } from './fonts'
+import { setServerDefaultTheme } from './theme'
+
+import { bindMe } from './ext'
+
+const SetupWizard = lazy(() => import('./pages/Wizard'))
+export const WIZARD_KEY = 'ath.wizard'
+const wizardPending = () => { try { return sessionStorage.getItem(WIZARD_KEY) === '1' } catch { return false } }
+
+/** Custom CSS from the admin settings, last in <head> so it wins; on the login page too. */
+function useCustomCss(version: string | null | undefined) {
+  useEffect(() => {
+    const id = 'ath-custom-css'
+    document.getElementById(id)?.remove()
+    if (!version) return
+    const link = document.createElement('link')
+    link.id = id; link.rel = 'stylesheet'; link.href = `api/branding/css?v=${version}`
+    document.head.appendChild(link)
+  }, [version])
+}
+
+/** JS and CSS that plugins add to every page (themes, tweaks). */
+let assetsLoaded = false
+function loadPluginAssets() {
+  if (assetsLoaded) return
+  assetsLoaded = true
+  void api.get<{ type: string; url: string }[]>('api/plugins/client').then(list => {
+    for (const a of list) {
+      if (a.type === 'css') { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = a.url; document.head.appendChild(l) }
+      else { const sc = document.createElement('script'); sc.src = a.url; sc.defer = true; document.head.appendChild(sc) }
+    }
+  }).catch(() => { assetsLoaded = false })
+}
+
+const MeCtx = createContext<Me | null>(null)
+export const useMe = () => useContext(MeCtx)!
+
+/**
+ * A fresh server shows the setup page (create the administrator), otherwise the
+ * login page. A portal session (a cookie signed with the same key) signs in by itself.
+ */
+export { Center, Brand }
+
+export function AuthGate({ children }: { children: ReactNode }) {
+  const qc = useQueryClient()
+  const state = useQuery({ queryKey: ['auth'], queryFn: () => api.get<AuthState>('api/auth/state'), staleTime: 60_000 })
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('api/me'), enabled: !!state.data?.signedIn, staleTime: 300_000 })
+
+  useEffect(() => {
+    const onUnauthorized = () => { void qc.invalidateQueries({ queryKey: ['auth'] }) }
+    window.addEventListener('ath:unauthorized', onUnauthorized)
+    return () => window.removeEventListener('ath:unauthorized', onUnauthorized)
+  }, [qc])
+
+  useEffect(() => { setServerDefaultFont(state.data?.ui?.font); setServerDefaultTheme(state.data?.ui?.theme); setServerDefaultLogo(state.data?.ui?.logo) }, [state.data])
+  useEffect(() => { if (state.data?.siteName) document.title = state.data.siteName }, [state.data?.siteName])
+  useCustomCss(state.data?.ui?.css)
+  useEffect(() => { if (me.data) { bindMe(me.data); loadPluginAssets() } }, [me.data])
+
+  // The account's settings (theme, font, language, reader, player) apply in every browser.
+  useEffect(() => { if (me.data) hydrate(me.data) }, [me.data])
+
+  if (state.isLoading) return <Spinner />
+  if (state.error) return <Center><Owl pose="asleep" size={200} className="mb-4" /><p className="text-center text-dim">{t('Serveur injoignable : {msg}', { msg: (state.error as Error).message })}</p></Center>
+  if (state.data?.setupRequired) return <Setup siteName={state.data.siteName} />
+  if (!state.data?.signedIn) return <Login siteName={state.data?.siteName ?? 'Athenaeum'} portal={state.data?.portal ?? null} />
+  if (!me.data) return <Spinner />
+  // First start: the wizard goes on after the administrator account exists.
+  if (me.data.isAdmin && wizardPending()) return <MeCtx.Provider value={me.data}><Suspense fallback={<Spinner />}><SetupWizard /></Suspense></MeCtx.Provider>
+  return <MeCtx.Provider value={me.data}>{children}</MeCtx.Provider>
+}
+
+/** In the Windows, Linux and Android apps (window.AthenaeumApp): the way out of the login page of the wrong server. */
+function ChangeServer() {
+  const app = (window as unknown as { AthenaeumApp?: { changeServer?: () => void } }).AthenaeumApp
+  return app?.changeServer ? <button type="button" className="btn btn-ghost w-full" onClick={() => app.changeServer!()}>{t('Changer de serveur')}</button> : null
+}
+
+function Center({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-full items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <div className="surface rounded-2xl p-8 shadow-2xl fade-in">{children}</div>
+        <div className="mt-4"><LanguagePicker compact /></div>
+      </div>
+    </div>
+  )
+}
+
+function Brand({ siteName, subtitle, owl }: { siteName: string; subtitle: string; owl?: OwlPose }) {
+  return (
+    <div className="mb-8 text-center">
+      {owl ? <Owl pose={owl} size={170} className="mb-3" /> : <LogoMark size={168} className="owl-float mx-auto mb-3" />}
+      <h1 className="text-3xl">{siteName.trim().toLowerCase() === 'athenaeum' ? <Wordmark height={84} className="mx-auto" /> : <SiteName name={siteName} />}</h1>
+      <p className="mt-2 text-sm text-dim">{subtitle}</p>
+    </div>
+  )
+}
+
+function useSubmit(url: string) {
+  const qc = useQueryClient()
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const submit = async (body: unknown) => {
+    setBusy(true); setError(null)
+    try { await api.post(url, body); await qc.invalidateQueries({ queryKey: ['auth'] }) }
+    catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur réseau')) }
+    finally { setBusy(false) }
+  }
+  return { submit, error, busy, clear: () => setError(null) }
+}
+
+interface Profile { id: number; name: string; avatar: string | null }
+const LAST = 'ath.lastProfile'
+
+/** One colour per person, the same on every device, when they have no picture. */
+const hueOf = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
+
+function Face({ p, size }: { p: Profile; size: number }) {
+  const style = { width: size, height: size }
+  return p.avatar
+    ? <img src={`api/auth/profiles/${p.id}/avatar?v=${p.avatar}`} alt="" className="rounded-full object-cover" style={style} />
+    : <span aria-hidden="true" className="grid place-items-center rounded-full font-bold uppercase text-white" style={{ ...style, fontSize: size * 0.42, background: `linear-gradient(160deg, hsl(${hueOf(p.name)} 48% 52%), hsl(${hueOf(p.name)} 52% 34%))` }}>{p.name.trim().slice(0, 1)}</span>
+}
+
+/**
+ * Sign-in: everyone's picture, pick yours, type your password. Members of a portal use their
+ * portal password here. With the list off (admin setting) or empty, a plain name and password form.
+ */
+function Login({ siteName, portal }: { siteName: string; portal: { url: string; name: string } | null }) {
+  const profiles = useQuery({ queryKey: ['auth', 'profiles'], queryFn: () => api.get<Profile[]>('api/auth/profiles').catch(() => [] as Profile[]), staleTime: 60_000 })
+  const [who, setWho] = useState<Profile | 'other' | null>(null)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [find, setFind] = useState('')
+  const { submit, error, busy, clear } = useSubmit('api/auth/login')
+  const portalName = portal ? portal.name : ''
+  if (profiles.isLoading) return <Spinner />
+
+  const last = (() => { try { return Number(localStorage.getItem(LAST)) } catch { return 0 } })()
+  // Whoever used this device last comes first.
+  const all = [...(profiles.data ?? [])].sort((a, b) => Number(b.id === last) - Number(a.id === last))
+  const shown = all.filter(p => p.name.toLowerCase().includes(find.trim().toLowerCase()))
+  const pick = (p: Profile | 'other') => { clear(); setPassword(''); setWho(p) }
+  const signIn = (e: FormEvent) => {
+    e.preventDefault()
+    const name = who && who !== 'other' ? who.name : username
+    try { if (who && who !== 'other') localStorage.setItem(LAST, String(who.id)) } catch { /* private mode */ }
+    void submit({ username: name, password })
+  }
+  const portalText = portalName ? t('Se connecter par {name}', { name: portalName }) : t('Se connecter par le portail')
+  const portalLink = portal && <a href={portal.url} className="btn btn-ghost mt-3 w-full">{portalText}</a>
+
+  if (all.length > 0 && who === null) {
+    return (
+      <div className="flex min-h-full flex-col items-center px-5 py-10 fade-in sm:justify-center">
+        <LogoMark size={132} className="owl-float mb-3" />
+        <h1 className="text-3xl">{siteName.trim().toLowerCase() === 'athenaeum' ? <Wordmark height={72} className="mx-auto" /> : <SiteName name={siteName} />}</h1>
+        <h2 className="mb-6 mt-7 text-2xl font-semibold">{t('Qui lit aujourd\'hui ?')}</h2>
+        {all.length > 18 && <input className="input mb-6 max-w-xs" value={find} onChange={e => setFind(e.target.value)} placeholder={t('Chercher un nom')} aria-label={t('Chercher un nom')} />}
+        <ul className="flex max-w-5xl flex-wrap justify-center gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-7">
+          {shown.map(p => (
+            <li key={p.id}>
+              <button onClick={() => pick(p)} className="group w-[6.6rem] text-center sm:w-32">
+                <span className="mx-auto block w-fit rounded-full ring-4 ring-transparent transition group-hover:ring-[var(--accent)] group-focus-visible:ring-[var(--accent)]"><Face p={p} size={96} /></span>
+                <span className="mt-2.5 line-clamp-2 text-[.95rem] font-medium leading-tight text-fg [overflow-wrap:anywhere] group-hover:text-accent">{p.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {shown.length === 0 && <p className="text-dim">{t('Aucun membre ne porte ce nom.')}</p>}
+        <div className="mt-9 w-full max-w-xs space-y-3">
+          <button className="btn btn-ghost w-full" onClick={() => pick('other')}>{t('Taper mon nom')}</button>
+          {portal && <a href={portal.url} className="btn btn-ghost w-full">{portalText}</a>}
+          <ChangeServer />
+          <LanguagePicker compact />
+        </div>
+      </div>
+    )
+  }
+
+  const picked = who && who !== 'other' ? who : null
+  return (
+    <Center>
+      {picked ? (
+        <div className="mb-6 flex flex-col items-center text-center"><Face p={picked} size={120} /><h1 className="mt-4 text-2xl font-bold [overflow-wrap:anywhere]">{picked.name}</h1></div>
+      ) : <Brand siteName={siteName} subtitle={t('Connexion')} />}
+      <form onSubmit={signIn} className="space-y-4">
+        {picked
+          ? <input type="text" autoComplete="username" value={picked.name} readOnly hidden />
+          : <div><label className="label" htmlFor="login-name">{t('Utilisateur')}</label><input id="login-name" className="input" autoFocus autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /></div>}
+        <div><label className="label" htmlFor="login-password">{t('Mot de passe')}</label><input id="login-password" key={picked?.id ?? 0} className="input" type="password" autoFocus={!!picked} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></div>
+        {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
+        <button className="btn btn-primary w-full" disabled={busy || !password || (!picked && !username)}><LogIn size={18} />{t('Se connecter')}</button>
+      </form>
+      {portalLink}
+      {all.length === 0 && <div className="mt-3"><ChangeServer /></div>}
+      {all.length > 0 && <button className="btn btn-ghost mt-3 w-full" onClick={() => { clear(); setWho(null) }}><ArrowLeft size={17} />{t('Choisir une autre personne')}</button>}
+    </Center>
+  )
+}
+
+function Setup({ siteName }: { siteName: string }) {
+  const [step, setStep] = useState(0)
+  const [server, setServer] = useState(siteName)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const { submit, error, busy } = useSubmit('api/auth/setup')
+  const mismatch = confirm.length > 0 && confirm !== password
+  const create = async (e: FormEvent) => {
+    e.preventDefault()
+    try { sessionStorage.setItem(WIZARD_KEY, '1') } catch { /* private mode */ }
+    await submit({ username, password, serverName: server.trim() || 'Athenaeum' })
+  }
+  return (
+    <Center>
+      <Steps current={step} />
+      {step === 0 ? (
+        <>
+          <Brand siteName="Athenaeum" subtitle={t('Bienvenue ! Configurons votre serveur.')} />
+          <p className="mb-4 text-sm leading-relaxed text-dim">
+            {t('Athenaeum Server réunit BD, mangas, livres, livres audio et podcasts. Quelques étapes : la langue, le compte administrateur, vos bibliothèques et les métadonnées.')}
+          </p>
+          <label className="label">{t('Langue de l\'interface')}</label>
+          <div className="mb-6"><LanguagePicker /></div>
+          <button className="btn btn-primary w-full" onClick={() => setStep(1)}>{t('Suivant')}</button>
+        </>
+      ) : (
+        <>
+          <Brand siteName={server || 'Athenaeum'} subtitle={t('Votre serveur et le compte administrateur')} />
+          <form onSubmit={e => void create(e)} className="space-y-4">
+            <div><label className="label">{t('Nom du serveur')}</label><input className="input" value={server} onChange={e => setServer(e.target.value)} placeholder="Athenaeum" />
+              <p className="mt-1 text-xs text-dim">{t('Affiché sur la page de connexion. Modifiable plus tard dans les réglages.')}</p></div>
+            <div><label className="label">{t('Nom d\'utilisateur')}</label><input className="input" autoFocus value={username} onChange={e => setUsername(e.target.value)} /></div>
+            <div><label className="label">{t('Mot de passe')}</label><input className="input" type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></div>
+            <div><label className="label">{t('Confirmer')}</label><input className="input" type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
+            {mismatch && <p className="text-sm text-red-400">{t('Les mots de passe ne correspondent pas.')}</p>}
+            {error && <p className="text-sm text-red-400">{error}</p>}
+            <div className="flex gap-2">
+              <button type="button" className="btn btn-ghost" onClick={() => setStep(0)}>{t('Retour')}</button>
+              <button className="btn btn-primary flex-1" disabled={busy || username.trim().length < 2 || password.length < 6 || password !== confirm}>{t('Suivant')}</button>
+            </div>
+          </form>
+        </>
+      )}
+    </Center>
+  )
+}
+
+/** Progress dots of the first-start wizard (shared with the steps that follow sign-in). */
+export function Steps({ current }: { current: number }) {
+  const names = [t('Langue'), t('Compte'), t('Bibliothèques'), t('Métadonnées'), t('Terminé')]
+  return (
+    <div className="mb-6 flex items-center justify-center gap-1.5">
+      {names.map((n, i) => (
+        <div key={n} className="flex items-center gap-1.5" title={n}>
+          <span className={`h-2 rounded-full transition-all ${i === current ? 'w-6 bg-accent' : i < current ? 'w-2 bg-accent/60' : 'w-2 bg-white/20'}`} />
+        </div>
+      ))}
+    </div>
+  )
+}

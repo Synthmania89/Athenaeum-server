@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Athenaeum Server - Windows Installer package (.msi), built on Linux with wixl (msitools) by build-msi.py,
+  which fills the {{T_...}} texts from strings.json (one .msi per language) and lists the program files.
+  - Finds an earlier install (an older .msi, the .exe installer, or the INSTALL.ps1 service) and offers
+    to update it: port, Base URL, folders, data and plugins are kept.
+  - New install: program folder, data folder, port, Base URL, firewall.
+  - "AthenaeumServer.exe setup" does the configuration, like the .exe and Linux installers.
+  Silent: msiexec /i AthenaeumServer.msi /qn [DATADIR=D:\Athenaeum] [PORT=8100] [BASEURL=/srv] [FIREWALL=""]
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="$(var.ProductCode)" Name="Athenaeum Server" Language="{{Lang}}" Codepage="1252"
+           Version="$(var.Version)" Manufacturer="Synthmania" UpgradeCode="D6E1A006-2926-428E-8663-EEE7C0F4C8C4">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"
+             Description="Athenaeum Server $(var.Version)" Comments="Athenaeum Server" Manufacturer="Synthmania"
+             Languages="{{Lang}}" SummaryCodepage="1252" />
+    <Media Id="1" Cabinet="server.cab" EmbedCab="yes" />
+    <Icon Id="athenaeum.ico" SourceFile="$(var.Assets)/athenaeum.ico" />
+    <Property Id="ARPPRODUCTICON" Value="athenaeum.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- Every file is copied again on update and repair (also over a copy left by another installer). -->
+    <Property Id="REINSTALLMODE" Value="amus" />
+
+    <!-- Earlier and later packages of this product. -->
+    <Upgrade Id="D6E1A006-2926-428E-8663-EEE7C0F4C8C4">
+      <UpgradeVersion Minimum="0.0.0" Maximum="$(var.Version)" IncludeMinimum="yes" IncludeMaximum="no" Property="OLDERFOUND" />
+      <UpgradeVersion Minimum="$(var.Version)" IncludeMinimum="no" OnlyDetect="yes" Property="NEWERFOUND" />
+    </Upgrade>
+
+    <!-- Settings and install of any earlier copy (written by "setup" and by both installers). -->
+    <Property Id="EXISTINGDIR" Secure="yes">
+      <RegistrySearch Id="SearchDir" Root="HKLM" Key="Software\Athenaeum Server" Name="InstallDir" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="EXISTINGVERSION" Secure="yes">
+      <RegistrySearch Id="SearchVersion" Root="HKLM" Key="Software\Athenaeum Server" Name="Version" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="EXISTINGKIND" Secure="yes">
+      <RegistrySearch Id="SearchKind" Root="HKLM" Key="Software\Athenaeum Server" Name="Installer" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="LEGACYIMAGE" Secure="yes">
+      <RegistrySearch Id="SearchService" Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\AthenaeumServer" Name="ImagePath" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="DATADIR" Secure="yes">
+      <RegistrySearch Id="SearchData" Root="HKLM" Key="Software\Athenaeum Server" Name="DataDir" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="PORT" Value="8100" Secure="yes">
+      <RegistrySearch Id="SearchPort" Root="HKLM" Key="Software\Athenaeum Server" Name="Port" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="BASEURL" Secure="yes">
+      <RegistrySearch Id="SearchBase" Root="HKLM" Key="Software\Athenaeum Server" Name="BaseUrl" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="FIREWALL" Value="1" Secure="yes" />
+    <Property Id="ATH_MODE" Secure="yes" />
+    <Property Id="LAUNCHBROWSER" Value="1" />
+    <!-- wixl ignores Secure="yes": build-msi.py adds these properties to SecureCustomProperties, so that what is
+         chosen in the windows reaches the elevated part of the install. -->
+
+    <Condition Message="{{T_Need64}}">VersionNT64</Condition>
+    <Condition Message="{{T_Newer}}">NOT NEWERFOUND</Condition>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="Athenaeum Server" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="MenuDir" Name="Athenaeum Server" />
+      </Directory>
+    </Directory>
+
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="MainExe" Guid="6A0B7E43-5C2D-4E8F-9B1A-3D4C5E6F7A81" Win64="yes">
+        <File Id="AthenaeumServerExe" Name="AthenaeumServer.exe" Source="$(var.SRC)/AthenaeumServer.exe" KeyPath="yes" />
+        <!-- Stopped before its files are replaced or removed. "setup" creates it, "uninstall" removes it. -->
+        <ServiceControl Id="StopService" Name="AthenaeumServer" Stop="both" Wait="yes" />
+      </Component>
+      <Component Id="Registry" Guid="0F3E2D1C-4B5A-4978-8695-A4B3C2D1E0F9" Win64="yes">
+        <RegistryValue Root="HKLM" Key="Software\Athenaeum Server" Name="InstallDir" Value="[INSTALLDIR]" Type="string" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\Athenaeum Server" Name="Installer" Value="msi" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Athenaeum Server" Name="ProductCode" Value="[ProductCode]" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Athenaeum Server" Name="Version" Value="$(var.Version)" Type="string" />
+      </Component>
+    </DirectoryRef>
+    <DirectoryRef Id="MenuDir">
+      <Component Id="Shortcuts" Guid="2B4C6D8E-1A3F-4B5C-8D7E-9F0A1B2C3D4E" Win64="yes">
+        <Shortcut Id="OpenShortcut" Name="{{T_ShortcutOpen}}" Target="[INSTALLDIR]AthenaeumServer.exe" Arguments="open" Icon="athenaeum.ico" WorkingDirectory="INSTALLDIR" />
+        <RemoveFolder Id="RemoveMenuDir" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\Athenaeum Server" Name="Shortcuts" Value="1" Type="integer" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Server" Title="Athenaeum Server" Level="1" Absent="disallow">
+      <ComponentRef Id="MainExe" />
+      <ComponentRef Id="Registry" />
+      <ComponentRef Id="Shortcuts" />
+      <ComponentGroupRef Id="ServerFiles" />
+    </Feature>
+
+    <!-- ============================================================ actions -->
+
+    <!-- Defaults that depend on the machine. -->
+    <CustomAction Id="DefaultDataDir" Property="DATADIR" Value="[CommonAppDataFolder]Athenaeum" />
+    <CustomAction Id="KeepInstallDir" Property="INSTALLDIR" Value="[EXISTINGDIR]" />
+    <!-- Without a choice in the window (silent install), an earlier install is updated. -->
+    <CustomAction Id="ModeUpdate" Property="ATH_MODE" Value="update" />
+    <CustomAction Id="FirewallOn" Property="ATH_FW" Value="localsubnet" />
+    <CustomAction Id="FirewallOff" Property="ATH_FW" Value="off" />
+
+    <CustomAction Id="SetupUpdate" FileKey="AthenaeumServerExe" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="setup --log &quot;[CommonAppDataFolder]Athenaeum Server\setup.log&quot; --firewall keep --service install --start --adopt" />
+    <CustomAction Id="SetupNew" FileKey="AthenaeumServerExe" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="setup --log &quot;[CommonAppDataFolder]Athenaeum Server\setup.log&quot; --data-dir [DATADIR] --port [PORT] --base-url [BASEURL] --firewall [ATH_FW] --service install --start --adopt" />
+    <CustomAction Id="Unsetup" FileKey="AthenaeumServerExe" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="uninstall --log &quot;[CommonAppDataFolder]Athenaeum Server\setup.log&quot;" />
+    <CustomAction Id="LaunchBrowser" FileKey="AthenaeumServerExe" ExeCommand="open" Return="asyncNoWait" Impersonate="yes" />
+
+    <InstallExecuteSequence>
+      <FindRelatedProducts Before="LaunchConditions" />
+      <Custom Action="DefaultDataDir" After="AppSearch">NOT DATADIR</Custom>
+      <Custom Action="KeepInstallDir" After="DefaultDataDir">EXISTINGDIR AND NOT Installed AND ATH_MODE &lt;&gt; "configure"</Custom>
+      <Custom Action="ModeUpdate" After="KeepInstallDir">NOT ATH_MODE AND (OLDERFOUND OR EXISTINGDIR OR LEGACYIMAGE)</Custom>
+      <Custom Action="FirewallOn" After="ModeUpdate">FIREWALL</Custom>
+      <Custom Action="FirewallOff" After="FirewallOn">NOT FIREWALL</Custom>
+      <RemoveExistingProducts After="InstallInitialize" />
+      <Custom Action="Unsetup" Sequence="3400">REMOVE ~= "ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="SetupUpdate" Sequence="6500">NOT REMOVE AND ATH_MODE = "update"</Custom>
+      <Custom Action="SetupNew" Sequence="6501">NOT REMOVE AND ATH_MODE &lt;&gt; "update"</Custom>
+    </InstallExecuteSequence>
+
+    <UIRef Id="AthenaeumUI" />
+    <!-- wixl writes the dialog tables only when one of its own UI fragments is referenced. -->
+    <UIRef Id="WixUI_Common" />
+  </Product>
+  <Fragment>
+    <!-- ============================================================ windows -->
+
+    <Binary Id="BmpDialog" SourceFile="$(var.Assets)/msi-dialog.bmp" />
+    <Binary Id="BmpBanner" SourceFile="$(var.Assets)/msi-banner.bmp" />
+    <Binary Id="IcoInfo" SourceFile="$(var.Here)/info.ico" />
+    <Binary Id="IcoExclam" SourceFile="$(var.Here)/exclamic.ico" />
+
+    <UI Id="AthenaeumUI">
+      <TextStyle Id="Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="Font_Normal" />
+      <Property Id="ErrorDialog" Value="ErrorDlg" />
+
+      <InstallUISequence>
+        <FindRelatedProducts Before="LaunchConditions" />
+        <Custom Action="DefaultDataDir" After="AppSearch">NOT DATADIR</Custom>
+        <Custom Action="KeepInstallDir" After="DefaultDataDir">EXISTINGDIR AND NOT Installed</Custom>
+        <Show Dialog="UpdateDlg" Before="ProgressDlg" Condition="NOT Installed AND (OLDERFOUND OR EXISTINGDIR OR LEGACYIMAGE)" />
+        <Show Dialog="WelcomeDlg" After="UpdateDlg" Condition="NOT Installed AND NOT (OLDERFOUND OR EXISTINGDIR OR LEGACYIMAGE)" />
+        <Show Dialog="MaintenanceDlg" After="WelcomeDlg" Condition="Installed AND NOT RESUME AND NOT Preselected" />
+        <Show Dialog="ProgressDlg" Before="ExecuteAction" />
+        <Show Dialog="ExitDialog" OnExit="success" />
+        <Show Dialog="FatalError" OnExit="error" />
+        <Show Dialog="UserExit" OnExit="cancel" />
+      </InstallUISequence>
+
+      <!-- An earlier install was found: update it, or reinstall with other settings. -->
+      <Dialog Id="UpdateDlg" Width="370" Height="270" Title="{{T_Setup}}">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="BmpDialog" />
+        <Control Id="Title" Type="Text" X="128" Y="16" Width="230" Height="34" Transparent="yes" NoPrefix="yes" Text="{\Font_Bigger}{{T_UpdateTitle}}" />
+        <Control Id="Found" Type="Text" X="128" Y="54" Width="230" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="{{T_UpdateFound}}" ShowCondition="EXISTINGDIR" />
+        <Control Id="FoundLegacy" Type="Text" X="128" Y="54" Width="230" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="{{T_UpdateLegacy}}" ShowCondition="NOT EXISTINGDIR" />
+        <Control Id="Text" Type="Text" X="128" Y="98" Width="230" Height="130" Transparent="yes" NoPrefix="yes" Text="{{T_UpdateText}}" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Other" Type="PushButton" X="12" Y="243" Width="100" Height="17" Text="{{T_Other}}">
+          <Publish Property="ATH_MODE" Value="configure" />
+          <Publish Event="NewDialog" Value="ConfigDlg" />
+        </Control>
+        <Control Id="Update" Type="PushButton" X="212" Y="243" Width="80" Height="17" Default="yes" ElevationShield="yes" Text="{{T_Update}}">
+          <Publish Property="ATH_MODE" Value="update" />
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="{{T_Cancel}}">
+          <Publish Event="SpawnDialog" Value="AthCancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="WelcomeDlg" Width="370" Height="270" Title="{{T_Setup}}">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="BmpDialog" />
+        <Control Id="Title" Type="Text" X="128" Y="20" Width="230" Height="40" Transparent="yes" NoPrefix="yes" Text="{\Font_Bigger}{{T_WelcomeTitle}}" />
+        <Control Id="Text" Type="Text" X="128" Y="70" Width="230" Height="150" Transparent="yes" NoPrefix="yes" Text="{{T_WelcomeText}}" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="156" Y="243" Width="56" Height="17" Disabled="yes" Text="{{T_Back}}" />
+        <Control Id="Next" Type="PushButton" X="212" Y="243" Width="80" Height="17" Default="yes" Text="{{T_Next}}">
+          <Publish Property="ATH_MODE" Value="new" />
+          <Publish Event="NewDialog" Value="ConfigDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="{{T_Cancel}}">
+          <Publish Event="SpawnDialog" Value="AthCancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ConfigDlg" Width="370" Height="270" Title="{{T_Setup}}">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="BmpBanner" />
+        <Control Id="Title" Type="Text" X="15" Y="8" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="{\Font_Title}{{T_ConfigTitle}}" />
+        <Control Id="Sub" Type="Text" X="25" Y="24" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="{{T_ConfigSub}}" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="DirLabel" Type="Text" X="20" Y="52" Width="330" Height="10" NoPrefix="yes" Text="{{T_ProgramDir}}" />
+        <Control Id="Dir" Type="PathEdit" X="20" Y="63" Width="330" Height="15" Property="INSTALLDIR" />
+        <Control Id="DataLabel" Type="Text" X="20" Y="84" Width="330" Height="10" NoPrefix="yes" Text="{{T_DataDir}}" />
+        <Control Id="Data" Type="Edit" X="20" Y="95" Width="330" Height="15" Property="DATADIR" />
+        <Control Id="DataHelp" Type="Text" X="20" Y="112" Width="330" Height="18" NoPrefix="yes" Text="{{T_DataHelp}}" />
+        <Control Id="PortLabel" Type="Text" X="20" Y="136" Width="90" Height="10" NoPrefix="yes" Text="{{T_Port}}" />
+        <Control Id="Port" Type="Edit" X="20" Y="147" Width="60" Height="15" Property="PORT" />
+        <Control Id="BaseLabel" Type="Text" X="120" Y="136" Width="230" Height="10" NoPrefix="yes" Text="{{T_BaseUrl}}" />
+        <Control Id="Base" Type="Edit" X="120" Y="147" Width="120" Height="15" Property="BASEURL" />
+        <Control Id="BaseHelp" Type="Text" X="120" Y="164" Width="230" Height="10" NoPrefix="yes" Text="{{T_BaseHelp}}" />
+        <Control Id="Firewall" Type="CheckBox" X="20" Y="186" Width="330" Height="14" Property="FIREWALL" CheckBoxValue="1" Text="{{T_Firewall}}" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="156" Y="243" Width="56" Height="17" Text="{{T_Back}}">
+          <Publish Event="NewDialog" Value="UpdateDlg" Condition="OLDERFOUND OR EXISTINGDIR OR LEGACYIMAGE" />
+          <Publish Event="NewDialog" Value="WelcomeDlg" Condition="NOT (OLDERFOUND OR EXISTINGDIR OR LEGACYIMAGE)" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="212" Y="243" Width="80" Height="17" Default="yes" Text="{{T_Next}}">
+          <Publish Event="SetTargetPath" Value="INSTALLDIR" />
+          <Publish Event="NewDialog" Value="ReadyDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="{{T_Cancel}}">
+          <Publish Event="SpawnDialog" Value="AthCancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ReadyDlg" Width="370" Height="270" Title="{{T_Setup}}" TrackDiskSpace="yes">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="BmpBanner" />
+        <Control Id="Title" Type="Text" X="15" Y="15" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="{\Font_Title}{{T_ReadyTitle}}" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Text" Type="Text" X="25" Y="62" Width="320" Height="120" NoPrefix="yes" Text="{{T_ReadyText}}" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="156" Y="243" Width="56" Height="17" Text="{{T_Back}}">
+          <Publish Event="NewDialog" Value="ConfigDlg" />
+        </Control>
+        <Control Id="Install" Type="PushButton" X="212" Y="243" Width="80" Height="17" Default="yes" ElevationShield="yes" Text="{{T_Install}}">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="{{T_Cancel}}">
+          <Publish Event="SpawnDialog" Value="AthCancelDlg" />
+        </Control>
+      </Dialog>
+
+      <!-- The same version is already installed (the .msi run again, or Add/Remove Programs). -->
+      <Dialog Id="MaintenanceDlg" Width="370" Height="270" Title="{{T_Setup}}">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="BmpBanner" />
+        <Control Id="Title" Type="Text" X="15" Y="8" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="{\Font_Title}{{T_MaintTitle}}" />
+        <Control Id="Sub" Type="Text" X="25" Y="24" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="{{T_MaintSub}}" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="RepairButton" Type="PushButton" X="30" Y="70" Width="90" Height="17" ElevationShield="yes" Text="{{T_Repair}}">
+          <Publish Property="ATH_MODE" Value="update" />
+          <Publish Event="ReinstallMode" Value="amus" />
+          <Publish Event="Reinstall" Value="All" />
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="RepairText" Type="Text" X="130" Y="70" Width="220" Height="40" NoPrefix="yes" Text="{{T_RepairText}}" />
+        <Control Id="RemoveButton" Type="PushButton" X="30" Y="125" Width="90" Height="17" ElevationShield="yes" Text="{{T_Remove}}">
+          <Publish Event="Remove" Value="All" />
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="RemoveText" Type="Text" X="130" Y="125" Width="220" Height="50" NoPrefix="yes" Text="{{T_RemoveText}}" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Default="yes" Text="{{T_Cancel}}">
+          <Publish Event="SpawnDialog" Value="AthCancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ProgressDlg" Width="370" Height="270" Title="{{T_Setup}}" Modeless="yes">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="BmpBanner" />
+        <Control Id="TitleInstalling" Type="Text" X="15" Y="15" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="{\Font_Title}{{T_Installing}}" ShowCondition="NOT Installed" />
+        <Control Id="TitleRepairing" Type="Text" X="15" Y="15" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="{\Font_Title}{{T_Repairing}}" ShowCondition="Installed AND NOT REMOVE" />
+        <Control Id="TitleRemoving" Type="Text" X="15" Y="15" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="{\Font_Title}{{T_Removing}}" ShowCondition="REMOVE" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Text" Type="Text" X="20" Y="62" Width="330" Height="30" NoPrefix="yes" Text="{{T_Wait}}" />
+        <Control Id="StatusLabel" Type="Text" X="20" Y="100" Width="50" Height="10" Text="{{T_Status}}" />
+        <Control Id="ActionText" Type="Text" X="70" Y="100" Width="285" Height="10">
+          <Subscribe Event="ActionText" Attribute="Text" />
+        </Control>
+        <Control Id="ProgressBar" Type="ProgressBar" X="20" Y="115" Width="330" Height="10" ProgressBlocks="yes" Text="Progress">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="156" Y="243" Width="56" Height="17" Disabled="yes" Text="{{T_Back}}" />
+        <Control Id="Next" Type="PushButton" X="212" Y="243" Width="80" Height="17" Disabled="yes" Text="{{T_Next}}" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="{{T_Cancel}}">
+          <Publish Event="SpawnDialog" Value="AthCancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ExitDialog" Width="370" Height="270" Title="{{T_Setup}}">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="BmpDialog" />
+        <Control Id="Title" Type="Text" X="128" Y="20" Width="230" Height="40" Transparent="yes" NoPrefix="yes" Text="{\Font_Bigger}{{T_ExitTitle}}" />
+        <Control Id="Text" Type="Text" X="128" Y="64" Width="230" Height="120" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="{{T_ExitText}}" ShowCondition="NOT REMOVE" />
+        <Control Id="Removed" Type="Text" X="128" Y="64" Width="230" Height="120" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="{{T_ExitRemoved}}" ShowCondition="REMOVE" />
+        <Control Id="Launch" Type="CheckBox" X="128" Y="196" Width="230" Height="14" Hidden="yes" Property="LAUNCHBROWSER" CheckBoxValue="1" Text="{{T_OpenBrowser}}" ShowCondition="NOT REMOVE" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="{{T_Finish}}">
+          <Publish Event="DoAction" Value="LaunchBrowser" Condition="LAUNCHBROWSER = 1 AND NOT REMOVE" />
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="FatalError" Width="370" Height="270" Title="{{T_Setup}}">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="BmpDialog" />
+        <Control Id="Title" Type="Text" X="128" Y="20" Width="230" Height="40" Transparent="yes" NoPrefix="yes" Text="{\Font_Bigger}{{T_FatalTitle}}" />
+        <Control Id="Text" Type="Text" X="128" Y="70" Width="230" Height="80" Transparent="yes" NoPrefix="yes" Text="{{T_FatalText}}" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="{{T_Finish}}">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="UserExit" Width="370" Height="270" Title="{{T_Setup}}">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="BmpDialog" />
+        <Control Id="Title" Type="Text" X="128" Y="20" Width="230" Height="40" Transparent="yes" NoPrefix="yes" Text="{\Font_Bigger}{{T_UserExitTitle}}" />
+        <Control Id="Text" Type="Text" X="128" Y="70" Width="230" Height="80" Transparent="yes" NoPrefix="yes" Text="{{T_UserExitText}}" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="{{T_Finish}}">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="AthCancelDlg" Width="260" Height="85" Title="{{T_Setup}}">
+        <Control Id="Icon" Type="Icon" X="15" Y="15" Width="24" Height="24" FixedSize="yes" IconSize="32" Text="IcoInfo" />
+        <Control Id="Text" Type="Text" X="48" Y="15" Width="194" Height="30" NoPrefix="yes" Text="{{T_CancelText}}" />
+        <Control Id="Yes" Type="PushButton" X="72" Y="57" Width="56" Height="17" Text="{{T_Yes}}">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+        <Control Id="No" Type="PushButton" X="132" Y="57" Width="56" Height="17" Default="yes" Cancel="yes" Text="{{T_No}}">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ErrorDlg" Width="270" Height="105" Title="{{T_Setup}}" ErrorDialog="yes">
+        <Control Id="ErrorText" Type="Text" X="48" Y="15" Width="205" Height="60" TabSkip="no" NoPrefix="yes" Text="-" />
+        <Control Id="ErrorIcon" Type="Icon" X="15" Y="15" Width="24" Height="24" FixedSize="yes" IconSize="32" Text="IcoExclam" />
+        <Control Id="Y" Type="PushButton" X="100" Y="80" Width="56" Height="17" TabSkip="yes" Text="{{T_Yes}}"><Publish Event="EndDialog" Value="ErrorYes" /></Control>
+        <Control Id="A" Type="PushButton" X="100" Y="80" Width="56" Height="17" TabSkip="yes" Text="{{T_Abort}}"><Publish Event="EndDialog" Value="ErrorAbort" /></Control>
+        <Control Id="C" Type="PushButton" X="100" Y="80" Width="56" Height="17" TabSkip="yes" Text="{{T_Cancel}}"><Publish Event="EndDialog" Value="ErrorCancel" /></Control>
+        <Control Id="I" Type="PushButton" X="100" Y="80" Width="56" Height="17" TabSkip="yes" Text="{{T_Ignore}}"><Publish Event="EndDialog" Value="ErrorIgnore" /></Control>
+        <Control Id="N" Type="PushButton" X="100" Y="80" Width="56" Height="17" TabSkip="yes" Text="{{T_No}}"><Publish Event="EndDialog" Value="ErrorNo" /></Control>
+        <Control Id="O" Type="PushButton" X="100" Y="80" Width="56" Height="17" TabSkip="yes" Text="{{T_Ok}}"><Publish Event="EndDialog" Value="ErrorOk" /></Control>
+        <Control Id="R" Type="PushButton" X="100" Y="80" Width="56" Height="17" TabSkip="yes" Text="{{T_Retry}}"><Publish Event="EndDialog" Value="ErrorRetry" /></Control>
+      </Dialog>
+    </UI>
+  </Fragment>
+</Wix>

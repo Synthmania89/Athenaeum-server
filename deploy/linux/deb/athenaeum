@@ -1,0 +1,5 @@
+#!/bin/sh
+# Athenaeum Server commands with the machine settings:
+#   sudo athenaeum setup --port 8200 --base-url /books   (then: sudo systemctl restart athenaeum)
+#   athenaeum config get url
+ATHENAEUM_CONFIG=/etc/athenaeum/athenaeum.json exec /opt/athenaeum/AthenaeumServer "$@"

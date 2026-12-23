@@ -1,0 +1,14 @@
+#!/bin/sh
+# "apt purge athenaeum-server" also deletes the settings, the data and the athenaeum user.
+set -e
+if [ -d /run/systemd/system ]; then systemctl daemon-reload >/dev/null 2>&1 || true; fi
+if [ "$1" = purge ]; then
+  DATA=$(sed -n 's/.*"DataDir"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /etc/athenaeum/athenaeum.json 2>/dev/null | head -n 1)
+  for d in "$DATA" /var/lib/athenaeum; do
+    if [ -n "$d" ] && [ -d "$d" ] && { [ -f "$d/athenaeum.db" ] || [ -f "$d/token-secret.txt" ]; }; then rm -rf "$d"; fi
+  done
+  rm -rf /etc/athenaeum
+  rmdir /var/lib/athenaeum 2>/dev/null || true
+  if id athenaeum >/dev/null 2>&1; then userdel athenaeum >/dev/null 2>&1 || true; fi
+fi
+exit 0

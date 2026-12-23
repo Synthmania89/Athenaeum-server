@@ -1,0 +1,405 @@
+import { Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { AudioWaveform, BookOpen, ChevronDown, ChevronUp, List, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX, X } from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { formatDuration, img, itemLabel, trackUrl, type ItemDetail } from '../api'
+import { useMe } from '../auth'
+import { LinkDialog, useCompanions, useReadAndListen } from '../components/ReadListen'
+import { freshItem, saveProgress } from '../progress'
+import { savePref } from '../userPrefs'
+import { t } from '../i18n'
+import { bindPlayer, emit, ext, useExt } from '../ext'
+import { Visualizer } from './Visualizer'
+
+interface PlayerApi {
+  item: ItemDetail | null
+  playing: boolean
+  play: (item: ItemDetail, from?: number) => void
+  toggle: () => void
+  seek: (seconds: number) => void
+  close: () => void
+  position: number
+  total: number
+  rate: number
+  setRate: (r: number) => void
+  volume: number
+  setVolume: (v: number) => void
+  /** Taps the sound (before the volume) for the visualizer; null until the first play. */
+  analyser: AnalyserNode | null
+  visualizer: boolean
+  setVisualizer: (on: boolean) => void
+}
+
+const Ctx = createContext<PlayerApi | null>(null)
+export const usePlayer = () => useContext(Ctx)!
+
+export const SPEEDS = [0.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5]
+const load = (k: string, d: number) => { try { const v = parseFloat(localStorage.getItem(k) ?? ''); return isNaN(v) ? d : v } catch { return d } }
+const save = (k: string, v: number) => savePref(k, v)
+
+/**
+ * One audio element for the whole site. A book made of many files is played as one timeline
+ * (track offsets). Volume goes through a Web Audio GainNode, so it can go up to 150 %: the audio
+ * comes from the same origin as the page.
+ */
+export function PlayerProvider({ children }: { children: ReactNode }) {
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const graph = useRef<{ ctx: AudioContext; gain: GainNode; analyser: AnalyserNode } | null>(null)
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
+  const [visualizer, setVisualizer] = useState(() => { try { return localStorage.getItem('ath.visualizer') !== 'off' } catch { return true } })
+  const [item, setItem] = useState<ItemDetail | null>(null)
+  const [track, setTrack] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [position, setPosition] = useState(0)
+  const [rate, setRate] = useState(() => load('ath.rate', 1))
+  const [volume, setVolume] = useState(() => load('ath.volume', 1))
+  const pendingSeek = useRef<number | null>(null)
+  const lastSync = useRef(0)
+  const qc = useQueryClient()
+
+  const total = item?.card.duration ?? 0
+  const tracks = item?.tracks ?? []
+
+  if (!audio.current && typeof window !== 'undefined') {
+    audio.current = new Audio()
+    audio.current.preload = 'auto'
+  }
+
+  const ensureGraph = useCallback(() => {
+    if (graph.current || !audio.current) return
+    try {
+      const ctx = new AudioContext()
+      const src = ctx.createMediaElementSource(audio.current)
+      const gain = ctx.createGain()
+      src.connect(gain).connect(ctx.destination)
+      gain.gain.value = volume
+      // The analyser reads the sound before the volume, so muting does not flatten the visualizer.
+      const an = ctx.createAnalyser()
+      an.fftSize = 4096
+      an.smoothingTimeConstant = 0.72
+      an.minDecibels = -92
+      an.maxDecibels = -26
+      src.connect(an)
+      graph.current = { ctx, gain, analyser: an }
+      setAnalyser(an)
+    } catch { /* Web Audio unavailable: plain element volume */ }
+  }, [volume])
+
+  const sync = useCallback((force = false) => {
+    const a = audio.current
+    if (!item || !a) return
+    const now = Date.now()
+    if (!force && now - lastSync.current < 15000) return
+    lastSync.current = now
+    const pos = (tracks[track]?.offset ?? 0) + a.currentTime
+    void saveProgress(qc, item.card.id, { position: pos, percent: total > 0 ? Math.min(1, pos / total) : 0 })
+      .then(() => qc.invalidateQueries({ queryKey: ['home'] }))
+  }, [item, track, tracks, total, qc])
+
+  const loadTrack = useCallback((index: number, at: number, autoplay: boolean) => {
+    const a = audio.current
+    if (!a || !item) return
+    setTrack(index)
+    a.src = trackUrl(item.card.id, tracks[index]?.index ?? index)
+    pendingSeek.current = at
+    a.playbackRate = rate
+    if (autoplay) { ensureGraph(); void graph.current?.ctx.resume(); void a.play().catch(() => setPlaying(false)) }
+  }, [item, tracks, rate, ensureGraph])
+
+  /** Global position (whole book) -> track + offset. */
+  const seekGlobal = useCallback((seconds: number, autoplay?: boolean) => {
+    const a = audio.current
+    if (!a || !item) return
+    const s = Math.max(0, Math.min(seconds, Math.max(0, total - 0.5)))
+    let index = tracks.length - 1
+    while (index > 0 && tracks[index].offset > s) index--
+    if (index < 0) index = 0
+    const within = s - (tracks[index]?.offset ?? 0)
+    if (index !== track || !a.src) loadTrack(index, within, autoplay ?? !a.paused)
+    else a.currentTime = within
+    setPosition(s)
+  }, [item, tracks, track, total, loadTrack])
+
+  // Element events.
+  useEffect(() => {
+    const a = audio.current
+    if (!a) return
+    const onTime = () => { setPosition((tracks[track]?.offset ?? 0) + a.currentTime); sync() }
+    const onMeta = () => { if (pendingSeek.current != null) { a.currentTime = pendingSeek.current; pendingSeek.current = null } a.playbackRate = rate }
+    const onPlay = () => setPlaying(true)
+    const onPause = () => { setPlaying(false); sync(true) }
+    const onEnded = () => {
+      if (track < tracks.length - 1) loadTrack(track + 1, 0, true)
+      else { setPlaying(false); sync(true) }
+    }
+    a.addEventListener('timeupdate', onTime); a.addEventListener('loadedmetadata', onMeta)
+    a.addEventListener('play', onPlay); a.addEventListener('pause', onPause); a.addEventListener('ended', onEnded)
+    return () => {
+      a.removeEventListener('timeupdate', onTime); a.removeEventListener('loadedmetadata', onMeta)
+      a.removeEventListener('play', onPlay); a.removeEventListener('pause', onPause); a.removeEventListener('ended', onEnded)
+    }
+  }, [track, tracks, rate, sync, loadTrack])
+
+  useEffect(() => {
+    const on = () => { setRate(load('ath.rate', 1)); setVolume(load('ath.volume', 1)) }
+    window.addEventListener('ath:prefs', on)
+    return () => window.removeEventListener('ath:prefs', on)
+  }, [])
+  useEffect(() => { if (audio.current) audio.current.playbackRate = rate; if (rate !== load('ath.rate', 1)) save('ath.rate', rate) }, [rate])
+  useEffect(() => {
+    if (graph.current) graph.current.gain.gain.value = volume
+    else if (audio.current) audio.current.volume = Math.min(1, volume)
+    if (volume !== load('ath.volume', 1)) save('ath.volume', volume)
+  }, [volume])
+  useEffect(() => {
+    const flush = () => sync(true)
+    window.addEventListener('pagehide', flush)
+    return () => window.removeEventListener('pagehide', flush)
+  }, [sync])
+  useEffect(() => {
+    document.documentElement.style.setProperty('--player-h', item ? (visualizer ? '6.5rem' : '5rem') : '0px')
+  }, [item, visualizer])
+  useEffect(() => {
+    const on = () => { try { setVisualizer(localStorage.getItem('ath.visualizer') !== 'off') } catch { /* off */ } }
+    window.addEventListener('ath:prefs', on)
+    return () => window.removeEventListener('ath:prefs', on)
+  }, [])
+
+  const play = useCallback((next: ItemDetail, from?: number) => {
+    const a = audio.current
+    if (!a) return
+    if (item && item.card.id === next.card.id && from == null) { ensureGraph(); void graph.current?.ctx.resume(); void a.play(); return }
+    sync(true)
+    setItem(next)
+    const start = from ?? (next.card.progress && !next.card.progress.finished ? next.card.progress.position : 0)
+    // Defer until state holds the new item's tracks.
+    setTimeout(() => {
+      let index = next.tracks.length - 1
+      while (index > 0 && next.tracks[index].offset > start) index--
+      const t = next.tracks[Math.max(0, index)]
+      a.src = trackUrl(next.card.id, t?.index ?? 0)
+      pendingSeek.current = start - (t?.offset ?? 0)
+      setTrack(Math.max(0, index))
+      setPosition(start)
+      ensureGraph()
+      void graph.current?.ctx.resume()
+      void a.play().catch(() => setPlaying(false))
+    }, 0)
+  }, [item, sync, ensureGraph])
+
+  // window.Athenaeum.player for plugins (bookmarks, sleep timer, shortcuts), always reading the latest state.
+  const latest = useRef({ item, playing, rate, volume, total, track, tracks, position, seekGlobal, setRate, setVolume, play })
+  latest.current = { item, playing, rate, volume, total, track, tracks, position, seekGlobal, setRate, setVolume, play }
+  useEffect(() => {
+    const state = () => {
+      const l = latest.current, a = audio.current
+      return {
+        itemId: l.item?.card.id ?? null, seriesId: l.item?.card.seriesId ?? null, title: l.item ? itemLabel(l.item.card) : null,
+        playing: l.playing, position: (l.tracks[l.track]?.offset ?? 0) + (a?.currentTime ?? 0), duration: l.total, rate: l.rate, volume: l.volume,
+        chapters: l.item?.chapters ?? [], kind: l.item?.kind ?? null,
+      }
+    }
+    bindPlayer({
+      state,
+      toggle: () => { const a = audio.current; if (!a || !latest.current.item) return; if (a.paused) { ensureGraph(); void graph.current?.ctx.resume(); void a.play() } else a.pause() },
+      play: () => { const a = audio.current; if (!a || !latest.current.item) return; ensureGraph(); void graph.current?.ctx.resume(); void a.play() },
+      pause: () => audio.current?.pause(),
+      seek: s => latest.current.seekGlobal(s),
+      setRate: r => latest.current.setRate(Math.min(4, Math.max(0.5, Math.round(r * 100) / 100))),
+      setVolume: v => latest.current.setVolume(Math.min(1.5, Math.max(0, v))),
+      playItem: async (id, from) => { const d = await freshItem(id); latest.current.play(d, from) },
+    })
+    return () => { void state }
+  }, [ensureGraph])
+  // Lock screen, headset buttons and media keys. Not every browser knows every action: each one is tried alone.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    const on = (action: MediaSessionAction, run: MediaSessionActionHandler) => { try { navigator.mediaSession.setActionHandler(action, run) } catch { /* not here */ } }
+    const now = () => { const l = latest.current; return (l.tracks[l.track]?.offset ?? 0) + (audio.current?.currentTime ?? 0) }
+    const seek = (s: number) => latest.current.seekGlobal(s)
+    // One chapter further, or back to the start of this one first; 30 seconds when the book has no chapters.
+    const chapter = (way: 1 | -1) => {
+      const list = latest.current.item?.chapters ?? [], at = now()
+      if (list.length < 2) { seek(at + way * 30); return }
+      const c = Math.max(0, list.findLastIndex(x => x.start <= at + 0.5))
+      const to = way > 0 ? c + 1 : at - list[c].start > 4 ? c : c - 1
+      if (to < list.length) seek(list[Math.max(0, to)].start)
+    }
+    on('play', () => { ensureGraph(); void graph.current?.ctx.resume(); void audio.current?.play() })
+    on('pause', () => audio.current?.pause())
+    on('seekbackward', d => seek(now() - (d.seekOffset || 30)))
+    on('seekforward', d => seek(now() + (d.seekOffset || 30)))
+    on('seekto', d => { if (d.seekTime != null) seek(d.seekTime) })
+    on('previoustrack', () => chapter(-1))
+    on('nexttrack', () => chapter(1))
+  }, [ensureGraph])
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    navigator.mediaSession.metadata = item && new MediaMetadata({
+      title: itemLabel(item.card), artist: item.authors ?? '', album: item.seriesName,
+      artwork: item.card.cover ?? item.seriesCover ? [{ src: new URL(img(item.card.cover ?? item.seriesCover, 800)!, document.baseURI).href, sizes: '800x800' }] : [],
+    })
+  }, [item])
+  const tick = Math.floor(position / 5)
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    navigator.mediaSession.playbackState = !item ? 'none' : playing ? 'playing' : 'paused'
+    try { navigator.mediaSession.setPositionState?.(item && total > 0 ? { duration: total, position: Math.min(total, latest.current.position), playbackRate: rate } : undefined) } catch { /* odd values */ }
+  }, [item, playing, rate, total, tick])
+  useEffect(() => { emit('player', null) }, [item, playing, rate])
+  useEffect(() => { emit('player:time', position) }, [position])
+
+  const value = useMemo<PlayerApi>(() => ({
+    item, playing, play,
+    toggle: () => { const a = audio.current; if (!a) return; if (a.paused) { ensureGraph(); void graph.current?.ctx.resume(); void a.play() } else a.pause() },
+    seek: (s: number) => seekGlobal(s),
+    close: () => { sync(true); audio.current?.pause(); setItem(null) },
+    position, total, rate, setRate, volume, setVolume,
+    analyser, visualizer,
+    setVisualizer: (on: boolean) => { setVisualizer(on); savePref('ath.visualizer', on ? 'on' : 'off') },
+  }), [item, playing, play, seekGlobal, sync, ensureGraph, position, total, rate, volume, analyser, visualizer])
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+/** The bottom bar. Lives inside the page layout (it uses router links); the audio itself lives in PlayerProvider. */
+export function PlayerBar() {
+  const value = usePlayer()
+  const { item, playing, position, total, rate, setRate, volume, setVolume, analyser, visualizer } = value
+  const seekGlobal = (s: number, autoplay?: boolean) => { value.seek(s); if (autoplay && !playing) value.toggle() }
+  const [expanded, setExpanded] = useState(false)
+  const [showChapters, setShowChapters] = useState(false)
+  if (!item) return null
+  const chapter = item.chapters.findLast(c => c.start <= position + 0.5)
+  return (
+    <>
+      {(
+        <div className={`glass fixed inset-x-0 bottom-0 z-40 border-t border-line-dark transition-[height] ${expanded ? 'h-[24rem] sm:h-[var(--player-h)]' : 'h-[var(--player-h)]'}`}>
+          {/* Phone: the visualizer runs along the top edge of the bar. */}
+          {visualizer && <Visualizer analyser={analyser} playing={playing} className="pointer-events-none absolute inset-x-0 -top-7 h-7 w-full md:hidden" />}
+          <div className="mx-auto flex h-full max-h-[var(--player-h)] max-w-[1800px] items-center gap-3 px-3 sm:px-6">
+            <Link to="/item/$id" params={{ id: String(item.card.id) }} className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-black/30">
+              {(item.card.cover ?? item.seriesCover) && <img src={img(item.card.cover ?? item.seriesCover, 200)} alt="" className="h-full w-full object-cover" />}
+            </Link>
+            <div className="min-w-0 flex-1 sm:max-w-[16rem]">
+              <div className="truncate text-sm font-semibold">{itemLabel(item.card)}</div>
+              <div className="truncate text-xs text-dim">{chapter?.title ?? item.seriesName}</div>
+            </div>
+            <div className="flex items-center gap-1">
+              <button className="btn btn-icon hidden hover:bg-white/10 sm:inline-flex" onClick={() => seekGlobal(position - 30)} title="-30 s"><RotateCcw size={20} /></button>
+              <button className="btn btn-primary btn-icon h-11 w-11" onClick={value.toggle} title={playing ? t('Pause') : t('Lecture')}>{playing ? <Pause size={22} /> : <Play size={22} className="ml-0.5" />}</button>
+              <button className="btn btn-icon hidden hover:bg-white/10 sm:inline-flex" onClick={() => seekGlobal(position + 30)} title="+30 s"><RotateCw size={20} /></button>
+            </div>
+            <div className={`hidden flex-1 gap-3 md:flex ${visualizer ? 'items-end pb-4' : 'items-center'}`}>
+              <span className="w-16 pb-px text-right text-xs tabular-nums text-dim">{formatDuration(position)}</span>
+              <div className="flex flex-1 flex-col">
+                {/* The spectrum sits right on the progress bar, the same width. */}
+                {visualizer && <Visualizer analyser={analyser} playing={playing} className="-mb-1 h-12 w-full" />}
+                <div className="relative flex items-center">
+                  <input type="range" className="slider w-full" min={0} max={total || 1} step={1} value={position}
+                    style={{ ['--fill' as string]: `${total ? (position / total) * 100 : 0}%` }}
+                    onChange={e => seekGlobal(parseFloat(e.target.value))} />
+                  <Markers itemId={item.card.id} total={total} onSeek={s => seekGlobal(s)} />
+                </div>
+              </div>
+              <span className="w-16 pb-px text-xs tabular-nums text-dim">-{formatDuration(Math.max(0, total - position))}</span>
+            </div>
+            <BookButton item={item} />
+            <PlayerExtras rate={rate} setRate={setRate} volume={volume} setVolume={setVolume} chapters={item.chapters.length > 1} onChapters={() => setShowChapters(v => !v)}
+              visualizer={visualizer} setVisualizer={value.setVisualizer} />
+            <button className="btn btn-icon sm:hidden" onClick={() => setExpanded(v => !v)}>{expanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}</button>
+            <button className="btn btn-icon hover:bg-white/10" onClick={value.close} title={t('Fermer')}><X size={18} /></button>
+          </div>
+          {expanded && (
+            <div className="space-y-4 px-5 pb-5 sm:hidden">
+              {visualizer && <Visualizer analyser={analyser} playing={playing} className="-mb-4 h-12 w-full" />}
+              <input type="range" className="slider w-full" min={0} max={total || 1} step={1} value={position}
+                style={{ ['--fill' as string]: `${total ? (position / total) * 100 : 0}%` }} onChange={e => seekGlobal(parseFloat(e.target.value))} />
+              <div className="flex justify-between text-xs tabular-nums text-dim"><span>{formatDuration(position)}</span><span>-{formatDuration(Math.max(0, total - position))}</span></div>
+              <div className="flex items-center justify-center gap-6">
+                <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => seekGlobal(position - 30)}><RotateCcw /></button>
+                <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => seekGlobal(position + 30)}><RotateCw /></button>
+              </div>
+              <VolumeControl volume={volume} setVolume={setVolume} wide />
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {SPEEDS.map(s => <button key={s} className={`chip ${s === rate ? 'chip-accent' : ''}`} onClick={() => setRate(s)}>{s}×</button>)}
+              </div>
+            </div>
+          )}
+          {showChapters && (
+            <div className="glass absolute bottom-[5.25rem] right-3 max-h-[60vh] w-[22rem] overflow-y-auto rounded-xl border border-line-dark p-2 shadow-2xl">
+              {item.chapters.map(c => (
+                <button key={c.index} onClick={() => { seekGlobal(c.start, true); setShowChapters(false) }}
+                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/10 ${chapter?.index === c.index ? 'text-accent' : ''}`}>
+                  <span className="truncate">{c.title}</span><span className="shrink-0 text-xs tabular-nums text-dim">{formatDuration(c.start)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** The linked book, one click away while listening; admins can link one from here. */
+function BookButton({ item }: { item: ItemDetail }) {
+  const me = useMe()
+  const together = useReadAndListen()
+  const books = useCompanions(item.card.id, item.companions)
+  const [dialog, setDialog] = useState(false)
+  if (item.card.format !== 'audio' || item.kind === 'podcast' || (books.length === 0 && !me.isAdmin)) return null
+  const label = books.length > 0 ? t('Lire le livre en écoutant') : t('Associer un livre')
+  return (
+    <>
+      <button className={`btn btn-icon h-9 w-9 hover:bg-white/10 ${books.length > 0 ? 'text-accent' : 'hidden text-dim sm:inline-flex'}`} title={label} aria-label={label}
+        onClick={() => (books.length > 0 ? void together(item.card.id, books[0].card.id) : setDialog(true))}><BookOpen size={19} /></button>
+      {dialog && <LinkDialog item={item} onClose={() => setDialog(false)} />}
+    </>
+  )
+}
+
+/** Plugin marks on the timeline (Enhanced's bookmarks); click to jump. */
+function Markers({ itemId, total, onSeek }: { itemId: number; total: number; onSeek: (s: number) => void }) {
+  useExt()
+  if (!total) return null
+  return (
+    <>
+      {ext.markers(itemId).filter(m => m.time >= 0 && m.time <= total).map((m, i) => (
+        <button key={i} type="button" title={m.label} onClick={() => onSeek(m.time)}
+          className="absolute top-1/2 z-10 h-3.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-fg/90 shadow hover:bg-accent"
+          style={{ left: `${(m.time / total) * 100}%` }} />
+      ))}
+    </>
+  )
+}
+
+function VolumeControl({ volume, setVolume, wide }: { volume: number; setVolume: (v: number) => void; wide?: boolean }) {
+  return (
+    <div className={`flex items-center gap-2 ${wide ? 'w-full' : ''}`}>
+      <button className="btn btn-icon h-8 w-8 hover:bg-white/10" onClick={() => setVolume(volume > 0 ? 0 : 1)}>{volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
+      <input type="range" className={`slider ${wide ? 'flex-1' : 'w-[140px]'}`} min={0} max={1.5} step={0.05} value={volume}
+        style={{ ['--fill' as string]: `${(volume / 1.5) * 100}%` }} onChange={e => setVolume(parseFloat(e.target.value))} title={`${Math.round(volume * 100)} %`} />
+      <span className={`w-10 text-xs tabular-nums ${volume > 1 ? 'text-accent' : 'text-dim'}`}>{Math.round(volume * 100)}%</span>
+    </div>
+  )
+}
+
+function PlayerExtras({ rate, setRate, volume, setVolume, chapters, onChapters, visualizer, setVisualizer }: { rate: number; setRate: (r: number) => void; volume: number; setVolume: (v: number) => void; chapters: boolean; onChapters: () => void; visualizer: boolean; setVisualizer: (on: boolean) => void }) {
+  return (
+    <div className="hidden items-center gap-2 sm:flex">
+      <button className={`btn btn-icon h-8 w-8 hover:bg-white/10 ${visualizer ? 'text-accent' : 'text-dim'}`} onClick={() => setVisualizer(!visualizer)} title={t('Visualiseur')}><AudioWaveform size={18} /></button>
+      <select className="input h-8 w-[4.6rem] px-2 text-xs" value={rate} onChange={e => setRate(parseFloat(e.target.value))} title={t('Vitesse')}>
+        {SPEEDS.map(s => <option key={s} value={s}>{s}×</option>)}
+      </select>
+      <div className="hidden lg:block"><VolumeControl volume={volume} setVolume={setVolume} /></div>
+      {chapters && <button className="btn btn-icon h-8 w-8 hover:bg-white/10" onClick={onChapters} title={t('Chapitres')}><List size={18} /></button>}
+    </div>
+  )
+}
+
+/** Convenience for pages: fetch the item then play it. */
+export async function playItem(player: PlayerApi, id: number, from?: number) {
+  const detail = await freshItem(id)
+  player.play(detail, from)
+}

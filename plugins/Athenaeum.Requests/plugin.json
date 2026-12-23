@@ -1,0 +1,11 @@
+{
+  "guid": "b2c7e0d4-53fa-4c1e-8f26-7d9a41c6e35b",
+  "name": "Athenaeum Requests",
+  "overview": "Ask for a missing book: Shelfarr or Readarr looks for it.",
+  "description": "Ask for a book, an audiobook or a comic that is missing. Shelfarr and Readarr look for it, Athenaeum follows the download, updates the library when it arrives and tells the person who asked.",
+  "owner": "Synthmania",
+  "category": "Requests",
+  "targetAbi": "1.6.0",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "A logo, and updates from the Plugins page."
+}

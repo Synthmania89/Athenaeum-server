@@ -1,0 +1,71 @@
+using AthenaeumServer.Data;
+
+namespace AthenaeumServer.Api;
+
+public record LibraryDto(int Id, string Name, LibraryKind Kind, int SortOrder, bool Adult, string? Cover, string? Blurhash,
+    int SeriesCount, int ItemCount, DateTime? LastScanAt);
+
+public record ProgressDto(int Page, string? Locator, double Position, double Percent, bool Finished, DateTime UpdatedAt);
+
+/// <summary>
+/// A poster. Carries what badges need (genres, language, status, rating, formats, progress) so plugins
+/// such as Athenaeum Enhanced draw them without one request per card.
+/// </summary>
+public record SeriesCardDto(int Id, int LibraryId, string Name, string? Cover, string? Blurhash, float Aspect, int ItemCount,
+    int? Year, string? Authors, DateTime AddedAt, DateTime UpdatedAt, double ReadPercent,
+    LibraryKind? Kind = null, string? Genres = null, string? Language = null, string? Status = null, string? AgeRating = null,
+    double? Rating = null, long TotalPages = 0, double TotalDuration = 0, int Finished = 0, List<string>? Formats = null);
+
+public record ItemCardDto(int Id, int SeriesId, ItemFormat Format, double? Number, NumberKind NumberKind, string? NumberLabel,
+    string? Title, string FileName, bool IsSpecial, string? Cover, string? Blurhash, float Aspect, int PageCount, double Duration,
+    int? Year, DateTime AddedAt, ProgressDto? Progress, string? Genres = null);
+
+public record ContinueDto(ItemCardDto Item, string SeriesName, int LibraryId, LibraryKind Kind);
+
+public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, LibraryKind Kind, string Name, string? OriginalName,
+    string? Summary, string? Authors, string? Narrators, string? Genres, string? Tags, string? Publisher, string? Language,
+    int? Year, string? Status, string? AgeRating, string? Cover, string? Blurhash, float Aspect, int ItemCount, long TotalPages,
+    double TotalDuration, DateTime AddedAt, DateTime UpdatedAt, string LockedFields, string ProviderIds, bool CoverLocked,
+    string? Backdrop, string? BackdropBlurhash, double? Rating, List<Metadata.ExternalLink> Links, DateTime? MetadataFetchedAt,
+    List<ItemCardDto> Items, int? ContinueItemId, Dictionary<int, List<CompanionDto>> Companions,
+    List<string>? Formats = null);
+
+public record TrackDto(int Index, string? Title, double Duration, double Offset, string Mime, long Size);
+public record ChapterDto(int Index, string Title, double Start, double End);
+
+public record ItemDetailDto(ItemCardDto Card, int LibraryId, LibraryKind Kind, string SeriesName, string? SeriesCover,
+    string? Summary, string? Authors, string? Narrators, string? Genres, string? Publisher, string? Language, string? Isbn,
+    long Size, string Path, List<TrackDto> Tracks, List<ChapterDto> Chapters, int? PrevId, int? NextId, string Version,
+    string ProviderIds, string LockedFields, bool CoverLocked, List<Metadata.ExternalLink> Links, DateTime? MetadataFetchedAt, DateTime? PublishedAt,
+    List<CompanionDto> Companions);
+
+/// <summary>The other form of the same book: the text of an audiobook, or the audiobook of a text.</summary>
+public record CompanionDto(ItemCardDto Card, string SeriesName, string LibraryName, int LibraryId, LibraryKind Kind, string? Authors, string? Narrators);
+/// <summary>A book offered in the link dialog. Score is 0 to 1 (how much title and author agree).</summary>
+public record LinkCandidateDto(CompanionDto Item, double Score, bool Linked, int? LinkedTo);
+public record LinkInput(int OtherId);
+
+public record PagedDto<T>(int Total, List<T> Items);
+
+public record ProgressInput(int? Page, string? Locator, double? Position, double? Percent, bool? Finished);
+
+public record LibraryInput(string Name, LibraryKind Kind, List<string> Paths, int? SortOrder, bool? Visible, bool? Adult,
+    GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage);
+
+public record SeriesEditInput(string? Name, string? OriginalName, string? Summary, string? Authors, string? Narrators, string? Genres,
+    string? Tags, string? Publisher, string? Language, int? Year, string? Status, string? AgeRating, List<string>? LockedFields);
+
+public record ItemEditInput(string? Title, double? Number, NumberKind? NumberKind, string? Summary, string? Authors, string? Narrators,
+    string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields);
+
+public static class Map
+{
+    public static ProgressDto? Progress(Progress? p) => p == null ? null : new ProgressDto(p.Page, p.Locator, p.Position, p.Percent, p.Finished, p.UpdatedAt);
+
+    public static ItemCardDto Card(Item i, Progress? p) => new(i.Id, i.SeriesId, i.Format, i.Number, i.NumberKind, i.NumberLabel, i.Title,
+        i.FileName, i.IsSpecial, i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.PageCount, i.Duration, i.Year, i.AddedAt, Progress(p), string.IsNullOrEmpty(i.Genres) ? i.Series?.Genres : i.Genres);
+
+    public static SeriesCardDto Card(Series s, double readPercent = 0, int finished = 0, LibraryKind? kind = null, List<string>? formats = null, string? genres = null) =>
+        new(s.Id, s.LibraryId, s.Name, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.ItemCount, s.Year, s.Authors, s.AddedAt, s.UpdatedAt, readPercent,
+            kind ?? s.Library?.Kind, string.IsNullOrEmpty(s.Genres) ? genres : s.Genres, s.Language, s.Status, s.AgeRating, s.Rating, s.TotalPages, s.TotalDuration, finished, formats);
+}

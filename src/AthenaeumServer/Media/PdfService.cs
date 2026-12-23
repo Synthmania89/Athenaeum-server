@@ -1,0 +1,53 @@
+using System.Collections.Concurrent;
+using Docnet.Core;
+using Docnet.Core.Models;
+using SkiaSharp;
+
+namespace AthenaeumServer.Media;
+
+/// <summary>
+/// PDF page count and page rendering through PDFium (Docnet). PDFium is not thread-safe, so every
+/// call goes through one gate. Rendered pages are cached on disk by the caller.
+/// </summary>
+public class PdfService(ILogger<PdfService> log)
+{
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private readonly ConcurrentDictionary<string, (int W, int H)> _nativeSize = new();
+
+    public int PageCount(string path)
+    {
+        Gate.Wait();
+        try
+        {
+            using var doc = DocLib.Instance.GetDocReader(path, new PageDimensions(1.0));
+            return doc.GetPageCount();
+        }
+        catch (Exception ex) { log.LogWarning(ex, "PDF unreadable: {Path}", path); return 0; }
+        finally { Gate.Release(); }
+    }
+
+    /// <summary>Renders one page at the given width and returns encoded bytes (JPEG for pages, it is far smaller than PNG for scans).</summary>
+    public byte[]? Render(string path, int index, int width, SKEncodedImageFormat format = SKEncodedImageFormat.Jpeg, int quality = 85)
+    {
+        Gate.Wait();
+        try
+        {
+            var key = $"{path}|{index}";
+            if (!_nativeSize.TryGetValue(key, out var native))
+            {
+                using var probe = DocLib.Instance.GetDocReader(path, new PageDimensions(1.0));
+                if (index < 0 || index >= probe.GetPageCount()) return null;
+                using var pr = probe.GetPageReader(index);
+                native = (pr.GetPageWidth(), pr.GetPageHeight());
+                _nativeSize[key] = native;
+            }
+            var scale = Math.Clamp(width / (double)Math.Max(1, native.W), 0.1, 6.0);
+            using var doc = DocLib.Instance.GetDocReader(path, new PageDimensions(scale));
+            using var page = doc.GetPageReader(index);
+            var bgra = page.GetImage();
+            return ImageService.EncodeBgra(bgra, page.GetPageWidth(), page.GetPageHeight(), format, quality);
+        }
+        catch (Exception ex) { log.LogWarning(ex, "PDF render failed: {Path} p{Page}", path, index); return null; }
+        finally { Gate.Release(); }
+    }
+}

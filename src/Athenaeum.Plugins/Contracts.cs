@@ -1,0 +1,187 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Athenaeum.Plugins;
+
+/// <summary>Kinds of library a provider can serve.</summary>
+public enum MediaKind { Comic = 0, Manga = 1, Book = 2, Audiobook = 3, Podcast = 4 }
+
+public enum SettingType { Text, Password, Number, Bool, Select, TextArea }
+
+/// <summary>One field of a plugin's settings form. The admin page renders these natively, no HTML page needed.</summary>
+public record PluginSetting(string Key, string Label, SettingType Type = SettingType.Text, string? Default = null,
+    string? Help = null, IReadOnlyList<string>? Options = null);
+
+/// <summary>JS or CSS file the frontend loads on every page (themes, UI tweaks).</summary>
+public record ClientAsset(string Type, string Url);
+
+/// <summary>
+/// A plugin. Drop its DLL (and dependencies) in <c>data/plugins/&lt;Name&gt;/</c> and restart.
+/// Built-in metadata providers implement the same contract.
+/// </summary>
+public interface IPlugin
+{
+    /// <summary>
+    /// Yours for life: the server knows the plugin by it, so a zip with the same id is an update. Make one with
+    /// <c>uuidgen</c> or <c>[guid]::NewGuid()</c>, never copy one. The same value goes in <c>plugin.json</c>.
+    /// </summary>
+    Guid Id { get; }
+    string Name { get; }
+    string Description { get; }
+    /// <summary>Compared with the versions in the repositories to offer updates.</summary>
+    Version Version { get; }
+    IReadOnlyList<PluginSetting> Settings => [];
+    IReadOnlyList<ClientAsset> ClientAssets => [];
+    /// <summary>Register services, metadata providers (<see cref="IMetadataProvider"/>) and background tasks.</summary>
+    void ConfigureServices(IServiceCollection services) { }
+    /// <summary>Add HTTP endpoints. Use a prefix of your own: <c>/api/plugins/&lt;name&gt;/...</c>.</summary>
+    void MapEndpoints(IEndpointRouteBuilder routes) { }
+}
+
+/// <summary>
+/// A folder of its own for each plugin, inside the server's data folder: per-user data, caches.
+/// Plugin endpoints get the signed-in user from the claims: NameIdentifier (id), Name, Role ("admin" or "user").
+/// </summary>
+public interface IPluginStorage
+{
+    string Folder(Guid pluginId);
+}
+
+/// <summary>Read access to a plugin's saved settings (API keys, options).</summary>
+public interface IPluginSettings
+{
+    string? Get(Guid pluginId, string key);
+    IReadOnlyDictionary<string, string> All(Guid pluginId);
+}
+
+/// <summary>What to look for. <see cref="Ids"/> holds ids already known ("isbn", "audible", "anilist", ...).</summary>
+public record MetadataQuery(MediaKind Kind, string Title, string? Author = null, int? Year = null, string? Isbn = null,
+    string? Language = null, double? Number = null, IReadOnlyDictionary<string, string>? Ids = null);
+
+public record MetadataCandidate(string Provider, string ExternalId, string Title, int? Year = null, string? Author = null,
+    string? CoverUrl = null, string? Description = null, string? Url = null, double Score = 0);
+
+public enum ImageKind { Cover, Backdrop, Logo }
+
+public record RemoteImage(string Url, ImageKind Kind = ImageKind.Cover, int? Width = null, int? Height = null, string? Language = null)
+{
+    /// <summary>Short caption in the picker ("Volume 3").</summary>
+    public string? Label { get; init; }
+}
+
+public record MetadataResult
+{
+    public required string Provider { get; init; }
+    public required string ExternalId { get; init; }
+    public string? Url { get; init; }
+    public string? Title { get; init; }
+    public string? OriginalTitle { get; init; }
+    public string? Summary { get; init; }
+    public IReadOnlyList<string> Authors { get; init; } = [];
+    public IReadOnlyList<string> Artists { get; init; } = [];
+    public IReadOnlyList<string> Narrators { get; init; } = [];
+    public IReadOnlyList<string> Genres { get; init; } = [];
+    public IReadOnlyList<string> Tags { get; init; } = [];
+    public string? Publisher { get; init; }
+    public string? Language { get; init; }
+    public int? Year { get; init; }
+    /// <summary>"ongoing", "ended", "hiatus", "cancelled".</summary>
+    public string? Status { get; init; }
+    public string? AgeRating { get; init; }
+    public double? Rating { get; init; }
+    public int? TotalVolumes { get; init; }
+    public int? TotalChapters { get; init; }
+    public IReadOnlyList<RemoteImage> Images { get; init; } = [];
+    /// <summary>Other ids this provider knows (e.g. AniList returns the MyAnimeList id).</summary>
+    public IReadOnlyDictionary<string, string> OtherIds { get; init; } = new Dictionary<string, string>();
+}
+
+/// <summary>
+/// Fetches descriptions, genres, people and images from an online source. Register with
+/// <c>services.AddSingleton&lt;IMetadataProvider, MyProvider&gt;()</c>.
+/// </summary>
+public interface IMetadataProvider
+{
+    /// <summary>Stable lowercase key, stored in series provider ids ("anilist", "comicvine").</summary>
+    string Key { get; }
+    string Name { get; }
+    IReadOnlySet<MediaKind> Supports { get; }
+    /// <summary>False when a required setting (an API key) is missing; the provider is then skipped.</summary>
+    bool IsConfigured => true;
+    Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery query, CancellationToken ct);
+    Task<MetadataResult?> GetAsync(string externalId, CancellationToken ct);
+    /// <summary>Public page for an id, shown as a link on the series page.</summary>
+    string? UrlFor(string externalId) => null;
+    /// <summary>Label of the id field in the admin "Identify" and "External ids" forms ("AniList id", "ASIN").</summary>
+    string IdLabel => $"{Name} id";
+    /// <summary>True when this provider describes single books or episodes (Audible, Google Books) rather than whole series.</summary>
+    bool PerItem => false;
+}
+
+/// <summary>Optional: every image a provider has for an entry (all volume covers, all banners) for the "Images" picker.</summary>
+public interface IMetadataImageProvider
+{
+    Task<IReadOnlyList<RemoteImage>> GetImagesAsync(string externalId, CancellationToken ct);
+}
+
+/// <summary>Whether a provider needs an account or API key.</summary>
+public enum KeyNeed { None, Optional, Required }
+
+/// <summary>
+/// Result of a provider check. <see cref="Code"/>: "ok", "missing" (no key saved), "rejected" (key refused),
+/// "limited" (reachable but rate limited), "http" (other status), "unreachable", "empty" (answered, no data).
+/// </summary>
+public record ProviderCheck(bool Ok, string Code, int? Status = null, long? Ms = null, string? Detail = null);
+
+/// <summary>
+/// Optional: what the admin "Sources" page shows for a provider (what it covers, where to get a key,
+/// which settings are its own) and a real request to check those settings.
+/// </summary>
+public interface IMetadataProviderSetup
+{
+    /// <summary>One line: what the source covers.</summary>
+    string Description { get; }
+    /// <summary>Page where an account or API key is created.</summary>
+    string? SignupUrl => null;
+    KeyNeed KeyNeed => KeyNeed.None;
+    /// <summary>Plugin whose settings hold this provider's keys.</summary>
+    Guid SettingsPluginId { get; }
+    /// <summary>Keys of those settings shown on the provider's card (API key, secret, region).</summary>
+    IReadOnlyList<string> SettingKeys => [];
+    /// <summary>Sends one real request with the saved settings.</summary>
+    Task<ProviderCheck> CheckAsync(CancellationToken ct);
+}
+
+/// <summary>A library, for plugins that work with the collection.</summary>
+public record HostLibrary(int Id, string Name, MediaKind Kind, IReadOnlyList<string> Folders, bool Adult, DateTime? LastScanAt);
+
+/// <summary>A book, volume, audiobook or episode of a library.</summary>
+public record HostBook(int Id, int SeriesId, int LibraryId, MediaKind Kind, string Title, string SeriesName, double? Number, string? Authors,
+    string? Narrators, string? Publisher, string? Language, string? Isbn, string? Asin, int? Year, string? Summary, string Path)
+{
+    /// <summary>18+ content (server 1.6.2). Do not show it to an account without checking its rights.</summary>
+    public bool Adult { get; init; }
+}
+
+public record HostBookPage(IReadOnlyList<HostBook> Books, int Total);
+
+/// <summary>
+/// The collection, given by the server (1.6 and later). Results are not filtered by account unless a user id is
+/// asked for: a plugin that shows something to a user checks <see cref="AllowedLibraries"/>.
+/// </summary>
+public interface ILibraryHost
+{
+    IReadOnlyList<HostLibrary> Libraries();
+    /// <summary>Libraries this account may open.</summary>
+    IReadOnlySet<int> AllowedLibraries(int userId);
+    /// <summary>Queues a quick scan (new and changed files only).</summary>
+    void Scan(int libraryId);
+    /// <summary>True while a scan of this library waits or runs.</summary>
+    bool IsScanning(int libraryId);
+    Task<HostBookPage> BooksAsync(int libraryId, int skip, int take, CancellationToken ct);
+    /// <summary>
+    /// The book with this title, or null. The author must agree when both sides have one. <paramref name="kind"/> null = any library;
+    /// Comic also looks in manga libraries. With a user id, only in the libraries that account may open.
+    /// </summary>
+    Task<HostBook?> FindBookAsync(string title, string? author, MediaKind? kind, int? userId, CancellationToken ct);
+}

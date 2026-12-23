@@ -1,0 +1,11 @@
+{
+  "guid": "d3a0c5e7-41b9-4f6e-8c2d-9b7f15e6a840",
+  "name": "Book of the Day",
+  "overview": "One book from your shelves, picked each morning.",
+  "description": "One book from your own library, picked each day: a button in the menu, a page, and a badge on its cover. Also the example to start your own plugin from.",
+  "owner": "Synthmania",
+  "category": "Example",
+  "targetAbi": "1.6.2",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version."
+}

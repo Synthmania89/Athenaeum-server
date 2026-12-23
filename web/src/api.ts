@@ -1,0 +1,122 @@
+import { t } from './i18n'
+
+// Typed client for Athenaeum Server. Every URL is relative ("api/...") so it resolves against
+// <base href>, which the server sets to "/" or "/srv/" depending on how the page was opened.
+
+export type LibraryKind = 'comic' | 'manga' | 'book' | 'audiobook' | 'podcast'
+export type ItemFormat = 'archive' | 'pdf' | 'epub' | 'imageFolder' | 'audio'
+export type NumberKind = 'none' | 'volume' | 'chapter' | 'issue' | 'episode'
+
+export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string }
+export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null }
+export interface SeriesCard {
+  id: number; libraryId: number; name: string; cover: string | null; blurhash: string | null; aspect: number; itemCount: number; year: number | null; authors: string | null; addedAt: string; updatedAt: string; readPercent: number
+  kind?: LibraryKind | null; genres?: string | null; language?: string | null; status?: string | null; ageRating?: string | null; rating?: number | null
+  totalPages?: number; totalDuration?: number; finished?: number; formats?: string[] | null
+}
+export interface ItemCard { id: number; seriesId: number; format: ItemFormat; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
+export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind }
+export interface ExternalLink { provider: string; name: string; id: string; url: string }
+export interface SeriesDetail {
+  id: number; libraryId: number; libraryName: string; kind: LibraryKind; name: string; originalName: string | null; summary: string | null
+  authors: string | null; narrators: string | null; genres: string | null; tags: string | null; publisher: string | null; language: string | null
+  year: number | null; status: string | null; ageRating: string | null; cover: string | null; blurhash: string | null; aspect: number
+  itemCount: number; totalPages: number; totalDuration: number; addedAt: string; updatedAt: string; lockedFields: string; providerIds: string
+  coverLocked: boolean; backdrop: string | null; backdropBlurhash: string | null; rating: number | null; links: ExternalLink[]
+  metadataFetchedAt: string | null; items: ItemCard[]; continueItemId: number | null
+  /** Linked audiobooks or books, by item id. */
+  companions: Record<string, Companion[]>
+}
+export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
+export interface Chapter { index: number; title: string; start: number; end: number }
+export interface ItemDetail {
+  card: ItemCard; libraryId: number; kind: LibraryKind; seriesName: string; seriesCover: string | null; summary: string | null
+  authors: string | null; narrators: string | null; genres: string | null; publisher: string | null; language: string | null; isbn: string | null
+  size: number; path: string; tracks: Track[]; chapters: Chapter[]; prevId: number | null; nextId: number | null; version: string
+  providerIds: string; lockedFields: string; coverLocked: boolean; links: ExternalLink[]; metadataFetchedAt: string | null; publishedAt: string | null
+  companions: Companion[]
+}
+/** The other form of the same book: the text of an audiobook, or the audiobook of a text. */
+export interface Companion { card: ItemCard; seriesName: string; libraryName: string; libraryId: number; kind: LibraryKind; authors: string | null; narrators: string | null }
+export interface LinkCandidate { item: Companion; score: number; linked: boolean; linkedTo: number | null }
+export interface Spotlight { id: number; libraryId: number; name: string; summary: string | null; year: number | null; genres: string | null; rating: number | null; authors: string | null; cover: string | null; coverBlurhash: string | null; coverAspect: number; backdrop: string | null; backdropBlurhash: string | null; itemCount: number; kind: LibraryKind }
+export interface PagedSeries { total: number; items: SeriesCard[] }
+export interface Home {
+  spotlight: Spotlight[]
+  spotlightSource: string
+  sections: string[]
+  continueItems: ContinueEntry[]
+  upNext: ContinueEntry[]
+  libraries: { library: { id: number; name: string; kind: LibraryKind }; recentlyAdded: SeriesCard[]; recentlyUpdated: SeriesCard[] }[]
+}
+export interface Me { id: number; name: string; role: string; isAdmin: boolean; avatar: string | null; local: boolean; preferences: { hiddenLibraries: number[]; theme: string | null; font: string | null; language: string | null; reader: Record<string, string> } }
+export interface AuthState { setupRequired: boolean; signedIn: boolean; user: { id: number; name: string; isAdmin: boolean } | null; siteName: string; version: string; ui: { font: string; theme: string; logo?: string; css: string | null }; portal: { url: string; name: string } | null }
+export interface Candidate { provider: string; externalId: string; title: string; year: number | null; author: string | null; coverUrl: string | null; description: string | null; url: string | null; score: number }
+export interface RemoteImage { provider: string; providerName: string; url: string; kind: 'cover' | 'backdrop' | 'logo'; label: string | null; language: string | null }
+
+export class ApiError extends Error {
+  status: number
+  /** More about the error, untranslated (what another program answered). */
+  detail?: string
+  constructor(status: number, message: string, detail?: string) { super(message); this.status = status; this.detail = detail }
+}
+
+async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    credentials: 'same-origin',
+    headers: body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+  })
+  if (res.status === 401 && !url.startsWith('api/auth/')) {
+    window.dispatchEvent(new Event('ath:unauthorized'))
+  }
+  if (!res.ok) {
+    let message = res.statusText
+    let detail: string | undefined
+    try { const j = await res.json(); message = j.error ?? j.title ?? message; detail = j.detail } catch { /* not json */ }
+    throw new ApiError(res.status, t(message), detail)
+  }
+  if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T
+  const type = res.headers.get('content-type') ?? ''
+  return (type.includes('json') ? res.json() : undefined) as Promise<T>
+}
+
+export const api = {
+  get: <T,>(url: string) => request<T>('GET', url),
+  post: <T,>(url: string, body?: unknown) => request<T>('POST', url, body ?? {}),
+  put: <T,>(url: string, body?: unknown) => request<T>('PUT', url, body ?? {}),
+  del: <T,>(url: string) => request<T>('DELETE', url),
+}
+
+/** Cover or banner URL at the width the layout needs; the server picks the nearest pre-built size. */
+export const img = (key: string | null | undefined, width: number) => (key ? `img/${key}/${width}` : undefined)
+export const pageUrl = (itemId: number, page: number, version: string, width?: number) =>
+  `api/items/${itemId}/pages/${page}?v=${version}${width ? `&w=${width}` : ''}`
+export const trackUrl = (itemId: number, index: number) => `api/items/${itemId}/tracks/${index}`
+export const fileUrl = (itemId: number) => `api/items/${itemId}/file`
+
+export const isSquare = (kind: LibraryKind) => kind === 'audiobook' || kind === 'podcast'
+
+export function formatDuration(seconds: number) {
+  if (!seconds || seconds < 0) return '0:00'
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = Math.floor(seconds % 60)
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
+}
+
+export function formatHours(seconds: number) {
+  const h = Math.floor(seconds / 3600), m = Math.round((seconds % 3600) / 60)
+  return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : t('{n} min', { n: m })
+}
+
+export function itemLabel(i: Pick<ItemCard, 'number' | 'numberKind' | 'numberLabel' | 'title' | 'fileName' | 'isSpecial'>) {
+  const n = i.numberLabel ?? (i.number != null ? String(i.number) : null)
+  const prefix = n == null ? null : i.numberKind === 'chapter' ? t('Chapitre {n}', { n }) : i.numberKind === 'episode' ? t('Épisode {n}', { n }) : i.numberKind === 'issue' ? `#${n}` : t('Tome {n}', { n })
+  if (prefix && i.title) return `${prefix} · ${i.title}`
+  return prefix ?? i.title ?? i.fileName
+}
+
+const KIND_LABELS: Record<LibraryKind, string> = {
+  comic: 'BD / Comics', manga: 'Mangas', book: 'Livres', audiobook: 'Livres audio', podcast: 'Podcasts',
+}
+export const kindLabel = (k: LibraryKind) => t(KIND_LABELS[k])

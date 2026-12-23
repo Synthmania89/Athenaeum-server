@@ -1,0 +1,138 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace AthenaeumServer.Data;
+
+/// <summary>Startup configuration from appsettings.json, section "Athenaeum".</summary>
+public class AppOptions
+{
+    /// <summary>Database, thumbnails, page cache and logs live here. Put it on a fast local disk.
+    /// Empty = %ProgramData%\Athenaeum on Windows, ./data next to the program elsewhere.</summary>
+    public string DataDir { get; set; } = "";
+    /// <summary>
+    /// Signs sign-in tokens. Empty = generated on first start and kept in DataDir/token-secret.txt.
+    /// Set it only to let an external portal sign users in (same value on both sides).
+    /// </summary>
+    public string TokenSecret { get; set; } = "";
+    /// <summary>Allows /api/auth/dev-login. Never enable on an exposed server.</summary>
+    public bool AllowDevLogin { get; set; }
+    /// <summary>Full path to ffprobe; empty to look it up on PATH.</summary>
+    public string? FfprobePath { get; set; }
+    /// <summary>
+    /// Base URL: the web interface and API also answer under this prefix
+    /// ("/books" → https://example.com/books/). They always answer at the root too (http://localhost:8100/).
+    /// </summary>
+    public string BaseUrl { get; set; } = "";
+    /// <summary>Libraries created on the very first start, when the database has none.</summary>
+    public List<SeedLibrary> SeedLibraries { get; set; } = [];
+
+    /// <summary>Metadata folder: covers, banners, avatars. Empty = DataDir.</summary>
+    public string MetadataDir { get; set; } = "";
+    /// <summary>Cache folder: extracted RAR/7z pages and rendered PDF pages. Empty = DataDir\cache.</summary>
+    public string CacheDir { get; set; } = "";
+
+    public string MetadataRoot => string.IsNullOrWhiteSpace(MetadataDir) ? DataDir : MetadataDir;
+    public string CacheRoot => string.IsNullOrWhiteSpace(CacheDir) ? System.IO.Path.Combine(DataDir, "cache") : CacheDir;
+    public string ThumbDir => System.IO.Path.Combine(MetadataRoot, "thumbs");
+    public string PageCacheDir => System.IO.Path.Combine(CacheRoot, "pages");
+    public string UploadDir => System.IO.Path.Combine(MetadataRoot, "uploads");
+    public string LogDir => System.IO.Path.Combine(DataDir, "logs");
+    public string PluginsDir => System.IO.Path.Combine(DataDir, "plugins");
+    public string DbPath => System.IO.Path.Combine(DataDir, "athenaeum.db");
+}
+
+public class SeedLibrary
+{
+    public string Name { get; set; } = "";
+    public LibraryKind Kind { get; set; }
+    public List<string> Paths { get; set; } = [];
+    public bool Adult { get; set; }
+    public bool? FetchMetadata { get; set; }
+    public GroupingMode Grouping { get; set; } = GroupingMode.Folder;
+}
+
+/// <summary>
+/// Runtime settings editable from the admin page. Stored in the Settings table, cached in memory,
+/// and applied immediately: nothing here needs a restart.
+/// </summary>
+public class SettingsService(IDbContextFactory<AppDb> dbf)
+{
+    public static readonly Dictionary<string, string> Defaults = new()
+    {
+        ["thumb.widths"] = "200,400,800",
+        ["thumb.quality"] = "80",
+        ["scan.intervalHours"] = "6",
+        ["scan.watchFolders"] = "true",
+        ["scan.threads"] = "4",
+        ["cache.pagesMaxGb"] = "5",
+        ["reader.pageQuality"] = "85",
+        ["home.rowSize"] = "24",
+        ["home.spotlight"] = "random",
+        ["home.spotlightCount"] = "8",
+        ["home.spotlightLibraries"] = "",
+        ["home.spotlightRequireBanner"] = "true",
+        ["home.sections"] = "continue,upNext,recentlyAdded,recentlyUpdated",
+        ["ui.customCss"] = "",
+        ["plugins.repositories"] = """[{"name":"Athenaeum","url":"https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json"}]""",
+        ["site.name"] = "Athenaeum",
+        // Optional external portal (single sign-on): shown as a button on the login page when set.
+        ["auth.portalUrl"] = "",
+        ["auth.portalName"] = "",
+        // Page of the portal that checks passwords for this server's login page; empty = next to auth.portalUrl.
+        ["auth.portalVerifyUrl"] = "",
+        // Login page: every member's picture and name to pick from.
+        ["login.showProfiles"] = "true",
+        ["ui.font"] = "Outfit",
+        ["ui.theme"] = "dark-cinema",
+        // The owl and the letters: rainbow, or in the theme colours a (uncial) or b (royal).
+        ["ui.logo"] = "rainbow",
+        ["metadata.custom"] = "[]",
+        ["metadata.order.comic"] = "comicvine,metron,gcd",
+        ["metadata.order.manga"] = "mangadex,anilist,mangaupdates,mal",
+        ["metadata.order.book"] = "googlebooks,openlibrary,hardcover",
+        ["metadata.order.audiobook"] = "audible,audnexus,itunes,googlebooks,openlibrary",
+        ["metadata.order.podcast"] = "itunes,podcastindex,fyyd,rss",
+        ["metadata.autoAfterScan"] = "true",
+        ["metadata.autoMatchScore"] = "85",
+        ["metadata.aggregate"] = "true",
+        ["metadata.replaceCovers"] = "true",
+        ["metadata.updateTitle"] = "false",
+        ["metadata.retryDays"] = "30",
+    };
+
+    private Dictionary<string, string>? _cache;
+    private readonly Lock _lock = new();
+
+    public Dictionary<string, string> All()
+    {
+        lock (_lock)
+        {
+            if (_cache != null) return new(_cache);
+            using var db = dbf.CreateDbContext();
+            var merged = new Dictionary<string, string>(Defaults);
+            foreach (var s in db.Settings.AsNoTracking()) merged[s.Key] = s.Value;
+            _cache = merged;
+            return new(_cache);
+        }
+    }
+
+    public string Get(string key) => All().TryGetValue(key, out var v) ? v : Defaults.GetValueOrDefault(key, "");
+    public int GetInt(string key) => int.TryParse(Get(key), out var v) ? v : int.Parse(Defaults[key]);
+    public bool GetBool(string key) => bool.TryParse(Get(key), out var v) && v;
+
+    public int[] ThumbWidths => Get("thumb.widths").Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(s => int.TryParse(s.Trim(), out var w) ? w : 0).Where(w => w is >= 64 and <= 2000).Distinct().Order().ToArray() is { Length: > 0 } a ? a : [200, 400, 800];
+
+    public void Save(IDictionary<string, string> values)
+    {
+        using var db = dbf.CreateDbContext();
+        foreach (var (k, v) in values)
+        {
+            if (!Defaults.ContainsKey(k)) continue;
+            var row = db.Settings.Find(k);
+            if (row == null) db.Settings.Add(new Setting { Key = k, Value = v });
+            else row.Value = v;
+        }
+        db.SaveChanges();
+        lock (_lock) _cache = null;
+    }
+}
