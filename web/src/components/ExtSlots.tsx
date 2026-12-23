@@ -100,7 +100,7 @@ export function PluginPageView() {
   useEffect(() => { const h = setTimeout(() => setLate(true), 8000); return () => clearTimeout(h) }, [])
   const p = ext.page(plugin, page)
   if (!p) return late ? <div className="pt-32 text-center text-dim">{t('Page introuvable.')}</div> : <div className="pt-24"><Spinner /></div>
-  return <Drawn key={`${plugin}/${page}`} dep={`${plugin}/${page}`} draw={p.render} className="ath-plugin-page mx-auto max-w-6xl px-4 pb-16 pt-20 sm:px-8" />
+  return <Drawn key={`${plugin}/${page}`} dep={`${plugin}/${page}`} draw={p.render} className="ath-plugin-page page max-w-[78rem]" />
 }
 
 /** What plugins add under the search results. */

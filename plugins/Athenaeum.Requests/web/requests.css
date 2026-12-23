@@ -1,7 +1,7 @@
 /* Athenaeum Demandes: the theme's variables everywhere, so every theme applies. */
 
-.rq-h1 { margin: 0 0 1.25rem; font-size: 1.9rem; font-weight: 800; }
-.rq-h2 { margin: 0 0 1rem; font-size: 1.125rem; font-weight: 700; }
+.rq-h1 { margin: 0 0 1.5rem; font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.5rem); font-weight: 750; line-height: 1.12; letter-spacing: -.02em; }
+.rq-h2 { margin: 0 0 1rem; font-size: 1.2rem; font-weight: 700; }
 .rq-section { margin: 2.5rem 0 1rem; padding-top: 1.75rem; border-top: 1px solid var(--border-dark, rgba(255,255,255,.1)); }
 .rq-form { display: flex; gap: .6rem; max-width: 40rem; }
 .rq-page svg, .rq-section svg { width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
@@ -15,8 +15,8 @@
 
 .rq-tabs { display: flex; gap: .25rem; margin: 2.2rem 0 1rem; border-bottom: 1px solid var(--border-dark, rgba(255,255,255,.1)); overflow-x: auto; }
 .rq-tab { display: flex; align-items: center; gap: .45rem; padding: .65rem .9rem; border-bottom: 2px solid transparent; font-size: .92rem; font-weight: 600; color: var(--dim); white-space: nowrap; }
-.rq-tab:hover { color: var(--fg); }
-.rq-tab.on { color: var(--accent); border-color: var(--accent); }
+.rq-tab:hover { color: var(--text); }
+.rq-tab.on { color: var(--accent-text, var(--accent)); border-color: var(--accent); }
 .rq-count { display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .35rem; border-radius: 1rem; background: var(--accent); color: #111; font-size: .72rem; font-weight: 700; }
 
 .rq-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
@@ -33,7 +33,7 @@
 .rq-small.btn-icon { width: 2.1rem; padding: 0; }
 .rq-ask:hover:not(:disabled) { background: var(--accent); color: #111; }
 
-.rq-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: .15rem .65rem; border-radius: 1rem; background: rgba(255,255,255,.08); color: var(--fg); font-size: .78rem; font-weight: 600; line-height: 1.25; text-align: left; }
+.rq-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: .15rem .65rem; border-radius: 1rem; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font-size: .78rem; font-weight: 600; line-height: 1.25; text-align: start; }
 .rq-page .rq-chip svg, .rq-section .rq-chip svg { width: .9rem; height: .9rem; }
 .rq-on { background: var(--accent-alpha, rgba(255,255,255,.14)); color: var(--accent-light, var(--accent)); }
 .rq-good { background: rgba(34,197,94,.18); color: #86efac; }
@@ -60,7 +60,7 @@ button.rq-chip:hover { filter: brightness(1.25); }
 .rq-box-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .rq-copy { display: flex; align-items: center; gap: .7rem; margin: .4rem 0; }
 .rq-copy-l { width: 4rem; flex-shrink: 0; color: var(--dim); font-size: .85rem; }
-.rq-box code { min-width: 0; padding: .35rem .6rem; border-radius: .45rem; background: rgba(0,0,0,.28); font-size: .8rem; overflow-wrap: anywhere; }
+.rq-box code { min-width: 0; padding: .35rem .6rem; border-radius: .45rem; background: var(--well, rgba(0,0,0,.28)); font-size: .8rem; overflow-wrap: anywhere; }
 .rq-folders { display: grid; gap: .6rem; margin: .6rem 0 0; padding: 0; list-style: none; }
 .rq-folders li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 

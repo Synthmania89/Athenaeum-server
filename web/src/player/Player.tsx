@@ -181,7 +181,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('pagehide', flush)
   }, [sync])
   useEffect(() => {
-    document.documentElement.style.setProperty('--player-h', item ? (visualizer ? '6.5rem' : '5rem') : '0px')
+    document.documentElement.style.setProperty('--player-h', item ? `calc(${visualizer ? '6.25rem' : '4.9rem'} + var(--deck-gap))` : '0px')
   }, [item, visualizer])
   useEffect(() => {
     const on = () => { try { setVisualizer(localStorage.getItem('ath.visualizer') !== 'off') } catch { /* off */ } }
@@ -298,15 +298,15 @@ export function PlayerBar() {
   return (
     <>
       {(
-        <div className={`glass fixed inset-x-0 bottom-0 z-40 border-t border-line-dark transition-[height] ${expanded ? 'h-[24rem] sm:h-[var(--player-h)]' : 'h-[var(--player-h)]'}`}>
+        <div className={`deck ${expanded ? 'h-[24rem] sm:h-[var(--deck-h)]' : 'h-[var(--deck-h)]'}`}>
           {/* Phone: the visualizer runs along the top edge of the bar. */}
           {visualizer && <Visualizer analyser={analyser} playing={playing} className="pointer-events-none absolute inset-x-0 -top-7 h-7 w-full md:hidden" />}
-          <div className="mx-auto flex h-full max-h-[var(--player-h)] max-w-[1800px] items-center gap-3 px-3 sm:px-6">
-            <Link to="/item/$id" params={{ id: String(item.card.id) }} className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-well">
+          <div className="mx-auto flex h-full max-h-[var(--deck-h)] max-w-[1840px] items-center gap-3 px-3 sm:px-6">
+            <Link to="/item/$id" params={{ id: String(item.card.id) }} className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-well shadow-lg">
               {(item.card.cover ?? item.seriesCover) && <img src={img(item.card.cover ?? item.seriesCover, 200)} alt="" className="h-full w-full object-cover" />}
             </Link>
             <div className="min-w-0 flex-1 sm:max-w-[16rem]">
-              <div className="truncate text-sm font-semibold">{itemLabel(item.card)}</div>
+              <div className="truncate font-semibold leading-snug">{itemLabel(item.card)}</div>
               <div className="truncate text-xs text-dim">{chapter?.title ?? item.seriesName}</div>
             </div>
             <div className="flex items-center gap-1">
@@ -314,7 +314,7 @@ export function PlayerBar() {
               <button className="btn btn-primary btn-icon h-11 w-11" onClick={value.toggle} title={playing ? t('Pause') : t('Lecture')}>{playing ? <Pause size={22} /> : <Play size={22} className="ms-0.5" />}</button>
               <button className="btn btn-icon hidden hover:bg-fg/10 sm:inline-flex" onClick={() => seekGlobal(position + 30)} title="+30 s"><RotateCw size={20} /></button>
             </div>
-            <div className={`hidden flex-1 gap-3 md:flex ${visualizer ? 'items-end pb-4' : 'items-center'}`}>
+            <div dir="ltr" className={`hidden flex-1 gap-3 md:flex ${visualizer ? 'items-end pb-4' : 'items-center'}`}>
               <span className="w-16 pb-px text-end text-xs tabular-nums text-dim">{formatDuration(position)}</span>
               <div className="flex flex-1 flex-col">
                 {/* The spectrum sits right on the progress bar, the same width. */}
@@ -337,7 +337,7 @@ export function PlayerBar() {
           {expanded && (
             <div className="space-y-4 px-5 pb-5 sm:hidden">
               {visualizer && <Visualizer analyser={analyser} playing={playing} className="-mb-4 h-12 w-full" />}
-              <input type="range" className="slider w-full" min={0} max={total || 1} step={1} value={position}
+              <input type="range" dir="ltr" aria-label={t('Position')} className="slider w-full" min={0} max={total || 1} step={1} value={position}
                 style={{ ['--fill' as string]: `${total ? (position / total) * 100 : 0}%` }} onChange={e => seekGlobal(parseFloat(e.target.value))} />
               <div className="flex justify-between text-xs tabular-nums text-dim"><span>{formatDuration(position)}</span><span>-{formatDuration(Math.max(0, total - position))}</span></div>
               <div className="flex items-center justify-center gap-6">
@@ -351,7 +351,7 @@ export function PlayerBar() {
             </div>
           )}
           {showChapters && (
-            <div className="glass absolute bottom-[5.25rem] end-3 max-h-[60vh] w-[22rem] overflow-y-auto rounded-xl border border-line-dark p-2 shadow-2xl">
+            <div className="pop absolute bottom-[calc(100%+.6rem)] end-0 max-h-[60vh] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto p-2">
               {item.chapters.map(c => (
                 <button key={c.index} onClick={() => { seekGlobal(c.start, true); setShowChapters(false) }}
                   className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm hover:bg-fg/10 ${chapter?.index === c.index ? 'text-accent' : ''}`}>

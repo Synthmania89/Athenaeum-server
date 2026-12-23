@@ -31,6 +31,8 @@
   --bar-gap: .75rem;
   --page-top: 6.75rem;
   --player-h: 0px;
+  --deck-gap: .75rem;
+  --deck-h: calc(var(--player-h) - var(--deck-gap));
   /* The bar at the bottom of a phone. */
   --nav-h: 0px;
   /* Drawn from the colours of the theme, so that every theme gets them. */
@@ -47,7 +49,7 @@
 }
 :root[data-tone=light] { --title: var(--text); --shade: rgba(52, 38, 20, .3); --shade-soft: rgba(52, 38, 20, .14); --lamp: color-mix(in srgb, var(--accent-light) 26%, transparent); }
 @media (max-width: 639px) {
-  :root { --bar-h: 3.4rem; --bar-gap: .5rem; --page-top: 5.25rem; --nav-h: calc(3.9rem + env(safe-area-inset-bottom)); }
+  :root { --bar-h: 3.4rem; --bar-gap: .5rem; --page-top: 5.25rem; --nav-h: calc(3.9rem + env(safe-area-inset-bottom)); --deck-gap: 0px; }
 }
 
 html, body, #root { height: 100%; }
@@ -124,6 +126,11 @@ img { user-select: none; -webkit-user-drag: none; }
 }
 .bar[data-scrolled=true]::before { background-color: color-mix(in srgb, var(--header) 92%, transparent); box-shadow: 0 18px 40px -18px var(--shade); }
 
+/* The player: a bar like the one at the top, at the foot of the page. */
+.deck { position: fixed; z-index: 40; inset-inline: var(--deck-gap); bottom: calc(var(--deck-gap) + var(--nav-h)); max-width: 1880px; margin-inline: auto; border-radius: 1.25rem; transition: height .25s; }
+.deck::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(180deg, color-mix(in srgb, var(--text) 6%, transparent), transparent 60%), color-mix(in srgb, var(--header) 88%, transparent); border: 1px solid var(--hair-strong); backdrop-filter: blur(22px) saturate(170%); box-shadow: 0 -10px 34px -20px var(--shade), 0 18px 34px -18px var(--shade); }
+@media (max-width: 639px) { .deck { border-radius: 1.1rem 1.1rem 0 0; } .deck::before { border-width: 1px 0 0; } }
+
 .tab { position: relative; display: inline-flex; align-items: center; gap: .5rem; height: 2.35rem; padding-inline: .8rem; border-radius: .75rem; font-size: .92rem; font-weight: 600; white-space: nowrap; flex: none; color: color-mix(in srgb, var(--text) 80%, transparent); transition: color .15s, background .15s; }
 .tab:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
 .tab svg { width: 1.05rem; height: 1.05rem; opacity: .75; }
@@ -165,11 +172,16 @@ img { user-select: none; -webkit-user-drag: none; }
 @keyframes slide-in-rtl { from { transform: translateX(2rem); opacity: 0 } }
 
 /* ---------------------------------------------------------------- the bar at the bottom of a phone */
-.dock { position: fixed; inset-inline: 0; bottom: 0; z-index: 35; height: var(--nav-h); padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4, 1fr); background: color-mix(in srgb, var(--header) 90%, transparent); backdrop-filter: blur(22px) saturate(160%); border-top: 1px solid var(--hair-strong); }
+.dock { position: fixed; inset-inline: 0; bottom: 0; z-index: 35; height: var(--nav-h); padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4, 1fr); background: color-mix(in srgb, var(--header) 92%, var(--bg)); backdrop-filter: blur(22px) saturate(160%); border-top: 1px solid var(--hair-strong); }
 .dock > * { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; padding-top: .45rem; font-size: .7rem; font-weight: 600; color: var(--dim); min-width: 0; }
 .dock svg { width: 1.35rem; height: 1.35rem; }
 .dock [aria-current=page], .dock [aria-expanded=true] { color: var(--accent-text); }
 .dock [aria-current=page]::before { content: ""; position: absolute; top: -1px; left: 50%; width: .7rem; height: .72rem; transform: translateX(-50%); background: var(--ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 68%, 0 100%); }
+
+/* The sign-in page: the light of a stained-glass window, high on the wall. */
+.window-light { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.window-light img { position: absolute; max-width: none; left: 50%; top: -22rem; width: 74rem; height: 74rem; margin-left: -37rem; border-radius: 50%; opacity: .5; filter: blur(34px) saturate(1.5); mask-image: radial-gradient(closest-side, #000 20%, transparent 88%); }
+[data-tone=light] .window-light img { opacity: .28; }
 
 /* ---------------------------------------------------------------- pages */
 .page { margin-inline: auto; padding: var(--page-top) 1rem 3.5rem; }

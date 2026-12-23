@@ -89,11 +89,14 @@ function ChangeServer() {
   return app?.changeServer ? <button type="button" className="btn btn-ghost w-full" onClick={() => app.changeServer!()}>{t('Changer de serveur')}</button> : null
 }
 
+const WindowLight = () => <div className="window-light" aria-hidden><img src="avatars/back-violet.webp" alt="" /></div>
+
 function Center({ children, coffee }: { children: ReactNode; coffee?: boolean }) {
   return (
     <div className="flex min-h-full items-center justify-center p-6">
+      <WindowLight />
       <div className="w-full max-w-md">
-        <div className="surface rounded-2xl p-8 shadow-2xl fade-in">{children}</div>
+        <div className="surface p-8 !shadow-2xl fade-in">{children}</div>
         <div className="mt-4"><LanguagePicker compact /></div>
         {coffee && <Coffee className="mt-14" />}
       </div>
@@ -173,9 +176,10 @@ function Login({ siteName, portal, quick }: { siteName: string; portal: { url: s
   if (all.length > 0 && who === null) {
     return (
       <div className="flex min-h-full flex-col items-center px-5 py-10 fade-in sm:justify-center">
+        <WindowLight />
         <LogoMark size={132} className="owl-float mb-3" />
         <h1 className="text-3xl">{siteName.trim().toLowerCase() === 'athenaeum' ? <Wordmark height={72} className="mx-auto" /> : <SiteName name={siteName} />}</h1>
-        <h2 className="mb-6 mt-7 text-2xl font-semibold">{t('Qui lit aujourd\'hui ?')}</h2>
+        <h2 className="mb-7 mt-7 text-[1.7rem] font-bold tracking-[-.015em]">{t('Qui lit aujourd\'hui ?')}</h2>
         {all.length > 18 && <input className="input mb-6 max-w-xs" value={find} onChange={e => setFind(e.target.value)} placeholder={t('Chercher un nom')} aria-label={t('Chercher un nom')} />}
         <ul className="flex max-w-5xl flex-wrap justify-center gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-7">
           {shown.map(p => (
