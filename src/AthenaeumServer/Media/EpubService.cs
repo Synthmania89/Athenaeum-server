@@ -11,6 +11,61 @@ public static class EpubService
 {
     private static readonly XNamespace Dc = "http://purl.org/dc/elements/1.1/";
 
+    private static readonly Dictionary<string, string> Types = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".xhtml"] = "application/xhtml+xml", [".html"] = "application/xhtml+xml", [".htm"] = "application/xhtml+xml", [".xml"] = "application/xml", [".opf"] = "application/oebps-package+xml", [".ncx"] = "application/x-dtbncx+xml",
+        [".css"] = "text/css", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png", [".gif"] = "image/gif", [".webp"] = "image/webp", [".svg"] = "image/svg+xml", [".avif"] = "image/avif",
+        [".ttf"] = "font/ttf", [".otf"] = "font/otf", [".woff"] = "font/woff", [".woff2"] = "font/woff2", [".mp3"] = "audio/mpeg", [".m4a"] = "audio/mp4", [".mp4"] = "video/mp4", [".smil"] = "application/smil+xml",
+    };
+
+    /// <summary>Why a book cannot be opened: "missing", "locked" (no right to read it, or in use), "damaged", "protected" (sold with a lock), or null when it can.</summary>
+    public static string? Problem(string book)
+    {
+        if (!File.Exists(book)) return "missing";
+        try
+        {
+            using var stream = new FileStream(book, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+            // Fonts are often scrambled in books that are not protected: only a licence, or an encrypted text, says that a book is.
+            if (zip.GetEntry("META-INF/rights.xml") != null || zip.GetEntry("META-INF/license.lcpl") != null) return "protected";
+            if (zip.GetEntry("META-INF/encryption.xml") is { } lockFile)
+            {
+                using var s = lockFile.Open();
+                if (XDocument.Load(s).Descendants().Any(e => e.Name.LocalName == "CipherReference" && ((string?)e.Attribute("URI"))?.Split('?')[0] is { } uri && Path.GetExtension(uri).ToLowerInvariant() is ".xhtml" or ".html" or ".htm")) return "protected";
+            }
+            return zip.Entries.Any(e => e.FullName.EndsWith(".opf", StringComparison.OrdinalIgnoreCase)) ? null : "damaged";
+        }
+        catch (InvalidDataException) { return "damaged"; }
+        catch (System.Xml.XmlException) { return null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "locked"; }
+    }
+
+    /// <summary>
+    /// One file of the book. Names are compared as they are written, then without regard to capitals, escapes or slashes: many books point
+    /// to "Text/Chapter%201.xhtml" and hold "text\\Chapter 1.xhtml". Null: not in the book.
+    /// </summary>
+    public static async Task<(byte[] Data, string Mime)?> FileAsync(string book, string name, CancellationToken ct)
+    {
+        static string Plain(string s) => Uri.UnescapeDataString(s).Replace('\\', '/').TrimStart('/').ToLowerInvariant();
+        try
+        {
+            await using var stream = new FileStream(book, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536, FileOptions.Asynchronous | FileOptions.RandomAccess);
+            using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+            var entry = zip.GetEntry(name) ?? zip.Entries.FirstOrDefault(e => Plain(e.FullName) == Plain(name));
+            // A book without its first file, which only says where the contents are: they are found anyway.
+            if (entry == null && name == "META-INF/container.xml" && zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(".opf", StringComparison.OrdinalIgnoreCase)) is { } opf)
+                return (System.Text.Encoding.UTF8.GetBytes($"<container xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\" version=\"1.0\"><rootfiles><rootfile full-path=\"{System.Security.SecurityElement.Escape(opf.FullName.Replace('\\', '/'))}\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>"), "application/xml");
+            // Asked for by the reader for every book, and hardly ever there.
+            if (entry == null && name == "META-INF/com.apple.ibooks.display-options.xml") return ("<display_options/>"u8.ToArray(), "application/xml");
+            if (entry == null || entry.Length > 200_000_000) return null;
+            await using var s = entry.Open();
+            using var ms = new MemoryStream((int)entry.Length);
+            await s.CopyToAsync(ms, ct);
+            return (ms.ToArray(), Types.GetValueOrDefault(Path.GetExtension(entry.FullName), "application/octet-stream"));
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException) { return null; }
+    }
+
     public static EpubInfo? Read(string path)
     {
         using var zip = ZipFile.OpenRead(path);

@@ -36,6 +36,8 @@ public class Library
     public string? MetadataLanguage { get; set; }
     /// <summary>Custom tile image key (uploaded), or null to use a series collage.</summary>
     public string? CoverKey { get; set; }
+    /// <summary>"rtl", "ltr" or "vertical" for every series of this library; null = worked out for each one (<see cref="Media.Reading"/>).</summary>
+    public string? ReadingMode { get; set; }
     public DateTime? LastScanAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -72,6 +74,16 @@ public class Series
     /// <summary>Wide banner image from a metadata provider (AniList banner, Audible hero), used behind the series page.</summary>
     public string? BackdropKey { get; set; }
     public string? BackdropBlurhash { get; set; }
+    /// <summary>Where the banner comes from: a source ("anilist", "tmdb"), "chosen" by an administrator, or "glass:&lt;cover&gt;" when the server drew it. Null: an old one, from a source.</summary>
+    public string? BackdropSource { get; set; }
+    /// <summary>Country it comes from ("jp", "kr", "cn"), from a source or from its genres and folders. Empty: looked for and not known. Null: not looked for yet.</summary>
+    public string? Origin { get; set; }
+    /// <summary>Drawn in one long strip (webtoon). Null: not known.</summary>
+    public bool? LongStrip { get; set; }
+    /// <summary>"rtl", "ltr" or "vertical", chosen by an administrator for this series.</summary>
+    public string? ReadingMode { get; set; }
+    /// <summary>Last search for a banner.</summary>
+    public DateTime? BackdropCheckedAt { get; set; }
     public double? Rating { get; set; }
     /// <summary>True when the cover was chosen by an admin or a metadata provider; the scanner then leaves it alone.</summary>
     public bool CoverLocked { get; set; }

@@ -66,7 +66,7 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["apps.others"] = "true",
         ["scan.intervalHours"] = "6",
         ["scan.watchFolders"] = "true",
-        ["scan.threads"] = "4",
+        ["scan.threads"] = "2",
         ["cache.pagesMaxGb"] = "5",
         ["reader.pageQuality"] = "85",
         ["home.rowSize"] = "24",
@@ -94,17 +94,22 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         // The owl and the letters: rainbow, or in the theme colours a (uncial) or b (royal).
         ["ui.logo"] = "rainbow",
         ["metadata.custom"] = "[]",
-        ["metadata.order.comic"] = "comicvine,metron,gcd,itunes,googlebooks",
-        ["metadata.order.manga"] = "mangadex,anilist,mangaupdates,mal",
-        ["metadata.order.book"] = "googlebooks,itunes,openlibrary,hardcover",
-        ["metadata.order.audiobook"] = "audible,audnexus,itunes,googlebooks,openlibrary",
-        ["metadata.order.podcast"] = "itunes,podcastindex,fyyd,rss",
+        ["metadata.order.comic"] = "comicvine,metron,gcd,itunes,googlebooks,inventaire,wikidata",
+        ["metadata.order.manga"] = "mangadex,anilist,mangaupdates,mal,kitsu,wikidata",
+        ["metadata.order.book"] = "googlebooks,itunes,openlibrary,hardcover,inventaire,wikidata",
+        ["metadata.order.audiobook"] = "audible,audnexus,itunes,audiosilo,googlebooks,openlibrary,librivox,musicbrainz,inventaire,wikidata",
+        ["metadata.order.podcast"] = "itunes,podcastindex,podchaser,fyyd,rss",
         ["metadata.autoAfterScan"] = "true",
         ["metadata.autoMatchScore"] = "85",
         ["metadata.aggregate"] = "true",
         ["metadata.replaceCovers"] = "true",
         ["metadata.updateTitle"] = "false",
         ["metadata.retryDays"] = "30",
+        // Banners: look at the films and series made from the books, and draw a window of glass when there is none.
+        ["banners.search"] = "true",
+        ["banners.glass"] = "true",
+        // Sources that came with a new version are added once to the orders already saved: the ones known so far.
+        ["metadata.sourcesKnown"] = "",
     };
 
     private Dictionary<string, string>? _cache;

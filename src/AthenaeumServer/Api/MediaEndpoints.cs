@@ -1,3 +1,4 @@
+using AthenaeumServer.Background;
 using System.Text.RegularExpressions;
 using AthenaeumServer.Auth;
 using AthenaeumServer.Data;
@@ -30,49 +31,39 @@ public static partial class MediaEndpoints
         var api = app.MapGroup("/api/items/{id:int}").RequireAuthorization();
 
         // One page of a comic, manga, image folder or PDF. ?w= returns a smaller WebP (thumbnail strip, data saver).
-        api.MapGet("/pages/{n:int}", async (int id, int n, HttpContext ctx, AppDb db, IMemoryCache cache, UserService users,
-            ArchiveService archives, PdfService pdf, ImageService images, AppOptions options, SettingsService settings, CancellationToken ct, int? w = null) =>
+        api.MapGet("/pages/{n:int}", async (int id, int n, HttpContext ctx, AppDb db, IMemoryCache cache, UserService users, PageService pages, CancellationToken ct, int? w = null) =>
         {
             var item = await Lookup(id, db, cache, ct);
             if (item == null || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult)) return Results.NotFound();
-            if (n < 0 || n >= item.PageCount) return Results.NotFound();
-            var version = ImageService.KeyFor(item.Signature)[..8];
-            var quality = Math.Clamp(settings.GetInt("reader.pageQuality"), 50, 100);
+            using var _ = Courtesy.Serving();
+            var page = await pages.GetAsync(new Item { Id = item.Id, Path = item.Path, Pages = item.Pages, PageCount = item.PageCount, Format = item.Format, Signature = item.Signature }, n, w is > 0 ? w : null, ct);
+            if (page == null) return Results.NotFound();
             ctx.Response.Headers.CacheControl = Immutable;
+            return page.File != null ? Results.File(page.File, page.Mime) : Results.Bytes(page.Data!, page.Mime);
+        });
 
-            if (item.Format == ItemFormat.Pdf)
-            {
-                var width = Math.Clamp(w ?? 1600, 200, 3000);
-                var file = Path.Combine(options.PageCacheDir, "pdf", $"{id}-{version}", $"{n}-{width}.jpg");
-                if (!File.Exists(file))
-                {
-                    var bytes = await Task.Run(() => pdf.Render(item.Path, n, width, SkiaSharp.SKEncodedImageFormat.Jpeg, quality), ct);
-                    if (bytes == null) return Results.NotFound();
-                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                    await File.WriteAllBytesAsync(file, bytes, ct);
-                }
-                return Results.File(file, "image/jpeg");
-            }
+        // Asked before an EPUB is opened: a book that cannot be read says why, at once.
+        api.MapGet("/epub", async (int id, HttpContext ctx, AppDb db, IMemoryCache cache, UserService users, CancellationToken ct) =>
+        {
+            var item = await Lookup(id, db, cache, ct);
+            if (item == null || item.Format != ItemFormat.Epub || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult)) return Results.NotFound();
+            using var _ = Courtesy.Serving();
+            return Results.Ok(new { problem = await Task.Run(() => EpubService.Problem(item.Path), ct) });
+        });
 
-            var entity = new Item { Id = item.Id, Path = item.Path, Pages = item.Pages, Format = item.Format, Signature = item.Signature };
-            if (w is > 0)
-            {
-                var width = Math.Clamp(w.Value, 64, 3000);
-                var file = Path.Combine(options.PageCacheDir, "resized", $"{id}-{version}", $"{n}-{width}.webp");
-                if (!File.Exists(file))
-                {
-                    var page = await archives.ReadPageAsync(entity, n, ct);
-                    if (page == null) return Results.NotFound();
-                    var small = await Task.Run(() => images.Resize(page.Value.Data, width, quality), ct);
-                    if (small == null) return Results.File(page.Value.Data, page.Value.Mime);
-                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                    await File.WriteAllBytesAsync(file, small, ct);
-                }
-                return Results.File(file, "image/webp");
-            }
-
-            var original = await archives.ReadPageAsync(entity, n, ct);
-            return original == null ? Results.NotFound() : Results.File(original.Value.Data, original.Value.Mime);
+        // One file of an EPUB: the reader takes the chapters as they are read, not the whole book first. The version is in the address, so they
+        // can be kept for ever. Opened by itself, a chapter is only a document: no script of a book runs here.
+        api.MapGet("/epub/{version}/{**path}", async (int id, string version, string path, HttpContext ctx, AppDb db, IMemoryCache cache, UserService users, CancellationToken ct) =>
+        {
+            var item = await Lookup(id, db, cache, ct);
+            if (item == null || item.Format != ItemFormat.Epub || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult) || !File.Exists(item.Path)) return Results.NotFound();
+            using var _ = Courtesy.Serving();
+            var file = await EpubService.FileAsync(item.Path, path, ct);
+            if (file == null) return Results.NotFound();
+            ctx.Response.Headers.CacheControl = Immutable;
+            ctx.Response.Headers.ContentSecurityPolicy = "sandbox; script-src 'none'; object-src 'none'";
+            ctx.Response.Headers.XContentTypeOptions = "nosniff";
+            return Results.Bytes(file.Value.Data, file.Value.Mime);
         });
 
         // The whole file, with range support: EPUB and PDF readers load it directly; also used for downloads.
@@ -89,6 +80,7 @@ public static partial class MediaEndpoints
                 _ => "application/octet-stream",
             };
             ctx.Response.Headers.CacheControl = "private, max-age=86400";
+            ctx.Response.RegisterForDispose(Courtesy.Serving());
             return Results.File(item.Path, mime, download ? Path.GetFileName(item.Path) : null, enableRangeProcessing: true);
         });
 

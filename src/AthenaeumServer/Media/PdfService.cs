@@ -12,11 +12,37 @@ namespace AthenaeumServer.Media;
 public class PdfService(ILogger<PdfService> log)
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static int _readers;
     private readonly ConcurrentDictionary<string, (int W, int H)> _nativeSize = new();
+
+    /// <summary>For the scan: whoever is waiting for a page goes first, or a library of PDF would keep it waiting for hours.</summary>
+    private static void WaitLast()
+    {
+        while (true)
+        {
+            while (Volatile.Read(ref _readers) > 0) Thread.Sleep(40);
+            Gate.Wait();
+            if (Volatile.Read(ref _readers) == 0) return;
+            Gate.Release();
+        }
+    }
+
+    /// <summary>A page for somebody who is reading.</summary>
+    public async Task<byte[]?> RenderAsync(string path, int index, int width, SKEncodedImageFormat format, int quality)
+    {
+        Interlocked.Increment(ref _readers);
+        try
+        {
+            await Gate.WaitAsync();
+            try { return await Task.Run(() => Draw(path, index, width, format, quality)); }
+            finally { Gate.Release(); }
+        }
+        finally { Interlocked.Decrement(ref _readers); }
+    }
 
     public int PageCount(string path)
     {
-        Gate.Wait();
+        WaitLast();
         try
         {
             using var doc = DocLib.Instance.GetDocReader(path, new PageDimensions(1.0));
@@ -29,7 +55,13 @@ public class PdfService(ILogger<PdfService> log)
     /// <summary>Renders one page at the given width and returns encoded bytes (JPEG for pages, it is far smaller than PNG for scans).</summary>
     public byte[]? Render(string path, int index, int width, SKEncodedImageFormat format = SKEncodedImageFormat.Jpeg, int quality = 85)
     {
-        Gate.Wait();
+        WaitLast();
+        try { return Draw(path, index, width, format, quality); }
+        finally { Gate.Release(); }
+    }
+
+    private byte[]? Draw(string path, int index, int width, SKEncodedImageFormat format, int quality)
+    {
         try
         {
             var key = $"{path}|{index}";
@@ -48,6 +80,5 @@ public class PdfService(ILogger<PdfService> log)
             return ImageService.EncodeBgra(bgra, page.GetPageWidth(), page.GetPageHeight(), format, quality);
         }
         catch (Exception ex) { log.LogWarning(ex, "PDF render failed: {Path} p{Page}", path, index); return null; }
-        finally { Gate.Release(); }
     }
 }

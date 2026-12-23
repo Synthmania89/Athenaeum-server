@@ -7,11 +7,12 @@ import atkinsonItalic from '@fontsource-variable/atkinson-hyperlegible-next/file
 import dyslexic from '@fontsource/opendyslexic/files/opendyslexic-latin-400-normal.woff2?url'
 import dyslexicBold from '@fontsource/opendyslexic/files/opendyslexic-latin-700-normal.woff2?url'
 import { useNavigate } from '@tanstack/react-router'
-import ePub, { type Book, type Contents, type Location, type NavItem, type Rendition } from 'epubjs'
+import type { Book, Contents, Location, NavItem, Rendition } from 'epubjs'
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Download, List, Maximize, Minus, MonitorSmartphone, Plus, RectangleVertical, Settings2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fileUrl, itemLabel, type ItemDetail } from '../api'
 import { useProgressSaver } from '../progress'
+import { epubSource } from './epubSource'
 import { cfiFromPointer, pointerFromCfi } from './pointer'
 import { savePref } from '../userPrefs'
 import { isRtl, t } from '../i18n'
@@ -115,6 +116,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   const [panel, setPanel] = useState<'settings' | 'toc' | null>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [tries, setTries] = useState(0)
   const [toc, setToc] = useState<NavItem[]>([])
   const [percent, setPercent] = useState(item.card.progress?.percent ?? 0)
   const [chapter, setChapter] = useState('')
@@ -142,16 +144,17 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       if (item.nextId) void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true })
       return
     }
-    playPageTurn()
+    playPageTurn(back.current ? 1 : -1)
     turned.current = true
     void r.next()
   }, [item.nextId, navigate])
-  const prev = useCallback(() => { const r = rendition.current; if (!r) return; playPageTurn(); turned.current = true; void r.prev() }, [])
+  const prev = useCallback(() => { const r = rendition.current; if (!r) return; playPageTurn(back.current ? -1 : 1); turned.current = true; void r.prev() }, [])
 
   // Open the book once.
   useEffect(() => {
     if (!host.current) return
-    const b = ePub(new URL(fileUrl(item.card.id), document.baseURI).href, { openAs: 'epub' })
+    const source = epubSource(item)
+    const b = source.book
     book.current = b
     const r = b.renderTo(host.current, {
       width: '100%', height: '100%', flow: 'paginated', allowScriptedContent: false,
@@ -220,7 +223,10 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     anchor.current = null
     let resolve = () => {}
     cut.current = { done: new Promise<void>(f => { resolve = f }), resolve: () => resolve() }
-    b.ready
+    // Whatever happens, nobody is left in front of a page that says "opening".
+    const late = window.setTimeout(() => { if (!gone && !live.current) setError(t('Le livre met trop de temps à s\'ouvrir.')) }, 60_000)
+    source.broken.catch((e: Error) => { if (!gone && !live.current) setError(e.message) })
+    source.open()
       .then(() => { back.current = (b as unknown as { package?: { metadata?: { direction?: string } } }).package?.metadata?.direction === 'rtl'; if (!gone) setRtlBook(back.current) })
       .then(() => { const json = cuts.load(item); if (json) { try { b.locations.load(json) } catch { /* cut again below */ } } })
       // The last pages were read in KOReader: its place, in our own terms.
@@ -246,9 +252,11 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
         anchor.current = found ?? (r.currentLocation() as unknown as Location | undefined)?.start?.cfi ?? null
         if (asked) place.current = { percent: percentAt(asked, r.location), moved: true }
         live.current = true
+        source.shown()
         // Opening a started book puts it first in "Continue"; its place does not change.
         if (saved && found) keep()
         setPercent(place.current.percent)
+        setError(null)
         setReady(true)
       })
       .then(() => b.loaded.navigation).then(nav => { if (!gone) setToc(nav.toc) })
@@ -259,7 +267,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
           (b.locations as unknown as { pause: number }).pause = 15
           await b.locations.generate(CUT)
           if (gone) return
-          cuts.save(item, b.locations.save())
+          // A chapter that did not come would move every percentage.
+          if (!source.failed()) cuts.save(item, b.locations.save())
         }
         if (anchor.current && (saved || asked || place.current.moved)) {
           place.current.percent = percentAt(anchor.current)
@@ -268,7 +277,11 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
         }
         cut.current?.resolve()
       })
-      .catch((e: unknown) => { if (!gone) setError(e instanceof Error ? e.message : String(e)) })
+      .catch((e: unknown) => {
+        if (gone) return
+        // The book is open: only what was being prepared around it failed.
+        if (live.current) { console.warn('EPUB', e); cut.current?.resolve() } else setError(e instanceof Error ? e.message : String(e))
+      })
 
     // The page area changes with the window and the audio bar: lay the book out again around the same place.
     let sized = 0
@@ -286,6 +299,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     return () => {
       gone = true
       live.current = false
+      window.clearTimeout(late)
       ro.disconnect()
       window.clearTimeout(sized)
       setReader(null)
@@ -294,7 +308,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       rendition.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.card.id])
+  }, [item.card.id, tries])
 
   /** Change the layout, then show the page that holds the reader's place. */
   const relayout = useCallback((change: () => void) => {
@@ -386,12 +400,16 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       <button aria-label={t(rtlBook ? 'Page suivante' : 'Page précédente')} className="absolute bottom-12 left-0 top-12 z-10 w-[12%] cursor-w-resize" onClick={rtlBook ? next : prev} />
       <button aria-label={t(rtlBook ? 'Page précédente' : 'Page suivante')} className="absolute bottom-12 right-0 top-12 z-10 w-[12%] cursor-e-resize" onClick={rtlBook ? prev : next} />
 
-      {!ready && !error && <div className="absolute inset-0 grid place-items-center text-sm opacity-60">{t('Ouverture du livre…')}</div>}
+      {!ready && !error && <div className="absolute inset-0 grid place-items-center text-sm"><span className="flex items-center gap-3 opacity-60"><span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />{t('Ouverture du livre…')}</span></div>}
       {error && (
-        <div className="absolute inset-0 grid place-items-center p-6 text-center">
+        <div className="absolute inset-0 z-10 grid place-items-center p-6 text-center">
           <div>
-            <p className="mb-4">{t('Ce fichier EPUB ne peut pas être affiché : {msg}', { msg: error })}</p>
-            <a className="btn btn-primary" href={fileUrl(item.card.id)} download><Download size={18} />{t('Télécharger')}</a>
+            <p className="mx-auto mb-5 max-w-md leading-relaxed">{error}</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button className="btn btn-primary" onClick={() => { setError(null); setReady(false); setTries(n => n + 1) }}>{t('Réessayer')}</button>
+              <a className="btn hover:bg-black/10" href={fileUrl(item.card.id)} download><Download size={18} />{t('Télécharger')}</a>
+              <button className="btn hover:bg-black/10" onClick={close}>{t('Retour')}</button>
+            </div>
           </div>
         </div>
       )}

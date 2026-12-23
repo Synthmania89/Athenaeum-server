@@ -9,10 +9,13 @@ export type NumberKind = 'none' | 'volume' | 'chapter' | 'issue' | 'episode'
 
 export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string; pointer?: string | null }
 export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null }
+/** Where a drawn series comes from: Japan, Korea or China. */
+export type DrawnType = 'manga' | 'manhwa' | 'manhua'
+export type ReadingWay = 'rtl' | 'ltr' | 'vertical'
 export interface SeriesCard {
   id: number; libraryId: number; name: string; cover: string | null; blurhash: string | null; aspect: number; itemCount: number; year: number | null; authors: string | null; addedAt: string; updatedAt: string; readPercent: number
   kind?: LibraryKind | null; genres?: string | null; language?: string | null; status?: string | null; ageRating?: string | null; rating?: number | null
-  totalPages?: number; totalDuration?: number; finished?: number; formats?: string[] | null
+  totalPages?: number; totalDuration?: number; finished?: number; formats?: string[] | null; origin?: DrawnType | null
 }
 export interface ItemCard { id: number; seriesId: number; format: ItemFormat; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
 export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind }
@@ -26,6 +29,9 @@ export interface SeriesDetail {
   metadataFetchedAt: string | null; items: ItemCard[]; continueItemId: number | null
   /** Linked audiobooks or books, by item id. */
   companions: Record<string, Companion[]>
+  origin: DrawnType | null
+  /** How it is read when the person has not chosen; the choice of an administrator, if any. */
+  reading: ReadingWay | null; readingMode: ReadingWay | null
 }
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
@@ -34,7 +40,7 @@ export interface ItemDetail {
   authors: string | null; narrators: string | null; genres: string | null; publisher: string | null; language: string | null; isbn: string | null
   size: number; path: string; tracks: Track[]; chapters: Chapter[]; prevId: number | null; nextId: number | null; version: string
   providerIds: string; lockedFields: string; coverLocked: boolean; links: ExternalLink[]; metadataFetchedAt: string | null; publishedAt: string | null
-  companions: Companion[]
+  companions: Companion[]; origin: DrawnType | null; reading: ReadingWay | null
 }
 /** The other form of the same book: the text of an audiobook, or the audiobook of a text. */
 export interface Companion { card: ItemCard; seriesName: string; libraryName: string; libraryId: number; kind: LibraryKind; authors: string | null; narrators: string | null }

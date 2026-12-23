@@ -39,6 +39,7 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
 {
     private readonly List<FileSystemWatcher> _watchers = [];
     private readonly ConcurrentDictionary<int, Timer> _debounce = new();
+    private readonly ConcurrentDictionary<int, DateTime> _ran = new();
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -49,6 +50,7 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
             try
             {
                 await scanner.ScanAsync(id, force, ct);
+                _ran[id] = DateTime.UtcNow;
                 users.Invalidate();
                 if (settings.GetBool("metadata.autoAfterScan"))
                 {
@@ -80,7 +82,15 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
         }
     }
 
-    /// <summary>A change in a library folder triggers a quick rescan of that library 60 s later.</summary>
+    /// <summary>One minute after the last change, but ten minutes after the last scan: a folder where something is always being written would never leave the disk alone.</summary>
+    private TimeSpan Soon(int id)
+    {
+        var calm = TimeSpan.FromSeconds(60);
+        var rest = _ran.TryGetValue(id, out var last) ? last + TimeSpan.FromMinutes(10) - DateTime.UtcNow : TimeSpan.Zero;
+        return rest > calm ? rest : calm;
+    }
+
+    /// <summary>A change in a library folder triggers a quick rescan of that library.</summary>
     public void SetupWatchers()
     {
         foreach (var w in _watchers) w.Dispose();
@@ -95,8 +105,8 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
                 var w = new FileSystemWatcher(path) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.LastWrite, InternalBufferSize = 64 * 1024 };
                 var id = lib.Id;
                 void Changed(object? _, FileSystemEventArgs e) => _debounce.AddOrUpdate(id,
-                    _ => new Timer(_ => queue.Enqueue(id, false), null, TimeSpan.FromSeconds(60), Timeout.InfiniteTimeSpan),
-                    (_, t) => { t.Change(TimeSpan.FromSeconds(60), Timeout.InfiniteTimeSpan); return t; });
+                    _ => new Timer(_ => queue.Enqueue(id, false), null, Soon(id), Timeout.InfiniteTimeSpan),
+                    (_, t) => { t.Change(Soon(id), Timeout.InfiniteTimeSpan); return t; });
                 w.Created += Changed; w.Deleted += Changed; w.Changed += Changed; w.Renamed += Changed;
                 w.EnableRaisingEvents = true;
                 _watchers.Add(w);

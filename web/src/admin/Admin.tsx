@@ -16,7 +16,7 @@ import { Modal, Spinner } from '../components/Modal'
 import { locale, t } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
-import { CustomProviders, KindOrders, SourceCards } from './Sources'
+import { BannersCard, CustomProviders, KindOrders, SourceCards } from './Sources'
 import { CustomCss, HomeSettings, RestartBanner, ServerCard, ServerPaths } from './System'
 
 interface ScanResult { libraryId: number; libraryName: string; startedAt: string; seconds: number; found: number; added: number; updated: number; removed: number; unchanged: number; errors: number; message: string | null }
@@ -184,6 +184,7 @@ export function AdminMetadata() {
   return (
     <Page title={t('Métadonnées')} subtitle={t('Des sources par type, dans l\'ordre choisi, avec leurs clés API. Les sources de secours complètent ce que la principale n\'a pas trouvé.')}>
       <KindOrders flash={flash} />
+      {settings.data && <BannersCard values={settings.data} flash={flash} />}
       <SourceCards flash={flash} />
       {settings.data && <CustomProviders raw={settings.data['metadata.custom'] ?? '[]'} onSaved={() => { void qc.invalidateQueries({ queryKey: ['admin'] }); flash(t('Enregistré.')) }} />}
       {settings.data && <CoreSettings title={t('Comportement')} values={settings.data} onSaved={() => flash(t('Réglages enregistrés.'))} fields={[

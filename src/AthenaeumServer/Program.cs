@@ -38,6 +38,9 @@ try
     });
     builder.Host.UseWindowsService(o => o.ServiceName = SystemAdmin.ServiceName);
     builder.Host.UseSystemd();
+    // Books are read from disks that can take their time: a few slow reads must not leave everybody else without a thread.
+    ThreadPool.GetMinThreads(out var workers, out var ports);
+    ThreadPool.SetMinThreads(Math.Max(workers, 48), Math.Max(ports, 48));
     // Port, Base URL and folders: the machine file written by the installers and the admin page.
     ServerConfig.AddTo(builder.Configuration);
     if (!ServerConfig.HasExplicitUrls(builder.Configuration)) builder.WebHost.UseUrls(ServerConfig.DefaultUrls);
@@ -93,6 +96,8 @@ try
     s.AddSingleton<Owls>();
     s.AddSingleton<ArchiveService>();
     s.AddSingleton<PdfService>();
+    s.AddSingleton<PageService>();
+    s.AddHostedService(sp => sp.GetRequiredService<PageService>());
     s.AddSingleton<AudioProbe>();
     s.AddSingleton<ScanStatus>();
     s.AddSingleton<ScanQueue>();
@@ -100,6 +105,9 @@ try
     s.AddSingleton<CustomProviderRegistry>();
     s.AddSingleton<MetadataService>();
     s.AddHostedService(sp => sp.GetRequiredService<MetadataService>());
+    s.AddHostedService<OriginService>();
+    s.AddSingleton<BannerService>();
+    s.AddHostedService(sp => sp.GetRequiredService<BannerService>());
     s.AddHostedService<ScanWorker>();
     s.AddSingleton<AthenaeumServer.Podcasts.FeedReader>();
     s.AddSingleton<AthenaeumServer.Podcasts.PodcastService>();
@@ -131,7 +139,7 @@ try
         o.EnableForHttps = true;
         o.Providers.Add<BrotliCompressionProvider>();
         o.Providers.Add<GzipCompressionProvider>();
-        o.MimeTypes = ["application/json", "text/plain", "text/html", "application/javascript", "text/javascript", "text/css", "image/svg+xml", "application/manifest+json"];
+        o.MimeTypes = ["application/json", "text/plain", "text/html", "application/javascript", "text/javascript", "text/css", "image/svg+xml", "application/manifest+json", "application/xhtml+xml", "application/xml", "application/x-dtbncx+xml", "application/oebps-package+xml"];
     });
     s.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
     s.Configure<ForwardedHeadersOptions>(o =>

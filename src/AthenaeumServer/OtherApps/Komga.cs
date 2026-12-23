@@ -284,7 +284,7 @@ public static class Komga
         metadata = new
         {
             status = Status(s), statusLock = false, created = Iso(s.AddedAt), lastModified = Iso(s.UpdatedAt), title = s.Name, titleLock = false, titleSort = s.SortName, titleSortLock = false, summary = s.Summary ?? "", summaryLock = false,
-            readingDirection = s.Library?.Kind == LibraryKind.Manga ? "RIGHT_TO_LEFT" : "LEFT_TO_RIGHT", readingDirectionLock = false, publisher = s.Publisher ?? "", publisherLock = false,
+            readingDirection = Media.Reading.ModeOf(s.Library?.Kind ?? LibraryKind.Comic, s.Origin, s.LongStrip, s.ReadingMode, s.Library?.ReadingMode) switch { "rtl" => "RIGHT_TO_LEFT", "vertical" => "WEBTOON", _ => "LEFT_TO_RIGHT" }, readingDirectionLock = false, publisher = s.Publisher ?? "", publisherLock = false,
             ageRating = s.Adult == true ? 18 : (int?)null, ageRatingLock = false, language = s.Language is { Length: >= 2 and <= 5 } l ? l : "", languageLock = false, genres = List(s.Genres), genresLock = false, tags = List(s.Tags), tagsLock = false,
             totalBookCount = (int?)null, totalBookCountLock = false, sharingLabels = Array.Empty<string>(), sharingLabelsLock = false, links = Array.Empty<object>(), linksLock = false, alternateTitles = Array.Empty<object>(), alternateTitlesLock = false,
         },

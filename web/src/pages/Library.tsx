@@ -4,7 +4,7 @@ import { useParams } from '@tanstack/react-router'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDownAZ, ArrowUpZA, ListFilter } from 'lucide-react'
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { api, isSquare, kindLabel, type LibraryKind, type PagedSeries } from '../api'
+import { api, isSquare, kindLabel, type DrawnType, type LibraryKind, type PagedSeries } from '../api'
 import { useCardSize } from '../cardSize'
 import { SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { kindIcon, useLibraries } from '../components/Layout'
@@ -13,6 +13,7 @@ import { SubscribeButton, WaitingShows } from '../podcasts/Podcasts'
 import { t, tn } from '../i18n'
 
 const SORTS = [['name', 'Nom'], ['added', 'Date d\u2019ajout'], ['updated', 'Mise à jour'], ['year', 'Année'], ['count', 'Nombre de tomes'], ['random', 'Aléatoire']] as const
+const TYPE_NAMES: Record<DrawnType, string> = { manga: 'Mangas', manhwa: 'Manhwas', manhua: 'Manhuas' }
 const LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
 /** The whole library in one request, drawn with a virtual grid: thousands of series scroll smoothly. */
@@ -25,6 +26,8 @@ export function LibraryPage() {
   const [letter, setLetter] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
   const q = useDeferredValue(filter)
+  const [type, setType] = useState<DrawnType | null>(null)
+  useEffect(() => setType(null), [id])
   useEffect(() => { sessionStorage.setItem(`ath.sort.${id}`, sort) }, [id, sort])
 
   const params = new URLSearchParams({ sort, dir, limit: '0' })
@@ -38,6 +41,12 @@ export function LibraryPage() {
     staleTime: 30_000,
   })
   const square = lib ? isSquare(lib.kind) : false
+  // Manga, manhwa and manhua share a library: one button for each type it holds.
+  const all = data?.items ?? []
+  // In a manga library, what no source knows is taken for a manga.
+  const originOf = (s: PagedSeries['items'][number]) => s.origin ?? (lib?.kind === 'manga' ? 'manga' : null)
+  const types = (['manga', 'manhwa', 'manhua'] as const).map(k => ({ k, n: all.filter(s => originOf(s) === k).length })).filter(x => x.n > 0)
+  const items = all.filter(s => (type == null || originOf(s) === type) && visible(seriesInfo(s, 'library')))
 
   const Icon = lib ? kindIcon(lib.kind) : null
   return (
@@ -64,8 +73,14 @@ export function LibraryPage() {
         <button aria-pressed={letter == null} onClick={() => setLetter(null)}>{t('Tout')}</button>
         {LETTERS.map(l => <button key={l} aria-pressed={letter === l} onClick={() => setLetter(letter === l ? null : l)}>{l}</button>)}
       </div>
+      {(types.length > 1 || type) && (
+        <div className="-mt-3 mb-6 flex flex-wrap gap-2">
+          <button className={`chip ${type == null ? 'chip-accent' : ''}`} aria-pressed={type == null} onClick={() => setType(null)}>{t('Tout')}</button>
+          {types.map(x => <button key={x.k} className={`chip ${type === x.k ? 'chip-accent' : ''}`} aria-pressed={type === x.k} onClick={() => setType(type === x.k ? null : x.k)}>{t(TYPE_NAMES[x.k])}<span className="ms-1.5 opacity-60">{x.n}</span></button>)}
+        </div>
+      )}
       {lib?.kind === 'podcast' && <WaitingShows library={lib.id} />}
-      {isLoading && !data ? <Spinner /> : <VirtualGrid items={(data?.items ?? []).filter(s => visible(seriesInfo(s, 'library')))} square={square} kind={lib?.kind} />}
+      {isLoading && !data ? <Spinner /> : <VirtualGrid items={items} square={square} kind={lib?.kind} />}
     </div>
   )
 }

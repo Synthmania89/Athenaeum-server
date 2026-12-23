@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, ArrowLeftRight, BookOpen, ChevronLeft, ChevronRight, Columns2, Maximize, MonitorSmartphone, RectangleVertical, Rows3, Settings2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, Maximize, MonitorSmartphone, RectangleVertical, Settings2 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { itemLabel, pageUrl, type ItemDetail } from '../api'
 import { freshItem, useProgressSaver } from '../progress'
@@ -14,21 +14,41 @@ import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
 
 const EpubReader = lazy(() => import('./EpubReader'))
 
-type Mode = 'paged' | 'webtoon'
+/** From right to left (manga), from left to right (comics), or one long strip downwards (manhwa, webtoons). */
+type Reading = 'rtl' | 'ltr' | 'vertical'
 type Fit = 'height' | 'width' | 'original'
-type Dir = 'ltr' | 'rtl'
 /** Single page, two pages side by side, or two pages only when the screen is landscape. */
 type Spread = 'single' | 'double' | 'auto'
 
 const pref = <T extends string>(k: string, d: T): T => { try { return (localStorage.getItem(k) as T) ?? d } catch { return d } }
 const setPref = (k: string, v: string) => savePref(k, v)
 
-/** Page width to ask for: what the screen shows, rounded up, or the original on big screens. */
-function pageWidth(fit: Fit, double: boolean) {
+/** Manga, manhwa and manhua are read differently: each has its own settings, a series without a type those of its library. */
+const typeOf = (item: ItemDetail) => item.origin ?? item.kind
+const isReading = (v: string): v is Reading => v === 'rtl' || v === 'ltr' || v === 'vertical'
+
+/** What this person chose: for the series, else for all those of its type. Null: never chose. */
+function chosen(item: ItemDetail): { way: Reading; of: 'series' | 'type' } | null {
+  const one = pref<string>(`ath.reader.series.${item.card.seriesId}`, '')
+  if (isReading(one)) return { way: one, of: 'series' }
+  const all = pref<string>(`ath.reader.${typeOf(item)}.reading`, '')
+  if (isReading(all)) return { way: all, of: 'type' }
+  // Before 2.1 there was one choice for the whole library; it still holds for the series whose type is not known.
+  if (item.origin) return null
+  if (pref<string>(`ath.reader.${item.kind}.mode`, '') === 'webtoon') return { way: 'vertical', of: 'type' }
+  const dir = pref<string>(`ath.reader.${item.kind}.dir`, '')
+  return isReading(dir) ? { way: dir, of: 'type' } : null
+}
+/** Names of the types, as in "for all manhwa". */
+const ALL_OF: Record<string, string> = { manga: 'Pour tous les mangas', manhwa: 'Pour tous les manhwas', manhua: 'Pour tous les manhuas', comic: 'Pour toutes les BD' }
+
+/** Page width to ask for: what the screen shows, rounded up; the page as it is in the file only when asked for. `strip`: the width of the strip, in CSS pixels. */
+function pageWidth(fit: Fit, double: boolean, strip: number | null) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const need = fit === 'height' ? window.innerHeight * 0.72 * dpr : (window.innerWidth / (double ? 2 : 1)) * dpr
-  if (fit === 'original' || need > 1800) return undefined
-  return Math.max(600, Math.ceil(need / 200) * 200)
+  const need = strip != null ? Math.min(window.innerWidth, strip) * dpr : fit === 'height' ? window.innerHeight * 0.72 * dpr : (window.innerWidth / (double ? 2 : 1)) * dpr
+  if (strip == null && fit === 'original') return undefined
+  // Beyond 2400 a page takes much longer to come and looks the same: the server sends it as it is when it is not much larger.
+  return Math.min(2400, Math.max(600, Math.ceil(need / 200) * 200))
 }
 
 /** Back to the page the reader was opened from (book, audiobook, series, home), or the series when there is none. */
@@ -77,10 +97,16 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const saver = useProgressSaver(item.card.id, item.card.seriesId)
   const back = useLeaveReader(item.card.seriesId)
 
-  const kindKey = `ath.reader.${item.kind}`
-  const [mode, setMode] = useState<Mode>('paged')
+  const kindKey = `ath.reader.${typeOf(item)}`
+  const [choice, setChoice] = useState(() => chosen(item))
+  // Pages several times taller than wide are pieces of a strip, whatever the series is said to be.
+  const [strip, setStrip] = useState(false)
+  const auto: Reading = strip ? 'vertical' : item.reading ?? (item.kind === 'manga' ? 'rtl' : 'ltr')
+  const reading = choice?.way ?? auto
+  const mode = reading === 'vertical' ? 'strip' : 'paged'
+  const dir = reading === 'rtl' ? 'rtl' : 'ltr'
   const [fit, setFit] = useState<Fit>('height')
-  const [dir, setDir] = useState<Dir>('ltr')
+  const [stripWidth, setStripWidth] = useState(() => Math.min(100, Math.max(30, Number(pref<string>('ath.reader.strip.width', '100')) || 100)))
   const [spreadMode, setSpreadMode] = useState<Spread>('single')
   const [coverAlone, setCoverAlone] = useState(true)
   const [wide, setWide] = useState<Set<number>>(() => new Set())
@@ -91,15 +117,26 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const [settings, setSettings] = useState(false)
   const opened = useRef<number | null>(null)
 
-  // Defaults per library kind: manga right-to-left, webtoon stays a manual choice.
+  // Each type keeps its own settings; those of the library, from before, until they are changed.
   useEffect(() => {
-    if (!item) return
-    setMode(pref(`${kindKey}.mode`, 'paged'))
-    setFit(pref(`${kindKey}.fit`, 'height'))
-    setDir(pref(`${kindKey}.dir`, item.kind === 'manga' ? 'rtl' : 'ltr'))
-    setSpreadMode(pref(`${kindKey}.spread`, 'single'))
-    setCoverAlone(pref<string>(`${kindKey}.coverAlone`, 'true') !== 'false')
+    const own = <T extends string>(key: string, d: T) => pref<T>(`${kindKey}.${key}`, pref<T>(`ath.reader.${item.kind}.${key}`, d))
+    setFit(own('fit', 'height'))
+    setSpreadMode(own('spread', 'single'))
+    setCoverAlone(own<string>('coverAlone', 'true') !== 'false')
   }, [item, kindKey])
+
+  const choose = (way: Reading) => { savePref(`ath.reader.series.${item.card.seriesId}`, way); setChoice({ way, of: 'series' }) }
+  const chooseForAll = () => { savePref(`ath.reader.${typeOf(item)}.reading`, reading); savePref(`ath.reader.series.${item.card.seriesId}`, ''); setChoice({ way: reading, of: 'type' }) }
+  const automatic = () => {
+    savePref(`ath.reader.series.${item.card.seriesId}`, '')
+    for (const k of [`${kindKey}.reading`, ...(item.origin ? [] : [`ath.reader.${item.kind}.mode`, `ath.reader.${item.kind}.dir`])]) if (pref<string>(k, '')) savePref(k, '')
+    setChoice(null)
+  }
+  const tall = useRef(new Map<number, boolean>())
+  const measured = useCallback((n: number, w: number, h: number) => {
+    tall.current.set(n, h > w * 2.3)
+    if (tall.current.size >= 2 && [...tall.current.values()].filter(Boolean).length >= 2 && [...tall.current.values()].filter(Boolean).length > tall.current.size / 2) setStrip(true)
+  }, [])
 
   // window.Athenaeum.reader for plugins (page bookmarks).
   useEffect(() => {
@@ -129,22 +166,45 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const spreadIndex = Math.max(0, spreads.findIndex(sp => sp.includes(page)))
   const shown = spreads[spreadIndex] ?? [page]
   const lastShown = shown[shown.length - 1]
-  const width = useMemo(() => pageWidth(fit, double), [fit, double])
+  const width = useMemo(() => pageWidth(fit, double, mode === 'strip' ? 9 * stripWidth : null), [fit, double, mode, stripWidth])
   const url = useCallback((n: number) => (item ? pageUrl(item.card.id, n, item.version, width) : ''), [item, width])
 
   // Save the place. A finished book opened again stays finished until a page is turned.
   useEffect(() => {
-    if (count === 0) return
+    if (count === 0 || mode !== 'paged') return
     if (opened.current == null) { opened.current = page; if (item.card.progress?.finished) return }
     else if (item.card.progress?.finished && page === opened.current) return
     saver.save({ page: lastShown, percent: (lastShown + 1) / count, finished: lastShown >= count - 1 ? true : undefined })
-  }, [lastShown, page, item, count, saver])
+  }, [lastShown, page, item, count, saver, mode])
+  // In a strip a page can be ten screens long: the place inside it counts as well.
+  const scrolled = useCallback((n: number, inside: number, end: boolean) => {
+    setPage(n)
+    if (item.card.progress?.finished && !end && opened.current == null) { opened.current = n; return }
+    if (item.card.progress?.finished && n === opened.current && !end) return
+    opened.current = -1
+    saver.save({ page: n, percent: end ? 1 : Math.min(0.999, Math.max(0.001, (n + inside) / count)), finished: end ? true : undefined })
+  }, [item, count, saver])
 
-  // Preload the next pages so turning is instant.
+  // The next pages are fetched in advance so that turning is instant, but only once the page to read is there, and one at a time:
+  // five together on a slow line, and the one being waited for comes last.
+  const [here, setHere] = useState<string[]>([])
+  const there = shown.every(n => here.includes(url(n)))
+  const ahead = useRef<HTMLImageElement[]>([])
   useEffect(() => {
-    if (!item || mode !== 'paged') return
-    for (let n = lastShown + 1; n <= Math.min(count - 1, lastShown + 4); n++) { const im = new Image(); im.src = url(n) }
-  }, [lastShown, item, count, mode, url])
+    if (mode !== 'paged' || !there) return
+    let gone = false
+    const fetchNext = (n: number) => {
+      if (gone || n > Math.min(count - 1, lastShown + 4)) return
+      const im = new Image()
+      im.onload = () => { measured(n, im.naturalWidth, im.naturalHeight); fetchNext(n + 1) }
+      im.onerror = () => fetchNext(n + 1)
+      im.fetchPriority = 'low'
+      im.src = url(n)
+      ahead.current = [...ahead.current.slice(-5), im]
+    }
+    fetchNext(lastShown + 1)
+    return () => { gone = true }
+  }, [lastShown, there, count, mode, url, measured])
 
   const go = useCallback((delta: number) => {
     const next = spreadIndex + delta
@@ -153,9 +213,9 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
       return
     }
     const target = spreads[Math.max(0, next)][0]
-    if (target !== spreads[spreadIndex]?.[0]) playPageTurn()
+    if (target !== spreads[spreadIndex]?.[0]) playPageTurn((delta > 0) === (dir === 'ltr') ? -1 : 1)
     setPage(target)
-  }, [spreadIndex, spreads, item, navigate])
+  }, [spreadIndex, spreads, item, navigate, dir])
 
   /** Slider, "go to the audio": the long strip has to scroll there too. */
   const jumpTo = useCallback((n: number) => { setPage(n); setJump({ page: n }) }, [])
@@ -197,14 +257,15 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
       {mode === 'paged' ? (
         <div className={`absolute inset-0 flex items-center justify-center overflow-auto ${dir === 'rtl' ? 'flex-row-reverse' : ''}`} onClick={tap}>
           {shown.map(n => (
-            <img key={n} src={url(n)} alt={t('Page {n}', { n: n + 1 })} draggable={false}
-              onLoad={e => { const im = e.currentTarget; if (im.naturalWidth > im.naturalHeight * 1.1 && !wide.has(n)) setWide(w => new Set(w).add(n)) }}
+            <Page key={url(n)} src={url(n)} alt={t('Page {n}', { n: n + 1 })}
+              onLoad={im => { measured(n, im.naturalWidth, im.naturalHeight); setHere(h => [...h.slice(-7), url(n)]); if (im.naturalWidth > im.naturalHeight * 1.1 && !wide.has(n)) setWide(w => new Set(w).add(n)) }}
               className={fit === 'height' ? `max-h-full object-contain ${shown.length > 1 ? 'max-w-[50%]' : 'max-w-full'}`
                 : fit === 'width' ? (shown.length > 1 ? 'w-1/2' : 'w-full') : 'max-w-none'} />
           ))}
         </div>
       ) : (
-        <Webtoon count={count} url={url} start={page} jump={jump} onPage={setPage} onTap={() => setUi(v => !v)} />
+        <Strip count={count} url={url} width={stripWidth} start={page} inside={insideOf(item, page)} jump={jump} onPlace={scrolled} onTap={() => setUi(v => !v)}
+          next={item.nextId ? () => void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true }) : undefined} back={back} name={itemLabel(item.card)} />
       )}
 
       <div className={`absolute inset-x-0 top-0 flex items-center gap-3 bg-gradient-to-b from-black/85 to-transparent px-4 pb-8 pt-3 transition-opacity ${ui ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
@@ -220,8 +281,27 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
 
       {settings && ui && (
         <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-4 top-16 max-h-[80vh] w-72 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm shadow-2xl">
-          <Choice label={t('Mode')} value={mode} onChange={change<Mode>('mode', setMode)} options={[['paged', t('Pages'), <Columns2 size={15} />], ['webtoon', t('Défilement'), <Rows3 size={15} />]]} />
-          <Choice label={t('Sens de lecture')} value={dir} onChange={change<Dir>('dir', setDir)} options={[['ltr', t('Gauche → droite'), <ArrowLeftRight size={15} />], ['rtl', t('Droite → gauche (manga)'), <ArrowLeftRight size={15} />]]} />
+          <div>
+            <Choice label={t('Sens de lecture')} value={reading} onChange={choose} options={[
+              ['rtl', <Way key="r" name={t('Droite → gauche')} what={t('Mangas')} />, <ArrowLeft size={16} />],
+              ['ltr', <Way key="l" name={t('Gauche → droite')} what={t('BD et comics')} />, <ArrowRight size={16} />],
+              ['vertical', <Way key="v" name={t('Vers le bas, en continu')} what={t('Manhwas et webtoons')} />, <ArrowDown size={16} />]]} />
+            <div className="mt-2 px-1 text-xs leading-relaxed text-white/65">
+              {!choice ? t(item.origin === 'manhwa' ? 'Automatique : c\'est un manhwa.' : item.origin === 'manhua' ? 'Automatique : c\'est un manhua.' : item.origin === 'manga' ? 'Automatique : c\'est un manga.' : strip ? 'Automatique : les pages sont des bandes.' : 'Automatique.')
+                : choice.of === 'series' ? t('Votre choix pour cette série.') : t('Votre choix pour toutes celles de ce type.')}
+              {choice && <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
+                {choice.of === 'series' && ALL_OF[typeOf(item)] && <button className="font-semibold text-accent hover:underline" onClick={chooseForAll}>{t(ALL_OF[typeOf(item)])}</button>}
+                <button className="font-semibold text-accent hover:underline" onClick={automatic}>{t('Revenir à l\'automatique')}</button>
+              </span>}
+            </div>
+          </div>
+          {mode === 'strip' && (
+            <label className="block">
+              <span className="label flex justify-between">{t('Largeur de la bande')}<span className="tabular-nums">{stripWidth} %</span></span>
+              <input type="range" className="slider w-full" min={30} max={100} step={5} value={stripWidth} style={{ ['--fill' as string]: `${(stripWidth - 30) / 0.7}%` }}
+                onChange={e => { const n = Number(e.target.value); setStripWidth(n); savePref('ath.reader.strip.width', String(n)) }} />
+            </label>
+          )}
           {mode === 'paged' && (
             <>
               <Choice label={t('Double page')} value={spreadMode} onChange={change<Spread>('spread', setSpreadMode)}
@@ -235,8 +315,8 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
               )}
             </>
           )}
-          <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />
-          <SoundToggle />
+          {mode === 'paged' && <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />}
+          {mode === 'paged' && <SoundToggle />}
         </div>
       )}
 
@@ -257,7 +337,28 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   )
 }
 
-function Choice<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, string, React.ReactNode?][] }) {
+/** A page of the book: something turns while it comes, and it can be asked for again when it does not. */
+function Page({ src, alt, className, onLoad }: { src: string; alt: string; className: string; onLoad: (im: HTMLImageElement) => void }) {
+  const [state, setState] = useState<'coming' | 'here' | 'lost'>('coming')
+  const [tries, setTries] = useState(0)
+  // A connection that drops for a moment: two more goes before asking the reader.
+  useEffect(() => { if (state !== 'lost' || tries > 1) return; const h = window.setTimeout(() => { setTries(n => n + 1); setState('coming') }, 700 * (tries + 1)); return () => window.clearTimeout(h) }, [state, tries])
+  return (
+    <>
+      {(state !== 'lost' || tries < 2) && <img src={tries ? `${src}&again=${tries}` : src} alt={alt} draggable={false} fetchPriority="high" className={className}
+        onLoad={e => { setState('here'); onLoad(e.currentTarget) }} onError={() => setState('lost')} style={state === 'here' ? undefined : { color: 'transparent' }} />}
+      {state === 'coming' && <span className="reader-wait pointer-events-none absolute inset-0 grid place-items-center"><span className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/70 border-t-transparent" /></span>}
+      {state === 'lost' && tries >= 2 && (
+        <div className="max-w-xs p-6 text-center" onClick={e => e.stopPropagation()}>
+          <p className="mb-4 text-white/75">{t('Cette page n\'est pas arrivée.')}</p>
+          <button className="btn btn-primary" onClick={() => { setTries(n => n + 1); setState('coming') }}>{t('Réessayer')}</button>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Choice<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, React.ReactNode, React.ReactNode?][] }) {
   return (
     <div>
       <div className="label">{label}</div>
@@ -270,30 +371,88 @@ function Choice<T extends string>({ label, value, onChange, options }: { label: 
   )
 }
 
-/** Vertical strip for webtoons and long reads; pages load as they come near the screen. */
-function Webtoon({ count, url, start, jump, onPage, onTap }: { count: number; url: (n: number) => string; start: number; jump: { page: number } | null; onPage: (n: number) => void; onTap: () => void }) {
+/** One way of reading: its name, and below it what is read that way. */
+const Way = ({ name, what }: { name: string; what: string }) => <span className="min-w-0 leading-tight">{name}<span className="block text-xs font-normal opacity-70">{what}</span></span>
+
+/** How far inside a page the strip was left: the percentage says it, between this page and the next. */
+function insideOf(item: ItemDetail, page: number) {
+  const p = item.card.progress
+  if (!p || p.finished || p.page !== page || !item.card.pageCount) return 0
+  const inside = p.percent * item.card.pageCount - page
+  return inside > 0 && inside < 0.995 ? inside : 0
+}
+
+/**
+ * One long strip for manhwa and webtoons: the pictures follow each other without a gap, and load as they come near the screen.
+ * The place is the picture in the middle of the screen, and how far into it: one picture can be ten screens tall.
+ */
+function Strip({ count, url, width, start, inside, jump, onPlace, onTap, next, back, name }: {
+  count: number; url: (n: number) => string; width: number; start: number; inside: number; jump: { page: number } | null
+  onPlace: (page: number, inside: number, end: boolean) => void; onTap: () => void; next?: () => void; back: () => void; name: string
+}) {
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = box.current?.querySelector(`[data-page="${start}"]`)
-    el?.scrollIntoView()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Where to go once the picture is there: before that, its height is not known.
+  const goal = useRef<{ page: number; inside: number } | null>({ page: start, inside })
+  const hold = useRef(true)
+  const pages = () => box.current ? [...box.current.querySelectorAll<HTMLImageElement>('[data-page]')] : []
+
+  const settle = useCallback(() => {
+    const root = box.current, g = goal.current
+    if (!root || !g) return
+    const el = root.querySelector<HTMLImageElement>(`[data-page="${g.page}"]`)
+    if (!el) return
+    root.scrollTop = Math.max(0, el.offsetTop + (g.inside > 0 ? el.offsetHeight * g.inside - root.clientHeight / 2 : 0))
+    if (el.complete && el.naturalHeight > 0) requestAnimationFrame(() => { goal.current = null; hold.current = false })
   }, [])
-  useEffect(() => { if (jump) box.current?.querySelector(`[data-page="${jump.page}"]`)?.scrollIntoView() }, [jump])
+  useEffect(() => { box.current?.focus({ preventScroll: true }); settle() }, [settle])
+  useEffect(() => { if (jump) { goal.current = { page: jump.page, inside: 0 }; settle() } }, [jump, settle])
+
+  const waiting = useRef(false)
+  const look = () => {
+    if (waiting.current) return
+    waiting.current = true
+    requestAnimationFrame(() => {
+      waiting.current = false
+      const root = box.current
+      if (!root || goal.current || hold.current) return
+      const middle = root.scrollTop + root.clientHeight / 2
+      const list = pages()
+      // The first picture that ends below the middle of the screen.
+      let a = 0, b = list.length - 1
+      while (a < b) { const m = (a + b) >> 1; if (list[m].offsetTop + list[m].offsetHeight > middle) b = m; else a = m + 1 }
+      const el = list[a]
+      if (!el) return
+      const last = list[list.length - 1]
+      const end = last.complete && last.naturalHeight > 0 && root.scrollTop + root.clientHeight >= last.offsetTop + last.offsetHeight - 8
+      onPlace(a, Math.min(0.99, Math.max(0, (middle - el.offsetTop) / Math.max(1, el.offsetHeight))), end)
+    })
+  }
   useEffect(() => {
-    const root = box.current
-    if (!root) return
-    const io = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) onPage(Number((e.target as HTMLElement).dataset.page))
-    }, { root, threshold: 0.5 })
-    root.querySelectorAll('[data-page]').forEach(n => io.observe(n))
-    return () => io.disconnect()
-  }, [count, onPage])
+    const onKey = (e: KeyboardEvent) => {
+      if (typingOrDialog(e) || !box.current) return
+      const h = box.current.clientHeight
+      const by = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? h * 0.35 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -h * 0.35 : e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? h * 0.9 : e.key === 'PageUp' || e.key === ' ' ? -h * 0.9 : 0
+      if (!by) return
+      e.preventDefault(); goal.current = null; hold.current = false
+      box.current.scrollBy({ top: by, behavior: 'smooth' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const free = () => { goal.current = null; hold.current = false }
+
   return (
-    <div ref={box} className="absolute inset-0 overflow-y-auto" onClick={onTap}>
-      <div className="mx-auto max-w-[900px]">
+    <div ref={box} tabIndex={-1} className="absolute inset-0 overflow-y-auto outline-none" onClick={onTap} onScroll={look} onWheel={free} onTouchMove={free} onPointerDown={free}>
+      <div className="mx-auto" style={{ maxWidth: `${9 * width}px` }}>
         {Array.from({ length: count }, (_, n) => (
-          <img key={n} data-page={n} src={url(n)} loading="lazy" alt="" className="block min-h-[40vh] w-full" />
+          <img key={n} data-page={n} src={url(n)} loading={n === start ? 'eager' : 'lazy'} fetchPriority={n === start ? 'high' : 'auto'} alt="" className="strip-wait block min-h-[70vh] w-full" draggable={false}
+            onLoad={e => { e.currentTarget.style.minHeight = '0'; e.currentTarget.classList.remove('strip-wait'); if (goal.current) settle(); else look() }}
+            onError={e => { const im = e.currentTarget, n = Number(im.dataset.again ?? 0); if (n < 3) window.setTimeout(() => { im.dataset.again = String(n + 1); im.src = `${im.src.replace(/&again=\d+$/, '')}&again=${n + 1}` }, 800 * (n + 1)) }} />
         ))}
+        <div className="flex flex-col items-center gap-4 px-6 py-16 text-center" onClick={e => e.stopPropagation()}>
+          <p className="text-white/70">{t('Fin de « {name} »', { name })}</p>
+          {next ? <button className="btn btn-primary" onClick={next}>{t('Continuer avec la suite')}<ArrowRight size={17} className="rtl:rotate-180" /></button> : <button className="btn btn-ghost" onClick={back}>{t('Retour')}</button>}
+        </div>
       </div>
     </div>
   )

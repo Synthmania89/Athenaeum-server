@@ -36,7 +36,7 @@ public static class MetadataEndpoints
             order = Enum.GetValues<LibraryKind>().ToDictionary(k => k.ToString().ToLowerInvariant(),
                 k => settings.Get(MetadataService.OrderKey(k)).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)),
             // Ids that are not a provider but are still worth storing and showing.
-            extraIds = new[] { new { key = "isbn", label = "ISBN" }, new { key = "mal", label = "MyAnimeList id" }, new { key = "mangaupdates", label = "MangaUpdates id" } },
+            extraIds = MetadataService.OtherSites.Select(x => new { key = x.Key, label = x.Key == "isbn" ? "ISBN" : $"{x.Value.Name} id" }),
         });
 
         // "Test" button of a provider card: one real request with the saved keys.
@@ -59,6 +59,24 @@ public static class MetadataEndpoints
             settings.Save(new Dictionary<string, string> { [MetadataService.OrderKey(input.Kind)] = string.Join(',', valid) });
             return Results.Ok(valid);
         });
+
+        // Banners: how many come from a source, how many the server drew, and a new search.
+        admin.MapGet("/metadata/banners", async (AppDb db, BannerService banners, CancellationToken ct) => new
+        {
+            real = await db.Series.CountAsync(s => s.BackdropKey != null && (s.BackdropSource == null || !s.BackdropSource.StartsWith("glass")), ct),
+            glass = await db.Series.CountAsync(s => s.BackdropSource != null && s.BackdropSource.StartsWith("glass"), ct),
+            none = await db.Series.CountAsync(s => s.BackdropKey == null, ct),
+            waiting = await db.Series.CountAsync(s => s.BackdropCheckedAt == null && s.Library!.Kind != LibraryKind.Podcast && (s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))), ct),
+            current = banners.Current,
+        });
+        admin.MapPost("/metadata/banners/search", async (AppDb db, BannerService banners, CancellationToken ct) =>
+        {
+            await db.Series.Where(s => s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))).ExecuteUpdateAsync(u => u.SetProperty(s => s.BackdropCheckedAt, (DateTime?)null), ct);
+            banners.Nudge();
+            return Results.Accepted();
+        });
+
+        admin.MapPost("/metadata/banners/wake", (BannerService banners) => { banners.Nudge(); return Results.Accepted(); });
 
         admin.MapGet("/metadata/status", (MetadataService meta) => meta.Status());
 

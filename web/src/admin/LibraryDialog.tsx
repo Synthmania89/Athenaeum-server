@@ -12,13 +12,13 @@ export type LibraryDraft = Omit<AdminLibrary, 'id' | 'series' | 'items' | 'cover
 
 export const emptyLib = (kind: LibraryKind = 'comic'): LibraryDraft => ({
   name: '', kind, paths: [], visible: true, adult: false, grouping: 'folder', useLocalMetadata: true, imageFolders: true, fetchMetadata: true,
-  metadataProviders: null, metadataLanguage: null,
+  metadataProviders: null, metadataLanguage: null, readingMode: null,
 })
 
 /** What each content type reads, shown under the type picker. */
 export const KIND_HELP: Record<LibraryKind, string> = {
   comic: 'BD et comics : CBZ, CBR, CB7, PDF et dossiers d\'images. Une série par dossier, lecture de gauche à droite.',
-  manga: 'Mangas, manhwas et webtoons : CBZ, CBR, PDF et dossiers d\'images. Lecture de droite à gauche par défaut, mode défilement pour les webtoons.',
+  manga: 'Mangas, manhwas, manhuas et webtoons : CBZ, CBR, PDF et dossiers d\'images. Chaque série se lit dans son sens : un manga de droite à gauche, un manhwa vers le bas.',
   book: 'Livres : EPUB et PDF, lus dans le navigateur. Les fichiers OPF sont reconnus.',
   audiobook: 'Livres audio : M4B, MP3, M4A, FLAC, OGG, OPUS. Un livre par dossier ; chapitres et metadata.json lus.',
   podcast: 'Podcasts : un dossier par émission avec ses épisodes audio.',
@@ -51,7 +51,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
   const save = useMutation({
     mutationFn: () => {
       const body = { name: v.name.trim(), kind: v.kind, paths: v.paths, visible: v.visible, adult: v.adult, grouping: v.grouping, useLocalMetadata: v.useLocalMetadata, imageFolders: v.imageFolders, fetchMetadata: v.fetchMetadata,
-        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '' }
+        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '', readingMode: v.readingMode ?? '' }
       return v.id ? api.put(`api/admin/libraries/${v.id}`, body) : api.post('api/admin/libraries', body)
     },
     onSuccess: () => { onSaved(v.id ? t('Bibliothèque enregistrée.') : t('Bibliothèque créée, scan lancé.')); onClose() },
@@ -106,6 +106,14 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
             help={visual ? t('ComicInfo.xml et OPF ; prioritaires sur le premier rapprochement.') : t('Balises des fichiers audio et metadata.json.')} />
           {(v.kind === 'book' || v.kind === 'audiobook') && <Toggle checked={v.grouping === 'embeddedMetadata'} onChange={x => set('grouping', x ? 'embeddedMetadata' : 'folder')} label={t('Regrouper par série des métadonnées')} help={t('La série écrite dans l\'OPF plutôt que le dossier.')} />}
           {visual && <Toggle checked={v.imageFolders} onChange={x => set('imageFolders', x)} label={t('Dossiers d\'images = un livre')} help={t('Un dossier d\'au moins 10 images devient un tome.')} />}
+          {(v.kind === 'manga' || v.kind === 'comic') && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2">
+              <div><div className="text-sm font-semibold">{t('Sens de lecture')}</div><p className="text-xs text-dim">{t('Automatique : selon chaque série. Chacun peut lire autrement.')}</p></div>
+              <select className="input h-9 w-56 text-sm" value={v.readingMode ?? ''} onChange={e => set('readingMode', e.target.value || null)} aria-label={t('Sens de lecture')}>
+                <option value="">{t('Automatique')}</option><option value="rtl">{t('Droite → gauche')}</option><option value="ltr">{t('Gauche → droite')}</option><option value="vertical">{t('Vers le bas, en continu')}</option>
+              </select>
+            </div>
+          )}
           <Toggle checked={v.visible} onChange={x => set('visible', x)} label={t('Visible')} help={t('Décochée : retirée des menus et de l\'accueil, sans être supprimée.')} />
           <Toggle checked={v.adult} onChange={x => { setAdultChosen(true); set('adult', x) }} label={t('Contenu 18+')} help={t('Seulement pour les comptes qui ont le droit au 18+ (Administration › Utilisateurs).')} />
         </div>

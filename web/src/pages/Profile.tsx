@@ -12,6 +12,7 @@ import { FONTS, savedFont } from '../fonts'
 import { saveFont, savePref, saveTheme } from '../userPrefs'
 import { SPOTLIGHT_SOURCES } from '../admin/System'
 import { Avatar } from '../components/Avatar'
+import { useLibraries } from '../components/Layout'
 import { Coffee } from '../components/Coffee'
 import { OwlPicker } from '../components/OwlPicker'
 import { isPhoto, parseOwl } from '../owls'
@@ -123,6 +124,7 @@ export function ProfilePage() {
                 <option value="">{t('Choix du serveur')}</option>
                 {SPOTLIGHT_SOURCES.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
               </select>
+              {spot !== 'off' && <SpotlightLibraries />}
             </Section>
 
             <Section id="apps" icon={<TabletSmartphone size={19} />} title={t('Autres applications')}><OtherApps /></Section>
@@ -200,5 +202,23 @@ function Section({ id, icon, title, children }: { id: string; icon: React.ReactN
       <h2 className="sect-title mb-5 flex items-center gap-2.5"><span className="text-accent">{icon}</span>{title}</h2>
       {children}
     </section>
+  )
+}
+
+/** Which libraries take turns in the carousel of this person. None chosen: the choice of the server. */
+function SpotlightLibraries() {
+  const qc = useQueryClient()
+  const libs = useLibraries()
+  const [on, setOn] = useState<number[]>(() => { try { return (localStorage.getItem('ath.home.spotlightLibraries') ?? '').split(',').filter(Boolean).map(Number) } catch { return [] } })
+  if ((libs.data?.length ?? 0) < 2) return null
+  const set = (next: number[]) => { setOn(next); savePref('ath.home.spotlightLibraries', next.join(',')); void qc.invalidateQueries({ queryKey: ['home'] }) }
+  return (
+    <div className="mt-4">
+      <div className="label">{t('Bibliothèques du carrousel')}</div>
+      <div className="flex flex-wrap gap-1.5">
+        <button className={`chip ${on.length === 0 ? 'chip-accent' : ''}`} aria-pressed={on.length === 0} onClick={() => set([])}>{t('Choix du serveur')}</button>
+        {libs.data!.map(({ library: l }) => <button key={l.id} className={`chip ${on.includes(l.id) ? 'chip-accent' : ''}`} aria-pressed={on.includes(l.id)} onClick={() => set(on.includes(l.id) ? on.filter(x => x !== l.id) : [...on, l.id])}>{l.name}</button>)}
+      </div>
+    </div>
   )
 }

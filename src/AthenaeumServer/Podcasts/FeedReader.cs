@@ -143,6 +143,8 @@ public partial class FeedReader
                     stall.CancelAfter(TimeSpan.FromSeconds(60));
                     await to.WriteAsync(buffer.AsMemory(0, n), stall.Token);
                     done += n; progress.Report((done, total));
+                    // The books are on the same disk: a download can wait for a page, not the other way round.
+                    if (Background.Courtesy.Busy) await Task.Delay(60, ct);
                 }
                 if (total > 0 && done < total) throw new FeedException("Le téléchargement a été coupé.");
                 if (done < 2000) throw new FeedException("Le fichier reçu est vide.");

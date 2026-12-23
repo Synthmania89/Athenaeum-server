@@ -85,7 +85,7 @@ public class JikanProvider(IHttpClientFactory http, IPluginSettings settings, IL
             Year = YearOf(Str(m, "start_date")),
             Status = Str(m, "status") switch { "finished" => "ended", "currently_publishing" => "ongoing", "on_hiatus" => "hiatus", "discontinued" => "cancelled", _ => null },
             Rating = double.TryParse(Str(m, "mean"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var r) ? r : null,
-            TotalVolumes = Int(m, "num_volumes") is > 0 and var v ? v : null, TotalChapters = Int(m, "num_chapters") is > 0 and var c ? c : null,
+            TotalVolumes = Int(m, "num_volumes") is > 0 and var v ? v : null, TotalChapters = Int(m, "num_chapters") is > 0 and var c ? c : null, Origin = Media.Reading.Country(Str(m, "media_type")),
             Images = cover != null ? [new RemoteImage(cover)] : [],
         };
     }
@@ -109,7 +109,7 @@ public class JikanProvider(IHttpClientFactory http, IPluginSettings settings, IL
             Status = Str(m, "status") switch { "Finished" => "ended", "Publishing" => "ongoing", "On Hiatus" => "hiatus", "Discontinued" => "cancelled", _ => null },
             Rating = double.TryParse(Str(m, "score"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var r) ? r : null,
             TotalVolumes = Int(m, "volumes"), TotalChapters = Int(m, "chapters"),
-            Images = cover != null ? [new RemoteImage(cover)] : [],
+            Images = cover != null ? [new RemoteImage(cover)] : [], Origin = Media.Reading.Country(Str(m, "type")),
         };
     }
 }
@@ -164,7 +164,7 @@ public class MangaUpdatesProvider(IHttpClientFactory http, IPluginSettings setti
             Status = status.Contains("Complete", StringComparison.OrdinalIgnoreCase) ? "ended" : status.Contains("Ongoing", StringComparison.OrdinalIgnoreCase) ? "ongoing"
                 : status.Contains("Hiatus", StringComparison.OrdinalIgnoreCase) ? "hiatus" : null,
             Rating = double.TryParse(Str(m, "bayesian_rating"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var r) ? Math.Round(r, 1) : null,
-            Images = cover != null ? [new RemoteImage(cover)] : [],
+            Images = cover != null ? [new RemoteImage(cover)] : [], Origin = Media.Reading.Country(Str(m, "type")),
         };
     }
 

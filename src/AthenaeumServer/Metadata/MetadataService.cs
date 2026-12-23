@@ -210,7 +210,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         await using var db = await dbf.CreateDbContextAsync(ct);
         await db.Series.Where(s => s.Id == id).ExecuteUpdateAsync(u => u
             .SetProperty(s => s.ProviderIds, "{}").SetProperty(s => s.MetadataFetchedAt, (DateTime?)null).SetProperty(s => s.MetadataCheckedAt, (DateTime?)null)
-            .SetProperty(s => s.BackdropKey, (string?)null).SetProperty(s => s.BackdropBlurhash, (string?)null).SetProperty(s => s.Rating, (double?)null)
+            .SetProperty(s => s.BackdropKey, (string?)null).SetProperty(s => s.BackdropBlurhash, (string?)null).SetProperty(s => s.BackdropSource, (string?)null)
+            .SetProperty(s => s.BackdropCheckedAt, (DateTime?)null).SetProperty(s => s.Rating, (double?)null)
+            .SetProperty(s => s.Origin, (string?)null).SetProperty(s => s.LongStrip, (bool?)null)
             .SetProperty(s => s.CoverLocked, false).SetProperty(s => s.Summary, (string?)null), ct);
     }
 
@@ -293,7 +295,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (s == null) return false;
         var t = await DownloadAsync(url, $"series:{id}:{kind}", kind == ImageKind.Backdrop ? ImageService.BackdropWidths : null, ct);
         if (t == null) return false;
-        if (kind == ImageKind.Backdrop) { s.BackdropKey = t.Key; s.BackdropBlurhash = t.Blurhash; }
+        if (kind == ImageKind.Backdrop) { s.BackdropKey = t.Key; s.BackdropBlurhash = t.Blurhash; s.BackdropSource = "chosen"; }
         else { s.CoverKey = t.Key; s.CoverBlurhash = t.Blurhash; s.CoverAspect = t.Aspect; s.CoverLocked = true; }
         await db.SaveChangesAsync(ct);
         return true;
@@ -514,7 +516,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     private static partial System.Text.RegularExpressions.Regex About();
 
     /// <summary>Null when it cannot be told: no author on one side, or two alphabets.</summary>
-    private static bool? SameAuthor(string? a, string? b)
+    internal static bool? SameAuthor(string? a, string? b)
     {
         static HashSet<string> Words(string? s) => NameParser.Normalize(s).Split(' ').Where(w => w.Length > 2 && w.All(c => c is >= 'a' and <= 'z')).ToHashSet();
         var x = Words(a); var y = Words(b);
@@ -667,12 +669,12 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         {
             s.CoverKey = t.Key; s.CoverBlurhash = t.Blurhash; s.CoverAspect = t.Aspect; s.CoverLocked = true;
         }
-        var backdrop = r.Images.FirstOrDefault(x => x.Kind == ImageKind.Backdrop);
-        if (backdrop != null && (s.BackdropKey == null || replaceImages)
-            && await DownloadAsync(backdrop.Url, $"{r.Provider}:{r.ExternalId}:backdrop", ImageService.BackdropWidths, ct) is { } b)
-        {
-            s.BackdropKey = b.Key; s.BackdropBlurhash = b.Blurhash;
-        }
+        if (r.Images.FirstOrDefault(x => x.Kind == ImageKind.Backdrop) is { } backdrop && (NoBanner(s) || (replaceImages && s.BackdropSource != "chosen"))) await TakeBannerAsync(s, backdrop.Url, r.Provider, ct);
+        // The first source that knows the country has the last word, unless everything is replaced.
+        if (r.Origin is { Length: 2 } from && (string.IsNullOrEmpty(s.Origin) || !fill)) s.Origin = from.ToLowerInvariant();
+        if (r.LongStrip == true || (r.LongStrip != null && (s.LongStrip == null || !fill))) s.LongStrip = r.LongStrip;
+        // Known at last, or better known: worth another look for a banner.
+        if (NoBanner(s) && s.MetadataFetchedAt == null) s.BackdropCheckedAt = null;
 
         s.ProviderIds = AddIds(s.ProviderIds, r);
         s.MetadataFetchedAt = DateTime.UtcNow;
@@ -705,8 +707,24 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         {
             i.CoverKey = t.Key; i.CoverBlurhash = t.Blurhash; i.CoverAspect = t.Aspect; i.CoverLocked = true;
         }
+        if (i.Series is { } s)
+        {
+            if (r.Images.FirstOrDefault(x => x.Kind == ImageKind.Backdrop) is { } backdrop && NoBanner(s)) await TakeBannerAsync(s, backdrop.Url, r.Provider, ct);
+            if (NoBanner(s) && i.MetadataFetchedAt == null) s.BackdropCheckedAt = null;
+        }
         i.ProviderIds = AddIds(i.ProviderIds, r);
         i.MetadataFetchedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>No banner, or only the window of glass the server drew while waiting for a real one.</summary>
+    public static bool NoBanner(Series s) => s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true;
+
+    /// <summary>Downloads a wide picture and makes it the banner of a series. Nothing is saved here.</summary>
+    public async Task<bool> TakeBannerAsync(Series s, string url, string source, CancellationToken ct)
+    {
+        if (await DownloadAsync(url, $"{source}:{s.Id}:backdrop", ImageService.BackdropWidths, ct) is not { } b) return false;
+        (s.BackdropKey, s.BackdropBlurhash, s.BackdropSource) = (b.Key, b.Blurhash, source);
+        return true;
     }
 
     /// <summary>
@@ -789,7 +807,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         catch (JsonException) { return []; }
     }
 
-    private static string AddIds(string json, MetadataResult r)
+    internal static string AddIds(string json, MetadataResult r)
     {
         var ids = ParseIds(json);
         ids[r.Provider] = r.ExternalId;
@@ -817,17 +835,28 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         foreach (var (k, v) in ParseIds(providerIds))
         {
             var p = providers.FirstOrDefault(x => x.Key == k);
-            var url = p?.UrlFor(v) ?? k switch
-            {
-                "isbn" => $"https://openlibrary.org/isbn/{v}",
-                "mal" => $"https://myanimelist.net/manga/{v}",
-                "mangaupdates" => $"https://www.mangaupdates.com/series/{v}",
-                _ => null,
-            };
-            if (url != null) links.Add(new ExternalLink(k, p?.Name ?? k switch { "isbn" => "ISBN", "mal" => "MyAnimeList", "mangaupdates" => "MangaUpdates", _ => k }, v, url));
+            var known = OtherSites.GetValueOrDefault(k);
+            var url = p?.UrlFor(v) ?? known.Url?.Replace("{id}", v);
+            if (k == "wikipedia" && v.Split(':', 2) is [{ Length: 2 or 3 } lang, var page]) url = $"https://{lang}.wikipedia.org/wiki/{Uri.EscapeDataString(page)}";
+            if (url != null) links.Add(new ExternalLink(k, p?.Name ?? known.Name ?? k, v, url));
         }
         return links;
     }
+
+    /// <summary>Databases that are not asked for anything, but where the book has a page: their ids come from the sources that know them.</summary>
+    public static readonly Dictionary<string, (string Name, string? Url)> OtherSites = new()
+    {
+        ["isbn"] = ("ISBN", "https://openlibrary.org/isbn/{id}"),
+        ["mal"] = ("MyAnimeList", "https://myanimelist.net/manga/{id}"),
+        ["mangaupdates"] = ("MangaUpdates", "https://www.mangaupdates.com/series/{id}"),
+        ["goodreads"] = ("Goodreads", "https://www.goodreads.com/work/editions/{id}"),
+        ["librarything"] = ("LibraryThing", "https://www.librarything.com/work/{id}"),
+        ["babelio"] = ("Babelio", "https://www.babelio.com/livres/-/{id}"),
+        ["isfdb"] = ("ISFDB", "https://www.isfdb.org/cgi-bin/title.cgi?{id}"),
+        ["bnf"] = ("BnF", "https://catalogue.bnf.fr/ark:/12148/cb{id}"),
+        ["wikipedia"] = ("Wikipedia", null),
+        ["imdb"] = ("IMDb", "https://www.imdb.com/title/{id}/"),
+    };
 
     // ================================================================== safety and downloads
 

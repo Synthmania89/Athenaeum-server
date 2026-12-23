@@ -20,7 +20,7 @@ public static class AdminEndpoints
             {
                 l.Id, l.Name, l.Kind, paths = l.Paths.Split('\n', StringSplitOptions.RemoveEmptyEntries), l.SortOrder, l.Visible, l.Adult,
                 l.Grouping, l.UseLocalMetadata, l.ImageFolders, l.FetchMetadata,
-                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.CoverKey, l.LastScanAt,
+                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.CoverKey, l.LastScanAt,
                 series = db.Series.Count(s => s.LibraryId == l.Id), items = db.Items.Count(i => i.LibraryId == l.Id),
             }).ToListAsync(ct));
 
@@ -190,6 +190,9 @@ public static class AdminEndpoints
             if (input.Year != null && input.Year != (s.Year ?? 0)) { s.Year = input.Year == 0 ? null : input.Year; locks.Add("year"); }
             Set("status", input.Status, () => s.Status ?? "", v => s.Status = NullIfEmpty(v!));
             Set("ageRating", input.AgeRating, () => s.AgeRating ?? "", v => s.AgeRating = NullIfEmpty(v!));
+            // Empty: worked out again.
+            if (input.Origin != null) s.Origin = input.Origin is { Length: 2 } o ? o.ToLowerInvariant() : null;
+            if (input.ReadingMode != null) s.ReadingMode = Media.Reading.Clean(input.ReadingMode);
             s.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
             s.SearchText = string.Join(' ', NameParser.Normalize($"{s.Name} {s.OriginalName} {s.Authors} {s.Narrators} {s.SearchText}").Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct());
             await db.SaveChangesAsync(ct);
@@ -237,6 +240,32 @@ public static class AdminEndpoints
             return Results.Ok(new { cover = t.Key });
         }).DisableAntiforgery();
 
+        // The banner: a picture of one's own, or back to the window of glass (and to the search for a real one).
+        admin.MapPost("/series/{id:int}/backdrop", async (int id, IFormFile file, AppDb db, ImageService images, CancellationToken ct) =>
+        {
+            var s = await db.Series.FindAsync([id], ct);
+            if (s == null) return Results.NotFound();
+            using var ms = new MemoryStream();
+            await file.CopyToAsync(ms, ct);
+            var bytes = ms.ToArray();
+            var t = images.Generate(bytes, ImageService.KeyFor(Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(bytes)) + "|backdrop"), false, ImageService.BackdropWidths);
+            if (t == null) return Results.BadRequest(new { error = "Image illisible" });
+            s.BackdropKey = t.Key; s.BackdropBlurhash = t.Blurhash; s.BackdropSource = "chosen";
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { backdrop = t.Key });
+        }).DisableAntiforgery();
+
+        admin.MapDelete("/series/{id:int}/backdrop", async (int id, AppDb db, AthenaeumServer.Metadata.BannerService banners, CancellationToken ct) =>
+        {
+            var s = await db.Series.FindAsync([id], ct);
+            if (s == null) return Results.NotFound();
+            await banners.DrawAsync(s, ct);
+            // Asked for by somebody: the search does not replace it next month either.
+            if (s.BackdropKey != null) s.BackdropSource = "chosen";
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
         admin.MapDelete("/series/{id:int}/cover", async (int id, AppDb db, CancellationToken ct) =>
         {
             await db.Series.Where(s => s.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.CoverLocked, false), ct);
@@ -259,6 +288,7 @@ public static class AdminEndpoints
         if (input.FetchMetadata != null) lib.FetchMetadata = input.FetchMetadata.Value;
         // An empty list (or none) means "the defaults of this kind".
         if (input.MetadataProviders != null) lib.MetadataProviders = input.MetadataProviders.Count == 0 ? null : string.Join(',', input.MetadataProviders.Distinct());
+        if (input.ReadingMode != null) lib.ReadingMode = Media.Reading.Clean(input.ReadingMode);
         if (input.MetadataLanguage != null) lib.MetadataLanguage = string.IsNullOrWhiteSpace(input.MetadataLanguage) ? null : input.MetadataLanguage.Trim();
     }
 

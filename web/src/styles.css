@@ -401,3 +401,8 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 [data-tone=light] :is(.text-red-300, .text-red-400) { color: #b91c1c; }
 [data-tone=light] .text-amber-300 { color: #92400e; }
 [data-tone=light] .text-emerald-300 { color: #047857; }
+
+/* The sign that a page is coming shows only when it takes a while: most are there at once. */
+.reader-wait { animation: reader-wait .25s .35s both }
+@keyframes reader-wait { from { opacity: 0 } to { opacity: 1 } }
+.strip-wait { background: radial-gradient(circle at 50% 50%, #ffffff14, transparent 38%) }

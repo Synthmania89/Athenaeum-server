@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink as LinkIcon, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, Trash2, MoreVertical } from 'lucide-react'
+import { ExternalLink as LinkIcon, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, Trash2, MoreVertical, Sparkles } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { api, ApiError, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
 import { Modal, Spinner, Toast } from './Modal'
@@ -108,6 +108,10 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
   const [locks, setLocks] = useState<Set<string>>(() => new Set((target.data.lockedFields ?? '').split(',').map(s => s.trim()).filter(Boolean)))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const drawn = target.type === 'series' && (target.data.kind === 'manga' || target.data.kind === 'comic') ? target.data : null
+  const COUNTRY = { manga: 'jp', manhwa: 'kr', manhua: 'cn' } as const
+  const [origin, setOrigin] = useState<string>(drawn?.origin ? COUNTRY[drawn.origin] : '')
+  const [way, setWay] = useState<string>(drawn?.readingMode ?? '')
 
   const save = async () => {
     setBusy(true); setError(null)
@@ -118,6 +122,8 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
       body[k] = type === 'number' ? (values[k] === '' ? (k === 'number' ? -1 : 0) : Number(values[k])) : values[k]
       locks.add(k); body.lockedFields = [...locks]
     }
+    if (drawn && origin !== (drawn.origin ? COUNTRY[drawn.origin] : '')) body.origin = origin
+    if (drawn && way !== (drawn.readingMode ?? '')) body.readingMode = way
     try { await api.put(base(target), body); onSaved(); onClose() }
     catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) }
     finally { setBusy(false) }
@@ -128,6 +134,18 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
     <Modal title={t('Modifier les métadonnées')} onClose={onClose} wide
       footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{t('Enregistrer')}</button></>}>
       <p className="mb-4 text-sm text-dim">{t('Un champ modifié est verrouillé : ni le scan ni les fournisseurs ne le changeront. Le cadenas se retire à la main.')}</p>
+      {drawn && (
+        <div className="mb-5 grid gap-4 rounded-xl bg-well p-4 sm:grid-cols-2">
+          <div><label className="label" htmlFor="ed-type">{t('Type')}</label>
+            <select id="ed-type" className="input" value={origin} onChange={e => setOrigin(e.target.value)}>
+              <option value="">{t('Automatique')}</option><option value="jp">{t('Manga (Japon)')}</option><option value="kr">{t('Manhwa (Corée)')}</option><option value="cn">{t('Manhua (Chine)')}</option>
+            </select></div>
+          <div><label className="label" htmlFor="ed-way">{t('Sens de lecture')}</label>
+            <select id="ed-way" className="input" value={way} onChange={e => setWay(e.target.value)}>
+              <option value="">{t('Automatique')}</option><option value="rtl">{t('Droite → gauche')}</option><option value="ltr">{t('Gauche → droite')}</option><option value="vertical">{t('Vers le bas, en continu')}</option>
+            </select></div>
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(([k, label, type]) => (
           <div key={k} className={type === 'area' ? 'sm:col-span-2' : ''}>
@@ -250,6 +268,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
 function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () => void; onSet: () => void }) {
   const [type, setType] = useState<'cover' | 'backdrop'>('cover')
   const [busy, setBusy] = useState<string | null>(null)
+  const [link, setLink] = useState('')
   const { data, isLoading } = useQuery({ queryKey: ['remote-images', target.type, base(target)], queryFn: () => api.get<RemoteImage[]>(`${base(target)}/images/remote`) })
   const list = (data ?? []).filter(i => i.kind === type)
   const pick = async (url: string) => {
@@ -260,20 +279,27 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
     if (target.type !== 'series') return
     const form = new FormData(); form.append('file', file)
     setBusy('upload')
-    try { await api.post(`api/admin/series/${target.data.id}/cover`, form); onSet(); onClose() } finally { setBusy(null) }
+    try { await api.post(`api/admin/series/${target.data.id}/${type}`, form); onSet(); onClose() } finally { setBusy(null) }
   }
+  /** Back to the window of glass, until a source has something better. */
+  const glass = async () => { setBusy('glass'); try { await api.del(`${base(target)}/backdrop`); onSet(); onClose() } finally { setBusy(null) } }
   return (
     <Modal title={t('Images')} onClose={onClose} wide>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button className={`chip ${type === 'cover' ? 'chip-accent' : ''}`} onClick={() => setType('cover')}>{t('Couvertures')}</button>
         {target.type === 'series' && <button className={`chip ${type === 'backdrop' ? 'chip-accent' : ''}`} onClick={() => setType('backdrop')}>{t('Bannières')}</button>}
         <div className="flex-1" />
+        {target.type === 'series' && type === 'backdrop' && <button className="btn btn-ghost h-9 text-sm" disabled={!!busy} onClick={() => void glass()}><Sparkles size={16} />{t('Vitrail de la couverture')}</button>}
         {target.type === 'series' && (
-          <label className="btn btn-ghost h-9 cursor-pointer text-sm"><Upload size={16} />Envoyer une image
+          <label className="btn btn-ghost h-9 cursor-pointer text-sm"><Upload size={16} />{t('Envoyer une image')}
             <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f) }} />
           </label>
         )}
       </div>
+      <form className="mb-4 flex gap-2" onSubmit={e => { e.preventDefault(); if (/^https?:\/\//.test(link.trim())) void pick(link.trim()) }}>
+        <input className="input h-9" value={link} onChange={e => setLink(e.target.value)} placeholder={t('Ou collez l\'adresse d\'une image')} />
+        <button className="btn btn-ghost h-9 text-sm" disabled={!!busy || !/^https?:\/\//.test(link.trim())}>{t('Utiliser')}</button>
+      </form>
       {isLoading ? <Spinner label={t('Recherche d\'images…')} /> : list.length === 0 ? <p className="py-10 text-center text-dim">{t('Aucune image. Identifiez d\'abord l\'entrée pour voir celles du fournisseur.')}</p> : (
         <div className={`grid gap-3 ${type === 'cover' ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' : 'grid-cols-1 sm:grid-cols-2'}`}>
           {list.map(i => (
@@ -298,8 +324,8 @@ function IdsDialog({ target, onClose, onSaved }: { target: Target; onClose: () =
   const current = parseIds(target.data.providerIds)
   const fields = useMemo(() => {
     const own = (providers.data?.providers ?? []).filter(p => p.supports.includes(kind)).map(p => ({ key: p.key, label: p.idLabel }))
-    const extra = (providers.data?.extraIds ?? []).filter(x => x.key === 'isbn' ? kind === 'book' || kind === 'audiobook' : kind === 'manga')
-    const others = Object.keys(current).filter(k => !own.some(o => o.key === k) && !extra.some(e => e.key === k)).map(k => ({ key: k, label: k }))
+    const extra = (providers.data?.extraIds ?? []).filter(x => x.key === 'isbn' ? kind === 'book' || kind === 'audiobook' : ['mal', 'mangaupdates'].includes(x.key) ? kind === 'manga' : ['goodreads', 'librarything', 'babelio'].includes(x.key) && (kind === 'book' || kind === 'audiobook'))
+    const others = Object.keys(current).filter(k => !own.some(o => o.key === k) && !extra.some(e => e.key === k)).map(k => ({ key: k, label: providers.data?.extraIds?.find(x => x.key === k)?.label ?? providers.data?.providers.find(p => p.key === k)?.idLabel ?? k }))
     return [...own, ...extra, ...others]
   }, [providers.data, kind, current])
   const [values, setValues] = useState<Record<string, string>>(current)

@@ -22,4 +22,8 @@ Nunito, Poppins, Uncial Antiqua, Cinzel Decorative.
 The plugin **Enhanced** follows the ideas of [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) by
 n00bcodr; its code was written for Athenaeum.
 
+The sound of the pages is a recording by Owlish Media (CC0 1.0). Texts of Wikipedia are CC BY-SA; books and series are identified with
+[Wikidata](https://www.wikidata.org) and [Inventaire](https://inventaire.io) (CC0), and series pictures come from [TVmaze](https://www.tvmaze.com) (CC BY-SA).
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
 The stained-glass owl and the letters were drawn for this project (`deploy/tools/logo`).

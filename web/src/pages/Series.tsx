@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw, Star } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw, Star } from 'lucide-react'
 import { useState } from 'react'
 import { api, formatHours, img, isSquare, type ItemCard, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
@@ -71,6 +71,7 @@ export function SeriesPage() {
             {s.originalName && s.originalName !== s.name && <div className="mt-1.5 text-dim">{s.originalName}</div>}
             <div className="facts mt-3.5 justify-center md:justify-start">
               {s.authors && <span className="font-semibold text-fg">{s.authors.split(',').slice(0, 2).join(',')}</span>}
+              {s.origin && <span title={t('Se lit {way}', { way: t(WAYS[s.reading ?? 'ltr']) })} className="flex items-center gap-1.5 font-semibold text-accent"><WayIcon way={s.reading} />{t(TYPES[s.origin])}</span>}
               {s.year && <span>{s.year}</span>}
               {s.status && <span>{STATUS[s.status] ? t(STATUS[s.status]) : s.status}</span>}
               {s.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{s.rating.toFixed(1)}</span>}
@@ -138,6 +139,10 @@ export function SeriesPage() {
     </div>
   )
 }
+
+const TYPES = { manga: 'Manga', manhwa: 'Manhwa', manhua: 'Manhua' }
+const WAYS = { rtl: 'de droite à gauche', ltr: 'de gauche à droite', vertical: 'vers le bas, en continu' }
+function WayIcon({ way }: { way: SeriesDetail['reading'] }) { const I = way === 'vertical' ? ArrowDown : way === 'rtl' ? ArrowLeft : ArrowRight; return <I size={15} strokeWidth={2.6} /> }
 
 export function Backdrop({ backdrop, cover }: { backdrop: string | null; cover: string | null }) {
   return (

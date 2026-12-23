@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, CheckCircle2, ExternalLink, KeyRound, Loader2, Plus, Save, Trash2, XCircle, Zap } from 'lucide-react'
+import { ArrowDown, ArrowUp, CheckCircle2, ExternalLink, KeyRound, Loader2, Plus, RefreshCw, Save, Trash2, XCircle, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { api, kindLabel, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Spinner } from '../components/Modal'
 import { LANGUAGES, t } from '../i18n'
-import { Card, KINDS, PluginCard, type PluginInfo, type ProviderInfo, type ProvidersInfo } from './ui'
+import { Card, KINDS, PluginCard, Toggle, type PluginInfo, type ProviderInfo, type ProvidersInfo } from './ui'
 
 export const useProviders = () => useQuery({ queryKey: ['admin', 'providers'], queryFn: () => api.get<ProvidersInfo>('api/admin/metadata/providers') })
 const usePlugins = () => useQuery({ queryKey: ['admin', 'plugins'], queryFn: () => api.get<PluginInfo[]>('api/admin/plugins') })
@@ -179,6 +179,45 @@ export function SourceCards({ flash }: { flash: (s: string) => void }) {
   )
 }
 
+// ------------------------------------------------------------------ banners
+
+interface Banners { real: number; glass: number; none: number; waiting: number; current: string | null }
+
+/** The wide pictures behind the pages and in the carousel: where they come from, and what to do when there is none. */
+export function BannersCard({ values, flash }: { values: Record<string, string>; flash: (s: string) => void }) {
+  const qc = useQueryClient()
+  const prov = useProviders()
+  const state = useQuery({ queryKey: ['admin', 'banners'], queryFn: () => api.get<Banners>('api/admin/metadata/banners'), refetchInterval: q => (q.state.data?.waiting ? 4000 : 30000) })
+  const [search, setSearch] = useState(values['banners.search'] !== 'false')
+  const [glass, setGlass] = useState(values['banners.glass'] !== 'false')
+  const save = async (k: string, v: boolean) => { await api.put('api/admin/settings', { [k]: String(v) }); await api.post('api/admin/metadata/banners/wake', {}); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }) }
+  const again = useMutation({ mutationFn: () => api.post('api/admin/metadata/banners/search', {}), onSuccess: () => { flash(t('Recherche lancée.')); void state.refetch() } })
+  const b = state.data
+  const tmdb = prov.data?.providers.find(p => p.key === 'tmdb')
+  const total = b ? b.real + b.glass + b.none : 0
+  return (
+    <Card title={t('Bannières')} actions={<button className="btn btn-ghost h-9" disabled={again.isPending || !search} onClick={() => again.mutate()}><RefreshCw size={15} />{t('Chercher de nouveau')}</button>}>
+      <p className="-mt-2 mb-4 text-sm text-dim">{t('L\'image large en haut des pages et dans le carrousel. Peu de livres en ont une : le serveur cherche celle du film ou de la série tirés du livre.')}</p>
+      {b && total > 0 && (
+        <div className="mb-5">
+          <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-well" role="img" aria-label={t('Bannières')}>
+            <span className="bg-accent" style={{ width: `${b.real / total * 100}%` }} /><span className="bg-accent/45" style={{ width: `${b.glass / total * 100}%` }} />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <span><b>{b.real}</b> <span className="text-dim">{t('trouvées')}</span></span><span><b>{b.glass}</b> <span className="text-dim">{t('en vitrail')}</span></span><span><b>{b.none}</b> <span className="text-dim">{t('sans bannière')}</span></span>
+            {b.waiting > 0 && search && <span className="flex items-center gap-1.5 text-dim"><Loader2 size={13} className="animate-spin" />{b.current ? t('Cherche : {name}', { name: b.current }) : t('{n} à chercher', { n: b.waiting })}</span>}
+          </div>
+        </div>
+      )}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Toggle checked={search} onChange={v => { setSearch(v); void save('banners.search', v) }} label={t('Chercher les bannières en ligne')}
+          help={tmdb?.configured ? t('Avec Wikidata, TMDB et TVmaze.') : t('Avec Wikidata et TVmaze, qui ne connaît que les séries. Ajoutez une clé TMDB gratuite plus bas pour avoir aussi les films.')} />
+        <Toggle checked={glass} onChange={v => { setGlass(v); void save('banners.glass', v) }} label={t('Dessiner un vitrail quand il n\'y en a pas')} help={t('Aux couleurs de la couverture. Une vraie bannière prend sa place dès qu\'une source en a une.')} />
+      </div>
+    </Card>
+  )
+}
+
 // ------------------------------------------------------------------ custom sources
 
 interface CustomProvider { key: string; name: string; url: string; auth: string | null; kinds: LibraryKind[] }
@@ -191,10 +230,11 @@ const PRESETS: { name: string; path: string; kinds: LibraryKind[] }[] = [
   { name: 'Storytel (FR)', path: 'storytel/language:fr', kinds: ['audiobook', 'book'] },
   { name: 'Storytel (EN)', path: 'storytel/language:en', kinds: ['audiobook', 'book'] },
   { name: 'Libro.fm', path: 'librofm', kinds: ['audiobook'] },
-  { name: 'LibriVox', path: 'librivox', kinds: ['audiobook'] },
+  { name: 'BookBeat (FR)', path: 'bookbeat/market:france', kinds: ['audiobook', 'book'] },
   { name: 'Nextory', path: 'nextory', kinds: ['audiobook', 'book'] },
   { name: 'Skoobe', path: 'skoobe', kinds: ['book', 'audiobook'] },
-  { name: 'AudioSilo', path: 'audiosilo', kinds: ['audiobook'] },
+  { name: 'ElevenReader', path: 'elevenreader', kinds: ['audiobook'] },
+  { name: 'Soundbooth Theater', path: 'soundbooththeater', kinds: ['audiobook'] },
   { name: 'Graphic Audio', path: 'graphicaudio', kinds: ['audiobook'] },
   { name: 'Big Finish', path: 'bigfinish', kinds: ['audiobook'] },
   { name: 'Podium Entertainment', path: 'podium', kinds: ['audiobook'] },

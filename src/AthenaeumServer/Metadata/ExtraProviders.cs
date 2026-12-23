@@ -78,7 +78,7 @@ public class KitsuProvider(IHttpClientFactory http, IPluginSettings settings, IL
             AgeRating = Str(a, "ageRating") == "R18" ? "adult" : Str(a, "ageRating"),
             Rating = Json.Number(Str(a, "averageRating")) is { } r ? Math.Round(r / 10, 1) : null,
             TotalVolumes = Int(a, "volumeCount"), TotalChapters = Int(a, "chapterCount"),
-            Images = images,
+            Images = images, Origin = Media.Reading.Country(Str(a, "subtype")),
         };
     }
 }
@@ -150,7 +150,7 @@ public class MangaBakaProvider(IHttpClientFactory http, IPluginSettings settings
             AgeRating = Str(m, "content_rating") is "erotica" or "pornographic" ? "adult" : null,
             Rating = Json.Number(Str(m, "rating")) is { } r ? Math.Round(r / 10, 1) : null,
             TotalVolumes = Int(m, "final_volume"), TotalChapters = Int(m, "total_chapters"),
-            Images = cover != null ? [new RemoteImage(cover)] : [], OtherIds = others,
+            Images = cover != null ? [new RemoteImage(cover)] : [], OtherIds = others, Origin = Media.Reading.Country(Str(m, "type")),
         };
     }
 }

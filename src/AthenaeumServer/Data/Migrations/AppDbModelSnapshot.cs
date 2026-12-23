@@ -377,6 +377,9 @@ namespace AthenaeumServer.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ReadingMode")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("INTEGER");
 
@@ -591,7 +594,13 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<string>("BackdropBlurhash")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("BackdropCheckedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("BackdropKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BackdropSource")
                         .HasColumnType("TEXT");
 
                     b.Property<float>("CoverAspect")
@@ -630,6 +639,9 @@ namespace AthenaeumServer.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool?>("LongStrip")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("MetadataCheckedAt")
                         .HasColumnType("TEXT");
 
@@ -641,6 +653,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Narrators")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Origin")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("OriginalName")
@@ -655,6 +670,9 @@ namespace AthenaeumServer.Data.Migrations
 
                     b.Property<double?>("Rating")
                         .HasColumnType("REAL");
+
+                    b.Property<string>("ReadingMode")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("SearchText")
                         .IsRequired()

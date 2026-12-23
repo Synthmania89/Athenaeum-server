@@ -92,6 +92,10 @@ public record MetadataResult
     public int? TotalVolumes { get; init; }
     public int? TotalChapters { get; init; }
     public IReadOnlyList<RemoteImage> Images { get; init; } = [];
+    /// <summary>Country it was first published in, two letters ("JP", "KR", "CN"): tells a manga from a manhwa or a manhua (server 2.1).</summary>
+    public string? Origin { get; init; }
+    /// <summary>True: drawn in one long strip, read downwards (a webtoon). Null: the source does not say (server 2.1).</summary>
+    public bool? LongStrip { get; init; }
     /// <summary>Other ids this provider knows (e.g. AniList returns the MyAnimeList id).</summary>
     public IReadOnlyDictionary<string, string> OtherIds { get; init; } = new Dictionary<string, string>();
 }

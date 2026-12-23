@@ -22,7 +22,7 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
     public static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".avif", ".jxl" };
 
-    private readonly ConcurrentDictionary<string, SemaphoreSlim> _extractLocks = new();
+    private readonly ConcurrentDictionary<string, Lazy<Task>> _extracting = new();
 
     public static bool IsImageName(string name)
     {
@@ -130,8 +130,15 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
             return (ms.ToArray(), MimeFor(entry));
         }
 
-        var dir = await EnsureExtractedAsync(item, ct);
+        var (dir, work) = Extract(item);
         var cached = Path.Combine(dir, $"{index:D5}{Path.GetExtension(entry)}");
+        // The pages come out one after the other: this one does not wait for the last.
+        while (!File.Exists(cached))
+        {
+            if (work.IsCompleted) { await work; break; }
+            await Task.WhenAny(work, Task.Delay(50, ct));
+            ct.ThrowIfCancellationRequested();
+        }
         return File.Exists(cached) ? (await File.ReadAllBytesAsync(cached, ct), MimeFor(entry)) : null;
     }
 
@@ -165,45 +172,56 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
         }
     }
 
-    private async Task<string> EnsureExtractedAsync(Item item, CancellationToken ct)
+    /// <summary>
+    /// RAR and 7z are taken out of their archive once, into the page cache. Started by the first page that is asked for and not tied to it:
+    /// it used to stop and begin again each time a page was turned before it had arrived.
+    /// </summary>
+    private (string Dir, Task Work) Extract(Item item)
     {
         var dir = Path.Combine(options.PageCacheDir, $"{item.Id}-{ImageService.KeyFor(item.Signature)[..8]}");
         var done = Path.Combine(dir, ".complete");
-        if (File.Exists(done)) { Directory.SetLastWriteTimeUtc(dir, DateTime.UtcNow); return dir; }
-
-        var gate = _extractLocks.GetOrAdd(dir, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(ct);
-        try
+        if (File.Exists(done))
         {
-            if (File.Exists(done)) return dir;
+            try { Directory.SetLastWriteTimeUtc(dir, DateTime.UtcNow); } catch (IOException) { }
+            return (dir, Task.CompletedTask);
+        }
+        var mine = new Lazy<Task>(() => Task.Run(() =>
+        {
+            if (File.Exists(done)) return;
             Directory.CreateDirectory(dir);
             var pages = (item.Pages ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
-            var order = pages.Select((p, i) => (p, i)).ToDictionary(x => x.p, x => x.i);
-            await Task.Run(() =>
+            var order = new Dictionary<string, int>();
+            for (var i = 0; i < pages.Length; i++) order.TryAdd(pages[i], i);
+            using var archive = ArchiveFactory.OpenArchive(item.Path);
+            // Sequential reader: the only fast way through a solid RAR.
+            using var reader = archive.ExtractAllEntries();
+            while (reader.MoveToNextEntry())
             {
-                using var archive = ArchiveFactory.OpenArchive(item.Path);
-                // Sequential reader: the only fast way through a solid RAR.
-                using var reader = archive.ExtractAllEntries();
-                while (reader.MoveToNextEntry())
-                {
-                    ct.ThrowIfCancellationRequested();
-                    var key = reader.Entry.Key;
-                    if (reader.Entry.IsDirectory || key == null || !order.TryGetValue(key, out var idx)) continue;
-                    using var fs = File.Create(Path.Combine(dir, $"{idx:D5}{Path.GetExtension(key)}"));
-                    reader.WriteEntryTo(fs);
-                }
-            }, ct);
-            await File.WriteAllTextAsync(done, DateTime.UtcNow.ToString("O"), ct);
-            return dir;
-        }
-        finally { gate.Release(); }
+                var name = reader.Entry.Key;
+                if (reader.Entry.IsDirectory || name == null || !order.TryGetValue(name, out var idx)) continue;
+                var target = Path.Combine(dir, $"{idx:D5}{Path.GetExtension(name)}");
+                if (File.Exists(target)) continue;
+                // Under another name until it is whole: a reader is waiting for it.
+                using (var fs = File.Create(target + ".part")) reader.WriteEntryTo(fs);
+                File.Move(target + ".part", target, true);
+            }
+            File.WriteAllText(done, DateTime.UtcNow.ToString("O"));
+        }));
+        var one = _extracting.GetOrAdd(dir, mine);
+        if (one == mine) _ = one.Value.ContinueWith(_ => _extracting.TryRemove(new(dir, mine)), TaskScheduler.Default);
+        return (dir, one.Value);
     }
 
-    /// <summary>Removes the oldest extracted folders until the cache fits the configured size.</summary>
+    /// <summary>
+    /// Removes the pages of the books read longest ago until the cache fits the configured size: the archives taken out, and the pages drawn
+    /// for a screen ("resized") or from a PDF ("pdf"), one folder a book in each.
+    /// </summary>
     public void TrimPageCache(long maxBytes)
     {
-        if (!Directory.Exists(options.PageCacheDir)) return;
-        var dirs = new DirectoryInfo(options.PageCacheDir).GetDirectories()
+        var top = new DirectoryInfo(options.PageCacheDir);
+        if (!top.Exists) return;
+        var kinds = new[] { "resized", "pdf" };
+        var dirs = top.GetDirectories().Where(d => !kinds.Contains(d.Name)).Concat(kinds.Select(k => new DirectoryInfo(Path.Combine(top.FullName, k))).Where(d => d.Exists).SelectMany(d => d.GetDirectories()))
             .Select(d => (d, size: d.EnumerateFiles().Sum(f => f.Length))).OrderBy(x => x.d.LastWriteTimeUtc).ToList();
         var total = dirs.Sum(x => x.size);
         foreach (var (d, size) in dirs)

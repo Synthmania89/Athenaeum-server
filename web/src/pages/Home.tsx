@@ -14,8 +14,10 @@ import { t } from '../i18n'
 export function HomePage() {
   const me = useMe()
   // The user's own choice for the hero, or the server default.
-  const mine = (() => { try { return localStorage.getItem('ath.home.spotlight') ?? '' } catch { return '' } })()
-  const { data, isLoading } = useQuery({ queryKey: ['home', mine], queryFn: () => api.get<HomeData>(`api/home${mine ? `?spotlight=${mine}` : ''}`), staleTime: 30_000 })
+  const mine = (() => {
+    try { return new URLSearchParams([['spotlight', localStorage.getItem('ath.home.spotlight')], ['spotlightLibraries', localStorage.getItem('ath.home.spotlightLibraries')]].filter(x => x[1]) as string[][]).toString() } catch { return '' }
+  })()
+  const { data, isLoading } = useQuery({ queryKey: ['home', mine], queryFn: () => api.get<HomeData>(`api/home${mine ? `?${mine}` : ''}`), staleTime: 30_000 })
   const visible = useVisible()
   if (isLoading || !data) return <div className="pt-24"><Spinner /></div>
   const empty = data.libraries.length === 0

@@ -14,7 +14,11 @@ public record ProgressDto(int Page, string? Locator, double Position, double Per
 public record SeriesCardDto(int Id, int LibraryId, string Name, string? Cover, string? Blurhash, float Aspect, int ItemCount,
     int? Year, string? Authors, DateTime AddedAt, DateTime UpdatedAt, double ReadPercent,
     LibraryKind? Kind = null, string? Genres = null, string? Language = null, string? Status = null, string? AgeRating = null,
-    double? Rating = null, long TotalPages = 0, double TotalDuration = 0, int Finished = 0, List<string>? Formats = null);
+    double? Rating = null, long TotalPages = 0, double TotalDuration = 0, int Finished = 0, List<string>? Formats = null)
+{
+    /// <summary>"manga", "manhwa" or "manhua", when it is known.</summary>
+    public string? Origin { get; init; }
+}
 
 public record ItemCardDto(int Id, int SeriesId, ItemFormat Format, double? Number, NumberKind NumberKind, string? NumberLabel,
     string? Title, string FileName, bool IsSpecial, string? Cover, string? Blurhash, float Aspect, int PageCount, double Duration,
@@ -28,7 +32,14 @@ public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, Library
     double TotalDuration, DateTime AddedAt, DateTime UpdatedAt, string LockedFields, string ProviderIds, bool CoverLocked,
     string? Backdrop, string? BackdropBlurhash, double? Rating, List<Metadata.ExternalLink> Links, DateTime? MetadataFetchedAt,
     List<ItemCardDto> Items, int? ContinueItemId, Dictionary<int, List<CompanionDto>> Companions,
-    List<string>? Formats = null);
+    List<string>? Formats = null)
+{
+    public string? Origin { get; init; }
+    /// <summary>The way it is read when the person has not chosen: "rtl", "ltr" or "vertical". Null for what is not drawn.</summary>
+    public string? Reading { get; init; }
+    /// <summary>The choice of an administrator for this series, or null.</summary>
+    public string? ReadingMode { get; init; }
+}
 
 public record TrackDto(int Index, string? Title, double Duration, double Offset, string Mime, long Size);
 public record ChapterDto(int Index, string Title, double Start, double End);
@@ -37,7 +48,11 @@ public record ItemDetailDto(ItemCardDto Card, int LibraryId, LibraryKind Kind, s
     string? Summary, string? Authors, string? Narrators, string? Genres, string? Publisher, string? Language, string? Isbn,
     long Size, string Path, List<TrackDto> Tracks, List<ChapterDto> Chapters, int? PrevId, int? NextId, string Version,
     string ProviderIds, string LockedFields, bool CoverLocked, List<Metadata.ExternalLink> Links, DateTime? MetadataFetchedAt, DateTime? PublishedAt,
-    List<CompanionDto> Companions, string? SeriesBackdrop, string? Tags, string? AgeRating, double? Rating);
+    List<CompanionDto> Companions, string? SeriesBackdrop, string? Tags, string? AgeRating, double? Rating)
+{
+    public string? Origin { get; init; }
+    public string? Reading { get; init; }
+}
 
 /// <summary>The other form of the same book: the text of an audiobook, or the audiobook of a text.</summary>
 public record CompanionDto(ItemCardDto Card, string SeriesName, string LibraryName, int LibraryId, LibraryKind Kind, string? Authors, string? Narrators);
@@ -51,10 +66,11 @@ public record PagedDto<T>(int Total, List<T> Items);
 public record ProgressInput(int? Page, string? Locator, double? Position, double? Percent, bool? Finished, string? Pointer = null, double? Ago = null);
 
 public record LibraryInput(string Name, LibraryKind Kind, List<string> Paths, int? SortOrder, bool? Visible, bool? Adult,
-    GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage);
+    GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage, string? ReadingMode = null);
 
 public record SeriesEditInput(string? Name, string? OriginalName, string? Summary, string? Authors, string? Narrators, string? Genres,
-    string? Tags, string? Publisher, string? Language, int? Year, string? Status, string? AgeRating, List<string>? LockedFields);
+    string? Tags, string? Publisher, string? Language, int? Year, string? Status, string? AgeRating, List<string>? LockedFields,
+    string? Origin = null, string? ReadingMode = null);
 
 public record ItemEditInput(string? Title, double? Number, NumberKind? NumberKind, string? Summary, string? Authors, string? Narrators,
     string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields);
@@ -68,5 +84,5 @@ public static class Map
 
     public static SeriesCardDto Card(Series s, double readPercent = 0, int finished = 0, LibraryKind? kind = null, List<string>? formats = null, string? genres = null) =>
         new(s.Id, s.LibraryId, s.Name, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.ItemCount, s.Year, s.Authors, s.AddedAt, s.UpdatedAt, readPercent,
-            kind ?? s.Library?.Kind, string.IsNullOrEmpty(s.Genres) ? genres : s.Genres, s.Language, s.Status, s.AgeRating, s.Rating, s.TotalPages, s.TotalDuration, finished, formats);
+            kind ?? s.Library?.Kind, string.IsNullOrEmpty(s.Genres) ? genres : s.Genres, s.Language, s.Status, s.AgeRating, s.Rating, s.TotalPages, s.TotalDuration, finished, formats) { Origin = Media.Reading.Type(s.Origin) };
 }

@@ -13,7 +13,7 @@ public static class Paths
 }
 
 /// <summary>What one person may open, and the files themselves, for the apps that are not ours.</summary>
-public class Shelf(AppDb db, UserService users, ArchiveService archives, PdfService pdf, ImageService images, AppOptions options, SettingsService settings, Plugins.ReadingHost reading)
+public class Shelf(AppDb db, UserService users, PageService pages, ImageService images, SettingsService settings, Plugins.ReadingHost reading)
 {
     public AppDb Db => db;
     public UserService Users => users;
@@ -39,20 +39,11 @@ public class Shelf(AppDb db, UserService users, ArchiveService archives, PdfServ
     public async Task<(byte[] Data, string Mime)?> Page(Item i, int n, int? width, SKEncodedImageFormat? format, CancellationToken ct)
     {
         if (n < 0 || n >= i.PageCount) return null;
+        using var _ = Background.Courtesy.Serving();
         var quality = Math.Clamp(settings.GetInt("reader.pageQuality"), 50, 100);
-        if (i.Format == ItemFormat.Pdf)
-        {
-            var w = Math.Clamp(width ?? 1600, 200, 3000);
-            var file = Path.Combine(options.PageCacheDir, "pdf", $"{i.Id}-{ImageService.KeyFor(i.Signature)[..8]}", $"{n}-{w}.jpg");
-            if (File.Exists(file)) return (await File.ReadAllBytesAsync(file, ct), "image/jpeg");
-            var bytes = await Task.Run(() => pdf.Render(i.Path, n, w, SKEncodedImageFormat.Jpeg, quality), ct);
-            if (bytes == null) return null;
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            await File.WriteAllBytesAsync(file, bytes, ct);
-            return (bytes, "image/jpeg");
-        }
-        if (await archives.ReadPageAsync(i, n, ct) is not { } page) return null;
-        if (format == null && width == null) return page;
+        if (await pages.GetAsync(i, n, i.Format == ItemFormat.Pdf ? width : null, ct) is not { } ready) return null;
+        var page = (Data: ready.Data ?? await File.ReadAllBytesAsync(ready.File!, ct), ready.Mime);
+        if (i.Format == ItemFormat.Pdf || (format == null && width == null)) return page;
         return await Task.Run(() => Redraw(page.Data, width, format ?? SKEncodedImageFormat.Jpeg, quality), ct) ?? page;
     }
 

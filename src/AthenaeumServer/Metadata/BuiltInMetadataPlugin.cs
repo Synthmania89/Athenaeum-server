@@ -12,8 +12,8 @@ public class BuiltInMetadataPlugin : IPlugin
 
     public Guid Id => PluginId;
     public string Name => "Métadonnées intégrées";
-    public string Description => "23 sources de résumés, genres, auteurs, couvertures et bannières, pour les livres, BD, mangas, livres audio et podcasts.";
-    public Version Version => new(1, 2, 0);
+    public string Description => "31 sources de résumés, genres, auteurs, couvertures et bannières, pour les livres, BD, mangas, livres audio et podcasts.";
+    public Version Version => new(1, 3, 0);
 
     public IReadOnlyList<PluginSetting> Settings =>
     [
@@ -33,6 +33,9 @@ public class BuiltInMetadataPlugin : IPlugin
         new("taddy.userId", "Taddy : User ID", SettingType.Text, null),
         new("taddy.apiKey", "Taddy : clé API", SettingType.Password, null),
         new("listennotes.apiKey", "Listen Notes : clé API", SettingType.Password, null),
+        new("podchaser.key", "Podchaser : clé API", SettingType.Password, null),
+        new("podchaser.secret", "Podchaser : secret API", SettingType.Password, null),
+        new("tmdb.apiKey", "TMDB : clé API", SettingType.Password, null, "Gratuite : compte TMDB › Paramètres › API. La clé courte ou le jeton long."),
     ];
 
     public void ConfigureServices(IServiceCollection services)
@@ -59,6 +62,17 @@ public class BuiltInMetadataPlugin : IPlugin
         services.AddSingleton<IMetadataProvider, TaddyProvider>();
         services.AddSingleton<IMetadataProvider, ListenNotesProvider>();
         services.AddSingleton<IMetadataProvider, FyydProvider>();
+        services.AddSingleton<IMetadataProvider, InventaireProvider>();
+        services.AddSingleton<IMetadataProvider, AudioSiloProvider>();
+        services.AddSingleton<IMetadataProvider, MusicBrainzProvider>();
+        services.AddSingleton<IMetadataProvider, LibriVoxProvider>();
+        services.AddSingleton<IMetadataProvider, PodchaserProvider>();
+        services.AddSingleton<WikidataProvider>();
+        services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<WikidataProvider>());
+        services.AddSingleton<TmdbProvider>();
+        services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<TmdbProvider>());
+        services.AddSingleton<TvMazeProvider>();
+        services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<TvMazeProvider>());
         services.AddSingleton<RssPodcastProvider>();
         services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<RssPodcastProvider>());
     }

@@ -58,8 +58,11 @@ public class ImageService(AppOptions options, SettingsService settings, ILogger<
         {
             var widths = sizes ?? settings.ThumbWidths;
             var quality = Math.Clamp(settings.GetInt("thumb.quality"), 40, 100);
-            using var full = DecodeScaled(source, widths[^1]);
-            if (full == null) return null;
+            using var whole = DecodeScaled(source, widths[^1]);
+            if (whole == null) return null;
+            // A cover cut from a strip (webtoon) keeps the part where there is something to see.
+            using var part = sizes == null && whole.Height > whole.Width * 2.2 ? BestPart(whole) : null;
+            var full = part ?? whole;
             var aspect = full.Width / (float)full.Height;
 
             Directory.CreateDirectory(Path.GetDirectoryName(PathFor(key, widths[0]))!);
@@ -85,16 +88,40 @@ public class ImageService(AppOptions options, SettingsService settings, ILogger<
         }
     }
 
-    /// <summary>Resizes a reader page for low-bandwidth or preview strips. Returns WebP bytes.</summary>
-    public byte[]? Resize(byte[] source, int width, int quality)
+    /// <summary>True when a page can be sent as it is in the file: about the width asked for, light enough, and in a format every browser knows.</summary>
+    public static bool Fits(byte[] source, string mime, int width)
+    {
+        if (mime is not ("image/jpeg" or "image/webp" or "image/png" or "image/gif") || source.Length > 1_200_000) return false;
+        using var data = SKData.CreateCopy(source);
+        using var codec = SKCodec.Create(data);
+        return codec != null && codec.EncodedOrigin is SKEncodedOrigin.TopLeft or SKEncodedOrigin.Default && codec.Info.Width <= width * 1.3 && (source.Length < 600_000 || codec.Info.Width <= width);
+    }
+
+    /// <summary>
+    /// A page of a book at the width of a screen. In JPEG: somebody is waiting for it, and WebP, a quarter smaller, takes ten times longer to
+    /// write. A page with see-through parts stays WebP. Null: too tall for either, or not a picture.
+    /// </summary>
+    public (byte[] Data, string Mime)? Resize(byte[] source, int width, int quality)
     {
         using var bmp = DecodeScaled(source, width);
         if (bmp == null) return null;
         var target = Math.Min(width, bmp.Width);
         var h = Math.Max(1, (int)Math.Round(target * bmp.Height / (double)bmp.Width));
+        if (h > 65000) return null;
         using var resized = target == bmp.Width ? null : bmp.Resize(new SKImageInfo(target, h), new SKSamplingOptions(SKCubicResampler.Mitchell));
-        using var data = (resized ?? bmp).Encode(SKEncodedImageFormat.Webp, quality);
-        return data.ToArray();
+        var page = resized ?? bmp;
+        var clear = SeeThrough(page);
+        if (clear && h > 16383) return null;
+        using var data = page.Encode(clear ? SKEncodedImageFormat.Webp : SKEncodedImageFormat.Jpeg, quality);
+        return data == null ? null : (data.ToArray(), clear ? "image/webp" : "image/jpeg");
+    }
+
+    private static bool SeeThrough(SKBitmap bmp)
+    {
+        if (bmp.BytesPerPixel != 4) return false;
+        var px = bmp.GetPixelSpan();
+        for (var i = 3; i < px.Length; i += 4) if (px[i] < 250) return true;
+        return false;
     }
 
     /// <summary>Encodes raw BGRA pixels (PDF renders) on a white background.</summary>
@@ -136,6 +163,33 @@ public class ImageService(AppOptions options, SettingsService settings, ILogger<
         // Codec could not scale this format: decode at full size.
         var fallback = SKBitmap.Decode(source);
         return fallback;
+    }
+
+    /// <summary>The piece of a tall picture, in the shape of a cover, that has the most in it: a strip often begins with an empty screen.</summary>
+    private static SKBitmap? BestPart(SKBitmap tall)
+    {
+        const int w = 40;
+        var h = Math.Min(8000, tall.Height * w / tall.Width);
+        using var small = tall.Resize(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        if (small == null) return null;
+        var pixels = small.Pixels;
+        const int size = w * 3 / 2;
+        var best = (Top: 0, Score: -1d);
+        // The beginning first: another place has to be clearly better.
+        for (var top = 0; top + size <= Math.Min(h, size * 8); top += size / 4)
+        {
+            double sum = 0, square = 0;
+            for (var i = top * w; i < (top + size) * w; i++) { var c = pixels[i]; var l = c.Red * .3 + c.Green * .59 + c.Blue * .11; sum += l; square += l * l; }
+            var n = (double)size * w; var score = square / n - sum / n * (sum / n);
+            if (score > best.Score * 1.25 + 60) best = (top, score);
+        }
+        var y = (int)((long)best.Top * tall.Height / h);
+        var rect = new SKRectI(0, y, tall.Width, Math.Min(tall.Height, y + tall.Width * 3 / 2));
+        var piece = new SKBitmap(new SKImageInfo(rect.Width, rect.Height, tall.ColorType, tall.AlphaType));
+        using var canvas = new SKCanvas(piece);
+        using var image = SKImage.FromBitmap(tall);
+        canvas.DrawImage(image, rect, new SKRect(0, 0, rect.Width, rect.Height), new SKSamplingOptions(SKFilterMode.Nearest));
+        return piece;
     }
 
     private static SKBitmap ApplyOrigin(SKBitmap bmp, SKEncodedOrigin origin)

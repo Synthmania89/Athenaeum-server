@@ -84,27 +84,36 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         var toRead = candidates.Where(c => force || !existing.TryGetValue(c.Path, out var e) || e.Signature != c.Signature).ToList();
         var unchanged = candidates.Count - toRead.Count;
 
-        // 3. Read new and changed items in parallel
+        // 3. Read new and changed items in parallel, and write them as they come: a scan that is stopped has not worked for nothing,
+        // and the first books of a big library can be read long before the last ones are found.
         status.SetPhase("reading", toRead.Count);
-        var results = new ConcurrentBag<ItemData>();
-        var errors = 0;
-        await Parallel.ForEachAsync(toRead, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(settings.GetInt("scan.threads"), 1, 16), CancellationToken = ct },
-            (c, _) =>
-            {
-                try { results.Add(Read(c, lib)); }
-                catch (Exception ex)
+        int errors = 0, added = 0, updated = 0;
+        var part = 0;
+        foreach (var some in toRead.Chunk(200))
+        {
+            var results = new ConcurrentBag<ItemData>();
+            await Parallel.ForEachAsync(some, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(settings.GetInt("scan.threads"), 1, 16), CancellationToken = ct },
+                async (c, stop) =>
                 {
-                    Interlocked.Increment(ref errors);
-                    status.Error($"{Path.GetFileName(c.Path)}: {ex.Message}");
-                    log.LogWarning(ex, "Failed to read {Path}", c.Path);
-                }
-                status.Tick(c.Path);
-                return ValueTask.CompletedTask;
-            });
-
-        // 4. Write
-        status.SetPhase("writing", results.Count);
-        var (added, updated) = await WriteAsync(lib, results.ToList(), candidates, ct);
+                    // Somebody is reading: their pages come from the same disk.
+                    await Background.Courtesy.GiveWayAsync(stop);
+                    try { results.Add(Read(c, lib)); }
+                    catch (Exception ex)
+                    {
+                        Interlocked.Increment(ref errors);
+                        status.Error($"{Path.GetFileName(c.Path)}: {ex.Message}");
+                        log.LogWarning(ex, "Failed to read {Path}", c.Path);
+                    }
+                    status.Tick(c.Path);
+                });
+            var (a, u) = await WriteAsync(lib, results.ToList(), candidates, ct);
+            added += a; updated += u;
+            if (++part % 5 == 0 && toRead.Count > 1000)
+            {
+                await using var db = await dbf.CreateDbContextAsync(ct);
+                await RefreshSeriesAsync(db, lib, ct);
+            }
+        }
 
         // 5. Remove what disappeared (only under roots that are online)
         var present = new HashSet<string>(candidates.Select(c => c.Path), StringComparer.OrdinalIgnoreCase);
@@ -520,7 +529,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             }
             s.UpdatedAt = DateTime.UtcNow;
             db.ChangeTracker.DetectChanges();
-            if (++n % 250 == 0) { await db.SaveChangesAsync(ct); status.Tick(); }
+            if (++n % 250 == 0) await db.SaveChangesAsync(ct);
         }
         db.ChangeTracker.DetectChanges();
         await db.SaveChangesAsync(ct);

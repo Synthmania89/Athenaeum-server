@@ -135,7 +135,11 @@ public static class BrowseEndpoints
                 s.Narrators, s.Genres, s.Tags, s.Publisher, s.Language, s.Year, s.Status, s.AgeRating, s.CoverKey, s.CoverBlurhash, s.CoverAspect,
                 s.ItemCount, s.TotalPages, s.TotalDuration, s.AddedAt, s.UpdatedAt, s.LockedFields, s.ProviderIds, s.CoverLocked,
                 s.BackdropKey, s.BackdropBlurhash, s.Rating, meta.LinksFor(s.ProviderIds), s.MetadataFetchedAt, items.Select(i => Map.Card(i, progress.GetValueOrDefault(i.Id))).ToList(), cont,
-                await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats));
+                await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats)
+            {
+                Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode,
+                Reading = Media.Reading.Drawn(s.Library.Kind) ? Media.Reading.ModeOf(s.Library.Kind, s.Origin, s.LongStrip, s.ReadingMode, s.Library.ReadingMode) : null,
+            });
         });
 
         api.MapGet("/items/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CancellationToken ct) =>
@@ -154,11 +158,15 @@ public static class BrowseEndpoints
                 i.Chapters.OrderBy(c => c.Index).Select(c => new ChapterDto(c.Index, c.Title, c.Start, c.End)).ToList(),
                 pos > 0 ? siblings[pos - 1] : null, pos >= 0 && pos < siblings.Count - 1 ? siblings[pos + 1] : null,
                 ImageVersion(i), i.ProviderIds, i.LockedFields, i.CoverLocked, meta.LinksFor(i.ProviderIds), i.MetadataFetchedAt, i.PublishedAt,
-                (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating));
+                (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating)
+            {
+                Origin = Media.Reading.Type(i.Series.Origin),
+                Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
+            });
         });
 
         // Everything the home page needs in one round trip.
-        api.MapGet("/home", async (HttpContext ctx, UserService users, SettingsService settings, AppDb db, CancellationToken ct, string? spotlight = null) =>
+        api.MapGet("/home", async (HttpContext ctx, UserService users, SettingsService settings, AppDb db, CancellationToken ct, string? spotlight = null, string? spotlightLibraries = null) =>
         {
             var uid = ctx.User.UserId();
             var libs = users.HomeLibraryIds(uid);
@@ -208,9 +216,9 @@ public static class BrowseEndpoints
             // Spotlight, the banner of the home page. What it shows is a server setting the user can override.
             var source = spotlight is { Length: > 0 } ? spotlight : settings.Get("home.spotlight");
             var count = Math.Clamp(settings.GetInt("home.spotlightCount"), 1, 20);
-            var spotLibs = settings.Get("home.spotlightLibraries").Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Select(x => int.TryParse(x, out var id) ? id : 0).Where(libs.Contains).ToList();
-            var pool = spotLibs.Count > 0 ? spotLibs : libs.ToList();
+            List<int> Chosen(string list) => list.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => int.TryParse(x, out var id) ? id : 0).Where(libs.Contains).ToList();
+            // The libraries this person chose, else those of the server, else all of them.
+            var pool = spotlightLibraries is { Length: > 0 } && Chosen(spotlightLibraries) is { Count: > 0 } own ? own : Chosen(settings.Get("home.spotlightLibraries")) is { Count: > 0 } usual ? usual : libs.ToList();
             var q = db.Series.AsNoTracking().Where(s => pool.Contains(s.LibraryId) && (s.BackdropKey != null || s.CoverKey != null));
             // No 18+ in the big banner, which everyone around the screen sees, unless an administrator turned it on for this person.
             if (!users.State(uid).AdultInBanner) q = q.Where(s => s.Adult != true && !s.Library!.Adult);
@@ -276,7 +284,7 @@ public static class BrowseEndpoints
         var shelves = new List<Queue<SpotlightDto>>();
         foreach (var lib in libraries)
         {
-            var mine = q.Where(s => s.LibraryId == lib).OrderBy(s => preferBanner && s.BackdropKey == null ? 1 : 0)
+            var mine = q.Where(s => s.LibraryId == lib).OrderBy(s => preferBanner && (s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))) ? 1 : 0)
                 .ThenBy(s => s.Summary != null || s.Items.Any(i => i.Summary != null) ? 0 : 1);
             mine = source switch
             {

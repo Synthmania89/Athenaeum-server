@@ -69,7 +69,8 @@ public class AniListProvider(IHttpClientFactory http, IPluginSettings settings, 
             Year = Int(m, "startDate", "year"), Status = Str(m, "status") switch { "FINISHED" => "ended", "RELEASING" => "ongoing", "HIATUS" => "hiatus", "CANCELLED" => "cancelled", _ => null },
             AgeRating = m.TryGetProperty("isAdult", out var adult) && adult.GetBoolean() ? "18+" : null,
             Rating = Int(m, "averageScore") is { } sc ? sc / 10.0 : null, TotalVolumes = Int(m, "volumes"), TotalChapters = Int(m, "chapters"),
-            Images = images, OtherIds = others,
+            Images = images, OtherIds = others, Origin = Str(m, "countryOfOrigin"),
+            LongStrip = Arr(m, "tags").Any(t => Str(t, "name") is "Long Strip" or "Webtoon") ? true : null,
         };
     }
 
@@ -153,6 +154,8 @@ public class MangaDexProvider(IHttpClientFactory http, IPluginSettings settings,
             AgeRating = Str(a, "contentRating") is "erotica" or "pornographic" ? "18+" : null,
             TotalVolumes = int.TryParse(Str(a, "lastVolume"), out var lv) ? lv : null,
             Images = cover != null ? [new RemoteImage(cover)] : [], OtherIds = others,
+            Origin = Str(a, "originalLanguage") switch { "ja" => "JP", "ko" => "KR", "zh" or "zh-hk" => "CN", "en" => "US", "fr" => "FR", _ => null },
+            LongStrip = Arr(a, "tags").Any(t => Str(t, "attributes", "name", "en") == "Long Strip"),
         };
     }
 
@@ -530,9 +533,26 @@ public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings setting
             Language = channel.Element("language")?.Value,
             Year = episodes.Select(e => Date(e.Element("pubDate")?.Value)).Where(d => d != null).Select(d => (int?)d!.Value.Year).DefaultIfEmpty(null).Min(),
             AgeRating = channel.Element(It + "explicit")?.Value is "yes" or "true" ? "explicit" : null,
-            Images = image != null ? [new RemoteImage(image)] : [],
+            Images = [.. image != null ? new[] { new RemoteImage(image) } : [], .. Wide(channel).Take(3).Select(u => new RemoteImage(u, ImageKind.Backdrop))],
             TotalChapters = episodes.Count,
         };
+    }
+
+    private static readonly System.Xml.Linq.XNamespace Podcasting = "https://podcastindex.org/namespace/1.0";
+
+    /// <summary>The wide pictures a show gives in its feed (podcast:image, Podcasting 2.0): those made to be a banner first, then any wide one.</summary>
+    private static IEnumerable<string> Wide(System.Xml.Linq.XElement channel)
+    {
+        static double Ratio(System.Xml.Linq.XElement e)
+        {
+            double N(string? v) => double.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
+            var parts = (e.Attribute("aspect-ratio")?.Value ?? "").Split('/', ':');
+            var (w, h) = parts.Length == 2 ? (N(parts[0]), N(parts[1])) : (N(e.Attribute("width")?.Value), N(e.Attribute("height")?.Value));
+            return h > 0 ? w / h : 1;
+        }
+        return channel.Elements(Podcasting + "image").Where(e => e.Attribute("href")?.Value.StartsWith("http") == true && e.Attribute("type")?.Value.StartsWith("video") != true)
+            .Select(e => (Url: e.Attribute("href")!.Value, Banner: e.Attribute("purpose")?.Value.Contains("banner", StringComparison.OrdinalIgnoreCase) == true, Ratio: Ratio(e)))
+            .Where(e => e.Banner || e.Ratio >= 1.5).OrderBy(e => e.Banner ? 0 : 1).Select(e => e.Url);
     }
 
     public async Task<List<FeedEpisode>> EpisodesAsync(string feedUrl, CancellationToken ct)

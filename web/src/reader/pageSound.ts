@@ -1,50 +1,50 @@
+import recording from './page.mp3?inline'
+
 /**
- * Paper page-turn sound, synthesised with Web Audio (no audio file to download or license):
- * a soft lift of the page, then the swish as it falls, through a rising band-pass.
+ * The sound of a page: a sheet of paper lifted, turned and laid down. A real recording (Owlish Media, CC0 1.0), kept inside the reader
+ * so that it also works offline. No two turns are alike: each has its own speed, brightness and strength, and goes to its side.
  */
 let ctx: AudioContext | null = null
-let buffer: AudioBuffer | null = null
+let sheet: Promise<AudioBuffer> | null = null
 
 const KEY = 'ath.reader.sound'
 
 export const pageSoundOn = () => { try { return localStorage.getItem(KEY) !== 'off' } catch { return true } }
 
-function build(c: AudioContext) {
-  const dur = 0.34
-  const b = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate)
-  const d = b.getChannelData(0)
-  let brown = 0
-  for (let i = 0; i < d.length; i++) {
-    const s = i / c.sampleRate
-    const lift = Math.exp(-(((s - 0.05) / 0.03) ** 2)) * 0.3
-    const swish = Math.exp(-(((s - 0.16) / 0.055) ** 2))
-    const tail = s > 0.16 ? Math.exp(-(s - 0.16) / 0.06) * 0.25 : 0
-    const white = Math.random() * 2 - 1
-    brown = (brown + 0.04 * white) / 1.04
-    d[i] = (white * 0.7 + brown * 3) * (lift + swish + tail)
-  }
-  return b
+function load(c: AudioContext) {
+  const text = atob(recording.slice(recording.indexOf(',') + 1))
+  const bytes = new Uint8Array(text.length)
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i)
+  return c.decodeAudioData(bytes.buffer)
 }
 
-export function playPageTurn(volume = 0.45) {
+const about = (n: number, spread: number) => n * (1 - spread + Math.random() * spread * 2)
+
+/** `to`: the side the page goes to, -1 left, 1 right. */
+export function playPageTurn(to: -1 | 0 | 1 = 0, volume = 0.6) {
   if (!pageSoundOn()) return
   try {
-    ctx ??= new AudioContext()
-    if (ctx.state === 'suspended') void ctx.resume()
-    buffer ??= build(ctx)
-    const now = ctx.currentTime
-    const src = ctx.createBufferSource()
-    src.buffer = buffer
-    src.playbackRate.value = 0.92 + Math.random() * 0.16
-    const hp = ctx.createBiquadFilter()
-    hp.type = 'highpass'; hp.frequency.value = 350
-    const bp = ctx.createBiquadFilter()
-    bp.type = 'bandpass'; bp.Q.value = 0.7
-    bp.frequency.setValueAtTime(1400, now)
-    bp.frequency.exponentialRampToValueAtTime(5200, now + 0.3)
-    const gain = ctx.createGain()
-    gain.gain.value = volume
-    src.connect(hp).connect(bp).connect(gain).connect(ctx.destination)
-    src.start(now)
+    const c = (ctx ??= new AudioContext())
+    if (c.state === 'suspended') void c.resume()
+    sheet ??= load(c)
+    const asked = c.currentTime
+    void sheet.then(buffer => {
+      // The first one has to be decoded: too late, and it would be the sound of another page.
+      if (c.currentTime - asked > 0.25) return
+      const now = c.currentTime
+      const src = c.createBufferSource()
+      src.buffer = buffer
+      src.playbackRate.value = about(1.04, 0.09)
+      // Thin paper is brighter than thick paper.
+      const tone = c.createBiquadFilter()
+      tone.type = 'highshelf'; tone.frequency.value = 3800; tone.gain.value = Math.random() * 7 - 4
+      const gain = c.createGain()
+      gain.gain.value = about(volume, 0.18)
+      const pan = c.createStereoPanner()
+      pan.pan.setValueAtTime(-to * 0.35, now)
+      pan.pan.linearRampToValueAtTime(to * 0.45, now + 0.4)
+      src.connect(tone).connect(gain).connect(pan).connect(c.destination)
+      src.start(now)
+    }).catch(() => { /* cannot be played here */ })
   } catch { /* audio not available */ }
 }
