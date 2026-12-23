@@ -1,25 +1,41 @@
-# Pushing a tag such as v1.6.1 builds every installer and prepares the release, as a draft: read it, then publish it.
+# Builds every installer, app and plugin, and prepares the release.
 #
-# Secrets used by the Android app (Settings > Secrets and variables > Actions). Without them the APK is left out, as an
-# app signed with another key could not be updated later:
+#   Actions > Release > Run workflow      the release of the version written in AthenaeumServer.csproj, as a draft:
+#                                         read it, then publish it
+#   a branch named try/...                the same files, to try them, without a release
+#
+# The Android app is signed with a key that is not in the repository (Settings > Secrets and variables > Actions):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Without it the APK is left out, as an app signed with another key could not be updated later.
 name: Release
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
+    branches: ['try/**']
 permissions:
   contents: read
 
 jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.read.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: |
+          tag="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/AthenaeumServer/AthenaeumServer.csproj | head -n 1)"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$tag" != "$GITHUB_REF_NAME" ]; then echo "::error::The tag is $GITHUB_REF_NAME, the server is $tag"; exit 1; fi
+          echo "tag=$tag" | tee -a "$GITHUB_OUTPUT"
+
   server:
     name: Server and plugins
+    needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: The tag is the version of the server
-        run: |
-          version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/AthenaeumServer/AthenaeumServer.csproj | head -n 1)"
-          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag is $GITHUB_REF_NAME, the server is $version"; exit 1; }
       - uses: actions/setup-dotnet@v6
         with: { dotnet-version: 10.0.x }
       - uses: actions/setup-node@v7
@@ -28,7 +44,7 @@ jobs:
       - run: npm ci
         working-directory: web
       - run: deploy/build-installers.sh
-      - run: deploy/build-plugins.sh "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+      - run: deploy/build-plugins.sh "https://github.com/$GITHUB_REPOSITORY/releases/download/${{ needs.version.outputs.tag }}"
       - uses: actions/upload-artifact@v7
         with: { name: server, path: dist/*, if-no-files-found: error }
 
@@ -56,7 +72,7 @@ jobs:
       - id: key
         env: { KEY: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' }
         run: |
-          if [ -z "$KEY" ]; then echo "::warning::No signing key: the Android app is left out of this release."; exit 0; fi
+          if [ -z "$KEY" ]; then echo "::warning::No signing key: the Android app is left out."; exit 0; fi
           echo "$KEY" | base64 -d > "$RUNNER_TEMP/athenaeum.jks"
           echo "ready=yes" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
@@ -79,14 +95,24 @@ jobs:
 
   publish:
     name: Draft release
-    needs: [server, desktop, android]
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    needs: [version, server, desktop, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { path: files, merge-multiple: true }
       - run: (cd files && sha256sum -- * > SHA256SUMS.txt)
-      - run: gh release create "$GITHUB_REF_NAME" files/* --draft --title "Athenaeum ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
-        env: { GH_TOKEN: '${{ github.token }}' }
+      # The notes are the part of the changelog about this version.
+      - run: |
+          awk -v v="## ${TAG#v}" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" files/* --clobber
+          else
+            gh release create "$TAG" files/* --draft --target "$GITHUB_SHA" --title "Athenaeum ${TAG#v}" --notes-file notes.md
+          fi

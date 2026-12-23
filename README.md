@@ -168,7 +168,8 @@ and plugins.
 The installers are not signed yet, so Windows SmartScreen shows a warning: *More info*, then *Run anyway*. `SHA256SUMS.txt`
 in the release lets you check that a file is the right one.
 
-Ports, folders, quiet installs and the command line: [The server in detail](docs/server.md).
+**Step by step, for each system:** [the install guide](docs/install.md), with the first start, updating, uninstalling, and what
+to do when something does not work. Ports, folders and the command line: [the server in detail](docs/server.md).
 
 ## Get the apps
 
@@ -184,7 +185,10 @@ At the first start, the app looks for your server on the network, or asks for it
 cannot do: listening with the screen off, buttons on the lock screen and the headset, media keys, an icon next to the clock,
 true full screen.
 
-On an iPhone, a Mac or a TV, open the same address in the browser.
+On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
+
+**Step by step:** [Android](docs/install.md#android), [Windows](docs/install.md#windows-app), [Linux](docs/install.md#linux-app),
+[iPhone, iPad, Mac, TV](docs/install.md#iphone-ipad-mac-tv).
 
 ## How it works
 
@@ -273,6 +277,7 @@ nginx, IIS and a path such as `/books`: [Behind a reverse proxy](docs/server.md#
 
 | | |
 |---|---|
+| **[Install guide](docs/install.md)** | the server and the apps, step by step, on every system |
 | [The server in detail](docs/server.md) | folders, command line, quiet installs, reverse proxy, sources |
 | [Make your own plugin](docs/plugins.md) | a guide, with an example and its source code |
 | [API](docs/api.md) | keys, routes, metadata |
