@@ -953,6 +953,8 @@ const ar: Record<string, string> = {
   '{h} h {m}': '{h} س {m} د',
   'Pick from': 'الاختيار من',
   'Mark today\'s book on its cover': 'وضع علامة على غلاف كتاب اليوم',
+  'Monter': 'إلى أعلى',
+  'Descendre': 'إلى أسفل',
   'Everything': 'الكل',
   'Books': 'الكتب',
   'Comics and manga': 'القصص المصورة والمانغا',

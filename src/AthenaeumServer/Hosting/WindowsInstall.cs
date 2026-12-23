@@ -64,7 +64,7 @@ public static class WindowsInstall
             hklm.DeleteSubKeyTree(NsisUninstallKey, false);
             var uninstaller = Path.Combine(AppContext.BaseDirectory, "Uninstall.exe");
             if (File.Exists(uninstaller)) File.Delete(uninstaller);
-            log(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? "  copie de l'installateur .exe reprise par le paquet .msi" : "  copy of the .exe installer taken over by the .msi package");
+            log(SetupTexts.T("  copy of the .exe installer taken over by the .msi package"));
         }
         catch { }
     }

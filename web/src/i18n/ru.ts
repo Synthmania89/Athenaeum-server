@@ -953,6 +953,8 @@ const ru: Record<string, string> = {
   '{h} h {m}': '{h} ч {m}',
   'Pick from': 'Выбирать из',
   'Mark today\'s book on its cover': 'Отмечать книгу дня на обложке',
+  'Monter': 'Выше',
+  'Descendre': 'Ниже',
   'Everything': 'Всё',
   'Books': 'Книги',
   'Comics and manga': 'Комиксы и манга',

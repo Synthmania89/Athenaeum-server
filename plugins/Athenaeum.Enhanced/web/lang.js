@@ -1036,4 +1036,4 @@ const LANGS = {
     'Taille des pastilles': 'حجم الشارات',
     'Reflet quand on pointe une affiche': 'لمعة عند الإشارة إلى ملصق',
   },
-}
+};

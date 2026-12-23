@@ -951,5 +951,7 @@ const en: Record<string, string> = {
   'glass': 'Stained glass',
   'crystal': 'Smoked crystal',
   'enamel': 'Enamel',
+  'Monter': 'Move up',
+  'Descendre': 'Move down',
 }
 export default en

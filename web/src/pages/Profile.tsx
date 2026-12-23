@@ -102,7 +102,7 @@ export function ProfilePage() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {FONTS.map(f => (
                   <button key={f.id} aria-pressed={font === f.id} onClick={() => { setFont(f.id); saveFont(f.id) }} className={`choice ${font === f.id ? 'choice-on' : ''}`} style={{ fontFamily: f.family }}>
-                    <span className="block text-[1.05rem] leading-snug">{f.name}</span>
+                    <span className="block text-[.92rem] leading-snug sm:text-[1.05rem]">{f.name}</span>
                     <span className="mt-0.5 block text-sm font-normal text-dim">{f.note ? t(f.note) : 'Aa Bb 123'}</span>
                   </button>
                 ))}

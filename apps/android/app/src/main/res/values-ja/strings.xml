@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback">再生</string>
+    <string name="playback_channel">再生の操作</string>
+    <string name="play">再生</string>
+    <string name="pause">一時停止</string>
+    <string name="back30">30秒戻る</string>
+    <string name="forward30">30秒進む</string>
+    <string name="previous_chapter">前のチャプター</string>
+    <string name="next_chapter">次のチャプター</string>
+    <string name="stop">停止</string>
+    <string name="settings">アプリの設定</string>
+    <string name="change_server">サーバーを変える</string>
+    <string name="keep_awake">読書中は画面を消さない</string>
+    <string name="full_screen">全画面で読む</string>
+    <string name="volume_pages">音量ボタンでページをめくる</string>
+    <string name="credit">制作：Synthmania と Nyx</string>
+    <string name="reload">再読み込み</string>
+    <string name="close">閉じる</string>
+    <string name="downloading">%1$sをダウンロード中</string>
+    <string name="old_webview">この端末には新しい「Android System WebView」が必要です。Playストアで更新してから、もう一度Athenaeumを開いてください。</string>
+    <string name="downloads">この端末に保存した本</string>
+    <string name="keeping">この端末にダウンロード中</string>
+</resources>

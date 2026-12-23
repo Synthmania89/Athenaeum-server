@@ -8,25 +8,9 @@
  *   forget {url}
  */
 'use strict'
-const TEXT = {
-  fr: {
-    label: 'Adresse de votre serveur', go: 'Ouvrir', hint: 'La même que dans votre navigateur. Exemple : 192.168.0.10:8100', known: 'Mes serveurs', near: 'Sur votre réseau',
-    scanning: 'Recherche en cours…', none: 'Aucun serveur trouvé sur ce réseau.', rescan: 'Chercher de nouveau', forget: 'Oublier ce serveur', retry: 'Réessayer', other: 'Changer de serveur',
-    problem: 'Le serveur ne répond pas', opening: 'Ouverture de {s}…', version: 'Application {v}, construite par Synthmania et Nyx',
-    coffee: 'Offrez un café à cette chouette', thanks: 'Fait le soir, après le travail. Merci !',
-    empty: 'Tapez l\'adresse de votre serveur.', invalid: 'Cette adresse n\'est pas valide.', unreachable: 'Rien ne répond à cette adresse. Vérifiez qu\'Athenaeum Server est démarré et que cet appareil est sur le bon réseau.',
-    timeout: 'Le serveur met trop de temps à répondre.', tls: 'Le certificat https de cette adresse n\'est pas valide.', notathenaeum: 'Il y a bien un site à cette adresse, mais ce n\'est pas Athenaeum Server.', gone: 'Athenaeum Server est peut-être arrêté, ou cet appareil n\'est plus sur le bon réseau.',
-  },
-  en: {
-    label: 'Address of your server', go: 'Open', hint: 'The same as in your browser. Example: 192.168.0.10:8100', known: 'My servers', near: 'On your network',
-    scanning: 'Searching…', none: 'No server found on this network.', rescan: 'Search again', forget: 'Forget this server', retry: 'Try again', other: 'Change server',
-    problem: 'The server does not answer', opening: 'Opening {s}…', version: 'App {v}, built by Synthmania and Nyx',
-    coffee: 'Buy this owl a coffee', thanks: 'Made at night, after work. Thank you!',
-    empty: 'Type the address of your server.', invalid: 'This address is not valid.', unreachable: 'Nothing answers at this address. Check that Athenaeum Server is running and that this device is on the right network.',
-    timeout: 'The server takes too long to answer.', tls: 'The https certificate of this address is not valid.', notathenaeum: 'There is a site at this address, but it is not Athenaeum Server.', gone: 'Athenaeum Server may be stopped, or this device is no longer on the right network.',
-  },
-}
-let T = (navigator.language || '').toLowerCase().startsWith('fr') ? TEXT.fr : TEXT.en
+/** The words for a language of the system ("de-CH", "pt_BR.UTF-8"), else English. */
+const language = tag => { const l = (tag || '').toLowerCase().slice(0, 2); return TEXT[l] ? l : 'en' }
+let T = TEXT[language(navigator.language)]
 const $ = id => document.getElementById(id)
 
 // ------------------------------------------------------------------ talking to the app
@@ -98,8 +82,10 @@ function choose() {
 async function start() {
   let state = { servers: [], version: '', problem: null }
   try { state = await host('state') } catch { /* opened outside an app */ }
-  if (state.lang) T = state.lang.startsWith('fr') ? TEXT.fr : TEXT.en
-  document.documentElement.lang = T === TEXT.fr ? 'fr' : 'en'
+  const lang = language(state.lang || navigator.language)
+  T = TEXT[lang]
+  document.documentElement.lang = lang
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
   for (const [id, key] of [['address-label', 'label'], ['go', 'go'], ['hint', 'hint'], ['known-title', 'known'], ['near-title', 'near'], ['rescan', 'rescan'], ['retry', 'retry'], ['other', 'other'], ['coffee-title', 'coffee'], ['coffee-text', 'thanks']]) $(id).textContent = T[key]
   $('version').textContent = state.version ? T.version.replace('{v}', state.version) : ''
   known = state.servers || []

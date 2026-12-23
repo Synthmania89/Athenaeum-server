@@ -152,17 +152,19 @@ export function AdminLibraries() {
         return (
           <div key={l.id} className="surface mb-3 flex flex-wrap items-center gap-4 p-4">
             <div className="flex flex-col">
-              <button className="text-dim hover:text-accent disabled:opacity-20" disabled={n === 0} onClick={() => void move(n, -1)}><ArrowUp size={16} /></button>
-              <button className="text-dim hover:text-accent disabled:opacity-20" disabled={n === libs.data.length - 1} onClick={() => void move(n, 1)}><ArrowDown size={16} /></button>
+              <button className="text-dim hover:text-accent disabled:opacity-20" disabled={n === 0} title={t('Monter')} aria-label={t('Monter')} onClick={() => void move(n, -1)}><ArrowUp size={16} /></button>
+              <button className="text-dim hover:text-accent disabled:opacity-20" disabled={n === libs.data.length - 1} title={t('Descendre')} aria-label={t('Descendre')} onClick={() => void move(n, 1)}><ArrowDown size={16} /></button>
             </div>
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={23} /></div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_9rem]">
               <div className="flex flex-wrap items-center gap-2 text-[1.05rem] font-semibold">{l.name}{!l.visible && <span className="chip h-6 text-xs">{t('masquée')}</span>}</div>
               <div className="text-sm text-dim">{kindLabel(l.kind)}, {t('{n} séries', { n: l.series })}</div>
               {l.paths.map(x => <div key={x} className="truncate font-mono text-xs text-dim" title={x}>{x}</div>)}
             </div>
-            <button className="btn btn-ghost h-9" onClick={() => setEditing({ ...l })}>{t('Modifier')}</button>
-            <button className="btn btn-danger btn-icon h-9 w-9" onClick={() => void remove(l)} title={t('Supprimer')}><Trash2 size={16} /></button>
+            <div className="flex gap-2 max-sm:w-full max-sm:justify-end">
+              <button className="btn btn-ghost h-9" onClick={() => setEditing({ ...l })}>{t('Modifier')}</button>
+              <button className="btn btn-danger btn-icon h-9 w-9" onClick={() => void remove(l)} title={t('Supprimer')} aria-label={t('Supprimer')}><Trash2 size={16} /></button>
+            </div>
           </div>
         )
       })}

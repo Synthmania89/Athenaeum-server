@@ -228,7 +228,7 @@ public class EnhancedStore(IPluginStorage storage)
 /// <summary>The embedded browser files: icons.js, lang.js and enhanced.js as one script, enhanced.css.</summary>
 internal static class Asset
 {
-    public static readonly byte[] Script = Encoding.UTF8.GetBytes(Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("enhanced.js"));
+    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("enhanced.js") + "\n})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Text("enhanced.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..10];
 

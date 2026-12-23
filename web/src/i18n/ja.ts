@@ -953,6 +953,8 @@ const ja: Record<string, string> = {
   '{h} h {m}': '{h}時間{m}分',
   'Pick from': '選ぶ範囲',
   'Mark today\'s book on its cover': '今日の本の表紙に印を付ける',
+  'Monter': '上へ',
+  'Descendre': '下へ',
   'Everything': 'すべて',
   'Books': '本',
   'Comics and manga': 'コミックとマンガ',

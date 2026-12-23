@@ -24,8 +24,14 @@ ARGS=("$@")
 
 YES=0; MODE=""; PORT=""; DATA_DIR=""; BASE_URL=""; BASE_SET=0; FIREWALL=1; START=1; PURGE=0; EXTRACT=""
 
-case "${LANG:-}${LC_ALL:-}${LC_MESSAGES:-}" in fr*|*:fr*|*fr_*) FR=1 ;; *) FR=0 ;; esac
-t() { if [ "$FR" = 1 ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+#@TEXTS@
+locale="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+words "${locale%%[_.@]*}"
+t() { # t name -> the text in the language of the system
+  local s="${TEXT[$1]}"
+  s="${s//\{version\}/$VERSION}"; s="${s//\{old_version\}/${OLD_VERSION:-}}"; s="${s//\{prefix\}/$PREFIX}"; s="${s//\{pm\}/${pm:-}}"
+  printf '%s' "$s"
+}
 say() { printf '%s\n' "$*"; }
 step() { printf '\n\033[1;36m== %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m%s\033[0m\n' "$*" >&2; }
@@ -37,17 +43,17 @@ Athenaeum Server $VERSION ($ARCH)
 
   sudo sh $(basename "$SELF") [options]
 
-  -y, --yes            $(t "aucune question : met à jour une installation existante, sinon installe avec les valeurs par défaut" "no questions: updates an existing install, else installs with the defaults")
-  --update             $(t "mettre à jour sans rien changer aux réglages" "update and keep every setting")
-  --reconfigure        $(t "réinstaller en choisissant le dossier de données, le port et la Base URL" "install again choosing the data folder, the port and the Base URL")
-  --data-dir DIR       $(t "dossier de données (défaut" "data folder (default") $DEFAULT_DATA)
-  --port N             $(t "port HTTP (défaut 8100)" "HTTP port (default 8100)")
-  --base-url /PREFIX   $(t "Base URL derrière un proxy, ex. /srv" "Base URL behind a reverse proxy, e.g. /srv")
-  --no-firewall        $(t "ne pas ouvrir le port (ufw / firewalld)" "do not open the port (ufw / firewalld)")
-  --no-start           $(t "ne pas démarrer le service" "do not start the service")
-  --uninstall          $(t "désinstaller (données et réglages conservés)" "uninstall (data and settings kept)")
-  --uninstall --purge  $(t "désinstaller et supprimer les données, les réglages et l'utilisateur athenaeum" "uninstall and delete the data, the settings and the athenaeum user")
-  --extract DIR        $(t "extraire le programme seulement (installation portable)" "only extract the program (portable install)")
+  -y, --yes            $(t yes)
+  --update             $(t update)
+  --reconfigure        $(t reconfigure)
+  --data-dir DIR       $(t datadir) $DEFAULT_DATA)
+  --port N             $(t port)
+  --base-url /PREFIX   $(t baseurl)
+  --no-firewall        $(t nofirewall)
+  --no-start           $(t nostart)
+  --uninstall          $(t uninstall)
+  --uninstall --purge  $(t purge)
+  --extract DIR        $(t extract)
 EOF
 }
 
@@ -68,7 +74,7 @@ while [ $# -gt 0 ]; do
     --purge) PURGE=1 ;;
     --extract) EXTRACT="${2:?}"; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) die "$(t "Option inconnue" "Unknown option"): $1" ;;
+    *) die "$(t unknown): $1" ;;
   esac
   shift
 done
@@ -85,17 +91,17 @@ ask() { # ask "question" default -> answer in $REPLY
 }
 yesno() { # yesno "question" Y|N -> 0 for yes
   local q="$1" def="$2" hint a
-  if [ "$def" = Y ]; then hint="$(t "O/n" "Y/n")"; else hint="$(t "o/N" "y/N")"; fi
+  if [ "$def" = Y ]; then hint="$(t yesno_y)"; else hint="$(t yesno_n)"; fi
   if ! interactive; then [ "$def" = Y ]; return; fi
   printf '%s [%s] ' "$q" "$hint" > /dev/tty
   read -r a < /dev/tty || a=""
-  case "${a:-$def}" in [YyOo]*) return 0 ;; *) return 1 ;; esac
+  case "${a:-$def}" in [YyOoSsJj]*) return 0 ;; *) return 1 ;; esac
 }
 
 payload() { # writes the program archive (after the marker line) to stdout
   local line
   line=$(awk '/^__ATHENAEUM_PAYLOAD__$/ { print NR + 1; exit 0 }' "$SELF")
-  [ -n "$line" ] || die "$(t "Archive du programme introuvable dans ce fichier" "Program archive not found in this file")"
+  [ -n "$line" ] || die "$(t noarchive)"
   tail -n +"$line" "$SELF"
 }
 
@@ -107,20 +113,20 @@ cfg_get() { ATHENAEUM_CONFIG="$CONF" "$PREFIX/AthenaeumServer" config get "$1" 2
 if [ -n "$EXTRACT" ]; then
   mkdir -p "$EXTRACT"
   payload | tar -xz -C "$EXTRACT" --strip-components=1 server
-  say "$(t "Programme extrait dans" "Program extracted to") $EXTRACT"
-  say "$(t "Lancez" "Run") $EXTRACT/AthenaeumServer  ($(t "réglages dans" "settings in") ~/.config/athenaeum/athenaeum.json)"
+  say "$(t extracted) $EXTRACT"
+  say "$(t run) $EXTRACT/AthenaeumServer  ($(t settingsin) ~/.config/athenaeum/athenaeum.json)"
   exit 0
 fi
 
 # ------------------------------------------------------------------ root
 if [ "$(id -u)" -ne 0 ]; then
   if have sudo; then exec sudo -E bash "$SELF" "${ARGS[@]}"; fi
-  die "$(t "Lancez l'installateur en root (sudo)." "Run the installer as root (sudo).")"
+  die "$(t needroot)"
 fi
 
 # ------------------------------------------------------------------ uninstall
 if [ "$MODE" = uninstall ]; then
-  step "$(t "Désinstallation d'Athenaeum Server" "Removing Athenaeum Server")"
+  step "$(t removing)"
   data=""; port=""
   if [ -x "$PREFIX/AthenaeumServer" ]; then data="$(cfg_get DataDir || true)"; port="$(cfg_get port || true)"; fi
   # Program already gone (second run, --purge): read the settings file itself.
@@ -137,13 +143,13 @@ if [ "$MODE" = uninstall ]; then
   fi
   rm -rf "$PREFIX" /usr/local/bin/athenaeum
   if [ "$PURGE" = 1 ]; then
-    if [ -n "$data" ] && { [ -f "$data/athenaeum.db" ] || [ -f "$data/token-secret.txt" ]; }; then rm -rf "$data"; say "$(t "Données supprimées" "Data deleted"): $data"; fi
+    if [ -n "$data" ] && { [ -f "$data/athenaeum.db" ] || [ -f "$data/token-secret.txt" ]; }; then rm -rf "$data"; say "$(t deleted): $data"; fi
     rm -rf "$CONF_DIR"
     id "$SVC_USER" >/dev/null 2>&1 && userdel "$SVC_USER" 2>/dev/null || true
   else
-    say "$(t "Données et réglages conservés" "Data and settings kept"): ${data:-$DEFAULT_DATA}, $CONF_DIR"
+    say "$(t kept): ${data:-$DEFAULT_DATA}, $CONF_DIR"
   fi
-  say "$(t "Athenaeum Server est désinstallé." "Athenaeum Server is removed.")"
+  say "$(t removed)"
   exit 0
 fi
 
@@ -153,9 +159,9 @@ case "$(uname -m)" in
   aarch64|arm64) machine=arm64 ;;
   *) machine="$(uname -m)" ;;
 esac
-[ "$machine" = "$ARCH" ] || die "$(t "Ce paquet est pour" "This package is for") linux-$ARCH, $(t "cette machine est" "this machine is") $(uname -m)."
+[ "$machine" = "$ARCH" ] || die "$(t packagefor) linux-$ARCH, $(t machineis) $(uname -m)."
 if have dpkg-query && dpkg-query -W -f='${Status}' athenaeum-server 2>/dev/null | grep -q "install ok installed"; then
-  die "$(t "Athenaeum Server est installé avec le paquet .deb : mettez-le à jour avec le .deb (sudo apt install ./athenaeum-server_${VERSION}_amd64.deb)." "Athenaeum Server is installed from the .deb package: update it with the .deb (sudo apt install ./athenaeum-server_${VERSION}_amd64.deb).")"
+  die "$(t isdeb)"
 fi
 
 say "Athenaeum Server $VERSION (linux-$ARCH)"
@@ -167,13 +173,13 @@ if [ -x "$PREFIX/AthenaeumServer" ]; then
 fi
 if [ -n "$OLD_VERSION" ] && [ -z "$MODE" ]; then
   if [ "$OLD_VERSION" = "$VERSION" ]; then
-    q="$(t "Athenaeum Server $VERSION est déjà installé dans $PREFIX. Le réinstaller (réglages et données conservés) ?" "Athenaeum Server $VERSION is already installed in $PREFIX. Install it again (settings and data kept)?")"
+    q="$(t same)"
   else
-    q="$(t "Athenaeum Server $OLD_VERSION est installé dans $PREFIX. Le mettre à jour vers $VERSION (réglages, bibliothèques et données conservés) ?" "Athenaeum Server $OLD_VERSION is installed in $PREFIX. Update it to $VERSION (settings, libraries and data kept)?")"
+    q="$(t older)"
   fi
   if yesno "$q" Y; then MODE=update
-  elif yesno "$(t "Réinstaller en choisissant d'autres réglages (dossier de données, port, Base URL) ?" "Install again with other settings (data folder, port, Base URL)?")" N; then MODE=configure
-  else say "$(t "Rien n'a été modifié." "Nothing was changed.")"; exit 0
+  elif yesno "$(t again)" N; then MODE=configure
+  else say "$(t nothing)"; exit 0
   fi
 fi
 [ -n "$MODE" ] || MODE=new
@@ -187,17 +193,17 @@ if [ "$MODE" != update ]; then
   if [ -f "$CONF" ] && [ -x "$PREFIX/AthenaeumServer" ]; then
     cur_data="$(cfg_get DataDir)"; cur_port="$(cfg_get port)"; cur_base="$(cfg_get BaseUrl)"
   fi
-  if [ -z "$DATA_DIR" ]; then ask "$(t "Dossier de données (base, réglages, plugins, couvertures) :" "Data folder (database, settings, plugins, covers):")" "${cur_data:-$DEFAULT_DATA}"; DATA_DIR="$REPLY"; fi
-  case "$DATA_DIR" in /*) ;; *) die "$(t "Le dossier de données doit être un chemin absolu" "The data folder must be an absolute path"): $DATA_DIR" ;; esac
-  if [ -f "$DATA_DIR/athenaeum.db" ]; then say "  $(t "Données d'un Athenaeum Server précédent trouvées : elles seront utilisées." "Data of an earlier Athenaeum Server found: it will be used.")"; fi
-  if [ -z "$PORT" ]; then ask "$(t "Port HTTP :" "HTTP port:")" "${cur_port:-8100}"; PORT="$REPLY"; fi
-  case "$PORT" in ''|*[!0-9]*) die "$(t "Port invalide" "Invalid port"): $PORT" ;; esac
-  [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "$(t "Port invalide" "Invalid port"): $PORT"
-  if [ "$BASE_SET" = 0 ]; then ask "$(t "Base URL (vide sans proxy, ex. /srv) :" "Base URL (empty without a proxy, e.g. /srv):")" "${cur_base:-}"; BASE_URL="$REPLY"; fi
+  if [ -z "$DATA_DIR" ]; then ask "$(t askdata)" "${cur_data:-$DEFAULT_DATA}"; DATA_DIR="$REPLY"; fi
+  case "$DATA_DIR" in /*) ;; *) die "$(t absolute): $DATA_DIR" ;; esac
+  if [ -f "$DATA_DIR/athenaeum.db" ]; then say "  $(t founddata)"; fi
+  if [ -z "$PORT" ]; then ask "$(t askport)" "${cur_port:-8100}"; PORT="$REPLY"; fi
+  case "$PORT" in ''|*[!0-9]*) die "$(t badport): $PORT" ;; esac
+  [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "$(t badport): $PORT"
+  if [ "$BASE_SET" = 0 ]; then ask "$(t askbase)" "${cur_base:-}"; BASE_URL="$REPLY"; fi
 fi
 
 # ------------------------------------------------------------------ dependencies
-step "$(t "Dépendances" "Dependencies")"
+step "$(t deps)"
 pm=""
 for p in apt-get dnf yum zypper pacman apk; do if have "$p"; then pm="$p"; break; fi; done
 pkg_install() {
@@ -212,11 +218,11 @@ pkg_install() {
 }
 INVARIANT=0
 if ! ldconfig -p 2>/dev/null | grep -q "libicuuc\.so"; then
-  if [ -n "$pm" ] && yesno "$(t "La bibliothèque ICU (langues, tri) manque. L'installer avec $pm ?" "The ICU library (languages, sorting) is missing. Install it with $pm?")" Y; then
+  if [ -n "$pm" ] && yesno "$(t askicu)" Y; then
     case "$pm" in apt-get) apt-get update -qq || true; pkg_install libicu-dev || pkg_install 'libicu[0-9]*' || true ;;
                   apk) pkg_install icu-libs || true ;; *) pkg_install libicu || pkg_install icu || true ;; esac
   fi
-  ldconfig -p 2>/dev/null | grep -q "libicuuc\.so" || { INVARIANT=1; warn "$(t "ICU absente : le serveur tournera en mode invariant (tri sans règles de langue)." "No ICU: the server runs in invariant mode (sorting without language rules).")"; }
+  ldconfig -p 2>/dev/null | grep -q "libicuuc\.so" || { INVARIANT=1; warn "$(t noicu)"; }
 else say "ICU: ok"; fi
 
 # ------------------------------------------------------------------ user
@@ -224,13 +230,13 @@ if ! id "$SVC_USER" >/dev/null 2>&1; then
   nologin="$(command -v nologin || echo /usr/sbin/nologin)"
   if have useradd; then useradd --system --home-dir "$DEFAULT_DATA" --no-create-home --shell "$nologin" "$SVC_USER"
   else adduser -S -D -H -h "$DEFAULT_DATA" -s "$nologin" "$SVC_USER"; fi
-  say "$(t "Utilisateur système créé" "System user created"): $SVC_USER"
+  say "$(t usercreated): $SVC_USER"
 fi
 
 # ------------------------------------------------------------------ program
-step "$(t "Programme" "Program") -> $PREFIX"
+step "$(t program) -> $PREFIX"
 if systemd_up && systemctl is-active --quiet "$UNIT" 2>/dev/null; then
-  say "$(t "Arrêt du service..." "Stopping the service...")"; systemctl stop "$UNIT"
+  say "$(t stopping)"; systemctl stop "$UNIT"
 fi
 pkill -x AthenaeumServer 2>/dev/null || true
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -251,7 +257,7 @@ EOF
 chmod 755 /usr/local/bin/athenaeum
 
 # ------------------------------------------------------------------ configuration
-step "$(t "Configuration" "Configuration")"
+step "$(t config)"
 mkdir -p "$CONF_DIR"
 args=(setup --log "$CONF_DIR/setup.log")
 if [ "$MODE" != update ]; then args+=(--data-dir "$DATA_DIR" --port "$PORT" --base-url "$BASE_URL"); fi
@@ -268,14 +274,14 @@ chmod 750 "$CONF_DIR"
 # ------------------------------------------------------------------ firewall
 if [ "$MODE" != update ] && [ "$FIREWALL" = 1 ]; then
   if have ufw && ufw status 2>/dev/null | grep -q "^Status: active"; then
-    ufw allow "$PORT/tcp" comment 'Athenaeum Server' >/dev/null && say "ufw: $PORT/tcp $(t "ouvert" "open")"
+    ufw allow "$PORT/tcp" comment 'Athenaeum Server' >/dev/null && say "ufw: $PORT/tcp $(t open)"
   elif have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then
-    firewall-cmd --permanent --add-port="$PORT/tcp" >/dev/null && firewall-cmd --reload >/dev/null && say "firewalld: $PORT/tcp $(t "ouvert" "open")"
+    firewall-cmd --permanent --add-port="$PORT/tcp" >/dev/null && firewall-cmd --reload >/dev/null && say "firewalld: $PORT/tcp $(t open)"
   fi
 fi
 
 # ------------------------------------------------------------------ service
-step "$(t "Service" "Service")"
+step "$(t service)"
 if systemd_up; then
   sed -e "s#/opt/athenaeum#$PREFIX#g" "$tmp/athenaeum.service" > "$UNIT_FILE"
   if [ "$INVARIANT" = 1 ]; then sed -i 's#^Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1#&\nEnvironment=DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1#' "$UNIT_FILE"; fi
@@ -284,9 +290,9 @@ if systemd_up; then
   systemctl daemon-reload
   systemctl enable "$UNIT" >/dev/null 2>&1
   if [ "$START" = 1 ]; then systemctl restart "$UNIT" || true; fi
-  say "$(t "Service systemd « athenaeum » installé (démarre avec la machine)." "systemd service \"athenaeum\" installed (starts at boot).")"
+  say "$(t systemd)"
 else
-  warn "$(t "systemd absent : pas de service. Lancez le serveur avec :" "No systemd: no service. Start the server with:")"
+  warn "$(t nosystemd)"
   warn "  sudo -u $SVC_USER ATHENAEUM_CONFIG=$CONF $PREFIX/AthenaeumServer"
   START=0
 fi
@@ -302,17 +308,17 @@ if [ "$START" = 1 ]; then
   done
   if [ "$ok" = 1 ]; then
     ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
-    printf '\n\033[1;32m%s\033[0m\n' "$(t "Athenaeum Server $VERSION est en marche." "Athenaeum Server $VERSION is running.")"
-    say "  $(t "Sur cette machine" "On this machine"): $URL/"
-    [ -n "$ip" ] && say "  $(t "Depuis le réseau" "From the network"): ${URL/localhost/$ip}/"
-    [ "$MODE" = new ] && say "  $(t "Un nouveau serveur affiche l'assistant : compte administrateur, bibliothèques." "A new server shows the wizard: administrator account, libraries.")"
-    say "  $(t "Le compte « athenaeum » doit pouvoir lire vos dossiers de livres et de BD." "The \"athenaeum\" account must be able to read your book and comic folders.")"
+    printf '\n\033[1;32m%s\033[0m\n' "$(t running)"
+    say "  $(t thismachine): $URL/"
+    [ -n "$ip" ] && say "  $(t network): ${URL/localhost/$ip}/"
+    [ "$MODE" = new ] && say "  $(t wizard)"
+    say "  $(t canread)"
   else
-    warn "$(t "Le serveur ne répond pas. Voir : journalctl -u athenaeum -n 50" "The server is not answering. See: journalctl -u athenaeum -n 50")"
+    warn "$(t noanswer)"
     [ -f "$CONF_DIR/startup-error.txt" ] && head -n 30 "$CONF_DIR/startup-error.txt" >&2
     exit 5
   fi
 fi
-say "$(t "Désinstaller" "Uninstall"): sudo sh $PREFIX/athenaeum-installer.run --uninstall"
+say "$(t howtoremove): sudo sh $PREFIX/athenaeum-installer.run --uninstall"
 exit 0
 __ATHENAEUM_PAYLOAD__

@@ -742,4 +742,4 @@ const LANGS = {
     'Ce livre est déjà dans la bibliothèque.': 'هذا الكتاب موجود في المكتبة.',
     'Ce livre est déjà demandé.': 'هذا الكتاب مطلوب من قبل.',
   },
-}
+};

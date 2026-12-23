@@ -158,7 +158,7 @@
     lightbulb: '#fde047', palette: '#f9a8d4', tag: '#cbd5e1',
   }
 
-  const LANGS = {
+  const CODES = {
     fr: /^(fr|fre|fra|french|francais)/, en: /^(en|eng|english|anglais)/, ja: /^(ja|jp|jpn|japanese|japonais)/, es: /^(es|spa|spanish|espagnol)/,
     de: /^(de|ger|deu|german|allemand)/, it: /^(it|ita|italian|italien)/, ko: /^(ko|kor|korean|coreen)/, zh: /^(zh|chi|zho|chinese|chinois)/,
     pt: /^(pt|por|portuguese|portugais)/, nl: /^(nl|dut|nld|dutch|neerlandais)/, ru: /^(ru|rus|russian|russe)/, pl: /^(pl|pol|polish|polonais)/,
@@ -166,7 +166,7 @@
   function langCode(l) {
     if (!l) return null
     const f = fold(String(l).split(/[,;/]/)[0].trim())
-    for (const [code, re] of Object.entries(LANGS)) if (re.test(f)) return code.toUpperCase()
+    for (const [code, re] of Object.entries(CODES)) if (re.test(f)) return code.toUpperCase()
     return f.length >= 2 ? f.slice(0, 2).toUpperCase() : null
   }
   const STATUS = { ended: ['Terminée', '#10b981'], completed: ['Terminée', '#10b981'], ongoing: ['En cours', '#3b82f6'], hiatus: ['En pause', '#f59e0b'], cancelled: ['Annulée', '#ef4444'] }
@@ -418,10 +418,12 @@
 
   // ================================================================== detail pages: info rows, links, actions, sections
 
+  /** "3 h 05", "12 min": written as the interface writes them. */
+  const HOURS = { de: '{h} Std. {m}', ru: '{h} ч {m}', ja: '{h}時間{m}分', ar: '{h} س {m} د' }, MINUTES = { ja: '{m}分' }
   const hours = s => {
-    if (!s || s < 60) return `${Math.max(1, Math.round((s || 0) / 60))} ${tr('min')}`
-    const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60)
-    return h ? `${h} ${tr('h')}${m ? ` ${String(m).padStart(2, '0')}` : ''}` : `${m} ${tr('min')}`
+    const all = Math.max(1, Math.round((s || 0) / 60)), h = Math.floor(all / 60), m = all % 60, words = HOURS[A.lang()] ?? '{h} h {m}'
+    if (h) return (m ? words : words.split('{m}')[0].trim()).replace('{h}', h).replace('{m}', String(m).padStart(2, '0'))
+    return (MINUTES[A.lang()] ?? `{m} ${tr('min')}`).replace('{m}', m)
   }
   const clock = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(x).padStart(2, '0')}` }
   const timeAt = secs => new Date(Date.now() + secs * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })

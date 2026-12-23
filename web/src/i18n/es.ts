@@ -953,6 +953,8 @@ const es: Record<string, string> = {
   '{h} h {m}': '{h} h {m}',
   'Pick from': 'Elegir entre',
   'Mark today\'s book on its cover': 'Marcar el libro del día en su portada',
+  'Monter': 'Subir',
+  'Descendre': 'Bajar',
   'Everything': 'Todo',
   'Books': 'Libros',
   'Comics and manga': 'Cómics y mangas',

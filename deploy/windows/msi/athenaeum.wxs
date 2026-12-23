@@ -17,7 +17,7 @@
     <Media Id="1" Cabinet="server.cab" EmbedCab="yes" />
     <Icon Id="athenaeum.ico" SourceFile="$(var.Assets)/athenaeum.ico" />
     <Property Id="ARPPRODUCTICON" Value="athenaeum.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Synthmania89/athenaeum-server" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <!-- Every file is copied again on update and repair (also over a copy left by another installer). -->
     <Property Id="REINSTALLMODE" Value="amus" />

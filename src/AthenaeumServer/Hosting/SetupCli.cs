@@ -105,7 +105,7 @@ public static class SetupCli
         foreach (var src in sources.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var n = Migrate(src, root);
-            if (n > 0) Out(T($"  {n} réglage(s) repris de {src}", $"  {n} setting(s) taken from {src}"));
+            if (n > 0) Out(T("  {0} setting(s) taken from {1}", n, src));
             if (Path.GetFileName(src).Equals("appsettings.previous.json", StringComparison.OrdinalIgnoreCase) && SameDir(Path.GetDirectoryName(src)!, AppContext.BaseDirectory))
                 TryMove(src, Path.Combine(AppContext.BaseDirectory, $"appsettings.migrated-{DateTime.Now:yyyyMMdd-HHmmss}.json"));
         }
@@ -118,7 +118,7 @@ public static class SetupCli
         if (One(o, "ffprobe") is { } ff) section["FfprobePath"] = ff;
         if (One(o, "port") is { Length: > 0 } portText)
         {
-            if (!int.TryParse(portText, out var p) || p is < 1 or > 65535) throw new ArgumentException(T($"Port invalide : {portText}", $"Invalid port: {portText}"));
+            if (!int.TryParse(portText, out var p) || p is < 1 or > 65535) throw new ArgumentException(T("Invalid port: {0}", portText));
             root["Urls"] = $"http://0.0.0.0:{p}";
         }
         if (root["Urls"] is null) root["Urls"] = ServerConfig.DefaultUrls;
@@ -129,9 +129,9 @@ public static class SetupCli
         ServerConfig.Save(root);
         var port = ServerConfig.PortOf((string?)root["Urls"]);
         var basePath = (string?)section["BaseUrl"] ?? "";
-        Out(T("  dossier de données : ", "  data folder: ") + data + (DataFolder.Inspect(data) is { HasDatabase: true } d ? T($"  (données existantes réutilisées : {d.Summary})", $"  (existing data reused: {d.Libraries} library(ies), {d.Users} user(s), {d.Plugins} plugin(s))") : ""));
-        Out($"  port : {port}   Base URL : {(basePath.Length > 0 ? basePath : T("(aucune)", "(none)"))}");
-        Out(fresh ? T("  configuration créée", "  configuration created") : T("  configuration mise à jour", "  configuration updated"));
+        Out(T("  data folder: ") + data + (DataFolder.Inspect(data) is { HasDatabase: true } d ? T("  (existing data reused: {0} library(ies), {1} user(s), {2} plugin(s))", d.Libraries, d.Users, d.Plugins) : ""));
+        Out($"  port : {port}   Base URL : {(basePath.Length > 0 ? basePath : T("(none)"))}");
+        Out(fresh ? T("  configuration created") : T("  configuration updated"));
         if (OperatingSystem.IsWindows())
         {
             WindowsInstall.WriteRegistry(data, port, basePath);
@@ -151,7 +151,7 @@ public static class SetupCli
         {
             if (OperatingSystem.IsWindows()) StartService();
             var ok = WaitHealthy(port, TimeSpan.FromSeconds(60));
-            if (ok) Out(T("Athenaeum Server répond : ", "Athenaeum Server is answering: ") + $"http://localhost:{port}{basePath}");
+            if (ok) Out(T("Athenaeum Server is answering: ") + $"http://localhost:{port}{basePath}");
             else { ReportStartupError(data); code = code == 0 ? 5 : code; }
         }
         return code;
@@ -200,13 +200,13 @@ public static class SetupCli
             var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length >= 2 && int.TryParse(parts[0], out var a) && int.TryParse(parts[1], out var b) && port >= a && port <= b)
             {
-                Err(T($"Windows réserve les ports {a}-{b} (Hyper-V / Docker / WSL) : le port {port} est inutilisable. Choisissez-en un autre.", $"Windows reserves ports {a}-{b} (Hyper-V / Docker / WSL): port {port} cannot be used. Choose another one."));
+                Err(T("Windows reserves ports {0}-{1} (Hyper-V / Docker / WSL): port {2} cannot be used. Choose another one.", a, b, port));
                 return 3;
             }
         }
         if (!PortFree(port) && !OwnedByUs(port))
         {
-            Err(T($"Le port {port} est déjà utilisé par un autre programme.", $"Port {port} is already used by another program."));
+            Err(T("Port {0} is already used by another program.", port));
             return 4;
         }
         return 0;
@@ -242,7 +242,7 @@ public static class SetupCli
         // Restart after a crash (and after Restart in the admin page).
         Exec("sc.exe", $"failure {name} reset= 86400 actions= restart/5000/restart/10000/restart/60000");
         Exec("sc.exe", $"failureflag {name} 1");
-        Out(exists ? T("  service Windows mis à jour", "  Windows service updated") : T("  service Windows créé (démarrage automatique)", "  Windows service created (automatic start)"));
+        Out(exists ? T("  Windows service updated") : T("  Windows service created (automatic start)"));
     }
 
     private static void StartService()
@@ -262,10 +262,10 @@ public static class SetupCli
     {
         foreach (var p in oldPorts.Distinct()) Exec("netsh", $"advfirewall firewall delete rule name=\"Athenaeum Server {p}\"");
         Exec("netsh", "advfirewall firewall delete rule name=\"Athenaeum Server\"");
-        if (mode is "off" or "no" or "none") { Out(T("  pare-feu : pas de règle", "  firewall: no rule")); return; }
+        if (mode is "off" or "no" or "none") { Out(T("  firewall: no rule")); return; }
         var remote = mode == "any" ? "any" : "localsubnet";
         var (code, output) = Exec("netsh", $"advfirewall firewall add rule name=\"Athenaeum Server\" dir=in action=allow protocol=TCP localport={port} remoteip={remote} profile=any");
-        Out(code == 0 ? T($"  pare-feu : port TCP {port} ouvert ({(remote == "any" ? "tout le monde" : "réseau local")})", $"  firewall: TCP port {port} open ({(remote == "any" ? "everyone" : "local network")})") : T("  pare-feu : ", "  firewall: ") + output.Trim());
+        Out(code == 0 ? T("  firewall: TCP port {0} open ({1})", port, T(remote == "any" ? "everyone" : "local network")) : T("  firewall: ") + output.Trim());
     }
 
     // ------------------------------------------------------------------ uninstall
@@ -280,7 +280,7 @@ public static class SetupCli
             Exec("sc.exe", $"delete {SystemAdmin.ServiceName}");
             Firewall("off", 0, [ServerConfig.PortOf(cfg["urls"])]);
             WindowsInstall.ForgetInstall();
-            Out(T("Service et règle de pare-feu supprimés.", "Service and firewall rule removed."));
+            Out(T("Service and firewall rule removed."));
         }
         if (o.ContainsKey("purge"))
         {
@@ -290,7 +290,7 @@ public static class SetupCli
                 TryDelete(data);
                 if (cfg["Athenaeum:MetadataDir"] is { Length: > 0 } meta) { TryDelete(Path.Combine(meta, "thumbs")); TryDelete(Path.Combine(meta, "uploads")); }
                 if (cfg["Athenaeum:CacheDir"] is { Length: > 0 } cache) TryDelete(Path.Combine(cache, "pages"));
-                Out(T("Données supprimées : ", "Data deleted: ") + data);
+                Out(T("Data deleted: ") + data);
             }
             TryDelete(ServerConfig.Dir, onlyIfOurs: true);
         }
@@ -372,7 +372,7 @@ public static class SetupCli
 
     private static void ReportStartupError(string data)
     {
-        Err(T("Le serveur ne répond pas.", "The server is not answering."));
+        Err(T("The server is not answering."));
         var err = ServerConfig.StateFile("startup-error.txt");
         if (File.Exists(err)) foreach (var l in File.ReadLines(err).Take(30)) Err("  " + l);
         else
@@ -436,9 +436,7 @@ public static class SetupCli
 
     private static void TryMove(string from, string to) { try { File.Move(from, to, true); } catch { } }
     private static string Quote(string s) => s.Contains(' ') ? $"\"{s}\"" : s;
-    /// <summary>French or English, from the system language (Windows UI language, LANG on Linux).</summary>
-    private static string T(string fr, string en) =>
-        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? fr : en;
+    private static string T(string english, params object[] values) => SetupTexts.T(english, values);
 
     private static int Print(string s) { Console.WriteLine(s); _log?.WriteLine(s); return 0; }
     private static void Out(string s) { Console.WriteLine(s); _log?.WriteLine(s); }

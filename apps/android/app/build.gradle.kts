@@ -44,7 +44,7 @@ android {
     buildFeatures { buildConfig = true }
     // The "which server?" page is shared with the Windows and Linux apps: assets/connect/ comes from apps/shared/connect.
     sourceSets["main"].assets.srcDir("../../shared")
-    androidResources { localeFilters += listOf("en", "fr") }
+    androidResources { localeFilters += listOf("en", "fr", "es", "it", "pt", "de", "ru", "ja", "ar") }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     lint { checkReleaseBuilds = false }

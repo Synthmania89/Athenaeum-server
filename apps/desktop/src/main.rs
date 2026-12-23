@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod finder;
+mod texts;
 
 use finder::Server;
 use serde::{Deserialize, Serialize};
@@ -61,10 +62,6 @@ impl App {
     }
 }
 
-fn french() -> bool {
-    sys_locale().to_lowercase().starts_with("fr")
-}
-
 #[cfg(windows)]
 fn sys_locale() -> String {
     #[link(name = "kernel32")]
@@ -81,8 +78,8 @@ fn sys_locale() -> String {
     ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty())).unwrap_or_default()
 }
 
-fn t(fr: &'static str, en: &'static str) -> &'static str {
-    if french() { fr } else { en }
+fn t(english: &'static str) -> &'static str {
+    texts::text(texts::language(&sys_locale()), english)
 }
 
 fn is_ours(url: &Url) -> bool {
@@ -121,7 +118,7 @@ fn host(app: AppHandle, view: WebviewWindow, state: State<App>, method: String, 
         "state" => {
             let c = state.config.lock().unwrap().clone();
             let first = std::mem::take(&mut *state.opening.lock().unwrap());
-            Ok(json!({ "servers": c.servers, "version": env!("CARGO_PKG_VERSION"), "lang": if french() { "fr" } else { "en" }, "problem": null, "opening": if first { c.current } else { None } }))
+            Ok(json!({ "servers": c.servers, "version": env!("CARGO_PKG_VERSION"), "lang": texts::language(&sys_locale()), "problem": null, "opening": if first { c.current } else { None } }))
         }
         "check" => finder::check(&text("address")).map(|s| json!(s)).map_err(Into::into),
         "scan" => Ok(json!(finder::scan())),
@@ -282,18 +279,18 @@ fn build_window(app: &AppHandle) -> tauri::Result<()> {
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
-    let keep = CheckMenuItem::with_id(app, "keep", t("Garder l'écoute quand je ferme la fenêtre", "Keep playing when I close the window"), true, app.state::<App>().config.lock().unwrap().keep_playing, None::<&str>)?;
-    let auto = CheckMenuItem::with_id(app, "auto", t("Démarrer avec l'ordinateur", "Start with the computer"), true, app.autolaunch().is_enabled().unwrap_or(false), None::<&str>)?;
+    let keep = CheckMenuItem::with_id(app, "keep", t("Keep playing when I close the window"), true, app.state::<App>().config.lock().unwrap().keep_playing, None::<&str>)?;
+    let auto = CheckMenuItem::with_id(app, "auto", t("Start with the computer"), true, app.autolaunch().is_enabled().unwrap_or(false), None::<&str>)?;
     let menu = Menu::with_items(app, &[
-        &item("show", t("Ouvrir Athenaeum", "Open Athenaeum"))?,
-        &item("toggle", t("Lecture / pause", "Play / pause"))?,
-        &item("back", t("Reculer de 30 secondes", "Back 30 seconds"))?,
-        &item("forward", t("Avancer de 30 secondes", "Forward 30 seconds"))?,
+        &item("show", t("Open Athenaeum"))?,
+        &item("toggle", t("Play / pause"))?,
+        &item("back", t("Back 30 seconds"))?,
+        &item("forward", t("Forward 30 seconds"))?,
         &PredefinedMenuItem::separator(app)?,
         &keep, &auto,
-        &item("server", t("Changer de serveur", "Change server"))?,
+        &item("server", t("Change server"))?,
         &PredefinedMenuItem::separator(app)?,
-        &item("quit", t("Quitter", "Quit"))?,
+        &item("quit", t("Quit"))?,
     ])?;
     TrayIconBuilder::with_id("main")
         .icon(Image::from_bytes(include_bytes!("../icons/32x32.png"))?)

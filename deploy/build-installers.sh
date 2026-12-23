@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds every Athenaeum Server installer into dist/ (run on Linux):
-#   Windows: AthenaeumServer-<v>-win-x64-setup.exe (NSIS), AthenaeumServer-<v>-win-x64-<fr|en>.msi (wixl)
+#   Windows: AthenaeumServer-<v>-win-x64-setup.exe (NSIS), AthenaeumServer-<v>-win-x64-<language>.msi (wixl)
 #   Linux:   athenaeum-server-<v>-linux-x64.run (self-extracting), athenaeum-server_<v>_amd64.deb
 # Needs: dotnet 10 SDK, node/npm, nsis (makensis), gcc-mingw-w64-x86-64 (the icon next to the clock), msitools (wixl, wixl-heat, msibuild), dpkg-deb, python3.
 #   deploy/build-installers.sh            everything
@@ -38,7 +38,7 @@ if [ "$ONLY" != linux ]; then
   echo "== setup.exe (NSIS)"
   makensis -INPUTCHARSET UTF8 -V2 -DVERSION="$VERSION" -DSRC="$OUT/win-x64" \
     -DOUTFILE="$DIST/AthenaeumServer-$VERSION-win-x64-setup.exe" "$ROOT/deploy/windows/installer.nsi"
-  for lang in fr en; do
+  for lang in en fr es it pt de ru ja ar; do
     echo "== msi ($lang)"
     python3 "$ROOT/deploy/windows/msi/build-msi.py" --src "$OUT/win-x64" --version "$VERSION" --lang "$lang" \
       --out "$DIST/AthenaeumServer-$VERSION-win-x64-$lang.msi"
@@ -56,7 +56,7 @@ if [ "$ONLY" != windows ]; then
   cp -a "$OUT/linux-x64" "$stage/run/server"
   cp "$ROOT/deploy/linux/athenaeum.service" "$stage/run/"
   run="$DIST/athenaeum-server-$VERSION-linux-x64.run"
-  sed -e "s/@VERSION@/$VERSION/g" -e "s/@ARCH@/x64/g" "$ROOT/deploy/linux/installer.sh" > "$run"
+  sed -e "s/@VERSION@/$VERSION/g" -e "s/@ARCH@/x64/g" -e "/^#@TEXTS@/{r $ROOT/deploy/linux/texts.sh" -e 'd}' "$ROOT/deploy/linux/installer.sh" > "$run"
   tar -C "$stage/run" -czf - server athenaeum.service >> "$run"
   chmod 755 "$run"
 

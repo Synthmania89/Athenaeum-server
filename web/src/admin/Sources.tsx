@@ -29,8 +29,8 @@ export function ProviderOrderList({ kind, all, order, onChange }: { kind: Librar
             <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${i === 0 ? 'bg-accent text-on-accent' : 'bg-fg/10 text-dim'}`}>{i === 0 ? t('Principal') : t('Secours {n}', { n: i })}</span>
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
             {!p.configured && <span className="text-red-300" title={t('Clé manquante : ignoré tant qu\'elle n\'est pas enregistrée.')}><KeyRound size={13} /></span>}
-            <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
-            <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === enabled.length - 1} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
+            <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} title={t('Monter')} aria-label={t('Monter')} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
+            <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === enabled.length - 1} title={t('Descendre')} aria-label={t('Descendre')} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
             <button className="text-dim hover:text-red-300" onClick={() => onChange(enabled.filter(x => x !== k))} title={t('Retirer')}><Trash2 size={14} /></button>
           </div>
         )
@@ -62,7 +62,7 @@ export function KindOrders({ flash }: { flash: (s: string) => void }) {
   return (
     <Card title={t('Sources par type de bibliothèque')}>
       <p className="-mt-2 mb-4 text-sm text-dim">{t('La source principale est interrogée en premier ; les sources de secours complètent ce qu\'elle n\'a pas trouvé (résumé, genres, bannière…). Chaque bibliothèque peut aussi avoir sa propre liste.')}</p>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
         {KINDS.map(k => {
           const Icon = kindIcon(k)
           const order = drafts[k] ?? prov.data.order[k] ?? []
