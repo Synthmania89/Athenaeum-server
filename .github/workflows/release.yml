@@ -39,7 +39,11 @@ jobs:
         with: { dotnet-version: 10.0.x }
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
-      - run: sudo apt-get update && sudo apt-get install -y nsis msitools wixl gcc-mingw-w64-x86-64
+      - name: Tools
+        timeout-minutes: 12
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          for i in 1 2 3; do sudo -E timeout 200 sh -c 'apt-get update -qq && apt-get install -y -q nsis msitools wixl gcc-mingw-w64-x86-64' && exit 0; sleep 10; done; exit 1
       - run: npm ci
         working-directory: web
       - run: deploy/build-installers.sh
@@ -52,7 +56,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils file rpm gcc-mingw-w64-x86-64 nsis zip
+      - name: Tools
+        timeout-minutes: 12
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          for i in 1 2 3; do sudo -E timeout 200 sh -c 'apt-get update -qq && apt-get install -y -q libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils file rpm gcc-mingw-w64-x86-64 nsis zip' && exit 0; sleep 10; done; exit 1
       - run: rustup target add x86_64-pc-windows-gnu
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
