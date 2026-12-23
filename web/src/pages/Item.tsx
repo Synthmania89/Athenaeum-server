@@ -95,7 +95,7 @@ export function ItemPage() {
           </div>
         </div>
 
-        <div className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_22rem]">
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
             {d.genres && <div className="mb-5 flex flex-wrap gap-2">{d.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
             {d.summary ? (

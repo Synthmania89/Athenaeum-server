@@ -14,6 +14,8 @@
   pictures of the Athenaeum community. No paid source is needed, and none is needed alone.
 - *Identify* shows one result for a book that several sources know, and takes the ids of all of them.
 - A recording is recognised by its length and its reader, so that the right narrator is named.
+- Folders named *Author - Title* or *Series 01 - Title* are understood. The year is that of the first edition, and the publisher that of your ISBN.
+- A source that cuts the line is asked once more, and one that takes too long is left alone for ten minutes: it no longer holds the others back.
 - An answer is kept, and the same question is not asked twice. A source that asks to wait is left alone.
 
 **Pictures**
@@ -43,8 +45,9 @@
 - Your sources stay in the order that you chose. New servers start with the open databases, without Audible: **Suggested order**, in *Administration ›
   Metadata*, does the same for yours.
 - People and works are found in the background after the update: a large library may take a few hours.
-- The new sources were tested against stand-ins that answer as their documentation says, not yet against the real services. If one of them
-  behaves strangely, please [tell us](https://github.com/Synthmania89/athenaeum-server/issues).
+- Open Library, AudioSilo, BookBrainz, Inventaire, MusicBrainz, LibriVox, Internet Archive, Libex, Audible, Audnexus and Apple were tried for real.
+  Wikidata, Wikipedia, Commons, Project Gutenberg, AudiobookDB, TheBookDB and TMDB were tested against stand-ins only. If one of them behaves
+  strangely, please [tell us](https://github.com/Synthmania89/athenaeum-server/issues).
 
 ## 2.1.2
 

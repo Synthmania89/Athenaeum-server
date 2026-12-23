@@ -152,7 +152,7 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 
 ### Every book has its page
 
-<img src="docs/images/book.webp" alt="The page of a book, with its author, the other books of its series in their order, and the audiobook of the same story">
+<img src="docs/images/book.webp" alt="The page of a book, with its author and the other books of its series, in their order">
 
 The kind of page that films have, for books and audiobooks:
 
@@ -451,8 +451,9 @@ What is not there yet, so that nothing takes you by surprise:
 - Books kept on the device are for the Android app. The Windows and Linux apps need the server.
 - OPDS readers do not see the audiobooks and the podcasts: the format was made for reading.
 - Mihon and KOReader were tested against what their own code asks for, not yet on every device. Tell us if yours frowns.
-- The newest sources (Wikidata, Inventaire, AudioSilo, MusicBrainz, LibriVox, Podchaser, TMDB, TVmaze) were tested against stand-ins that
-  answer like them. Tell us when a real one frowns.
+- Most sources were tried for real. These were only tested against stand-ins that answer like them: Wikidata, Wikipedia and Wikimedia
+  Commons (they refused our test machine, which shares its address with many others), and those that want a key: AudiobookDB, TheBookDB,
+  TMDB, Podchaser. Tell us when a real one frowns.
 - The Discord plugin was tested against a stand-in that imitates Discord, and uses a way that Discord does not document. Tell us how it goes.
 - Requests was tested with a real Shelfarr. Readarr has only been tried against a stand-in that imitates it: tell us how
   yours behaves.

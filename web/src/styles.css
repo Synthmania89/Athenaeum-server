@@ -414,9 +414,7 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 .person .portrait { transition: box-shadow .18s, transform .18s; }
 .person:hover .portrait, .person:focus-visible .portrait { box-shadow: 0 0 0 3px var(--accent), 0 16px 26px -14px var(--shade); }
 .person:hover > span:nth-child(2) { color: var(--accent-text); }
-.saga-number { position: absolute; inset-inline-start: .45rem; top: .45rem; z-index: 3; min-width: 1.75rem; height: 1.75rem; padding: 0 .45rem; display: grid; place-items: center; border-radius: 999px; font-size: .86rem; font-weight: 700; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--text); backdrop-filter: blur(8px); border: 1px solid var(--hair-strong); }
 .saga-here .card-img { box-shadow: 0 0 0 3px var(--accent), 0 16px 30px -16px var(--shade); }
-.saga-here .saga-number { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .credits { display: grid; gap: .95rem; }
 .credits > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: .2rem 1rem; }
 .credits dt { font-weight: 600; font-size: .92rem; color: var(--dim); overflow-wrap: anywhere; }

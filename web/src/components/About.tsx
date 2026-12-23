@@ -6,6 +6,7 @@ import { api, formatHours, isSquare, itemLabel, type About, type ContinueEntry, 
 import { getLang, t, tn } from '../i18n'
 import { ItemPoster } from './Cards'
 import { Img } from './Img'
+import { Row } from './Row'
 import { Modal, Spinner } from './Modal'
 
 /** People, series of books, other forms and credits. Nothing is shown while it is on its way, or when the device is offline. */
@@ -24,17 +25,14 @@ export function SagaSection({ about, itemId }: { about: About | undefined; itemI
   const saga = about?.saga
   if (!saga || saga.books.length < 2) return null
   return (
-    <section className="mt-10">
-      <h2 className="sect-title mb-4">{saga.name}<small>{tn('{n} livre', '{n} livres', saga.books.length)}</small></h2>
-      <div className="row-scroll -mx-1 -my-3 px-1 py-3">
+    <Row inside title={<>{saga.name}<small>{tn('{n} livre', '{n} livres', saga.books.length)}</small></>}>
         {saga.books.map(({ number, book }) => (
-          <div key={book.item.id} className={`relative ${book.item.id === itemId ? 'saga-here' : ''}`} aria-current={book.item.id === itemId ? 'true' : undefined}>
-            <ItemPoster i={{ ...book.item, number: null, numberLabel: null }} square={isSquare(book.kind)} kind={book.kind} seriesName={book.seriesName} />
-            {number != null && <span className="saga-number">{number}</span>}
+          <div key={book.item.id} className={book.item.id === itemId ? 'saga-here' : ''} aria-current={book.item.id === itemId ? 'true' : undefined}>
+            {/* The number goes with the title: the corners of the cover are for badges. */}
+            <ItemPoster i={{ ...book.item, number: null, numberLabel: null, title: number != null ? `${number}. ${book.item.title ?? book.seriesName}` : book.item.title }} square={isSquare(book.kind)} kind={book.kind} seriesName={book.seriesName} />
           </div>
         ))}
-      </div>
-    </section>
+    </Row>
   )
 }
 

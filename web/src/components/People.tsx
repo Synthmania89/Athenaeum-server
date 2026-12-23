@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { Credited, PersonCard, Role } from '../api'
 import { t, tn } from '../i18n'
 import { Img } from './Img'
+import { Row } from './Row'
 
 const initials = (name: string) => { const w = name.split(/\s+/).filter(Boolean); return ((w[0]?.[0] ?? '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() }
 
@@ -22,9 +23,7 @@ export function PeopleRow({ people }: { people: Credited[] }) {
   // One role only: said once, in the title.
   const two = new Set(people.map(p => p.role)).size > 1
   return (
-    <section className="mt-9">
-      <h2 className="sect-title mb-4">{two ? t('Auteurs et narrateurs') : people[0].role === 'narrator' ? t('Narrateurs') : t('Auteurs')}</h2>
-      <div className="row-scroll -mx-1 gap-x-5 px-1 pb-1 pt-1">
+    <Row inside title={two ? t('Auteurs et narrateurs') : people[0].role === 'narrator' ? t('Narrateurs') : t('Auteurs')}>
         {people.map(p => (
           <Link key={`${p.role}${p.id}`} to="/person/$id" params={{ id: String(p.id) }} className="person w-24 text-center">
             <Portrait name={p.name} k={p.portrait} hash={p.blurhash} size={84} className="mx-auto" />
@@ -32,8 +31,7 @@ export function PeopleRow({ people }: { people: Credited[] }) {
             {two && <span className="mt-0.5 block text-[.8rem] text-dim">{roleName(p.role)}</span>}
           </Link>
         ))}
-      </div>
-    </section>
+    </Row>
   )
 }
 
