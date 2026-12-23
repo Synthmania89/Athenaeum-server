@@ -7,7 +7,7 @@ export type LibraryKind = 'comic' | 'manga' | 'book' | 'audiobook' | 'podcast'
 export type ItemFormat = 'archive' | 'pdf' | 'epub' | 'imageFolder' | 'audio'
 export type NumberKind = 'none' | 'volume' | 'chapter' | 'issue' | 'episode'
 
-export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string }
+export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string; pointer?: string | null }
 export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null }
 export interface SeriesCard {
   id: number; libraryId: number; name: string; cover: string | null; blurhash: string | null; aspect: number; itemCount: number; year: number | null; authors: string | null; addedAt: string; updatedAt: string; readPercent: number

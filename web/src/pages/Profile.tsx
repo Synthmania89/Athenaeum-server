@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Feather, Camera, Images, Home as HomeIcon, KeyRound, Languages, Palette, Type, User } from 'lucide-react'
+import { Feather, Camera, Images, Home as HomeIcon, KeyRound, Languages, Palette, TabletSmartphone, Type, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { type AuthState, api, ApiError, type Home, img, isSquare } from '../api'
 import { applyCardSize, CARD_MAX, CARD_MIN, saveCardSize, useCardSize } from '../cardSize'
+import { OtherApps } from './OtherApps'
 import { SeriesPoster } from '../components/Cards'
 import { useMe } from '../auth'
 import { LanguagePicker } from '../components/LanguagePicker'
@@ -124,6 +125,8 @@ export function ProfilePage() {
               </select>
             </Section>
 
+            <Section id="apps" icon={<TabletSmartphone size={19} />} title={t('Autres applications')}><OtherApps /></Section>
+
             <Section id="password" icon={<KeyRound size={19} />} title={t('Mot de passe')}>
               {me.local ? (
                 <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -146,7 +149,7 @@ export function ProfilePage() {
 
 const SECTIONS = [
   { id: 'look', name: 'Thème', Icon: Palette }, { id: 'font', name: 'Police', Icon: Type }, { id: 'lang', name: 'Langue', Icon: Languages }, { id: 'cards', name: 'Taille des cartes', Icon: Images },
-  { id: 'logo', name: 'Logo', Icon: Feather }, { id: 'home', name: 'Accueil', Icon: HomeIcon }, { id: 'password', name: 'Mot de passe', Icon: KeyRound },
+  { id: 'logo', name: 'Logo', Icon: Feather }, { id: 'home', name: 'Accueil', Icon: HomeIcon }, { id: 'apps', name: 'Autres applications', Icon: TabletSmartphone }, { id: 'password', name: 'Mot de passe', Icon: KeyRound },
 ]
 
 /** The section under the header while the page scrolls. */

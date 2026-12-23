@@ -15,6 +15,8 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Progress> Progress => Set<Progress>();
     public DbSet<PodcastFeed> PodcastFeeds => Set<PodcastFeed>();
     public DbSet<PodcastEpisode> PodcastEpisodes => Set<PodcastEpisode>();
+    public DbSet<KoreaderPlace> KoreaderPlaces => Set<KoreaderPlace>();
+    public DbSet<FileDigest> FileDigests => Set<FileDigest>();
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
@@ -96,6 +98,14 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.HasIndex(x => new { x.FeedId, x.Guid }).IsUnique();
             e.HasIndex(x => x.State);
             e.HasOne<PodcastFeed>().WithMany().HasForeignKey(x => x.FeedId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<KoreaderPlace>(e => e.HasKey(x => new { x.UserId, x.Document }));
+        b.Entity<FileDigest>(e =>
+        {
+            e.HasKey(x => x.ItemId);
+            e.Property(x => x.ItemId).ValueGeneratedNever();
+            e.HasIndex(x => x.Digest);
+            e.HasOne<Item>().WithOne().HasForeignKey<FileDigest>(x => x.ItemId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Setting>(e => e.HasKey(x => x.Key));
         b.Entity<ApiKey>(e => e.HasIndex(x => x.KeyHash).IsUnique());

@@ -315,6 +315,8 @@ export function AdminSettings() {
         ['updates.check', 'Dire quand une nouvelle version du serveur est sortie', 'bool', 'Le tableau de bord le demande à GitHub, deux fois par jour au plus. Rien n\u2019est envoyé, rien ne s\u2019installe tout seul.'],
         ['login.quick', 'Connexion rapide avec un code', 'bool', 'Un appareil déjà connecté donne un code à taper sur le nouveau. Un code sert une fois et dure quelques minutes.'],
         ['login.showProfiles', 'Montrer les membres sur la page de connexion', 'bool', 'Chacun choisit son nom puis tape son mot de passe. Toute personne qui ouvre l\u2019adresse du serveur voit alors les noms et les photos.'],
+        ['apps.others', 'Ouvrir la bibliothèque aux autres applications', 'bool', 'Mihon, KOReader et les lecteurs OPDS se connectent avec le nom et le mot de passe de chacun. Les adresses sont dans le profil.'],
+        ['podcasts.hours', 'Chercher les nouveaux épisodes de podcasts toutes les (heures)', 'number'],
         ['auth.portalUrl', 'Adresse d\u2019un portail de connexion (facultatif)', 'text', 'Ajoute un bouton « Se connecter par… » sur la page de connexion (authentification unique).'],
         ['auth.portalName', 'Nom du portail', 'text'],
       ]} />

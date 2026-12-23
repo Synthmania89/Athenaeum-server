@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { api, type ItemDetail, type Progress } from './api'
 
-export interface ProgressBody { page?: number; locator?: string; position?: number; percent?: number; finished?: boolean }
+export interface ProgressBody { page?: number; locator?: string; pointer?: string; position?: number; percent?: number; finished?: boolean }
 
 /** Saves on their way to the server, by item: opening a book waits for them. */
 const inflight = new Map<number, Promise<unknown>>()

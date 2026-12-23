@@ -80,6 +80,9 @@ try
     s.AddMemoryCache();
     s.AddHttpClient();
     s.AddSingleton<PortalLogin>();
+    s.AddSingleton<AccountCheck>();
+    s.AddSingleton<AthenaeumServer.OtherApps.KoreaderIndex>();
+    s.AddScoped<AthenaeumServer.OtherApps.Shelf>();
     s.AddSingleton<QuickSignIn>();
     s.AddSingleton<UpdateCheck>();
     s.AddSingleton<SettingsService>();
@@ -179,6 +182,9 @@ try
     app.MapAdmin();
     app.MapMetadata();
     AthenaeumServer.Podcasts.PodcastEndpoints.MapPodcasts(app);
+    AthenaeumServer.OtherApps.Opds.MapOpds(app);
+    AthenaeumServer.OtherApps.Komga.MapKomga(app);
+    AthenaeumServer.OtherApps.Koreader.MapKoreader(app);
     plugins.MapEndpoints(app, app.Logger);
     WebUi.MapWebUiFallback(app);
 

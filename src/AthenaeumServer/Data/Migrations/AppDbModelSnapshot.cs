@@ -123,6 +123,26 @@ namespace AthenaeumServer.Data.Migrations
                     b.ToTable("AudioTracks");
                 });
 
+            modelBuilder.Entity("AthenaeumServer.Data.FileDigest", b =>
+                {
+                    b.Property<int>("ItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ItemId");
+
+                    b.HasIndex("Digest");
+
+                    b.ToTable("FileDigests");
+                });
+
             modelBuilder.Entity("AthenaeumServer.Data.Item", b =>
                 {
                     b.Property<int>("Id")
@@ -279,6 +299,37 @@ namespace AthenaeumServer.Data.Migrations
                     b.HasIndex("BookItemId");
 
                     b.ToTable("ItemLinks");
+                });
+
+            modelBuilder.Entity("AthenaeumServer.Data.KoreaderPlace", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Document")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Device")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Percentage")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Progress")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "Document");
+
+                    b.ToTable("KoreaderPlaces");
                 });
 
             modelBuilder.Entity("AthenaeumServer.Data.Library", b =>
@@ -498,6 +549,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<double>("Percent")
                         .HasColumnType("REAL");
 
+                    b.Property<string>("Pointer")
+                        .HasColumnType("TEXT");
+
                     b.Property<double>("Position")
                         .HasColumnType("REAL");
 
@@ -684,6 +738,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<bool>("HiddenOnLogin")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("KoreaderHash")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("LastSeenAt")
                         .HasColumnType("TEXT");
 
@@ -740,6 +797,15 @@ namespace AthenaeumServer.Data.Migrations
                     b.HasOne("AthenaeumServer.Data.Item", null)
                         .WithMany("Tracks")
                         .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AthenaeumServer.Data.FileDigest", b =>
+                {
+                    b.HasOne("AthenaeumServer.Data.Item", null)
+                        .WithOne()
+                        .HasForeignKey("AthenaeumServer.Data.FileDigest", "ItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

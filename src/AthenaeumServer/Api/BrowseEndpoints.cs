@@ -36,6 +36,19 @@ public static class BrowseEndpoints
             });
         });
 
+        // "Other apps" in the profile.
+        api.MapGet("/me/apps", async (HttpContext ctx, AppDb db, SettingsService settings, CancellationToken ct) =>
+        {
+            var id = ctx.User.UserId();
+            return Results.Ok(new { on = settings.GetBool("apps.others"), name = ctx.User.Identity!.Name, koreader = await db.Users.AnyAsync(u => u.Id == id && u.KoreaderHash != null, ct) });
+        });
+        // Whoever signed in before 2.0, or with a code, types the password once for KOReader.
+        api.MapPost("/me/apps/koreader", async (Auth.PasswordInput input, HttpContext ctx, AccountCheck accounts, CancellationToken ct) =>
+        {
+            var r = await accounts.CheckAsync(ctx.User.Identity!.Name, input.Password, ct);
+            return r.User?.Id == ctx.User.UserId() ? Results.NoContent() : Results.Json(new { error = r.Error ?? "Identifiant ou mot de passe invalide." }, statusCode: 400);
+        });
+
         api.MapPut("/me/preferences", async (HttpContext ctx, UserService users, UserPreferences prefs) =>
         {
             await users.SavePreferencesAsync(ctx.User.UserId(), prefs);

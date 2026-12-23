@@ -120,13 +120,14 @@ public static class AccountEndpoints
         }).RequireAuthorization();
 
         // Users change their own password (local accounts).
-        app.MapPut("/api/me/password", async (OwnPasswordInput input, HttpContext ctx, AppDb db, CancellationToken ct) =>
+        app.MapPut("/api/me/password", async (OwnPasswordInput input, HttpContext ctx, AppDb db, AccountCheck accounts, CancellationToken ct) =>
         {
             var user = await db.Users.FindAsync([ctx.User.UserId()], ct);
             if (user?.PasswordHash == null) return Results.BadRequest(new { error = "Ce compte se connecte par le portail." });
             if (!Passwords.Verify(input.Current ?? "", user.PasswordHash)) return Results.BadRequest(new { error = "Mot de passe actuel incorrect." });
             if (input.Password.Length < 6) return Results.BadRequest(new { error = "6 caractères minimum." });
             user.PasswordHash = Passwords.Hash(input.Password);
+            AccountCheck.Remember(user, input.Password); accounts.Forget();
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         }).RequireAuthorization();

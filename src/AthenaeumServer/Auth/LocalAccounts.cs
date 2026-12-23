@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using AthenaeumServer.Api;
 using AthenaeumServer.Data;
@@ -47,7 +46,6 @@ public static class LocalAccountEndpoints
         : Convert.ToHexStringLower(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(css)))[..10];
 
     private const int FirstLocalId = 1_000_001;
-    private static readonly ConcurrentDictionary<string, (int Count, DateTime Until)> Failures = new();
 
     public static void MapLocalAccounts(this IEndpointRouteBuilder app)
     {
@@ -75,6 +73,7 @@ public static class LocalAccountEndpoints
             var error = Validate(input.Username, input.Password);
             if (error != null) return Results.BadRequest(new { error });
             var user = new User { Id = FirstLocalId, Username = input.Username.Trim(), Role = "admin", PasswordHash = Passwords.Hash(input.Password) };
+            AccountCheck.Remember(user, input.Password);
             db.Users.Add(user);
             await db.SaveChangesAsync(ct);
             if (!string.IsNullOrWhiteSpace(input.ServerName)) settings.Save(new Dictionary<string, string> { ["site.name"] = input.ServerName.Trim() });
@@ -100,37 +99,10 @@ public static class LocalAccountEndpoints
             return Results.File(path, "image/webp");
         }).AllowAnonymous();
 
-        app.MapPost("/api/auth/login", async (LoginInput input, HttpContext ctx, AppDb db, TokenService tokens, UserService users, PortalLogin portal, CancellationToken ct) =>
+        app.MapPost("/api/auth/login", async (LoginInput input, HttpContext ctx, AccountCheck accounts, TokenService tokens, CancellationToken ct) =>
         {
-            var key = (input.Username ?? "").Trim().ToLowerInvariant();
-            if (Failures.TryGetValue(key, out var f) && f.Count >= 5 && f.Until > DateTime.UtcNow)
-                return Results.Json(new { error = "Compte temporairement verrouillé (15 min)." }, statusCode: 429);
-            var user = await db.Users.FirstOrDefaultAsync(u => u.PasswordHash != null && u.Username.ToLower() == key, ct);
-            if (user != null && Passwords.Verify(input.Password ?? "", user.PasswordHash))
-            {
-                Failures.TryRemove(key, out _);
-                if (user.Disabled) return Results.Json(new { error = "Ce compte est désactivé." }, statusCode: 403);
-                user.LastSeenAt = DateTime.UtcNow;
-                await db.SaveChangesAsync(ct);
-                return SignIn(ctx, tokens, user);
-            }
-
-            // Not a password of this server: a portal member types their portal password.
-            var answer = await portal.CheckAsync(input.Username ?? "", input.Password ?? "", ct);
-            if (answer.Ok)
-            {
-                Failures.TryRemove(key, out _);
-                if (users.State(answer.Id).Disabled) return Results.Json(new { error = "Ce compte est désactivé." }, statusCode: 403);
-                await users.TouchAsync(new TokenPayload(answer.Id, answer.Name, answer.Role, 0));
-                var member = await db.Users.AsNoTracking().FirstAsync(u => u.Id == answer.Id, ct);
-                return SignIn(ctx, tokens, member);
-            }
-            if (answer.Setup) return Results.Json(new { error = "Choisissez d'abord votre mot de passe sur le portail.", portal = true }, statusCode: 409);
-            if (answer.LockedMinutes > 0) return Results.Json(new { error = "Compte temporairement verrouillé (15 min)." }, statusCode: 429);
-            if (answer.Unreachable && user == null) return Results.Json(new { error = "Le portail ne répond pas. Réessayez dans un instant." }, statusCode: 502);
-            Failures.AddOrUpdate(key, _ => (1, DateTime.UtcNow.AddMinutes(15)), (_, v) => (v.Until < DateTime.UtcNow ? 1 : v.Count + 1, DateTime.UtcNow.AddMinutes(15)));
-            await Task.Delay(400, ct);
-            return Results.Json(new { error = "Identifiant ou mot de passe invalide." }, statusCode: 401);
+            var answer = await accounts.CheckAsync(input.Username, input.Password, ct);
+            return answer.User is { } user ? SignIn(ctx, tokens, user) : Results.Json(new { error = answer.Error, portal = answer.Portal }, statusCode: answer.Status);
         }).AllowAnonymous();
 
         // Local accounts management (portal users are managed in the portal).
@@ -143,16 +115,18 @@ public static class LocalAccountEndpoints
             if (await db.Users.AnyAsync(u => u.PasswordHash != null && u.Username.ToLower() == name.ToLower(), ct)) return Results.Conflict(new { error = "Ce nom existe déjà." });
             var next = Math.Max(FirstLocalId, (await db.Users.Where(u => u.Id >= FirstLocalId).MaxAsync(u => (int?)u.Id, ct) ?? FirstLocalId - 1) + 1);
             var user = new User { Id = next, Username = name, Role = input.Role == "admin" ? "admin" : "user", PasswordHash = Passwords.Hash(input.Password) };
+            AccountCheck.Remember(user, input.Password);
             db.Users.Add(user);
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { user.Id });
         });
-        admin.MapPut("/{id:int}/password", async (int id, PasswordInput input, AppDb db, CancellationToken ct) =>
+        admin.MapPut("/{id:int}/password", async (int id, PasswordInput input, AppDb db, AccountCheck accounts, CancellationToken ct) =>
         {
             var user = await db.Users.FindAsync([id], ct);
             if (user?.PasswordHash == null) return Results.NotFound();
             if (input.Password.Length < 6) return Results.BadRequest(new { error = "6 caractères minimum." });
             user.PasswordHash = Passwords.Hash(input.Password);
+            AccountCheck.Remember(user, input.Password); accounts.Forget();
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });

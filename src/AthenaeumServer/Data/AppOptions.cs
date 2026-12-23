@@ -62,6 +62,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["thumb.quality"] = "80",
         // Podcast feeds are read again after this many hours.
         ["podcasts.hours"] = "2",
+        // OPDS readers, KOReader and Mihon may connect, with the name and password of an account.
+        ["apps.others"] = "true",
         ["scan.intervalHours"] = "6",
         ["scan.watchFolders"] = "true",
         ["scan.threads"] = "4",

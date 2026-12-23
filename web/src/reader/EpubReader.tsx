@@ -12,6 +12,7 @@ import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Download, List, Maximiz
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fileUrl, itemLabel, type ItemDetail } from '../api'
 import { useProgressSaver } from '../progress'
+import { cfiFromPointer, pointerFromCfi } from './pointer'
 import { savePref } from '../userPrefs'
 import { t } from '../i18n'
 import { playPageTurn } from './pageSound'
@@ -167,7 +168,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     const keep = (finished?: boolean) => {
       if (!anchor.current) return
       // Never 0 once pages were turned: a book at 0 % counts as not started ("Read" and not "Resume").
-      saver.save({ locator: anchor.current, percent: finished ? 1 : Math.max(0.001, place.current.percent), finished })
+      saver.save({ locator: anchor.current, pointer: pointerFromCfi(r, anchor.current), percent: finished ? 1 : Math.max(0.001, place.current.percent), finished })
     }
 
     r.on('relocated', (loc: Location) => {
@@ -206,8 +207,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     const asked = new URLSearchParams(location.search).get('cfi')
     // The server counts a book as finished from 98.5 %: someone still in the last notes keeps their page.
     const p = item.card.progress
-    const saved = p && (!p.finished || (p.locator && p.percent < 0.999)) ? p : null
-    const start = asked ?? saved?.locator ?? null
+    const saved = p && (!p.finished || ((p.locator || p.pointer) && p.percent < 0.999)) ? p : null
+    let start = asked ?? saved?.locator ?? null
     place.current = { percent: saved?.percent ?? 0, moved: false }
     live.current = false
     turned.current = false
@@ -216,8 +217,17 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     cut.current = { done: new Promise<void>(f => { resolve = f }), resolve: () => resolve() }
     b.ready
       .then(() => { const json = cuts.load(item); if (json) { try { b.locations.load(json) } catch { /* cut again below */ } } })
-      // A place that no longer exists (the file was replaced) opens the book at the same percentage, else at the start.
-      .then(() => r.display(start ?? undefined).then(() => start, () => (saved && seen() ? r.display(b.locations.cfiFromPercentage(saved.percent)) : r.display()).then(() => null)))
+      // The last pages were read in KOReader: its place, in our own terms.
+      .then(async () => { if (!start && saved?.pointer) start = await cfiFromPointer(b, saved.pointer) })
+      // A place that no longer exists (the file was replaced) opens the book at the same percentage.
+      .then(() => {
+        const near = () => {
+          const files = (b.spine as unknown as { length: number }).length
+          const at = !saved ? undefined : seen() ? b.locations.cfiFromPercentage(saved.percent) : files > 1 ? Math.min(files - 1, Math.floor(saved.percent * files)) : undefined
+          return (r.display as (t?: string | number) => Promise<unknown>)(at || undefined).then(() => null)
+        }
+        return start ? r.display(start).then(() => start, near) : near()
+      })
       .then(async found => {
         if (gone) return
         // Fonts change where pages break: wait for them, then show the page that holds the saved place again.

@@ -5,7 +5,7 @@ namespace AthenaeumServer.Api;
 public record LibraryDto(int Id, string Name, LibraryKind Kind, int SortOrder, bool Adult, string? Cover, string? Blurhash,
     int SeriesCount, int ItemCount, DateTime? LastScanAt);
 
-public record ProgressDto(int Page, string? Locator, double Position, double Percent, bool Finished, DateTime UpdatedAt);
+public record ProgressDto(int Page, string? Locator, double Position, double Percent, bool Finished, DateTime UpdatedAt, string? Pointer = null);
 
 /// <summary>
 /// A poster. Carries what badges need (genres, language, status, rating, formats, progress) so plugins
@@ -47,7 +47,7 @@ public record LinkInput(int OtherId);
 
 public record PagedDto<T>(int Total, List<T> Items);
 
-public record ProgressInput(int? Page, string? Locator, double? Position, double? Percent, bool? Finished);
+public record ProgressInput(int? Page, string? Locator, double? Position, double? Percent, bool? Finished, string? Pointer = null);
 
 public record LibraryInput(string Name, LibraryKind Kind, List<string> Paths, int? SortOrder, bool? Visible, bool? Adult,
     GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage);
@@ -60,7 +60,7 @@ public record ItemEditInput(string? Title, double? Number, NumberKind? NumberKin
 
 public static class Map
 {
-    public static ProgressDto? Progress(Progress? p) => p == null ? null : new ProgressDto(p.Page, p.Locator, p.Position, p.Percent, p.Finished, p.UpdatedAt);
+    public static ProgressDto? Progress(Progress? p) => p == null ? null : new ProgressDto(p.Page, p.Locator, p.Position, p.Percent, p.Finished, p.UpdatedAt, p.Locator == null ? p.Pointer : null);
 
     public static ItemCardDto Card(Item i, Progress? p) => new(i.Id, i.SeriesId, i.Format, i.Number, i.NumberKind, i.NumberLabel, i.Title,
         i.FileName, i.IsSpecial, i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.PageCount, i.Duration, i.Year, i.AddedAt, Progress(p), string.IsNullOrEmpty(i.Genres) ? i.Series?.Genres : i.Genres);

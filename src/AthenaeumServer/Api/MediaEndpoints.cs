@@ -121,7 +121,8 @@ public static partial class MediaEndpoints
             var p = await db.Progress.FirstOrDefaultAsync(x => x.UserId == uid && x.ItemId == id, ct);
             if (p == null) { p = new Progress { UserId = uid, ItemId = id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
             if (input.Page is { } page) p.Page = Math.Clamp(page, 0, Math.Max(0, item.PageCount - 1));
-            if (input.Locator != null) p.Locator = input.Locator;
+            // The two ways of writing a place go together: one without the other would be an old one.
+            if (input.Locator != null) { p.Locator = input.Locator; p.Pointer = input.Pointer; }
             if (input.Position is { } pos) p.Position = Math.Clamp(pos, 0, item.Duration > 0 ? item.Duration : double.MaxValue);
             p.Percent = input.Percent ?? (item.Duration > 0 ? p.Position / item.Duration : item.PageCount > 0 ? (p.Page + 1) / (double)item.PageCount : p.Percent);
             p.Percent = Math.Clamp(p.Percent, 0, 1);

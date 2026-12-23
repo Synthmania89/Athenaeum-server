@@ -193,6 +193,8 @@ public class User
     public string Preferences { get; set; } = "{}";
     /// <summary>Local accounts (created on this server) have a password; portal users do not.</summary>
     public string? PasswordHash { get; set; }
+    /// <summary>KOReader signs in with the MD5 of the password: this is a hash of that, made when the person types the password here.</summary>
+    public string? KoreaderHash { get; set; }
     /// <summary>A disabled account cannot sign in or use the API.</summary>
     public bool Disabled { get; set; }
     /// <summary>The role was set in Athenaeum's admin page: it wins over the role the portal sends.</summary>
@@ -224,6 +226,8 @@ public class Progress
     public int Page { get; set; }
     /// <summary>EPUB CFI or any reader-specific locator.</summary>
     public string? Locator { get; set; }
+    /// <summary>The same place in an EPUB as KOReader writes it ("/body/DocFragment[4]/body/p[12]/text().0").</summary>
+    public string? Pointer { get; set; }
     /// <summary>Seconds into the book for audio.</summary>
     public double Position { get; set; }
     public double Percent { get; set; }
@@ -284,6 +288,27 @@ public class PodcastEpisode
     public string? Error { get; set; }
     public int Tries { get; set; }
     public DateTime? DownloadedAt { get; set; }
+}
+
+/// <summary>Where a KOReader device is in a file, known by the digest KOReader gives it. Files that are not in the library are kept too.</summary>
+public class KoreaderPlace
+{
+    public int UserId { get; set; }
+    public string Document { get; set; } = "";
+    public string Progress { get; set; } = "";
+    public double Percentage { get; set; }
+    public string Device { get; set; } = "";
+    public string DeviceId { get; set; } = "";
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>The digest KOReader gives to a file of the library.</summary>
+public class FileDigest
+{
+    public int ItemId { get; set; }
+    public string Digest { get; set; } = "";
+    /// <summary>Signature of the file it was made from.</summary>
+    public string Signature { get; set; } = "";
 }
 
 public class Setting
