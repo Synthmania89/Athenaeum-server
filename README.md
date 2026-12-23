@@ -265,6 +265,8 @@ nginx, IIS and a path such as `/books`: [Behind a reverse proxy](docs/server.md#
 
 ## Good to know
 
+What is not there yet, so that nothing takes you by surprise:
+
 - Podcasts play the episodes that are in your folders. Athenaeum does not subscribe to a feed and fetch the new ones by itself
   yet.
 - There is no download for offline listening in the Android app yet. It is next on the list.
@@ -295,9 +297,17 @@ cd athenaeum-server/web && npm ci && npm run build && cd ..
 dotnet run --project src/AthenaeumServer
 ```
 
-### Help out
+## A work in progress, and proud of it
 
-A bug, an idea, a translation: [open an issue](../../issues), or read [CONTRIBUTING.md](CONTRIBUTING.md).
+Athenaeum will keep growing, changing and getting better. We build it late at night, in our free time, after our day jobs,
+because we love it and because we use it. So it moves in jumps, and we read everything that you send us.
+
+- **Suggestions**: we are wide open to them. What is missing? What annoys you? [Open an issue](../../issues), one line is enough.
+- **Contributions**: code, a translation, a plugin, a better sentence in the guides. [CONTRIBUTING.md](CONTRIBUTING.md) gets you
+  started, and [Make your own plugin](docs/plugins.md) is the easiest first step.
+- **Bugs**: tell us your version and what you were doing. That is how it gets stable.
+- **Donations** are very welcome. They go into the project, and into the coffee of those late nights.
+- **A star** on this page costs nothing, and helps others find it.
 
 ## Credits
 
