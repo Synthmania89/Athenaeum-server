@@ -288,7 +288,6 @@ const pt: Record<string, string> = {
   'Qualité WebP des vignettes': 'Qualidade WebP das miniaturas',
   'Qualité des pages redimensionnées': 'Qualidade das páginas redimensionadas',
   'Cache des pages (Go)': 'Cache de páginas (GB)',
-  'Archives RAR/7z extraites et PDF rendus.': 'Arquivos RAR/7z extraídos e PDFs convertidos.',
   'Cinema Sombre': 'Cinema escuro',
   'Bleu Minuit': 'Azul-meia-noite',
   'Emeraude': 'Esmeralda',
@@ -1029,5 +1028,6 @@ const pt: Record<string, string> = {
   'Ce chapitre n\'est pas arrivé : le serveur ne répond pas. Tournez la page puis revenez.': 'Este capítulo não chegou: o servidor não responde. Vire a página e volte.',
   'Le livre met trop de temps à s\'ouvrir.': 'O livro está demorando demais para abrir.',
   'Cette page n\'est pas arrivée.': 'Esta página não chegou.',
+  'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.': 'Páginas já prontas: no tamanho das telas, ou extraídas dos arquivos compactados e dos PDF.',
 }
 export default pt

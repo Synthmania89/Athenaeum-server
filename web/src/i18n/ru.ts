@@ -288,7 +288,6 @@ const ru: Record<string, string> = {
   'Qualité WebP des vignettes': 'Качество миниатюр WebP',
   'Qualité des pages redimensionnées': 'Качество уменьшенных страниц',
   'Cache des pages (Go)': 'Кэш страниц (ГБ)',
-  'Archives RAR/7z extraites et PDF rendus.': 'Распакованные архивы RAR/7z и обработанные PDF.',
   'Cinema Sombre': 'Тёмный кинозал',
   'Bleu Minuit': 'Полуночно-синий',
   'Emeraude': 'Изумруд',
@@ -1029,5 +1028,6 @@ const ru: Record<string, string> = {
   'Ce chapitre n\'est pas arrivé : le serveur ne répond pas. Tournez la page puis revenez.': 'Глава не загрузилась: сервер не отвечает. Переверните страницу и вернитесь назад.',
   'Le livre met trop de temps à s\'ouvrir.': 'Книга открывается слишком долго.',
   'Cette page n\'est pas arrivée.': 'Страница не загрузилась.',
+  'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.': 'Готовые страницы: под размер экранов или извлечённые из архивов и PDF.',
 }
 export default ru

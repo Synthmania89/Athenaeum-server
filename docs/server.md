@@ -5,6 +5,7 @@
 - [Quiet installs](#quiet-installs)
 - [Behind a reverse proxy](#behind-a-reverse-proxy)
 - [Metadata sources](#metadata-sources)
+- [Speed](#speed)
 - [Podcast subscriptions](#podcast-subscriptions)
 - [Where the code is](#where-the-code-is)
 - [Building](#building)
@@ -90,17 +91,38 @@ so that they all speak of the same one. *Administration › Metadata › Fill in
 
 | For | Sources |
 |---|---|
-| Manga | MangaDex, AniList, MangaUpdates, MyAnimeList, Kitsu, MangaBaka, Bangumi |
-| Comics | ComicVine (key), Metron (account), Grand Comics Database |
-| Books | Google Books (key), Open Library, Hardcover (token), ISBNdb (key), FantLab |
-| Audiobooks | Audible (10 regions), Audnexus, Apple Books, Hardcover, FantLab |
-| Podcasts | Apple Podcasts, Podcast Index (key), Taddy (key), Listen Notes (key), fyyd, RSS |
+| Manga | MangaDex, AniList, MangaUpdates, MyAnimeList, Kitsu, MangaBaka, Bangumi, Wikidata |
+| Comics | ComicVine (key), Metron (account), Grand Comics Database, Wikidata |
+| Books | Google Books (key), Open Library, Hardcover (token), ISBNdb (key), FantLab, Inventaire, Wikidata |
+| Audiobooks | Audible (10 regions), Audnexus, Apple Books, Hardcover, FantLab, AudioSilo, MusicBrainz, LibriVox, Wikidata |
+| Podcasts | Apple Podcasts, Podcast Index (key), Taddy (key), Listen Notes (key), Podchaser (key), fyyd, RSS |
+| Banners only | TVmaze, TMDB (key) |
+
+**Wikidata** knows few summaries and many numbers: it gives a book its ids at Goodreads, LibraryThing, Open Library, Babelio, the BnF and
+others, and tells which film or series was made from it.
 
 Any source that speaks the "custom metadata provider" format works too. Keys go in **Administration › Metadata**, each
 with a **Test** button.
 
 What is already next to your files comes first: `ComicInfo.xml`, the OPF of an EPUB or next to it, `metadata.json`, audio
 tags, chapters of an M4B.
+
+### Banners
+
+A series without a banner is looked for in the sources of its library, then at Kitsu for a manga, and for a book among the films and
+series made from it (TVmaze, and TMDB with a free key). When there is none, a stained-glass window is drawn in the colours of its cover.
+A real banner takes its place as soon as one is found, and what you choose yourself (**⋮ › Images**) is never replaced. This
+is done slowly, in the background; **Administration › Metadata › Banners** shows where it is, and turns off either part.
+
+## Speed
+
+- **Pages** are drawn at the width of the screen, once, and kept in the cache; a page that is about the right size already is sent as it is. The
+  two after it are prepared while it is being read. The cache has a limit: **Administration › Settings › Cache**.
+- **An EPUB** is sent one chapter at a time. Only the books kept on a phone are downloaded whole.
+- **Scans stand aside** while somebody reads. If the books are on a slow disk or a network share, leave *Files read in parallel* at 2 or
+  lower it to 1.
+- When a page takes more than 3 seconds to read from the disk, the log says so, with the file. If the log says nothing, look at the network
+  between the server and the browser.
 
 ## Podcast subscriptions
 

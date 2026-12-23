@@ -288,7 +288,6 @@ const ar: Record<string, string> = {
   'Qualité WebP des vignettes': 'جودة WebP للصور المصغّرة',
   'Qualité des pages redimensionnées': 'جودة الصفحات المصغّرة',
   'Cache des pages (Go)': 'ذاكرة الصفحات المؤقتة (غ.ب)',
-  'Archives RAR/7z extraites et PDF rendus.': 'أرشيفات RAR/7z المفكوكة وملفات PDF المحوّلة.',
   'Cinema Sombre': 'سينما مظلمة',
   'Bleu Minuit': 'أزرق منتصف الليل',
   'Emeraude': 'زمرّد',
@@ -1029,5 +1028,6 @@ const ar: Record<string, string> = {
   'Ce chapitre n\'est pas arrivé : le serveur ne répond pas. Tournez la page puis revenez.': 'لم يصل هذا الفصل: الخادم لا يستجيب. اقلب الصفحة ثم عد إليها.',
   'Le livre met trop de temps à s\'ouvrir.': 'يستغرق فتح الكتاب وقتًا طويلًا.',
   'Cette page n\'est pas arrivée.': 'لم تصل هذه الصفحة.',
+  'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.': 'صفحات جاهزة: بحجم الشاشات، أو مستخرجة من الأرشيفات وملفات PDF.',
 }
 export default ar

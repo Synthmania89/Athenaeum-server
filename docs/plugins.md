@@ -146,7 +146,8 @@ Ask for these in the constructor of your services, or as parameters of your endp
 |---|---|
 | `IPluginSettings` | the answers to your settings: `settings.Get(PluginId, "key")` |
 | `IPluginStorage` | a folder of your own for data: `storage.Folder(PluginId)` |
-| `ILibraryHost` | the libraries: list, books, search by title, scan, and what each account may open |
+| `ILibraryHost` | the libraries: list, books, search by title, scan, what each account may open; since 2.1, everything about one book, and its cover |
+| `IReadingHost` | since 2.1: where people are in their books, as they turn the pages, and how many they finished |
 | `IHttpClientFactory`, `ILogger<T>` | the usual tools of ASP.NET Core |
 
 Settings can be `Text`, `Password`, `Number`, `Bool`, `Select` and `TextArea`.
@@ -228,6 +229,9 @@ public class MySource(IHttpClientFactory http) : IMetadataProvider
 // in your plugin
 public void ConfigureServices(IServiceCollection services) => services.AddSingleton<IMetadataProvider, MySource>();
 ```
+
+For manga, say where the series comes from: `Origin = "KR"` makes it a manhwa, and `LongStrip = true` opens it as one long strip
+(server 2.1).
 
 ## Give it to others
 

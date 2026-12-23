@@ -288,7 +288,6 @@ const de: Record<string, string> = {
   'Qualité WebP des vignettes': 'WebP-Qualität der Vorschaubilder',
   'Qualité des pages redimensionnées': 'Qualität verkleinerter Seiten',
   'Cache des pages (Go)': 'Seiten-Cache (GB)',
-  'Archives RAR/7z extraites et PDF rendus.': 'Entpackte RAR/7z-Archive und gerenderte PDFs.',
   'Cinema Sombre': 'Dunkles Kino',
   'Bleu Minuit': 'Mitternachtsblau',
   'Emeraude': 'Smaragd',
@@ -1029,5 +1028,6 @@ const de: Record<string, string> = {
   'Ce chapitre n\'est pas arrivé : le serveur ne répond pas. Tournez la page puis revenez.': 'Dieses Kapitel ist nicht angekommen: Der Server antwortet nicht. Blättern Sie weiter und wieder zurück.',
   'Le livre met trop de temps à s\'ouvrir.': 'Das Buch braucht zu lange zum Öffnen.',
   'Cette page n\'est pas arrivée.': 'Diese Seite ist nicht angekommen.',
+  'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.': 'Fertige Seiten: in der Größe der Bildschirme oder aus Archiven und PDFs geholt.',
 }
 export default de

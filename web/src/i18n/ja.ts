@@ -288,7 +288,6 @@ const ja: Record<string, string> = {
   'Qualité WebP des vignettes': 'サムネイルのWebP品質',
   'Qualité des pages redimensionnées': '縮小したページの品質',
   'Cache des pages (Go)': 'ページのキャッシュ（GB）',
-  'Archives RAR/7z extraites et PDF rendus.': '展開したRAR/7zと、画像にしたPDFです。',
   'Cinema Sombre': 'ダークシネマ',
   'Bleu Minuit': 'ミッドナイトブルー',
   'Emeraude': 'エメラルド',
@@ -1029,5 +1028,6 @@ const ja: Record<string, string> = {
   'Ce chapitre n\'est pas arrivé : le serveur ne répond pas. Tournez la page puis revenez.': 'この章を受信できませんでした。サーバーが応答しません。ページをめくってから戻ってください。',
   'Le livre met trop de temps à s\'ouvrir.': '本を開くのに時間がかかりすぎています。',
   'Cette page n\'est pas arrivée.': 'このページを受信できませんでした。',
+  'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.': '用意済みのページ：画面サイズに合わせたもの、またはアーカイブやPDFから取り出したもの。',
 }
 export default ja

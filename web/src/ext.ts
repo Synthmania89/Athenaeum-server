@@ -210,7 +210,7 @@ export function installGlobal() {
   if (w.Athenaeum) return
   window.addEventListener('keydown', onKey, true)
   w.Athenaeum = {
-    version: '2.0',
+    version: '2.1',
     /** One namespace per plugin: `const A = Athenaeum.plugin('enhanced')`. */
     plugin: (ns: string) => ({ ...base, ...makePublic(ns) }),
   }

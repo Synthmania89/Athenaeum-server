@@ -332,7 +332,7 @@ export function AdminSettings() {
       ]} />
       <CoreSettings title={t('Images et lecture')} values={settings.data} onSaved={() => flash(t('Enregistré.'))} fields={[
         ['thumb.widths', 'Largeurs des vignettes (px)', 'text', 'Générées au scan, servies avec un cache d\u2019un an.'], ['thumb.quality', 'Qualité WebP des vignettes', 'number'],
-        ['reader.pageQuality', 'Qualité des pages redimensionnées', 'number'], ['cache.pagesMaxGb', 'Cache des pages (Go)', 'number', 'Archives RAR/7z extraites et PDF rendus.'],
+        ['reader.pageQuality', 'Qualité des pages redimensionnées', 'number'], ['cache.pagesMaxGb', 'Cache des pages (Go)', 'number', 'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.'],
       ]} />
       <ServerPaths onSaved={() => flash(t('Dossiers enregistrés : redémarrez le serveur pour les utiliser.'))} />
       {node}

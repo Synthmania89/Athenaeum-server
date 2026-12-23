@@ -12,7 +12,7 @@ These are the arrangements that it understands best.
 
 Then **Scan** the library, from the dashboard. New files are found by themselves afterwards.
 
-[Comics](#comics) &nbsp;|&nbsp; [Manga and webtoons](#manga-and-webtoons) &nbsp;|&nbsp; [Books](#books) &nbsp;|&nbsp;
+[Comics](#comics) &nbsp;|&nbsp; [Manga and manhwa](#manga-manhwa-and-manhua) &nbsp;|&nbsp; [Books](#books) &nbsp;|&nbsp;
 [Audiobooks](#audiobooks) &nbsp;|&nbsp; [Podcasts](#podcasts) &nbsp;|&nbsp; [What names mean](#what-names-mean) &nbsp;|&nbsp;
 [Covers and information](#covers-and-information) &nbsp;|&nbsp; [When something is in the wrong place](#when-something-is-in-the-wrong-place)
 
@@ -38,9 +38,9 @@ Comics/
 └── The Lighthouse.pdf                                  a book on its own
 ```
 
-## Manga and webtoons
+## Manga, manhwa and manhua
 
-The same files as comics. A number alone is a chapter here, and pages turn from right to left unless you say otherwise.
+The same files as comics. A number alone is a chapter here. They can share one library, or have one each.
 
 ```text
 Manga/
@@ -49,7 +49,7 @@ Manga/
 │   ├── Moon Baker v02.cbz                              volume 2
 │   ├── Moon Baker Chapter 12.cbz                       chapter 12
 │   └── Moon Baker Chapter 12.5.cbz                     chapter 12.5
-└── Rooftop Garden/                                     a webtoon, as folders of pictures
+└── Rooftop Garden/                                     a manhwa, as folders of pictures
     ├── Chapter 001/                                    chapter 1
     │   ├── 001.jpg
     │   └── 002.jpg
@@ -59,6 +59,14 @@ Manga/
 ```
 
 A folder of pictures counts as a chapter from **10 pictures** on, unless *Image folders = one book* is unticked in the library.
+
+**The direction of reading** is found by itself, series by series. A manga goes from right to left, a manhwa downwards in one strip, a
+manhua and a comic from left to right. In this order, what decides is:
+
+1. what you chose in the reader, for the series or for all of its kind;
+2. the direction given to the series (**⋮ › Edit**), then to the library (**Administration › Libraries › Edit**);
+3. the type of the series: what the metadata source says, or the genres *Manhwa*, *Manhua*, *Webtoon* in `ComicInfo.xml`;
+4. the shape of the pages: several times taller than wide, they are pieces of a strip.
 
 ## Books
 

@@ -16,6 +16,8 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /img/{key}/{width}` | a cover |
 | `GET /api/items/{id}/pages/{n}?w=` | a page of a comic |
 | `GET /api/items/{id}/file` | the file |
+| `GET /api/items/{id}/epub` | why an EPUB cannot be opened, or `null` when it can |
+| `GET /api/items/{id}/epub/{version}/{path}` | one file of an EPUB |
 | `GET /api/items/{id}/tracks/{i}` | a track of an audiobook |
 | `GET`, `PUT`, `DELETE /api/items/{id}/progress` | where the person is. `ago`: the seconds since then, for a place that was kept without a connection |
 | `GET /api/me/progress?ids=1,2,3` | the places in several books at once |

@@ -10,7 +10,7 @@ namespace AthenaeumServer.Metadata;
 public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSettings settings, ILogger log, TimeSpan minInterval) : IMetadataProviderSetup
 {
     /// <summary>Some services (Bangumi, MangaBaka) require "Name/version (+url)".</summary>
-    public const string UserAgent = "AthenaeumServer/2.0 (+https://github.com/Synthmania89/athenaeum-server)";
+    public const string UserAgent = "AthenaeumServer/2.1 (+https://github.com/Synthmania89/athenaeum-server)";
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private DateTime _last = DateTime.MinValue;

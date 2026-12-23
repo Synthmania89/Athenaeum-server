@@ -1,5 +1,56 @@
 # Changes
 
+## 2.1.0
+
+**Reading is quicker, above all from far away**
+- An EPUB opens at your chapter without downloading the whole book first. A book of 96 MB over a line of 2 MB/s: from 55 seconds to 1.4.
+- The page that you are looking at comes first, at the size of your screen, and the next ones one after the other. They used to come five
+  at a time, in full size on a large screen, and the one you were waiting for came last.
+- The server prepares the next pages in advance, and draws them twice as fast. The pages of a CBR or a CB7 no longer wait for the
+  whole archive.
+- Scans, pictures and podcast downloads stand aside while somebody reads.
+
+**Books that would not open**
+- A missing table of contents or chapter, or HTML with mistakes: the reader stayed on *Opening the book* for ever. The book now opens, and what
+  is missing is said in its place.
+- A book that really cannot be opened says why: damaged, moved, unreadable for the server, or protected by DRM.
+- A page that does not come is asked for again, then shows a *Try again* button. It used to stay black.
+
+**Manga, manhwa and manhua**
+- Each one opens the right way by itself: right to left, downwards in one long strip, or left to right. The choice can be changed for a
+  series, for all of its kind, or for a library.
+- The long strip was made again: no gap, a width to choose, your exact place inside a very long picture, and the next chapter at the end.
+- Buttons to show only the manga, the manhwa or the manhua of a library, and the type on the page of the series.
+
+**Banners for everything**
+- A series without a banner gets one: a real one when a source has it, or the picture of the film or the series made from the book, or else a
+  stained-glass window in the colours of its cover.
+- Put your own, from a file or an address, in ⋮ › Images.
+
+**8 more sources, 31 in all**
+- Wikidata, Inventaire, AudioSilo, MusicBrainz, LibriVox and Podchaser for books, audiobooks and podcasts; TVmaze and TMDB for banners.
+- Books now know their ids at Goodreads, LibraryThing, Open Library, Babelio, the BnF and others, with a link to each page.
+
+**The banner of the home page**
+- It takes from each library in turn. It could show nothing but manga.
+- Each person chooses the libraries it takes from, in *My profile*.
+
+**Also**
+- The sound of a page is that of real paper, and it comes from the side of the page.
+- A scan writes what it finds as it goes: a large library can be opened before the end, and a scan that is stopped does not start again
+  from nothing.
+- A series takes the summary that all its volumes share.
+- The limit of the page cache now counts all the pages.
+- Books ask nothing of other sites when they are read.
+
+**For plugins**
+- `IReadingHost` tells where people are in their books, and `ILibraryHost` gives everything about one book, with its cover.
+
+**Good to know before you update**
+- Banners and new ids are looked for slowly, in the background: a large library may take a day. **Administration › Metadata › Banners** shows
+  where it is.
+- The plugins and the apps have not changed.
+
 ## 2.0.0
 
 **A new look**

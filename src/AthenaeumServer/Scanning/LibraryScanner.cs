@@ -568,7 +568,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                     .GroupBy(g => g, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key)) is { Length: > 0 } gs ? gs : null;
             if (Free("publisher", s.Publisher)) s.Publisher = ordered.Select(i => i.Publisher).FirstOrDefault(p => p != null);
             if (Free("language", s.Language)) s.Language = ordered.Select(i => i.Language).FirstOrDefault(p => p != null);
-            if (!locked.Contains("summary") && !online && ordered.Count == 1) s.Summary = lead.Summary;
+            // The summary of the only volume, or the one that every volume repeats, is that of the series.
+            if (!locked.Contains("summary") && !online && (ordered.Count == 1 || ordered.Select(i => i.Summary).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Count() == 1))
+                s.Summary = lead.Summary ?? ordered.FirstOrDefault(i => !string.IsNullOrWhiteSpace(i.Summary))?.Summary;
             s.SortName = NameParser.SortName(s.Name);
             var parent = Path.GetDirectoryName(s.FolderPath);
             var umbrella = parent != null && !lib.PathList.Any(r => PathEquals(r, parent)) && !lib.PathList.Any(r => PathEquals(r, s.FolderPath)) ? Path.GetFileName(parent) : "";

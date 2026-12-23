@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.webp" alt="Athenaeum. Your books, comics and audiobooks, on your own server.">
+  <img src="docs/images/banner.webp" alt="Athenaeum. Your books, comics, manga and audiobooks, on your own server.">
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 ## In short
 
-**Athenaeum is a home server for everything you read and listen to:** books, comics, manga, audiobooks and podcasts. Point
+**Athenaeum is a home server for everything you read and listen to:** books, comics, manga, manhwa, audiobooks and podcasts. Point
 it at your folders. It sorts them, finds covers and summaries, and gives everyone at home a beautiful library to open from a
 browser, a phone or a computer. Read a comic on the couch, pick up the same page in bed, and let the audiobook carry on in
 the kitchen.
@@ -35,13 +35,12 @@ It is free, it runs on your own machine, and it needs no account anywhere.
 
 This server was made because **nothing did the job we were looking for.**
 
-[Jellyfin](https://jellyfin.org) is wonderful for films and series: one place, good to look at, open, and yours to change
-with themes and plugins. It can open some books and audiobooks too, but that part of it is limited, and not good enough for a
-library that you really use. Other projects each do one part well, comics here, audiobooks there. That means several servers,
-with several addresses, several sets of accounts and several looks.
+For films and series, there are lovely home servers. For everything else, there is one tool for comics, another for audiobooks, a
+third for podcasts. Each does its part well, and together they make several servers, with several addresses, several sets of
+accounts and several looks.
 
-We wanted what Jellyfin is to films, for everything that is read and listened to: books, comics, manga, audiobooks and
-podcasts, under one roof. So we built it.
+We wanted one place, good to look at, open, and ours to change with themes and plugins, for everything that is read and listened
+to. So we built it.
 
 ### From our shelf to yours
 
@@ -56,12 +55,35 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 
 <img src="docs/images/comic.webp" alt="The comic reader, with two pages side by side">
 
-- **Comics and manga** in CBZ, CBR, CB7, ZIP, PDF or plain folders of pictures. One page or two, left to right or right to
-  left, or one long strip for webtoons.
+- **Comics, manga and manhwa** in CBZ, CBR, CB7, ZIP, PDF or plain folders of pictures. One page or two, or one long strip.
 - **Books** in EPUB, right in the browser: size of the text, fonts (one of them for dyslexia), day and night colours, chapters, one page or two.
 - **Your place is kept**, down to the line, and follows you from one device to the next.
+- **Quick, even from far away.** A book opens at your chapter without waiting for the rest of it, and a page comes at the size of
+  your screen, the next ones ready behind it.
 - **Right to left** for manga, and for books in Arabic and Hebrew.
-- Even the sound of a page being turned, if you like it.
+- Even the sound of a page being turned, if you like it. It is real paper.
+
+### Manga, manhwa and manhua
+
+<img src="docs/images/manga.webp" alt="A manga open on a computer, read from right to left, and a manhwa on a phone, read downwards in one long strip">
+
+Three ways of drawing, three ways of reading. **Athenaeum tells them apart, and opens each one the right way:**
+
+| | From | It opens |
+|---|---|---|
+| **Manga** | Japan | from **right to left**, one page or two side by side |
+| **Manhwa** | Korea | **downwards**, in one strip without a gap, as wide as you like |
+| **Manhua** | China | from **left to right**, or downwards when it is drawn as a strip |
+
+- **It knows by itself**, from the source of the metadata, the genres, or the shape of the pages. For the odd one out, choose in the
+  reader: for this series only, or for all of its kind. A whole library can have its own direction too.
+- **Your place inside a strip**: a chapter can be fifty screens long. You come back to the panel where you stopped.
+- **The next chapter** is at the end of the strip, one tap away.
+- **All together or apart**: in one library, *Manga*, *Manhwa* and *Manhua* are one click from each other.
+- **Summaries, covers and genres** from MangaDex, AniList, MyAnimeList, MangaUpdates, Kitsu, MangaBaka and Bangumi. And
+  [Mihon](docs/other-apps.md#mihon) can read them too.
+
+<img src="docs/images/manga-library.webp" alt="A library of manga, manhwa and manhua, with a button for each">
 
 ### Listen
 
@@ -118,13 +140,22 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 
 <img src="docs/images/library.webp" alt="A library of books, with badges on the covers">
 
-- **23 sources of covers and summaries**, among them Google Books, Open Library, Hardcover, Audible, ComicVine, Metron,
-  MangaDex, AniList, MyAnimeList and Apple Podcasts. A main source and fallbacks for each library, your own keys, and a
-  button to test them.
+- **31 sources of covers, summaries and banners**, among them Google Books, Open Library, Hardcover, Audible, ComicVine, Metron,
+  MangaDex, AniList, MyAnimeList and Apple Podcasts, and the ones that people write together: Wikidata, Inventaire,
+  MusicBrainz, LibriVox, AudioSilo. A main source and fallbacks for each library, your own keys, and a button to test them.
+- **Every book keeps its numbers**: ISBN, Goodreads, LibraryThing, Open Library, Audible, AniList and others, with a link to its page there.
 - **What one source does not have, the next ones fill in**: the summary from here, the genres from there, the rating from a third.
 - What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags. A field
   that you edit by hand stays yours.
 - Search that forgives accents and word order.
+
+### A banner for everything
+
+<img src="docs/images/glass.webp" alt="Four series, each with a banner of stained glass in the colours of its cover">
+
+Films have banners. Books mostly do not. So when no source has one, Athenaeum **makes a stained-glass window in the colours of
+the cover**. When a film or a series was made from the book, its picture can take that place: from TVmaze, without a key, and from
+TMDB, with a free one. Or put your own.
 
 ### Share
 
@@ -171,7 +202,7 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
 - With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
 - Covers **as large or as small as you want**, with a slider in your profile.
-- A home page to arrange: what the banner shows, which rows, in which order.
+- A home page to arrange: what the banner shows, from which libraries, which rows, in which order.
 
 <img src="docs/images/badges.webp" alt="Three covers, with their badges in stained glass, in smoked crystal and in enamel">
 
@@ -186,7 +217,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 
 | | Plugin | What it brings |
 |---|---|---|
-| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 23 sources of covers, summaries, genres and banners. |
+| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 31 sources of covers, summaries, genres and banners. |
 | <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
 | <img src="plugins/Athenaeum.BookOfTheDay/logo.webp" width="84" alt=""> | **[Book of the Day](plugins/Athenaeum.BookOfTheDay)**<br>`Athenaeum.BookOfTheDay-….zip` | One book from your shelves, picked each day. Also the example to start your own plugin from. |
@@ -291,8 +322,8 @@ On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
 
 ```mermaid
 flowchart LR
-  F["Your folders<br>books, comics, audiobooks"] -->|scan, then watch| S
-  M["23 online sources"] -->|covers, summaries| S
+  F["Your folders<br>books, comics, manga, audiobooks"] -->|scan, then watch| S
+  M["31 online sources"] -->|covers, summaries| S
   P["Plugins"] --- S
   S["Athenaeum Server"] --> D[("Library<br>one SQLite file")]
   S --> W["Browser"]
@@ -395,6 +426,8 @@ What is not there yet, so that nothing takes you by surprise:
 - Books kept on the device are for the Android app. The Windows and Linux apps need the server.
 - OPDS readers do not see the audiobooks and the podcasts: the format was made for reading.
 - Mihon and KOReader were tested against what their own code asks for, not yet on every device. Tell us if yours frowns.
+- The newest sources (Wikidata, Inventaire, AudioSilo, MusicBrainz, LibriVox, Podchaser, TMDB, TVmaze) were tested against stand-ins that
+  answer like them. Tell us when a real one frowns.
 - Requests was tested with a real Shelfarr. Readarr has only been tried against a stand-in that imitates it: tell us how
   yours behaves.
 - Books protected by DRM cannot be opened.
@@ -475,7 +508,7 @@ Good night. Or, let us be honest: next chapter.
 Athenaeum is an independent project, not affiliated with the sources and services it can use. The libraries, fonts, icons and
 ideas it is made with are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
 
-The covers in the pictures were drawn for this page. The books they show are in the public domain, except the four comics,
-which do not exist. Yet.
+The covers in the pictures were drawn for this page. The books they show are in the public domain, except the comics, the manga
+and the manhwa, which do not exist. Yet.
 
 Athenaeum is free software, under the [GNU General Public License, version 3](LICENSE).
