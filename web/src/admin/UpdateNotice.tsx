@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Download, RefreshCw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { api, ApiError } from '../api'
-import { t } from '../i18n'
+import { t, tm } from '../i18n'
 
 export interface ServerUpdate { current: string; latest: string | null; newer: boolean; url: string | null; notes: string | null; publishedAt: string | null; fileName: string | null; fileUrl: string | null; fileSize: number; command: string | null; checkedAt: string; error: string | null }
 const KEY = ['admin', 'system', 'update']
@@ -59,7 +59,7 @@ export function VersionState() {
   const u = q.data
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2">
-      <span className="text-dim">{failed ?? (u?.error ? t(u.error) : u?.newer ? t('{v} est sorti', { v: u.latest ?? '' }) : u?.latest ? t('à jour') : '')}</span>
+      <span className="text-dim">{failed ?? (u?.error ? tm(u.error) : u?.newer ? t('{v} est sorti', { v: u.latest ?? '' }) : u?.latest ? t('à jour') : '')}</span>
       <button className="inline-flex items-center gap-1 text-accent hover:underline" disabled={busy} onClick={() => void check()}><RefreshCw size={13} className={busy ? 'animate-spin' : ''} />{t('Vérifier')}</button>
     </span>
   )

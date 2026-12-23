@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatDuration, img, itemLabel, type ItemDetail } from '../api'
 import { useMe } from '../auth'
 import { LinkDialog, startedAt, useCompanions } from '../components/ReadListen'
-import { t } from '../i18n'
+import { isRtl, t } from '../i18n'
 import { SPEEDS, usePlayer } from '../player/Player'
 import { Visualizer } from '../player/Visualizer'
 import { freshItem } from '../progress'
@@ -129,7 +129,7 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
     </div>
   )
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 select-none border-t border-current/15" data-read-along style={{ background: bg, color: fg, height: 'var(--reader-audio)' }}>
+    <div dir="ltr" className="fixed inset-x-0 bottom-0 z-50 select-none border-t border-current/15" data-read-along style={{ background: bg, color: fg, height: 'var(--reader-audio)' }}>
       <div className="mx-auto flex h-full max-w-[1800px] flex-col justify-center gap-1 px-3 md:flex-row md:items-center md:gap-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2 md:w-[17rem] md:shrink-0 lg:w-[20rem]">
           <span className="h-10 w-10 shrink-0 overflow-hidden rounded bg-black/30">{audio.card.cover && <img src={img(audio.card.cover, 200)} alt="" className="h-full w-full object-cover" />}</span>
@@ -158,10 +158,10 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
         </div>
       </div>
       {chapters && (
-        <div className="glass absolute bottom-[calc(100%+.5rem)] right-3 max-h-[60vh] w-[22rem] overflow-y-auto rounded-xl border border-white/10 p-2 text-fg shadow-2xl">
+        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute bottom-[calc(100%+.5rem)] right-3 max-h-[60vh] w-[22rem] overflow-y-auto rounded-xl border border-white/10 p-2 text-fg shadow-2xl">
           {audio.chapters.map(c => (
             <button key={c.index} onClick={() => { seek(c.start); if (!playing) toggle(); setChapters(false) }}
-              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/10 ${chapter?.index === c.index ? 'text-accent' : ''}`}>
+              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm hover:bg-white/10 ${chapter?.index === c.index ? 'text-accent' : ''}`}>
               <span className="truncate">{c.title}</span><span className="shrink-0 text-xs tabular-nums text-dim">{formatDuration(c.start)}</span>
             </button>
           ))}

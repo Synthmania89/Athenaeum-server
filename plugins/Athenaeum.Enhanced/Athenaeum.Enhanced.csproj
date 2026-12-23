@@ -24,6 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
+    <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
     <EmbeddedResource Include="web/enhanced.js" LogicalName="enhanced.js" />
     <EmbeddedResource Include="web/enhanced.css" LogicalName="enhanced.css" />
   </ItemGroup>

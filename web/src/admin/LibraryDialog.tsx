@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api, ApiError, kindLabel, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Modal } from '../components/Modal'
-import { t } from '../i18n'
+import { LANGUAGES, t } from '../i18n'
 import { ProviderOrderList, useProviders } from './Sources'
 import { FolderPicker, KINDS, Toggle, type AdminLibrary } from './ui'
 
@@ -125,7 +125,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
                 <Globe size={15} className="text-dim" />
                 <label className="text-sm">{t('Langue des métadonnées')}</label>
                 <select className="input h-8 w-40 text-xs" value={v.metadataLanguage ?? ''} onChange={e => set('metadataLanguage', e.target.value || null)}>
-                  <option value="">{t('Par défaut')}</option><option value="fr">Français</option><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="de">Deutsch</option>
+                  <option value="">{t('Par défaut')}</option>{LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
               </div>
             </div>

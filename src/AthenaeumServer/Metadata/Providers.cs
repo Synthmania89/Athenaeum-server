@@ -163,7 +163,7 @@ public class MangaDexProvider(IHttpClientFactory http, IPluginSettings settings,
         var alt = Arr(a, "altTitles").SelectMany(x => x.EnumerateObject()).ToList();
         var preferred = alt.Where(p => p.Name == Language).Select(p => p.Value.GetString()!).FirstOrDefault();
         if (preferred != null) list.Insert(0, preferred);
-        list.AddRange(alt.Where(p => p.Name is "en" or "fr" or "ja-ro").Select(p => p.Value.GetString()!));
+        list.AddRange(alt.Where(p => p.Name is "en" or "fr" or "ja-ro" || p.Name == Language).Select(p => p.Value.GetString()!));
         return list.Count > 0 ? list : ["?"];
     }
 

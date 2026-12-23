@@ -39,11 +39,11 @@ export function Layout() {
   const path = useRouterState({ select: s => s.location.pathname })
   const libs = useLibraries()
   const libraries = libs.data?.filter(l => !l.hidden).map(l => l.library) ?? []
-  // Out of reach of the server: the page on screen stays, the next ones are the books kept here.
+  // Out of reach of the server: the page on screen stays if it had time to come, the next ones are the books kept here.
   const { offline } = useOffline()
   const when = useRef<string | null>(null)
   const [was, setWas] = useState(false)
-  if (offline !== was) { when.current = offline && opened.done ? path : null; setWas(offline) }
+  if (offline !== was) { when.current = offline && opened.done && !document.querySelector('main [data-spinner]') ? path : null; setWas(offline) }
   useEffect(() => { opened.done = true }, [])
 
   useEffect(() => {

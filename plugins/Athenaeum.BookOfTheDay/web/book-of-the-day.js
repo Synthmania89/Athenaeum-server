@@ -4,10 +4,19 @@
   window.__bookOfTheDay = true
 
   const A = window.Athenaeum.plugin('book-of-the-day')   // a space of your own: pages are at /p/book-of-the-day/<id>
-  const fr = A.lang() === 'fr'
-  const T = fr
-    ? { title: 'Livre du jour', open: 'Ouvrir', none: 'Aucun livre pour aujourd\'hui.', badge: 'DU JOUR' }
-    : { title: 'Book of the Day', open: 'Open', none: 'No book for today.', badge: 'TODAY' }
+  // The languages of the interface. English for one you do not have: people can choose others than yours.
+  const TEXTS = {
+    en: { title: 'Book of the Day', open: 'Open', none: 'No book for today.', badge: 'TODAY' },
+    fr: { title: 'Livre du jour', open: 'Ouvrir', none: 'Aucun livre pour aujourd\'hui.', badge: 'DU JOUR' },
+    es: { title: 'Libro del día', open: 'Abrir', none: 'Hoy no hay libro.', badge: 'HOY' },
+    it: { title: 'Libro del giorno', open: 'Apri', none: 'Nessun libro per oggi.', badge: 'OGGI' },
+    pt: { title: 'Livro do dia', open: 'Abrir', none: 'Nenhum livro para hoje.', badge: 'HOJE' },
+    de: { title: 'Buch des Tages', open: 'Öffnen', none: 'Heute kein Buch.', badge: 'HEUTE' },
+    ru: { title: 'Книга дня', open: 'Открыть', none: 'На сегодня книги нет.', badge: 'СЕГОДНЯ' },
+    ja: { title: '今日の一冊', open: '開く', none: '今日の本はありません。', badge: '今日' },
+    ar: { title: 'كتاب اليوم', open: 'فتح', none: 'لا كتاب لليوم.', badge: 'اليوم' },
+  }
+  const T = TEXTS[A.lang()] ?? TEXTS.en
   const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg>'
 
   // Your endpoint. A.api adds the sign-in and turns JSON into objects.

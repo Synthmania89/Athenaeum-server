@@ -1,44 +1,81 @@
 // Interface languages. French is the source text: t('Accueil') returns the French string, or its
-// translation from the active dictionary. Adding a language = one file in ./locales + one line below.
+// translation from the active table. Adding a language = one file next to this one + two lines below.
 import en from './en'
 import fr from './fr'
 
-export type Lang = 'fr' | 'en'
+export type Lang = 'fr' | 'en' | 'es' | 'it' | 'pt' | 'de' | 'ru' | 'ja' | 'ar'
 export const LANGUAGES: { id: Lang; name: string; locale: string; dir?: 'rtl' }[] = [
-  { id: 'fr', name: 'Français', locale: 'fr-CA' },
   { id: 'en', name: 'English', locale: 'en-CA' },
+  { id: 'fr', name: 'Français', locale: 'fr-CA' },
+  { id: 'es', name: 'Español', locale: 'es' },
+  { id: 'it', name: 'Italiano', locale: 'it' },
+  { id: 'pt', name: 'Português', locale: 'pt-BR' },
+  { id: 'de', name: 'Deutsch', locale: 'de' },
+  { id: 'ru', name: 'Русский', locale: 'ru' },
+  { id: 'ja', name: '日本語', locale: 'ja' },
+  // The digits 0-9, like everywhere else in the interface.
+  { id: 'ar', name: 'العربية', locale: 'ar-u-nu-latn', dir: 'rtl' },
 ]
-const dictionaries: Record<Lang, Record<string, string>> = { fr, en }
+type Table = Record<string, string>
+const tables: Partial<Record<Lang, Table>> = { fr, en }
+/** The others are only downloaded by the people who read them. */
+const files: Partial<Record<Lang, () => Promise<{ default: Table }>>> = {
+  es: () => import('./es'), it: () => import('./it'), pt: () => import('./pt'), de: () => import('./de'), ru: () => import('./ru'), ja: () => import('./ja'), ar: () => import('./ar'),
+}
 const KEY = 'ath.lang'
+const known = (id: string | null | undefined): Lang | null => LANGUAGES.find(l => l.id === id)?.id ?? null
 
 function detect(): Lang {
-  try {
-    const saved = localStorage.getItem(KEY) as Lang | null
-    if (saved && saved in dictionaries) return saved
-  } catch { /* storage off */ }
-  return navigator.language?.toLowerCase().startsWith('fr') ? 'fr' : 'en'
+  try { const saved = known(localStorage.getItem(KEY)); if (saved) return saved } catch { /* storage off */ }
+  for (const wanted of navigator.languages ?? [navigator.language]) { const l = known(wanted?.toLowerCase().split('-')[0]); if (l) return l }
+  return 'en'
 }
 
 let current: Lang = detect()
-document.documentElement.lang = current
+let wanted: Lang = current
+let table: Table = tables[current] ?? en
+
+function wear(lang: Lang) {
+  current = lang
+  table = tables[lang] ?? en
+  document.documentElement.lang = lang
+  document.documentElement.dir = LANGUAGES.find(l => l.id === lang)?.dir ?? 'ltr'
+}
+async function load(lang: Lang) { if (!tables[lang]) tables[lang] = (await files[lang]!()).default }
+
+/** Before the first page is drawn. */
+export const ready = load(current).then(() => wear(current), () => wear('en'))
 
 export const getLang = () => current
+export const isRtl = () => document.documentElement.dir === 'rtl'
 export function hasSavedLang() { try { return !!localStorage.getItem(KEY) } catch { return false } }
-export const locale = () => LANGUAGES.find(l => l.id === current)?.locale ?? 'fr-CA'
+export const locale = () => LANGUAGES.find(l => l.id === current)?.locale ?? 'en-CA'
 
-/** Translate; {name} placeholders are filled from vars. */
-export function t(text: string, vars?: Record<string, string | number | null | undefined>) {
-  let out = dictionaries[current][text] ?? text
-  if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(v == null ? '' : String(v))
-  return out
+const fill = (text: string, vars?: Record<string, string | number | null | undefined>) => {
+  if (vars) for (const [k, v] of Object.entries(vars)) text = text.split(`{${k}}`).join(v == null ? '' : String(v))
+  return text
 }
 
-/** Plural helper: t1('{n} série', '{n} séries', n). */
-export const tn = (one: string, many: string, n: number) => t(n > 1 ? many : one, { n })
+/** Translate; {name} placeholders are filled from vars. */
+export const t = (text: string, vars?: Record<string, string | number | null | undefined>) => fill(table[text] ?? text, vars)
+
+/** Plural helper: tn('{n} série', '{n} séries', n). In French, 0 is singular. */
+export const tn = (one: string, many: string, n: number) => t((current === 'fr' ? n < 2 : n === 1) ? one : many, { n })
+
+/** A message of the server, which may hold a value: "Dossier introuvable : D:\Livres" goes by "Dossier introuvable : {x}". */
+let patterns: { of: Table; list: [RegExp, string][] } | null = null
+export function tm(text: string) {
+  if (table[text]) return table[text]
+  if (patterns?.of !== table) {
+    patterns = { of: table, list: Object.keys(table).filter(k => k.includes('{x}')).map(k => [new RegExp(`^${k.split('{x}').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+)')}$`, 's'), k]) }
+  }
+  for (const [re, key] of patterns.list) { const m = re.exec(text); if (m) return t(key, { x: m[1] }) }
+  return text
+}
 
 export function setLang(lang: Lang) {
-  current = lang
-  document.documentElement.lang = lang
+  wanted = lang
   try { localStorage.setItem(KEY, lang) } catch { /* storage off */ }
-  window.dispatchEvent(new Event('ath:lang'))
+  // Quick changes of mind: only the last one counts.
+  void load(lang).then(() => { if (wanted === lang) { wear(lang); window.dispatchEvent(new Event('ath:lang')) } }, () => { /* no network: the language stays as it was */ })
 }

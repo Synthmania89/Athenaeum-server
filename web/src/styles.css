@@ -71,6 +71,14 @@ h1, h2, h3 { text-wrap: balance; }
 h1 { color: var(--title); }
 /* Spacing the letters out or in breaks Arabic writing, where they are joined. */
 :lang(ar) * { letter-spacing: 0 !important; }
+/* Arabic letters are joined: spacing cuts them apart. They are also taller than Latin ones. */
+/* A text in English keeps its full stop at its end in a page that goes from right to left. */
+[dir=rtl] :is(.prose-summary, .prose, h1, .line-clamp-2, .line-clamp-3, .line-clamp-4) { unicode-bidi: plaintext; }
+[dir=rtl] :is(h1, .line-clamp-2) { text-align: right; }
+:root:lang(ar) * { letter-spacing: normal !important; }
+:root:lang(ar) :is(h1, h2, h3) { line-height: 1.45; }
+/* Japanese breaks between phrases, not in the middle of a word. */
+:root:lang(ja) :is(h1, h2, h3, h4, button, label, .btn) { word-break: auto-phrase; }
 /* Arrows and other signs that point somewhere turn round in a language written from right to left. */
 [dir=rtl] .flip { transform: scaleX(-1); }
 ::selection { background: var(--accent-alpha); }

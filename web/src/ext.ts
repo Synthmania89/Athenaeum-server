@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { api, type ItemCard, type LibraryKind, type Me, type SeriesCard } from './api'
-import { getLang } from './i18n'
+import { getLang, locale } from './i18n'
 import { savePref } from './userPrefs'
 
 /**
@@ -218,6 +218,8 @@ export function installGlobal() {
     api: { get: api.get, post: api.post, put: api.put, del: api.del },
     base: () => document.baseURI,
     lang: () => getLang(),
+    /** For dates and numbers: toLocaleDateString(A.locale()). */
+    locale: () => locale(),
     me: () => me,
     path: () => path,
     navigate: (p: string) => navigateFn(p),

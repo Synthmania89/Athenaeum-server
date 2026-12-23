@@ -14,7 +14,7 @@ import { fileUrl, itemLabel, type ItemDetail } from '../api'
 import { useProgressSaver } from '../progress'
 import { cfiFromPointer, pointerFromCfi } from './pointer'
 import { savePref } from '../userPrefs'
-import { t } from '../i18n'
+import { isRtl, t } from '../i18n'
 import { playPageTurn } from './pageSound'
 import { setReader } from '../ext'
 import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
@@ -128,6 +128,10 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   const [leading, setLeading] = useState<string>(() => pref<string>(`${K}.leading`, '1.6'))
   const [spread, setSpread] = useState<Spread>(() => pref(`${K}.spread`, 'auto'))
 
+  /** Books in Arabic or Hebrew, and some Japanese ones, turn the other way. */
+  const [rtlBook, setRtlBook] = useState(false)
+  const back = useRef(false)
+
   const close = useLeaveReader(item.card.seriesId)
   const go = useCallback((target: string | undefined) => { turned.current = true; return rendition.current?.display(target) }, [])
 
@@ -199,7 +203,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     r.on('touchstart', (e: TouchEvent) => { touchX = e.changedTouches[0]?.clientX ?? 0 })
     r.on('touchend', (e: TouchEvent) => {
       const dx = (e.changedTouches[0]?.clientX ?? 0) - touchX
-      if (Math.abs(dx) > 50) { if (dx < 0) next(); else prev() }
+      if (Math.abs(dx) > 50) { if (dx < 0 !== back.current) next(); else prev() }
     })
     r.on('click', () => { setUi(v => !v); setPanel(null) })
     r.on('keyup', (e: KeyboardEvent) => onKey(e))
@@ -217,6 +221,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     let resolve = () => {}
     cut.current = { done: new Promise<void>(f => { resolve = f }), resolve: () => resolve() }
     b.ready
+      .then(() => { back.current = (b as unknown as { package?: { metadata?: { direction?: string } } }).package?.metadata?.direction === 'rtl'; if (!gone) setRtlBook(back.current) })
       .then(() => { const json = cuts.load(item); if (json) { try { b.locations.load(json) } catch { /* cut again below */ } } })
       // The last pages were read in KOReader: its place, in our own terms.
       .then(async () => { if (!start && saved?.pointer) start = await cfiFromPointer(b, saved.pointer) })
@@ -351,8 +356,9 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   const onKey = (e: KeyboardEvent) => {
     if (typingOrDialog(e)) return
     if (e.key === 'Escape') close()
-    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); next() }
-    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev() }
+    const on = back.current ? 'ArrowLeft' : 'ArrowRight', off = back.current ? 'ArrowRight' : 'ArrowLeft'
+    if (e.key === on || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); next() }
+    if (e.key === off || e.key === 'PageUp') { e.preventDefault(); prev() }
   }
   useEffect(() => {
     const h = (e: KeyboardEvent) => onKey(e)
@@ -370,15 +376,15 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
 
   return (
     <>
-    <div className="fixed inset-x-0 top-0 z-50 select-none" style={{ background: c.bg, color: c.fg, bottom: 'var(--reader-audio, 0px)' }}>
+    <div dir="ltr" className="fixed inset-x-0 top-0 z-50 select-none" style={{ background: c.bg, color: c.fg, bottom: 'var(--reader-audio, 0px)' }}>
       {/* One page keeps a readable line length; two pages use the width. */}
       <div className={`absolute inset-x-0 bottom-12 top-12 mx-auto px-2 sm:px-10 ${spread === 'single' ? 'max-w-[880px]' : 'max-w-[1400px]'}`}>
         {/* Measured by the layout, so without padding: it would push the text off to the right. */}
         <div ref={host} className="h-full w-full overflow-hidden" />
       </div>
       {/* Edge zones turn the page; the middle is left to the text (selection, links). */}
-      <button aria-label={t('Page précédente')} className="absolute bottom-12 left-0 top-12 z-10 w-[12%] cursor-w-resize" onClick={prev} />
-      <button aria-label={t('Page suivante')} className="absolute bottom-12 right-0 top-12 z-10 w-[12%] cursor-e-resize" onClick={next} />
+      <button aria-label={t(rtlBook ? 'Page suivante' : 'Page précédente')} className="absolute bottom-12 left-0 top-12 z-10 w-[12%] cursor-w-resize" onClick={rtlBook ? next : prev} />
+      <button aria-label={t(rtlBook ? 'Page précédente' : 'Page suivante')} className="absolute bottom-12 right-0 top-12 z-10 w-[12%] cursor-e-resize" onClick={rtlBook ? prev : next} />
 
       {!ready && !error && <div className="absolute inset-0 grid place-items-center text-sm opacity-60">{t('Ouverture du livre…')}</div>}
       {error && (
@@ -403,7 +409,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       </div>
 
       {panel === 'toc' && (
-        <div className="glass absolute right-3 top-14 z-30 max-h-[75vh] w-80 overflow-y-auto rounded-xl border border-white/10 p-2 text-sm text-fg shadow-2xl">
+        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-3 top-14 z-30 max-h-[75vh] w-80 overflow-y-auto rounded-xl border border-white/10 p-2 text-sm text-fg shadow-2xl">
           <div className="label px-2 pt-1">{t('Chapitres')}</div>
           {toc.length === 0 && <p className="px-2 py-2 text-dim">{t('Ce livre n\'a pas de table des matières.')}</p>}
           <Toc items={toc} depth={0} current={chapter} onPick={href => { const b = book.current, sec = b && sectionOf(b, href), id = href.split('#')[1]; void go(sec ? sec.href + (id ? `#${id}` : '') : href); setPanel(null) }} />
@@ -411,7 +417,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       )}
 
       {panel === 'settings' && (
-        <div className="glass absolute right-3 top-14 z-30 max-h-[80vh] w-80 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm text-fg shadow-2xl">
+        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-3 top-14 z-30 max-h-[80vh] w-80 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm text-fg shadow-2xl">
           <div>
             <div className="label">{t('Thème de lecture')}</div>
             <div className="grid grid-cols-4 gap-1.5">
@@ -451,7 +457,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
             <div className="label">{t('Double page')}</div>
             <div className="flex flex-col gap-1">
               {([['single', t('Page simple'), <RectangleVertical key="s" size={15} />], ['double', t('Double page'), <BookOpen key="d" size={15} />], ['auto', t('Auto (double en paysage)'), <MonitorSmartphone key="a" size={15} />]] as [Spread, string, React.ReactNode][]).map(([k, label, icon]) => (
-                <button key={k} onClick={() => set<Spread>('spread', setSpread)(k)} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left ${spread === k ? 'bg-accent text-black' : 'hover:bg-white/10'}`}>{icon}{label}</button>
+                <button key={k} onClick={() => set<Spread>('spread', setSpread)(k)} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-start ${spread === k ? 'bg-accent text-black' : 'hover:bg-white/10'}`}>{icon}{label}</button>
               ))}
             </div>
           </div>
@@ -506,7 +512,7 @@ function Toc({ items, depth, current, onPick }: { items: NavItem[]; depth: numbe
       {items.map(n => (
         <div key={n.id + n.href}>
           <button onClick={() => onPick(n.href)} style={{ paddingLeft: 8 + depth * 14 }}
-            className={`block w-full truncate rounded-lg py-1.5 pr-2 text-left ${n.label.trim() === current ? 'bg-accent-soft text-accent' : 'hover:bg-white/8'}`}>{n.label.trim()}</button>
+            className={`block w-full truncate rounded-lg py-1.5 pe-2 text-start ${n.label.trim() === current ? 'bg-accent-soft text-accent' : 'hover:bg-white/8'}`}>{n.label.trim()}</button>
           {n.subitems && n.subitems.length > 0 && <Toc items={n.subitems} depth={depth + 1} current={current} onPick={onPick} />}
         </div>
       ))}

@@ -1,4 +1,4 @@
-import { t } from './i18n'
+import { t, tm } from './i18n'
 
 // Typed client for Athenaeum Server. Every URL is relative ("api/...") so it resolves against
 // <base href>, which the server sets to "/" or "/srv/" depending on how the page was opened.
@@ -77,7 +77,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     let message = res.statusText
     let detail: string | undefined
     try { const j = await res.json(); message = j.error ?? j.title ?? message; detail = j.detail } catch { /* not json */ }
-    throw new ApiError(res.status, t(message), detail)
+    throw new ApiError(res.status, tm(message), detail)
   }
   if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T
   const type = res.headers.get('content-type') ?? ''
@@ -108,7 +108,7 @@ export function formatDuration(seconds: number) {
 
 export function formatHours(seconds: number) {
   const h = Math.floor(seconds / 3600), m = Math.round((seconds % 3600) / 60)
-  return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : t('{n} min', { n: m })
+  return h > 0 ? t('{h} h {m}', { h, m: String(m).padStart(2, '0') }) : t('{n} min', { n: m })
 }
 
 export function itemLabel(i: Pick<ItemCard, 'number' | 'numberKind' | 'numberLabel' | 'title' | 'fileName' | 'isSpecial'>) {

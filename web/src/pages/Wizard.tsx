@@ -5,7 +5,7 @@ import { api, kindLabel } from '../api'
 import { Brand, Center, Steps, WIZARD_KEY } from '../auth'
 import { kindIcon } from '../components/Layout'
 import { Spinner } from '../components/Modal'
-import { t } from '../i18n'
+import { LANGUAGES, getLang, t } from '../i18n'
 import { emptyLib, LibraryDialog, type LibraryDraft } from '../admin/LibraryDialog'
 import type { AdminLibrary, ProvidersInfo } from '../admin/ui'
 
@@ -16,7 +16,7 @@ export default function SetupWizard() {
   const [editing, setEditing] = useState<LibraryDraft | null>(null)
   const libs = useQuery({ queryKey: ['admin', 'libraries'], queryFn: () => api.get<AdminLibrary[]>('api/admin/libraries') })
   const prov = useQuery({ queryKey: ['admin', 'providers'], queryFn: () => api.get<ProvidersInfo>('api/admin/metadata/providers') })
-  const [language, setLanguage] = useState(() => (navigator.language || 'fr').slice(0, 2) === 'en' ? 'en' : 'fr')
+  const [language, setLanguage] = useState<string>(getLang)
   const [auto, setAuto] = useState(true)
   const [busy, setBusy] = useState(false)
 
@@ -72,7 +72,7 @@ export default function SetupWizard() {
             <div>
               <label className="label">{t('Langue préférée des descriptions')}</label>
               <select className="input" value={language} onChange={e => setLanguage(e.target.value)}>
-                <option value="fr">Français</option><option value="en">English</option>
+                {LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
               <p className="mt-1 text-xs text-dim">{t('Utilisée quand une source propose plusieurs langues. Chaque bibliothèque peut avoir la sienne.')}</p>
             </div>

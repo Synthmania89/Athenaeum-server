@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import type React from 'react'
 import { api, ApiError } from '../api'
 import { Modal, Spinner } from '../components/Modal'
-import { t } from '../i18n'
+import { t, tm } from '../i18n'
 import { RestartBanner } from './System'
 import { Page, PluginCard, useFlash, type PluginInfo } from './ui'
 
@@ -47,7 +47,7 @@ export function AdminPlugins() {
     try {
       const r = await api.get<{ updates: Update[]; errors: { repository: string; error: string }[] }>('api/admin/plugins/updates?refresh=true')
       qc.setQueryData(['admin', 'plugins', 'updates'], r)
-      if (r.errors.length) flash(`${r.errors[0].repository} : ${t(r.errors[0].error)}`, 'error')
+      if (r.errors.length) flash(`${r.errors[0].repository} : ${tm(r.errors[0].error)}`, 'error')
       else flash(r.updates.length ? t('{n} mise(s) à jour disponible(s).', { n: r.updates.length }) : t('Tous les plugins sont à jour.'))
     } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') } finally { setChecking(false) }
   }
@@ -176,7 +176,7 @@ function Catalog({ flash, onInstalled }: { flash: (s: string, tone?: 'ok' | 'err
   const list = catalog.data?.plugins ?? []
   return (
     <>
-      {catalog.data?.errors.map(e => <p key={e.repository} className="mb-3 text-sm text-red-400">{e.repository} : {t(e.error)}</p>)}
+      {catalog.data?.errors.map(e => <p key={e.repository} className="mb-3 text-sm text-red-400">{e.repository} : {tm(e.error)}</p>)}
       {list.length === 0 && (
         <div className="surface p-8 text-center text-sm text-dim">
           <Store size={30} className="mx-auto mb-3 text-accent" />

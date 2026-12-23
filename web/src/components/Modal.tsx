@@ -28,7 +28,7 @@ export function Modal({ title, onClose, children, wide, footer }: { title: strin
 }
 
 export function Spinner({ label = t('Chargement…') }: { label?: string }) {
-  return <div className="flex items-center justify-center gap-3 py-16 text-dim"><span className="h-5 w-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />{label}</div>
+  return <div data-spinner className="flex items-center justify-center gap-3 py-16 text-dim"><span className="h-5 w-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />{label}</div>
 }
 
 export function Toast({ text, tone = 'ok' }: { text: string; tone?: 'ok' | 'error' }) {

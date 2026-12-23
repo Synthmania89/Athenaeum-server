@@ -9,7 +9,7 @@ const A = window.Athenaeum.plugin('requests')
 // An older server has no plugin pages: nothing to draw on.
 if (!A.pages) { console.warn('[Requests] Athenaeum Server 1.6 is needed'); return }
 
-// ================================================================== text (French source, English below)
+// ================================================================== text (French source, English below, the other languages in lang.js)
 
 const EN = {
   'Demandes': 'Requests', 'Demander un livre': 'Request a book', 'Titre, auteur ou ISBN': 'Title, author or ISBN', 'Chercher': 'Search',
@@ -55,7 +55,8 @@ const EN = {
   'Ce livre est déjà dans la bibliothèque.': 'This book is already in the library.', 'Ce livre est déjà demandé.': 'This book has already been requested.',
 }
 const tr = (s, vars) => {
-  let r = A.lang() === 'en' ? (EN[s] ?? s) : s
+  const l = A.lang()
+  let r = l === 'fr' ? s : LANGS[l]?.[s] ?? EN[s] ?? s
   if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k]))
   return r
 }
@@ -229,7 +230,7 @@ function page(root) {
 function row(r, everyone, admin, reload) {
   const act = (method, path, text, ic, kind = 'btn-ghost') => h('button', { class: `btn ${kind} rq-small`, svg: ic, onclick: busy(async () => { await A.api[method](`${API}/${r.id}${path}`); await reload() }) }, text)
   const words = { deleted: tr('supprimée là-bas'), awaiting_purchase: tr('à acheter') }
-  const date = new Date(/Z$/.test(r.createdAt) ? r.createdAt : `${r.createdAt}Z`).toLocaleDateString(A.lang() === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'long' })
+  const date = new Date(/Z$/.test(r.createdAt) ? r.createdAt : `${r.createdAt}Z`).toLocaleDateString(A.locale?.() ?? (A.lang() === 'fr' ? 'fr-CA' : 'en-CA'), { day: 'numeric', month: 'long' })
   const buttons = []
   if (r.itemId) buttons.push(h('button', { class: 'btn btn-primary rq-small', svg: 'book-open', onclick: () => A.navigate(`/item/${r.itemId}`) }, tr('Ouvrir')))
   if (admin && everyone && r.status === 'waiting') buttons.push(act('post', '/approve', tr('Accepter'), 'check', 'btn-primary'), act('post', '/decline', tr('Refuser'), 'x'))

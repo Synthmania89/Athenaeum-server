@@ -11,7 +11,7 @@
   const A = window.Athenaeum.plugin('enhanced')
   const VERSION = '1.2.0'
 
-  // ================================================================== text (French source, English below)
+  // ================================================================== text (French source, English below, the other languages in lang.js)
 
   const EN = {
     'Rechercher': 'Search', 'Accueil': 'Home', 'Tableau de bord (admin)': 'Dashboard (admin)', 'Au hasard': 'Random',
@@ -61,10 +61,12 @@
 
   }
   const tr = (s, vars) => {
-    let r = A.lang() === 'en' ? (EN[s] ?? s) : s
+    const l = A.lang()
+    let r = l === 'fr' ? s : LANGS[l]?.[s] ?? EN[s] ?? s
     if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k]))
     return r
   }
+  const locale = () => A.locale?.() ?? (A.lang() === 'fr' ? 'fr-CA' : 'en-CA')
   const icon = n => ICONS[n] || ''
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
   const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -422,9 +424,10 @@
     return h ? `${h} ${tr('h')}${m ? ` ${String(m).padStart(2, '0')}` : ''}` : `${m} ${tr('min')}`
   }
   const clock = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(x).padStart(2, '0')}` }
-  const timeAt = secs => new Date(Date.now() + secs * 1000).toLocaleTimeString(A.lang() === 'en' ? 'en-CA' : 'fr-CA', { hour: '2-digit', minute: '2-digit' })
+  const timeAt = secs => new Date(Date.now() + secs * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
   const rate = () => { const p = A.player.state(); if (p?.itemId) return p.rate; const r = parseFloat(localStorage.getItem('ath.rate') || '1'); return isNaN(r) ? 1 : r }
-  const size = b => b > 1073741824 ? `${(b / 1073741824).toFixed(1)} ${A.lang() === 'en' ? 'GB' : 'Go'}` : `${(b / 1048576).toFixed(b > 104857600 ? 0 : 1)} ${A.lang() === 'en' ? 'MB' : 'Mo'}`
+  const UNITS = { fr: ['Mo', 'Go'], ru: ['МБ', 'ГБ'], ar: ['م.ب', 'غ.ب'] }
+  const size = b => { const [mb, gb] = UNITS[A.lang()] ?? ['MB', 'GB'], big = b > 1073741824, n = big ? b / 1073741824 : b / 1048576, d = !big && n > 100 ? 0 : 1; return `${n.toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d })} ${big ? gb : mb}` }
   /** Seconds per page: comics and manga go fast, prose pages slowly. */
   const pageSeconds = kind => (kind === 'comic' ? 25 : kind === 'manga' ? 15 : 90)
 
@@ -461,7 +464,7 @@
           const left = c.pageCount * (1 - (c.progress?.finished ? 1 : c.progress?.percent ?? 0))
           if (left > 0) rows.push({ label: tr('Temps de lecture estimé'), value: tr('environ {t}', { t: hours(left * pageSeconds(d.kind)) }), icon: icon('hourglass') })
         }
-        if (c.progress?.updatedAt) rows.push({ label: tr('Dernière lecture'), value: new Date(time(c.progress.updatedAt)).toLocaleDateString(A.lang() === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }), icon: icon('book-open') })
+        if (c.progress?.updatedAt) rows.push({ label: tr('Dernière lecture'), value: new Date(time(c.progress.updatedAt)).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }), icon: icon('book-open') })
       }
       if (c.format === 'audio' && endTime && c.duration > 0) {
         const left = Math.max(0, c.duration - (c.progress?.finished ? c.duration : c.progress?.position ?? 0))
@@ -526,7 +529,7 @@
     if (!v.title) return out
     if (get('details.links')) {
       for (const [name, tpl] of SEARCH[d.kind] ?? []) {
-        const url = tpl === 'wiki' ? `https://${A.lang() === 'en' ? 'en' : 'fr'}.wikipedia.org/w/index.php?search=${q(v.title)}` : fill(tpl, v)
+        const url = tpl === 'wiki' ? `https://${A.lang()}.wikipedia.org/w/index.php?search=${q(v.title)}` : fill(tpl, v)
         out.push({ label: name, url, group: tr('Rechercher sur'), icon: icon('search') })
       }
     }
@@ -600,7 +603,7 @@
             ${data.others.length === 0 ? `<p class="ae-dim">${esc(mine ? '' : tr('Pas encore d\'avis.'))}</p>` : data.others.map(r => `
               <div class="ae-review">
                 <div class="ae-review-head"><img class="ae-avatar" src="api/users/${Number(r.userId)}/avatar" alt=""><b>${esc(r.userName)}</b>
-                  <span class="ae-stars-small">${stars(r.stars, 13)}</span><span class="ae-dim ae-date">${new Date(time(r.updatedAt)).toLocaleDateString()}</span>
+                  <span class="ae-stars-small">${stars(r.stars, 13)}</span><span class="ae-dim ae-date">${new Date(time(r.updatedAt)).toLocaleDateString(locale())}</span>
                   ${A.me()?.isAdmin ? `<button class="ae-icon-btn ae-admin-del" data-uid="${r.userId}" title="${esc(tr('Supprimer cet avis'))}">${icon('trash')}</button>` : ''}</div>
                 ${r.text ? `<p>${esc(r.text)}</p>` : ''}
               </div>`).join('')}
@@ -636,7 +639,7 @@
     return `<div class="ae-bm" data-id="${b.id}">
       <button class="ae-bm-open" title="${esc(tr('Ouvrir'))}">${icon(b.type === 'audio' ? 'play' : 'book-open')}</button>
       <div class="ae-bm-text"><div class="ae-bm-label">${esc(b.label || where)}</div>
-        <div class="ae-dim">${esc([showTitle ? b.title : null, where, new Date(time(b.createdAt)).toLocaleDateString()].filter(Boolean).join(' · '))}</div></div>
+        <div class="ae-dim">${esc([showTitle ? b.title : null, where, new Date(time(b.createdAt)).toLocaleDateString(locale())].filter(Boolean).join(' · '))}</div></div>
       <button class="ae-icon-btn ae-bm-rename" title="${esc(tr('Renommer'))}">${icon('pencil')}</button>
       <button class="ae-icon-btn ae-bm-del" title="${esc(tr('Supprimer'))}">${icon('trash')}</button></div>`
   }

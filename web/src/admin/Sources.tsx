@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api, kindLabel, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Spinner } from '../components/Modal'
-import { t } from '../i18n'
+import { LANGUAGES, t } from '../i18n'
 import { Card, KINDS, PluginCard, type PluginInfo, type ProviderInfo, type ProvidersInfo } from './ui'
 
 export const useProviders = () => useQuery({ queryKey: ['admin', 'providers'], queryFn: () => api.get<ProvidersInfo>('api/admin/metadata/providers') })
@@ -126,7 +126,7 @@ function SourceCard({ p, plugin, onSaved }: { p: ProviderInfo; plugin: PluginInf
         <div key={s.key} className="mb-2">
           <label className="label flex items-center gap-1.5">{s.type === 'password' && <KeyRound size={12} />}{t(s.label)}</label>
           {s.type === 'select'
-            ? <select className="input h-9" value={values[s.key]} onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))}>{s.options?.map(o => <option key={o} value={o}>{o}</option>)}</select>
+            ? <select className="input h-9" value={values[s.key]} onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))}>{s.options?.map(o => <option key={o} value={o}>{s.key === 'language' ? LANGUAGES.find(l => l.id === o)?.name ?? o : o}</option>)}</select>
             : <input className="input h-9" type={s.type === 'password' ? 'password' : 'text'} autoComplete="off" value={values[s.key]} placeholder={s.type === 'password' ? t('Collez la clé ici') : ''}
                 onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))} />}
           {s.help && <p className="mt-1 text-xs text-dim">{t(s.help)}</p>}

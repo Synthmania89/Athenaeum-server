@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { itemLabel, pageUrl, type ItemDetail } from '../api'
 import { freshItem, useProgressSaver } from '../progress'
 import { savePref } from '../userPrefs'
-import { t } from '../i18n'
+import { isRtl, t } from '../i18n'
 import { pageSoundOn, playPageTurn } from './pageSound'
 import { setReader } from '../ext'
 import { Owl } from '../components/Logo'
@@ -193,7 +193,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
 
   return (
     <>
-    <div className="fixed inset-x-0 top-0 z-50 select-none bg-black text-white" style={{ bottom: 'var(--reader-audio, 0px)' }}>
+    <div dir="ltr" className="fixed inset-x-0 top-0 z-50 select-none bg-black text-white" style={{ bottom: 'var(--reader-audio, 0px)' }}>
       {mode === 'paged' ? (
         <div className={`absolute inset-0 flex items-center justify-center overflow-auto ${dir === 'rtl' ? 'flex-row-reverse' : ''}`} onClick={tap}>
           {shown.map(n => (
@@ -219,7 +219,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
       </div>
 
       {settings && ui && (
-        <div className="glass absolute right-4 top-16 max-h-[80vh] w-72 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm shadow-2xl">
+        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-4 top-16 max-h-[80vh] w-72 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm shadow-2xl">
           <Choice label={t('Mode')} value={mode} onChange={change<Mode>('mode', setMode)} options={[['paged', t('Pages'), <Columns2 size={15} />], ['webtoon', t('Défilement'), <Rows3 size={15} />]]} />
           <Choice label={t('Sens de lecture')} value={dir} onChange={change<Dir>('dir', setDir)} options={[['ltr', t('Gauche → droite'), <ArrowLeftRight size={15} />], ['rtl', t('Droite → gauche (manga)'), <ArrowLeftRight size={15} />]]} />
           {mode === 'paged' && (
@@ -263,7 +263,7 @@ function Choice<T extends string>({ label, value, onChange, options }: { label: 
       <div className="label">{label}</div>
       <div className="flex flex-col gap-1">
         {options.map(([v, text, icon]) => (
-          <button key={v} onClick={() => onChange(v)} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left ${value === v ? 'bg-accent text-black' : 'hover:bg-white/10'}`}>{icon}{text}</button>
+          <button key={v} onClick={() => onChange(v)} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-start ${value === v ? 'bg-accent text-black' : 'hover:bg-white/10'}`}>{icon}{text}</button>
         ))}
       </div>
     </div>
