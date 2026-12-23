@@ -17,7 +17,8 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/items/{id}/pages/{n}?w=` | a page of a comic |
 | `GET /api/items/{id}/file` | the file |
 | `GET /api/items/{id}/tracks/{i}` | a track of an audiobook |
-| `GET`, `PUT`, `DELETE /api/items/{id}/progress` | where the person is |
+| `GET`, `PUT`, `DELETE /api/items/{id}/progress` | where the person is. `ago`: the seconds since then, for a place that was kept without a connection |
+| `GET /api/me/progress?ids=1,2,3` | the places in several books at once |
 
 ## Metadata
 
@@ -31,6 +32,19 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | External ids | `PUT …/ids` `{"anilist": "105778", "isbn": ""}` (empty removes it) |
 | Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind}` |
 | Forget what came from the Internet | `DELETE …/metadata` |
+
+## Podcasts
+
+| Action | |
+|---|---|
+| Subscriptions | `GET /api/podcasts?library=`, `GET /api/podcasts/{id}` with the episodes of the feed |
+| Read the feed now | `POST /api/podcasts/{id}/check` |
+
+## Other apps
+
+`/opds` is an OPDS 1.2 catalog, with page streaming (PSE). `/koreader` speaks the progress sync of KOReader. `/api/v1` and
+`/api/v2` answer like a Komga server, for the extension of Mihon. The first and the last take a name and a password (Basic).
+[How to use them](other-apps.md).
 
 ## People
 

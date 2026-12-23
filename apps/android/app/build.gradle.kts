@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.synthmania89.athenaeum"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10001
-        versionName = "1.0.1"
+        versionCode = 10100
+        versionName = "1.1.0"
     }
     signingConfigs {
         if (signing.getProperty("storeFile") != null) create("release") {

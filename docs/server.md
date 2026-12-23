@@ -5,6 +5,7 @@
 - [Quiet installs](#quiet-installs)
 - [Behind a reverse proxy](#behind-a-reverse-proxy)
 - [Metadata sources](#metadata-sources)
+- [Podcast subscriptions](#podcast-subscriptions)
 - [Where the code is](#where-the-code-is)
 - [Building](#building)
 
@@ -42,7 +43,7 @@ open
 
 ```
 AthenaeumServer-<version>-win-x64-setup.exe /S /DATADIR=D:\Athenaeum /PORT=8100 /BASEURL=/books
-msiexec /i AthenaeumServer-<version>-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100
+msiexec /i AthenaeumServer-<version>-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100      # or -fr, -es, -it, -pt, -de, -ru, -ja, -ar
 sudo bash athenaeum-server-<version>-linux-x64.run --help
 ```
 
@@ -83,11 +84,15 @@ A website that already has members can sign them in to Athenaeum without a secon
 
 Each library has a main source and fallbacks. Fields that you edit by hand are locked and stay yours.
 
+The main source is asked first. If its answer has no summary, no genres, no rating or no picture, the next ones are asked for
+what is missing, until the page is complete. A book that one source knows by its ISBN is asked for by that ISBN at the others,
+so that they all speak of the same one. *Administration › Metadata › Fill in with the fallback sources* turns this off.
+
 | For | Sources |
 |---|---|
 | Manga | MangaDex, AniList, MangaUpdates, MyAnimeList, Kitsu, MangaBaka, Bangumi |
 | Comics | ComicVine (key), Metron (account), Grand Comics Database |
-| Books | Google Books, Open Library, Hardcover (token), ISBNdb (key), FantLab |
+| Books | Google Books (key), Open Library, Hardcover (token), ISBNdb (key), FantLab |
 | Audiobooks | Audible (10 regions), Audnexus, Apple Books, Hardcover, FantLab |
 | Podcasts | Apple Podcasts, Podcast Index (key), Taddy (key), Listen Notes (key), fyyd, RSS |
 
@@ -96,6 +101,19 @@ with a **Test** button.
 
 What is already next to your files comes first: `ComicInfo.xml`, the OPF of an EPUB or next to it, `metadata.json`, audio
 tags, chapters of an M4B.
+
+## Podcast subscriptions
+
+In a library of podcasts, **Subscribe to a podcast**: search by name, or paste the address of an RSS feed. An OPML file from
+another app brings all its subscriptions at once. For each show, choose:
+
+- **what to download**: new episodes as they come out (and the last few that are out already), every episode, or nothing by
+  itself, so that you pick them on its page;
+- **what to keep on the server**: everything, or the most recent ones. Older files are deleted, except those that somebody is
+  listening to. Files that Athenaeum did not download are never touched.
+
+The episodes go in the folder of the library, one folder for each show, so this library's folder must be writable by the server.
+Feeds are read every 2 hours; change it in **Administration › Settings**. With Docker, do not mount that folder with `:ro`.
 
 ## Where the code is
 
