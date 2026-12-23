@@ -170,6 +170,26 @@ Everything is in the [latest release](../../releases/latest). Take the file for 
 | **Windows**, for administrators | `AthenaeumServer-…-win-x64-en.msi` or `-fr.msi` | For group policy and quiet installs. |
 | **Debian, Ubuntu** | `athenaeum-server_…_amd64.deb` | `sudo apt install ./athenaeum-server_…_amd64.deb` |
 | **Any Linux** with systemd | `athenaeum-server-…-linux-x64.run` | `sudo bash athenaeum-server-…-linux-x64.run` |
+| **Docker**: a NAS, a Raspberry Pi, anything | [`compose.yaml`](compose.yaml) | `docker compose up -d`, see below |
+
+<details>
+<summary><b>With Docker</b></summary>
+<br>
+
+```sh
+docker run -d --name athenaeum --restart unless-stopped \
+  -p 8100:8100 \
+  -e PUID=1000 -e PGID=1000 -e TZ=America/New_York \
+  -v ./athenaeum-data:/data \
+  -v /path/to/books:/media/books:ro \
+  -v /path/to/audiobooks:/media/audiobooks:ro \
+  ghcr.io/synthmania89/athenaeum-server:latest
+```
+
+`/data` keeps your settings, accounts, covers and plugins. Mount your own folders under `/media`; read-only (`:ro`) is enough.
+The image is for Intel, AMD and ARM 64-bit machines. More in [the install guide](docs/install.md#docker).
+
+</details>
 
 **Updating** is the same: run the newer file. It finds the server that is there and keeps your libraries, accounts, settings
 and plugins.
@@ -217,7 +237,7 @@ flowchart LR
 2. **It completes.** Covers, summaries, genres and banners come from the sources that you choose, and are kept on your
    machine.
 3. **It serves.** One program, one port, one address. The web interface, the pages of a comic at the right size for the
-   screen, the sound: everything comes from it. Nothing else to install, no database, no Docker.
+   screen, the sound: everything comes from it. Nothing else to install, no database to look after.
 4. **It remembers.** Where each person is in each book, on the server, so that every device agrees.
 
 ## How to use it

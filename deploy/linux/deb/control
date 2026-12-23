@@ -6,7 +6,6 @@ Section: net
 Priority: optional
 Installed-Size: @SIZE@
 Depends: adduser | passwd, libc6, libgcc-s1 | libgcc1, libstdc++6, zlib1g, libssl3 | libssl3t64 | libssl1.1, libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67 | libicu66 | libicu63 | libicu-dev
-Recommends: ffmpeg
 Description: Self-hosted server for comics, manga, books, audiobooks and podcasts
  Athenaeum Server brings comics, manga, books, audiobooks and podcasts together,
  with its own web interface: reader, audio player, metadata from online providers,

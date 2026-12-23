@@ -1,0 +1,17 @@
+# Athenaeum Server with Docker Compose. Change the lines marked <--, then:   docker compose up -d
+# and open http://localhost:8100 (or the address of this machine). The guide: docs/install.md
+services:
+  athenaeum:
+    image: ghcr.io/synthmania89/athenaeum-server:latest
+    container_name: athenaeum
+    restart: unless-stopped
+    ports:
+      - "8100:8100"
+    environment:
+      PUID: 1000                  # <-- the user your files belong to: "id -u"
+      PGID: 1000                  # <-- and their group: "id -g"
+      TZ: America/New_York        # <-- your time zone
+    volumes:
+      - ./athenaeum-data:/data    # settings, accounts, covers, plugins: this is what you back up
+      - /path/to/books:/media/books:ro            # <-- your folders, as many lines as you need
+      - /path/to/audiobooks:/media/audiobooks:ro  # <--

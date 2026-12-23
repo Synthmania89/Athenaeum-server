@@ -114,6 +114,14 @@ public static class AdminEndpoints
         // Folder browser for the "add library" dialog.
         admin.MapGet("/fs", (string? path) =>
         {
+            if (string.IsNullOrWhiteSpace(path) && !OperatingSystem.IsWindows())
+            {
+                // The folders of the system have no books in them.
+                string[] system = ["app", "bin", "boot", "dev", "etc", "lib", "lib32", "lib64", "libx32", "lost+found", "proc", "run", "sbin", "snap", "sys", "tmp", "usr"];
+                static bool Holds(string d) { try { return Directory.EnumerateFileSystemEntries(d).Any(); } catch (Exception e) when (e is UnauthorizedAccessException or IOException) { return false; } }
+                return Results.Ok(Directory.GetDirectories("/").Where(d => !system.Contains(Path.GetFileName(d)) && !Path.GetFileName(d).Contains(".usr-is-merged") && Holds(d)).Order()
+                    .Select(d => new { name = d, path = d }));
+            }
             if (string.IsNullOrWhiteSpace(path))
                 return Results.Ok(DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => new { name = d.Name, path = d.RootDirectory.FullName }));
             if (!Directory.Exists(path)) return Results.NotFound();

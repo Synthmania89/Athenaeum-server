@@ -123,7 +123,6 @@ public static class SetupCli
         }
         if (root["Urls"] is null) root["Urls"] = ServerConfig.DefaultUrls;
         if (string.IsNullOrWhiteSpace((string?)section["DataDir"])) section["DataDir"] = ServerConfig.DefaultDataDir();
-        if (string.IsNullOrWhiteSpace((string?)section["FfprobePath"]) && FindFfprobe() is { } found) { section["FfprobePath"] = found; Out($"  ffprobe : {found}"); }
 
         var data = (string)section["DataDir"]!;
         Directory.CreateDirectory(data);
@@ -189,21 +188,6 @@ public static class SetupCli
     {
         b = b.Trim().Trim('/');
         return b.Length == 0 ? "" : "/" + b;
-    }
-
-    private static string? FindFfprobe()
-    {
-        var exe = OperatingSystem.IsWindows() ? "ffprobe.exe" : "ffprobe";
-        var candidates = OperatingSystem.IsWindows()
-            ? new[] { @"C:\Program Files\Jellyfin\Server\ffprobe.exe", @"C:\Program Files\Jellyfin\Server\ffmpeg\ffprobe.exe", @"C:\ProgramData\Jellyfin\Server\ffprobe.exe" }
-            : ["/usr/lib/jellyfin-ffmpeg/ffprobe"];
-        foreach (var c in candidates) if (File.Exists(c)) return c;
-        if (File.Exists(Path.Combine(AppContext.BaseDirectory, "tools", exe))) return null; // shipped copy, found at run time
-        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            try { if (File.Exists(Path.Combine(dir, exe))) return null; } catch { } // on PATH: nothing to write
-        }
-        return null;
     }
 
     // ------------------------------------------------------------------ Windows service and firewall

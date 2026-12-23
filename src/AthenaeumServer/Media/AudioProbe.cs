@@ -12,7 +12,7 @@ public record ProbedChapter(string Title, double Start, double End);
 
 /// <summary>
 /// Audio metadata. TagLib reads tags, duration and embedded art in-process (fast enough for
-/// thousands of MP3s). ffprobe is only used for M4B/M4A chapter markers.
+/// thousands of MP3s). ffprobe, when there is one, is only asked for the chapters of files that this program cannot read itself.
 /// </summary>
 public class AudioProbe(AppOptions options, ILogger<AudioProbe> log)
 {
@@ -150,14 +150,16 @@ public class AudioProbe(AppOptions options, ILogger<AudioProbe> log)
             {
                 try { var p = Path.Combine(dir, exe); if (File.Exists(p)) return _ffprobe = p; } catch { }
             }
-            log.LogInformation("ffprobe not found: M4B chapter markers will not be read");
             return null;
         }
     }
 
-    /// <summary>Chapter markers embedded in an M4B/M4A/MKA file. Empty when none or ffprobe is missing.</summary>
+    /// <summary>Chapter markers embedded in an M4B/M4A/MKA file. Empty when there are none.</summary>
     public List<ProbedChapter> ReadChapters(string path)
     {
+        if (Path.GetExtension(path).ToLowerInvariant() is ".m4b" or ".m4a" or ".mp4")
+            try { if (Mp4Chapters.Read(path) is { } own) return own; }
+            catch (Exception ex) { log.LogDebug(ex, "Chapters of {Path}", path); }
         var ffprobe = FfprobePath;
         if (ffprobe == null) return [];
         try

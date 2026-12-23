@@ -83,7 +83,8 @@ export function ServerCard() {
   return (
     <Card title={t('Serveur')} actions={<>
       <button className="btn btn-ghost h-9" onClick={() => void restart()} disabled={!i}><RotateCcw size={15} />{t('Redémarrer')}</button>
-      <button className="btn btn-ghost h-9 text-red-300 hover:text-red-200" onClick={() => void shutdown()} disabled={!i}><Power size={15} />{t('Arrêter')}</button>
+      {/* In Docker, a server that stops by itself is started again: "docker stop" is the way. */}
+      {i?.mode !== 'container' && <button className="btn btn-ghost h-9 text-red-300 hover:text-red-200" onClick={() => void shutdown()} disabled={!i}><Power size={15} />{t('Arrêter')}</button>}
     </>}>
       <div className="grid gap-x-6 gap-y-2 text-sm md:grid-cols-2">
         {rows.map(([label, value]) => (

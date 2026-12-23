@@ -1,0 +1,43 @@
+# The Docker image, ghcr.io/<owner>/athenaeum-server, for Intel/AMD and ARM 64-bit.
+#   when a release is published           built, tried, and pushed as :<version> and :latest
+#   Actions > Docker > Run workflow       the same, by hand; without the tick, it is only built and tried
+name: Docker
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      push: { description: 'Put the image online', type: boolean, default: true }
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: Image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - id: names
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/AthenaeumServer/AthenaeumServer.csproj | head -n 1)" >> "$GITHUB_OUTPUT"
+      - run: docker buildx create --use
+      # Started once, with an empty folder, before anyone gets it.
+      - name: Build and try
+        run: |
+          docker buildx build --load -t athenaeum:try .
+          docker run -d --name try -p 8100:8100 -e PUID=1001 -e PGID=1001 athenaeum:try
+          for i in $(seq 40); do curl -fs http://127.0.0.1:8100/api/auth/state && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8100/ | grep -q '<div id="root">'
+          docker exec try athenaeum healthy
+          test "$(docker exec try stat -c %u /data/athenaeum.db)" = 1001
+      - if: failure()
+        run: docker logs try
+      - name: Build for ARM
+        run: docker buildx build --platform linux/arm64 .
+      - if: github.event_name == 'release' || inputs.push
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            -t "${{ steps.names.outputs.image }}:${{ steps.names.outputs.version }}" -t "${{ steps.names.outputs.image }}:latest" .

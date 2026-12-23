@@ -9,6 +9,7 @@ All the files are in the [latest release](../../../releases/latest).
 | [Windows, with the .msi](#windows-with-the-msi) | [Windows](#windows-app) |
 | [Debian and Ubuntu](#debian-and-ubuntu) | [Linux](#linux-app) |
 | [Other Linux](#other-linux) | [iPhone, iPad, Mac, TV](#iphone-ipad-mac-tv) |
+| [Docker](#docker) | |
 
 Then: [the first start](#the-first-start), [updating](#updating), [uninstalling](#uninstalling),
 [when something does not work](#when-something-does-not-work).
@@ -17,8 +18,8 @@ Then: [the first start](#the-first-start), [updating](#updating), [uninstalling]
 
 # The server
 
-**What it needs**: a 64-bit computer (Intel or AMD), with Windows 10, 11 or Server 2016 and later, or a Linux with systemd. No
-database, no Docker, nothing else to install. A Raspberry Pi is not supported yet.
+**What it needs**: a 64-bit computer (Intel or AMD), with Windows 10, 11 or Server 2016 and later, or a Linux with systemd.
+Nothing else to install. On a NAS, a Raspberry Pi (64-bit) or anything else that runs containers, use [Docker](#docker).
 
 ## Windows
 
@@ -73,6 +74,32 @@ sudo bash athenaeum-server-1.6.2-linux-x64.run
 
 It asks for the data folder and the port, makes the service, and opens the firewall. Without questions: `--yes`. Everything
 else: `--help`.
+
+## Docker
+
+1. Put [`compose.yaml`](../compose.yaml) in a new folder, and change the lines marked `<--`: the user your files belong to, your
+   time zone, and your folders.
+2. In that folder:
+
+   ```sh
+   docker compose up -d
+   ```
+3. Open `http://localhost:8100`, or the address of that machine, for [the first start](#the-first-start). When you add a library,
+   your folders are under `/media`.
+
+| | |
+|---|---|
+| `/data` | Settings, accounts, covers, plugins. **This is what you back up.** Keep it on a local disk, not on a network share. |
+| `/media/…` | Your books, one line per folder. `:ro` (read-only) is enough: Athenaeum never changes them. |
+| `PUID`, `PGID` | The user and group the server runs as, `1000` if you say nothing. They must be allowed to read your books. `id` shows yours. |
+| `TZ` | Your time zone, such as `Europe/Paris`. |
+| Port | `8100` in the container. For another one outside: `"8200:8100"`. |
+
+- **Updating**: `docker compose pull`, then `docker compose up -d`.
+- **Stopping**: `docker compose down`. Your data stays in its folder.
+- **A version of your choice**: replace `latest` by its number, such as `:1.6.2`.
+- **Building it yourself**: `docker build -t athenaeum .` in a copy of this repository.
+- Leave the data folder on `/data` in the dashboard: to move it, change the left side of the `volumes` line instead.
 
 ## The first start
 
@@ -171,6 +198,6 @@ Screen* gives it an icon and the whole screen.
 | The port is taken | Run the installer again and choose another one, such as 8200. |
 | An app does not find the server by itself | Type its address. Some networks and VPNs hide devices from each other. |
 | A library stays empty | The server cannot read the folder. A drive letter of a network share, such as `Z:`, belongs to your own session: use its full address, `\\nas\books`, instead. |
-| An M4B has no chapters | They need `ffprobe`. On Linux, install `ffmpeg`. On Windows, put `ffprobe.exe` (from [ffmpeg.org](https://ffmpeg.org/download.html)) in a folder named `tools`, inside the server's program folder, then restart the server and scan the library again. |
+| An M4B has no chapters | Scan the library again with **Full scan**, from the dashboard. If there are still none, the file has no markers inside. |
 
 Still stuck? [Open an issue](../../../issues), with your version and what the log says.

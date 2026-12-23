@@ -5,6 +5,7 @@ import { api, ApiError, type AuthState, type Me } from './api'
 import { t } from './i18n'
 import { hydrate } from './userPrefs'
 import { OwlFace } from './components/Avatar'
+import { Coffee } from './components/Coffee'
 import { Spinner } from './components/Modal'
 import { isPhoto, parseOwl } from './owls'
 import { LogoMark, Owl, setServerDefaultLogo, SiteName, Wordmark, type OwlPose } from './components/Logo'
@@ -87,12 +88,13 @@ function ChangeServer() {
   return app?.changeServer ? <button type="button" className="btn btn-ghost w-full" onClick={() => app.changeServer!()}>{t('Changer de serveur')}</button> : null
 }
 
-function Center({ children }: { children: ReactNode }) {
+function Center({ children, coffee }: { children: ReactNode; coffee?: boolean }) {
   return (
     <div className="flex min-h-full items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="surface rounded-2xl p-8 shadow-2xl fade-in">{children}</div>
         <div className="mt-4"><LanguagePicker compact /></div>
+        {coffee && <Coffee className="mt-14" />}
       </div>
     </div>
   )
@@ -182,13 +184,14 @@ function Login({ siteName, portal }: { siteName: string; portal: { url: string; 
           <ChangeServer />
           <LanguagePicker compact />
         </div>
+        <Coffee className="mt-16" />
       </div>
     )
   }
 
   const picked = who && who !== 'other' ? who : null
   return (
-    <Center>
+    <Center coffee={!picked}>
       {picked ? (
         <div className="mb-6 flex flex-col items-center text-center"><Face p={picked} size={120} /><h1 className="mt-4 text-2xl font-bold [overflow-wrap:anywhere]">{picked.name}</h1></div>
       ) : <Brand siteName={siteName} subtitle={t('Connexion')} />}

@@ -1,0 +1,16 @@
+**/bin
+**/obj
+**/node_modules
+**/target
+**/build
+**/.gradle
+**/*.jks
+**/keystore.properties
+.git
+.github
+apps
+dist
+docs
+out
+plugins
+src/AthenaeumServer/wwwroot

@@ -218,11 +218,6 @@ if ! ldconfig -p 2>/dev/null | grep -q "libicuuc\.so"; then
   fi
   ldconfig -p 2>/dev/null | grep -q "libicuuc\.so" || { INVARIANT=1; warn "$(t "ICU absente : le serveur tournera en mode invariant (tri sans règles de langue)." "No ICU: the server runs in invariant mode (sorting without language rules).")"; }
 else say "ICU: ok"; fi
-if have ffprobe; then say "ffprobe: $(command -v ffprobe)"
-elif [ -x /usr/lib/jellyfin-ffmpeg/ffprobe ]; then say "ffprobe: /usr/lib/jellyfin-ffmpeg/ffprobe"
-else
-  if [ -n "$pm" ] && yesno "$(t "ffprobe (chapitres et durées des livres audio) manque. Installer ffmpeg ?" "ffprobe (audiobook chapters and durations) is missing. Install ffmpeg?")" Y; then pkg_install ffmpeg || warn "ffmpeg: $(t "échec, à installer plus tard" "failed, install it later")"; fi
-fi
 
 # ------------------------------------------------------------------ user
 if ! id "$SVC_USER" >/dev/null 2>&1; then

@@ -60,6 +60,8 @@ public static class ServerConfig
     /// <summary>Default data folder when none is configured.</summary>
     public static string DefaultDataDir()
     {
+        // Docker image: the volume.
+        if (Environment.GetEnvironmentVariable("ATHENAEUM_DATA") is { Length: > 0 } volume) return Path.GetFullPath(volume);
         if (OperatingSystem.IsWindows())
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Athenaeum");
         if (IsSystemInstall) return "/var/lib/athenaeum";

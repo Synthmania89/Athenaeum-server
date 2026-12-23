@@ -16,6 +16,8 @@ First public version.
 - Add the plugins of others by link: a `manifest.json`, a GitHub project, or a `.zip`.
 - Installing the .zip of a newer plugin replaces the old one at the next start.
 - [Make your own plugin](https://github.com/Synthmania89/athenaeum-server/blob/main/docs/plugins.md): a guide, and an example to copy.
+- A [Docker image](https://github.com/Synthmania89/athenaeum-server/blob/main/docs/install.md#docker) of the server, for Intel, AMD and ARM.
+- The chapters of M4B audiobooks are read without any other program. For books that are already in the library: **Full scan**.
 - An owl for everyone who has no picture, and 26 of them to choose from, eleven for kids, in 10 plumages and on 10 backgrounds.
 - The rainbow owl is the logo of everyone who has not picked another one.
 
