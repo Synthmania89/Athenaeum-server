@@ -332,8 +332,6 @@ const de: Record<string, string> = {
   'Réglage par défaut pour tout le monde ; chacun peut choisir autre chose dans son profil.': 'Standard für alle; jeder kann im Profil etwas anderes wählen.',
   'En tête de l\'accueil (carrousel)': 'Oben auf der Startseite (Karussell)',
   'Nombre de séries': 'Anzahl der Reihen',
-  'Seulement les séries avec une bannière': 'Nur Reihen mit Banner',
-  'Sinon, la couverture floutée sert de fond.': 'Sonst dient das unscharfe Cover als Hintergrund.',
   'Bibliothèques du carrousel': 'Bibliotheken des Karussells',
   'Toutes': 'Alle',
   'Rangées, dans l\'ordre': 'Zeilen, der Reihe nach',
@@ -962,5 +960,7 @@ const de: Record<string, string> = {
   'glass': 'Buntglas',
   'crystal': 'Rauchkristall',
   'enamel': 'Emaille',
+  'Les séries avec une bannière d\'abord': 'Serien mit Banner zuerst',
+  'Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.': 'Jede Bibliothek gibt der Reihe nach eine. Ohne Banner dient das unscharfe Cover als Hintergrund.',
 }
 export default de

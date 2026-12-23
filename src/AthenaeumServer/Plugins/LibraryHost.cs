@@ -3,13 +3,14 @@ using Athenaeum.Plugins;
 using AthenaeumServer.Auth;
 using AthenaeumServer.Background;
 using AthenaeumServer.Data;
+using AthenaeumServer.Media;
 using AthenaeumServer.Scanning;
 using Microsoft.EntityFrameworkCore;
 
 namespace AthenaeumServer.Plugins;
 
 /// <summary>What plugins may see and do with the libraries (<see cref="ILibraryHost"/>).</summary>
-public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQueue queue, ScanStatus status) : ILibraryHost
+public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQueue queue, ScanStatus status, ImageService images) : ILibraryHost
 {
     public IReadOnlyList<HostLibrary> Libraries() => users.Libraries()
         .Select(l => new HostLibrary(l.Id, l.Name, (MediaKind)(int)l.Kind, l.PathList.ToList(), l.Adult, l.LastScanAt)).ToList();
@@ -63,6 +64,35 @@ public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQu
         return best.Score >= 0.86 ? Book(best.Item) : null;
     }
 
+    public async Task<HostBookDetails?> BookAsync(int itemId, int? userId, CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == itemId, ct);
+        if (i?.Series?.Library == null) return null;
+        var s = i.Series;
+        if (userId is { } uid && !users.CanOpen(uid, i.LibraryId, s.Adult == true && !s.Library.Adult)) return null;
+        return new HostBookDetails(Book(i))
+        {
+            Genres = (i.Genres ?? s.Genres ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            AgeRating = i.AgeRating ?? s.AgeRating, Rating = i.Rating ?? s.Rating, NumberLabel = i.NumberLabel, Pages = i.PageCount, Duration = i.Duration,
+            BooksInSeries = s.ItemCount, PublishedAt = i.PublishedAt, Ids = Ids(i.ProviderIds), SeriesIds = Ids(s.ProviderIds),
+        };
+    }
+
+    public async Task<byte[]?> CoverAsync(int itemId, int width, CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        var keys = await db.Items.AsNoTracking().Where(i => i.Id == itemId).Select(i => new { i.CoverKey, Series = i.Series!.CoverKey }).FirstOrDefaultAsync(ct);
+        foreach (var key in new[] { keys?.CoverKey, keys?.Series })
+            if (key != null && images.Resolve(key, width) is { } file) return await File.ReadAllBytesAsync(file, ct);
+        return null;
+    }
+
+    private static Dictionary<string, string> Ids(string json)
+    {
+        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? []; } catch (JsonException) { return []; }
+    }
+
     private static double Dice(string[] x, string[] y) => x.Length == 0 || y.Length == 0 ? 0 : 2.0 * x.Intersect(y).Count() / (x.Length + y.Length);
 
     private static readonly HashSet<string> Articles = ["the", "a", "an", "le", "la", "les", "l", "un", "une", "des"];
@@ -75,8 +105,7 @@ public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQu
 
     private static HostBook Book(Item i)
     {
-        string? asin = null;
-        try { asin = JsonSerializer.Deserialize<Dictionary<string, string>>(i.ProviderIds)?.GetValueOrDefault("audible"); } catch (JsonException) { }
+        var asin = Ids(i.ProviderIds).GetValueOrDefault("audible");
         var s = i.Series!;
         return new HostBook(i.Id, s.Id, i.LibraryId, (MediaKind)(int)s.Library!.Kind, i.Title ?? s.Name, s.Name, i.Number, i.Authors ?? s.Authors, i.Narrators ?? s.Narrators,
             i.Publisher ?? s.Publisher, i.Language ?? s.Language, i.Isbn, asin, i.Year ?? s.Year, i.Summary, i.Path) { Adult = s.Adult == true || s.Library.Adult };

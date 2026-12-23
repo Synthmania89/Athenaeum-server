@@ -165,6 +165,24 @@ public record HostBook(int Id, int SeriesId, int LibraryId, MediaKind Kind, stri
 
 public record HostBookPage(IReadOnlyList<HostBook> Books, int Total);
 
+/// <summary>Everything the server knows of one book (server 2.1).</summary>
+public record HostBookDetails(HostBook Book)
+{
+    public IReadOnlyList<string> Genres { get; init; } = [];
+    public string? AgeRating { get; init; }
+    public double? Rating { get; init; }
+    /// <summary>"Vol. 3", "1.5": the number as it is written on the book.</summary>
+    public string? NumberLabel { get; init; }
+    public int Pages { get; init; }
+    /// <summary>Seconds, for audio.</summary>
+    public double Duration { get; init; }
+    public int BooksInSeries { get; init; }
+    public DateTime? PublishedAt { get; init; }
+    /// <summary>Ids at the metadata sources ("isbn", "audible", "anilist"...): of this book, then of its series.</summary>
+    public IReadOnlyDictionary<string, string> Ids { get; init; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, string> SeriesIds { get; init; } = new Dictionary<string, string>();
+}
+
 /// <summary>
 /// The collection, given by the server (1.6 and later). Results are not filtered by account unless a user id is
 /// asked for: a plugin that shows something to a user checks <see cref="AllowedLibraries"/>.
@@ -184,4 +202,26 @@ public interface ILibraryHost
     /// Comic also looks in manga libraries. With a user id, only in the libraries that account may open.
     /// </summary>
     Task<HostBook?> FindBookAsync(string title, string? author, MediaKind? kind, int? userId, CancellationToken ct);
+    /// <summary>One book, or null. With a user id, only if that account may open it (server 2.1).</summary>
+    Task<HostBookDetails?> BookAsync(int itemId, int? userId, CancellationToken ct) => Task.FromResult<HostBookDetails?>(null);
+    /// <summary>The picture of its cover (WebP), at least this wide when the server has it so. Null: no cover (server 2.1).</summary>
+    Task<byte[]?> CoverAsync(int itemId, int width, CancellationToken ct) => Task.FromResult<byte[]?>(null);
+}
+
+/// <summary>
+/// Where a person is in a book, as it was just saved. <see cref="Source"/>: "web" (the interface and the apps), "koreader",
+/// "mihon" (and the other apps that speak Komga). <see cref="Device"/>: the name that the device gives itself, if any.
+/// </summary>
+public record HostPlace(int UserId, int ItemId, double Percent, int Page, double Position, bool Finished, DateTime At, string Source, string? Device = null);
+
+/// <summary>Books finished by a person: since the first of the month and of the year (UTC), and in all.</summary>
+public record HostReadingStats(int FinishedThisMonth, int FinishedThisYear, int Finished);
+
+/// <summary>What people read, as they read it (server 2.1). A plugin that shows it to others asks the person first.</summary>
+public interface IReadingHost
+{
+    /// <summary>After each save. Do the work elsewhere: the reader waits for this to return.</summary>
+    event Action<HostPlace>? PlaceSaved;
+    Task<HostPlace?> PlaceAsync(int userId, int itemId, CancellationToken ct);
+    Task<HostReadingStats> StatsAsync(int userId, CancellationToken ct);
 }

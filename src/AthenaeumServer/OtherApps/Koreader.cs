@@ -103,7 +103,7 @@ public static partial class Koreader
         ko.MapPost("/users/create", () => Results.Json(new { code = 2002, message = "Log in with your Athenaeum name and password." }, statusCode: 402));
         ko.MapGet("/users/auth", async (HttpContext ctx, AccountCheck accounts, CancellationToken ct) => (await Who(ctx, accounts, ct)).User is null ? No() : Results.Ok(new { authorized = "OK" }));
 
-        ko.MapPut("/syncs/progress", async (Push push, HttpContext ctx, AccountCheck accounts, AppDb db, UserService users, KoreaderIndex index, CancellationToken ct) =>
+        ko.MapPut("/syncs/progress", async (Push push, HttpContext ctx, AccountCheck accounts, AppDb db, UserService users, KoreaderIndex index, Plugins.ReadingHost reading, CancellationToken ct) =>
         {
             if ((await Who(ctx, accounts, ct)).User is not { } user) return No();
             if (push.Document is not { Length: > 0 and <= 200 } doc) return Results.Json(new { code = 2004, message = "Field 'document' not provided." }, statusCode: 403);
@@ -114,7 +114,7 @@ public static partial class Koreader
             place.Device = Short(push.Device, 100); place.DeviceId = Short(push.Device_id, 100); place.At = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
             if (await index.Find(doc, ct) is { } id && await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(i => i.Id == id, ct) is { } item && users.CanOpen(user.Id, item.LibraryId, item.Series!.Adult == true && !item.Series.Library!.Adult))
-                await Apply(db, user.Id, item, place, ct);
+                reading.Saved(await Apply(db, user.Id, item, place, ct), "koreader", place.Device);
             return Results.Ok(new { document = doc, timestamp = Unix(place.At) });
         });
 
@@ -133,7 +133,7 @@ public static partial class Koreader
         });
     }
 
-    internal static async Task Apply(AppDb db, int user, Item item, KoreaderPlace place, CancellationToken ct)
+    internal static async Task<Progress> Apply(AppDb db, int user, Item item, KoreaderPlace place, CancellationToken ct)
     {
         var p = await db.Progress.FirstOrDefaultAsync(x => x.UserId == user && x.ItemId == item.Id, ct);
         if (p == null) { p = new Progress { UserId = user, ItemId = item.Id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
@@ -144,6 +144,7 @@ public static partial class Koreader
         if (done && !p.Finished) p.FinishedAt = place.At;
         p.Finished = done; p.UpdatedAt = place.At;
         await db.SaveChangesAsync(ct);
+        return p;
     }
 
     private static Task<CheckedAccount> Who(HttpContext ctx, AccountCheck accounts, CancellationToken ct) => accounts.CheckKoreaderAsync(ctx.Request.Headers["x-auth-user"].FirstOrDefault(), ctx.Request.Headers["x-auth-key"].FirstOrDefault(), ct);

@@ -13,7 +13,7 @@ public static class Paths
 }
 
 /// <summary>What one person may open, and the files themselves, for the apps that are not ours.</summary>
-public class Shelf(AppDb db, UserService users, ArchiveService archives, PdfService pdf, ImageService images, AppOptions options, SettingsService settings)
+public class Shelf(AppDb db, UserService users, ArchiveService archives, PdfService pdf, ImageService images, AppOptions options, SettingsService settings, Plugins.ReadingHost reading)
 {
     public AppDb Db => db;
     public UserService Users => users;
@@ -83,5 +83,6 @@ public class Shelf(AppDb db, UserService users, ArchiveService archives, PdfServ
         if (p.Finished && !before) p.FinishedAt = DateTime.UtcNow;
         p.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
+        reading.Saved(p, "mihon");
     }
 }

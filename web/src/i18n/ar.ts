@@ -332,8 +332,6 @@ const ar: Record<string, string> = {
   'Réglage par défaut pour tout le monde ; chacun peut choisir autre chose dans son profil.': 'الإعداد الافتراضي للجميع؛ يستطيع كل شخص اختيار غيره من ملفه.',
   'En tête de l\'accueil (carrousel)': 'أعلى الصفحة الرئيسية (الشريط الدوّار)',
   'Nombre de séries': 'عدد السلاسل',
-  'Seulement les séries avec une bannière': 'السلاسل ذات اللافتة فقط',
-  'Sinon, la couverture floutée sert de fond.': 'وإلا يُستخدم الغلاف المموّه خلفيةً.',
   'Bibliothèques du carrousel': 'مكتبات الشريط الدوّار',
   'Toutes': 'الكل',
   'Rangées, dans l\'ordre': 'الصفوف بالترتيب',
@@ -962,5 +960,7 @@ const ar: Record<string, string> = {
   'glass': 'زجاج معشّق',
   'crystal': 'كريستال مدخّن',
   'enamel': 'مينا',
+  'Les séries avec une bannière d\'abord': 'السلاسل ذات اللافتة أولًا',
+  'Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.': 'تقدّم كل مكتبة واحدة بالتناوب. بلا لافتة، يكون الغلاف الضبابي هو الخلفية.',
 }
 export default ar

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using AthenaeumServer.Auth;
 using AthenaeumServer.Data;
 using AthenaeumServer.Media;
+using AthenaeumServer.Plugins;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -113,7 +114,7 @@ public static partial class MediaEndpoints
             return Results.Ok(Map.Progress(p));
         });
 
-        api.MapPut("/progress", async (int id, ProgressInput input, HttpContext ctx, AppDb db, IMemoryCache cache, UserService users, CancellationToken ct) =>
+        api.MapPut("/progress", async (int id, ProgressInput input, HttpContext ctx, AppDb db, IMemoryCache cache, UserService users, ReadingHost reading, CancellationToken ct) =>
         {
             var item = await Lookup(id, db, cache, ct);
             if (item == null || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult)) return Results.NotFound();
@@ -134,6 +135,7 @@ public static partial class MediaEndpoints
             p.Finished = finished;
             p.UpdatedAt = at;
             await db.SaveChangesAsync(ct);
+            reading.Saved(p, "web");
             return Results.Ok(Map.Progress(p));
         });
 

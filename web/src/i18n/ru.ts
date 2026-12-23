@@ -332,8 +332,6 @@ const ru: Record<string, string> = {
   'Réglage par défaut pour tout le monde ; chacun peut choisir autre chose dans son profil.': 'По умолчанию для всех; каждый может выбрать другое в профиле.',
   'En tête de l\'accueil (carrousel)': 'Верх главной (карусель)',
   'Nombre de séries': 'Число серий',
-  'Seulement les séries avec une bannière': 'Только серии с баннером',
-  'Sinon, la couverture floutée sert de fond.': 'Иначе фоном служит размытая обложка.',
   'Bibliothèques du carrousel': 'Библиотеки карусели',
   'Toutes': 'Все',
   'Rangées, dans l\'ordre': 'Ряды по порядку',
@@ -962,5 +960,7 @@ const ru: Record<string, string> = {
   'glass': 'Витраж',
   'crystal': 'Дымчатый хрусталь',
   'enamel': 'Эмаль',
+  'Les séries avec une bannière d\'abord': 'Сначала серии с баннером',
+  'Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.': 'Библиотеки дают по одной по очереди. Без баннера фоном служит размытая обложка.',
 }
 export default ru

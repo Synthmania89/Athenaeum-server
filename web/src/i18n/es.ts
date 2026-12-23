@@ -332,8 +332,6 @@ const es: Record<string, string> = {
   'Réglage par défaut pour tout le monde ; chacun peut choisir autre chose dans son profil.': 'Predeterminado para todos; cada persona puede elegir otra cosa en su perfil.',
   'En tête de l\'accueil (carrousel)': 'Parte superior del inicio (carrusel)',
   'Nombre de séries': 'Número de series',
-  'Seulement les séries avec une bannière': 'Solo las series con banner',
-  'Sinon, la couverture floutée sert de fond.': 'Si no, la portada desenfocada sirve de fondo.',
   'Bibliothèques du carrousel': 'Bibliotecas del carrusel',
   'Toutes': 'Todas',
   'Rangées, dans l\'ordre': 'Filas, en orden',
@@ -962,5 +960,7 @@ const es: Record<string, string> = {
   'glass': 'Vidriera',
   'crystal': 'Cristal ahumado',
   'enamel': 'Esmalte',
+  'Les séries avec une bannière d\'abord': 'Primero las series con banner',
+  'Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.': 'Cada biblioteca aporta una por turno. Sin banner, la portada desenfocada sirve de fondo.',
 }
 export default es

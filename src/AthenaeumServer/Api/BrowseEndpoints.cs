@@ -214,22 +214,17 @@ public static class BrowseEndpoints
             var q = db.Series.AsNoTracking().Where(s => pool.Contains(s.LibraryId) && (s.BackdropKey != null || s.CoverKey != null));
             // No 18+ in the big banner, which everyone around the screen sees, unless an administrator turned it on for this person.
             if (!users.State(uid).AdultInBanner) q = q.Where(s => s.Adult != true && !s.Library!.Adult);
-            if (settings.GetBool("home.spotlightRequireBanner")) q = q.Where(s => s.BackdropKey != null);
-            if (source != "continue") q = q.Where(s => s.Summary != null);
             var readingSeries = recent.Where(p => !p.Finished).Select(p => p.SeriesId).Distinct().ToList();
             q = source switch
             {
-                "recent" => q.OrderByDescending(s => s.AddedAt),
-                "updated" => q.Where(s => s.UpdatedAt > s.AddedAt.AddMinutes(10)).OrderByDescending(s => s.UpdatedAt),
-                "topRated" => q.Where(s => s.Rating != null).OrderByDescending(s => s.Rating).ThenBy(s => EF.Functions.Random()),
+                "updated" => q.Where(s => s.UpdatedAt > s.AddedAt.AddMinutes(10)),
+                "topRated" => q.Where(s => s.Rating != null),
                 "continue" => q.Where(s => readingSeries.Contains(s.Id)),
-                "unread" => q.Where(s => !db.Progress.Any(p => p.UserId == uid && p.SeriesId == s.Id)).OrderBy(s => EF.Functions.Random()),
-                _ => q.OrderBy(s => EF.Functions.Random()),
+                "unread" => q.Where(s => !db.Progress.Any(p => p.UserId == uid && p.SeriesId == s.Id)),
+                _ => q,
             };
-            var spot = source == "off" ? [] : await q.Take(count)
-                .Select(s => new { s.Id, s.LibraryId, s.Name, s.Summary, s.Year, s.Genres, s.Rating, s.Authors, cover = s.CoverKey, s.CoverBlurhash, s.CoverAspect,
-                    backdrop = s.BackdropKey, s.BackdropBlurhash, s.ItemCount, kind = s.Library!.Kind })
-                .ToListAsync(ct);
+            var preferBanner = settings.GetBool("home.spotlightRequireBanner") && source != "continue";
+            var spot = source == "off" ? [] : await Spotlight(q, source, pool, count, preferBanner, ct);
             if (source == "continue") spot = spot.OrderBy(s => readingSeries.IndexOf(s.Id)).ToList();
 
             return Results.Ok(new
@@ -268,6 +263,47 @@ public static class BrowseEndpoints
     /// <summary>Changes whenever the file changes; reader URLs carry it so pages can be cached forever.</summary>
     public static string ImageVersion(Item i) => ImageServiceKey(i.Signature);
     private static string ImageServiceKey(string s) => Media.ImageService.KeyFor(s)[..8];
+
+    public record SpotlightDto(int Id, int LibraryId, string Name, string? Summary, int? Year, string? Genres, double? Rating, string? Authors, string? Cover, string? CoverBlurhash,
+        float CoverAspect, string? Backdrop, string? BackdropBlurhash, int ItemCount, LibraryKind Kind);
+
+    /// <summary>
+    /// The banner of the home page: each library in turn gives one, so that manga, which nearly all have a wide picture, do not take
+    /// every place. Within a library, those with a banner (when they are preferred) and a summary come first; the others fill in.
+    /// </summary>
+    private static async Task<List<SpotlightDto>> Spotlight(IQueryable<Series> q, string source, List<int> libraries, int count, bool preferBanner, CancellationToken ct)
+    {
+        var shelves = new List<Queue<SpotlightDto>>();
+        foreach (var lib in libraries)
+        {
+            var mine = q.Where(s => s.LibraryId == lib).OrderBy(s => preferBanner && s.BackdropKey == null ? 1 : 0)
+                .ThenBy(s => s.Summary != null || s.Items.Any(i => i.Summary != null) ? 0 : 1);
+            mine = source switch
+            {
+                "recent" => mine.ThenByDescending(s => s.AddedAt),
+                "updated" => mine.ThenByDescending(s => s.UpdatedAt),
+                "topRated" => mine.ThenByDescending(s => s.Rating).ThenBy(s => EF.Functions.Random()),
+                _ => mine.ThenBy(s => EF.Functions.Random()),
+            };
+            var found = await mine.Take(count).Select(s => new SpotlightDto(s.Id, s.LibraryId, s.Name,
+                // Books carry their summary themselves: the first one that has one speaks for the series.
+                s.Summary ?? s.Items.Where(i => i.Summary != null).OrderBy(i => i.SortKey).Select(i => i.Summary).FirstOrDefault(),
+                s.Year, s.Genres, s.Rating, s.Authors, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind)).ToListAsync(ct);
+            if (found.Count > 0) shelves.Add(new(found));
+        }
+        // One from each, in a new order at every round.
+        var spot = new List<SpotlightDto>();
+        while (spot.Count < count && shelves.Count > 0)
+        {
+            foreach (var shelf in shelves.OrderBy(_ => Random.Shared.Next()).ToList())
+            {
+                if (spot.Count >= count) break;
+                spot.Add(shelf.Dequeue());
+            }
+            shelves.RemoveAll(s => s.Count == 0);
+        }
+        return spot;
+    }
 
     /// <summary>Series cards with the user's progress, the library type and the file formats, in three small queries.</summary>
     internal static async Task<List<SeriesCardDto>> Cards(AppDb db, int uid, List<Series> list, CancellationToken ct)

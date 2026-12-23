@@ -178,7 +178,7 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
           <div><label className="label">{t('En tête de l\'accueil (carrousel)')}</label>
             <select className="input" value={source} onChange={e => setSource(e.target.value)}>{SPOTLIGHT_SOURCES.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></div>
           <div><label className="label">{t('Nombre de séries')}</label><input className="input w-28" type="number" min={1} max={20} value={count} onChange={e => setCount(e.target.value)} /></div>
-          <Toggle checked={banner} onChange={setBanner} label={t('Seulement les séries avec une bannière')} help={t('Sinon, la couverture floutée sert de fond.')} />
+          <Toggle checked={banner} onChange={setBanner} label={t('Les séries avec une bannière d\'abord')} help={t('Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.')} />
           <div>
             <label className="label">{t('Bibliothèques du carrousel')}</label>
             <div className="flex flex-wrap gap-1.5">

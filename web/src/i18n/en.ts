@@ -332,8 +332,6 @@ const en: Record<string, string> = {
   'Réglage par défaut pour tout le monde ; chacun peut choisir autre chose dans son profil.': 'Default for everyone; each user can pick something else in their profile.',
   'En tête de l\'accueil (carrousel)': 'Top of the home page (carousel)',
   'Nombre de séries': 'Number of series',
-  'Seulement les séries avec une bannière': 'Only series with a banner',
-  'Sinon, la couverture floutée sert de fond.': 'Otherwise the blurred cover is used as background.',
   'Bibliothèques du carrousel': 'Carousel libraries',
   'Toutes': 'All',
   'Rangées, dans l\'ordre': 'Rows, in order',
@@ -953,5 +951,7 @@ const en: Record<string, string> = {
   'enamel': 'Enamel',
   'Monter': 'Move up',
   'Descendre': 'Move down',
+  'Les séries avec une bannière d\'abord': 'Series with a banner first',
+  'Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.': 'Each library gives one in turn. Without a banner, the blurred cover makes the background.',
 }
 export default en

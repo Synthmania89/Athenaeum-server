@@ -332,8 +332,6 @@ const ja: Record<string, string> = {
   'Réglage par défaut pour tout le monde ; chacun peut choisir autre chose dans son profil.': '全員の既定です。各自がプロフィールで別のものを選べます。',
   'En tête de l\'accueil (carrousel)': 'ホームの上部（カルーセル）',
   'Nombre de séries': 'シリーズの数',
-  'Seulement les séries avec une bannière': 'バナーのあるシリーズだけ',
-  'Sinon, la couverture floutée sert de fond.': 'オフの場合、ぼかした表紙が背景になります。',
   'Bibliothèques du carrousel': 'カルーセルのライブラリ',
   'Toutes': 'すべて',
   'Rangées, dans l\'ordre': '列（表示順）',
@@ -962,5 +960,7 @@ const ja: Record<string, string> = {
   'glass': 'ステンドグラス',
   'crystal': 'スモーククリスタル',
   'enamel': 'エナメル',
+  'Les séries avec une bannière d\'abord': 'バナーのあるシリーズを優先',
+  'Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.': '各ライブラリから順番に1つずつ選びます。バナーがないときは、ぼかした表紙が背景になります。',
 }
 export default ja
