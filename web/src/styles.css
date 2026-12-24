@@ -304,7 +304,6 @@ button.chip:hover, a.chip:hover { background: color-mix(in srgb, var(--text) 15%
 .episode-play:hover, .episode-play:focus-visible { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 @media (max-width: 640px) {
   .episode { grid-template-columns: 6.25rem minmax(0, 1fr); gap: .95rem; padding: .95rem; }
-  .episode .ath-badges-br { display: none; }
   .episode-play { position: absolute; top: 4.85rem; inset-inline-start: 4.85rem; width: 2.5rem; height: 2.5rem; background: var(--accent); border-color: transparent; color: var(--on-accent); box-shadow: 0 6px 14px -6px var(--shade); }
 }
 
@@ -346,6 +345,8 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 .ath-badges-tr { inset-inline-end: 7px; top: 8px; align-items: flex-end; }
 .ath-badges-bl { inset-inline-start: 8px; bottom: 11px; align-items: flex-start; }
 .ath-badges-br { inset-inline-end: 7px; bottom: 11px; align-items: flex-end; }
+/* The button that plays is there, on a phone. */
+@media (max-width: 640px) { .episode .ath-badges-br { display: none; } }
 .ath-badge {
   --tint: #7c8596;
   position: relative; isolation: isolate; overflow: hidden; pointer-events: auto; display: inline-flex; align-items: center; gap: .3em; height: 1.95em; padding: 0 .68em; border-radius: .62em;

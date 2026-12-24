@@ -1303,5 +1303,6 @@ const ar: Record<string, string> = {
   'Les plus anciens d\'abord': 'الأقدم أولًا',
   'Note du podcast': 'تقييم البودكاست',
   'Note de l\'épisode': 'تقييم الحلقة',
+  'Note (sur 10)': 'التقييم (من 10)',
 }
 export default ar

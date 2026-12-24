@@ -102,11 +102,12 @@ export function AdminMenu({ target }: { target: Target }) {
 const SERIES_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
   ['name', 'Nom', 'text'], ['originalName', 'Titre original', 'text'], ['summary', 'Résumé', 'area'], ['genres', 'Genres', 'text'], ['tags', 'Étiquettes', 'text'], ['publisher', 'Éditeur', 'text'],
   ['language', 'Langue', 'text'], ['year', 'Année', 'number'], ['status', 'Statut', 'text'], ['ageRating', 'Classification', 'text'],
+  ['rating', 'Note (sur 10)', 'number'],
 ]
 const ITEM_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
   ['title', 'Titre', 'text'], ['number', 'Numéro', 'number'], ['summary', 'Résumé', 'area'],
   ['genres', 'Genres', 'text'], ['publisher', 'Éditeur', 'text'], ['language', 'Langue', 'text'], ['isbn', 'ISBN', 'text'], ['year', 'Année', 'number'],
-  ['saga', 'Série de livres', 'text'], ['sagaNumber', 'Place dans la série', 'number'],
+  ['saga', 'Série de livres', 'text'], ['sagaNumber', 'Place dans la série', 'number'], ['rating', 'Note (sur 10)', 'number'],
 ]
 
 function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () => void; onSaved: () => void }) {

@@ -131,8 +131,8 @@ somebody opens its page:
 | Podcasts | Podchaser with its free key, or else the average of the last reviews written on Apple Podcasts |
 
 Fewer than five votes are not a rating. Only sources that a library of yours uses are asked, in the language of the book. A series of books has the
-average of its books. What was not found is looked for again after a month. **Administration › Metadata › Ratings** shows how many are left, looks
-again now, or turns it off. A rating that you wrote yourself is locked like every other field.
+average of its books. What was not found is looked for again after a month. **Administration › Metadata › Authors and works › Ratings** shows how many
+are left, looks again now, or turns it off. A rating that you write yourself (**⋮ › Edit metadata**) is locked like every other field.
 
 ### The kinds of pictures
 

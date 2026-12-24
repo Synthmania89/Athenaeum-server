@@ -10,6 +10,10 @@ namespace AthenaeumServer.Api;
 
 public static class AdminEndpoints
 {
+    // A rating out of ten, written by hand; zero takes it away.
+    private static bool Written(double? now, double? before) => now is { } n && Math.Abs(n - (before ?? 0)) > .001;
+    private static double? Out(double rating) => rating <= 0 ? null : Math.Round(Math.Min(rating, 10), 1);
+
     public static void MapAdmin(this IEndpointRouteBuilder app)
     {
         var admin = app.MapGroup("/api/admin").RequireAuthorization("admin");
@@ -188,6 +192,7 @@ public static class AdminEndpoints
             if (input.Year != null && input.Year != (s.Year ?? 0)) { s.Year = input.Year == 0 ? null : input.Year; locks.Add("year"); }
             Set("status", input.Status, () => s.Status ?? "", v => s.Status = NullIfEmpty(v!));
             Set("ageRating", input.AgeRating, () => s.AgeRating ?? "", v => s.AgeRating = NullIfEmpty(v!));
+            if (Written(input.Rating, s.Rating)) { (s.Rating, s.Sources) = (Out(input.Rating!.Value), Metadata.RatingService.Unsaid(s.Sources)); locks.Add("rating"); }
             // Empty: worked out again.
             if (input.Origin != null) s.Origin = input.Origin is { Length: 2 } o ? o.ToLowerInvariant() : null;
             if (input.ReadingMode != null) s.ReadingMode = Media.Reading.Clean(input.ReadingMode);
@@ -222,11 +227,14 @@ public static class AdminEndpoints
             if (input.SagaNumber != null && input.SagaNumber != i.SagaNumber) { i.SagaNumber = input.SagaNumber < 0 ? null : input.SagaNumber; locks.Add("saga"); }
             if (input.Year != null && input.Year != (i.Year ?? 0)) { i.Year = input.Year == 0 ? null : input.Year; locks.Add("year"); }
             if (input.Number != null && input.Number != i.Number) { i.Number = input.Number < 0 ? null : input.Number; i.NumberKind = input.NumberKind ?? i.NumberKind; locks.Add("number"); }
+            var rated = Written(input.Rating, i.Rating);
+            if (rated) { (i.Rating, i.Sources) = (Out(input.Rating!.Value), Metadata.RatingService.Unsaid(i.Sources)); locks.Add("rating"); }
             i.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
             var people = false;
             foreach (var (field, value, now) in new[] { ("authors", input.Authors, i.Authors), ("artists", input.Artists, i.Artists), ("narrators", input.Narrators, i.Narrators), ("guests", input.Guests, i.Guests) })
                 if (value != null && value != (now ?? "")) { await Metadata.MetadataService.WriteAsync(db, i.Series!, i, field, NullIfEmpty(value), ct); people = true; }
             await db.SaveChangesAsync(ct);
+            if (rated && Metadata.MetadataService.PerItem(i.Series!.Library!.Kind)) await Metadata.RatingService.AverageAsync(db, i.SeriesId, ct);
             if (people) await catalog.IndexNowAsync(i.SeriesId, CancellationToken.None);
             cache.Remove($"item:{id}");
             return Results.NoContent();

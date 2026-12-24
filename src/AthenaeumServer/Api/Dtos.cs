@@ -97,10 +97,10 @@ public record LibraryInput(string Name, LibraryKind Kind, List<string> Paths, in
 
 public record SeriesEditInput(string? Name, string? OriginalName, string? Summary, string? Authors, string? Narrators, string? Genres,
     string? Tags, string? Publisher, string? Language, int? Year, string? Status, string? AgeRating, List<string>? LockedFields,
-    string? Origin = null, string? ReadingMode = null, string? Artists = null);
+    string? Origin = null, string? ReadingMode = null, string? Artists = null, double? Rating = null);
 
 public record ItemEditInput(string? Title, double? Number, NumberKind? NumberKind, string? Summary, string? Authors, string? Narrators,
-    string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields, string? Saga = null, double? SagaNumber = null, string? Artists = null, string? Guests = null);
+    string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields, string? Saga = null, double? SagaNumber = null, string? Artists = null, string? Guests = null, double? Rating = null);
 
 public static class Map
 {

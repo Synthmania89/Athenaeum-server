@@ -1303,5 +1303,6 @@ const ja: Record<string, string> = {
   'Les plus anciens d\'abord': '古い順',
   'Note du podcast': 'ポッドキャストの評価',
   'Note de l\'épisode': 'エピソードの評価',
+  'Note (sur 10)': '評価（10点満点）',
 }
 export default ja

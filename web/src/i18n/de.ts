@@ -1303,5 +1303,6 @@ const de: Record<string, string> = {
   'Les plus anciens d\'abord': 'Älteste zuerst',
   'Note du podcast': 'Bewertung des Podcasts',
   'Note de l\'épisode': 'Bewertung der Folge',
+  'Note (sur 10)': 'Bewertung (von 10)',
 }
 export default de

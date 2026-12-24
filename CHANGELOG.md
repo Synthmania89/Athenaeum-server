@@ -10,7 +10,8 @@
 - **Podcasts**: [Podchaser](https://www.podchaser.com/) has the general opinion, with its free key in *Administration › Metadata*. Without it,
   Athenaeum takes the average of the last reviews *written* on Apple Podcasts. People who write are often harder to please than people who only tap a
   star, so that number can be low.
-- *Administration › Metadata › Ratings* shows where it is, starts it again, or turns it off. A rating that you wrote yourself is never touched.
+- *Administration › Metadata › Authors and works › Ratings* shows where it is, starts it again, or turns it off.
+- **You can write a rating yourself**, for a series, a book or an episode: **⋮ › Edit metadata**. No source changes it any more.
 
 **What is new is new**
 - **The carousel shows the thing itself**: the last episode of a podcast, the last volume of a series, with its own title, text, date and button, and

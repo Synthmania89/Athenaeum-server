@@ -132,7 +132,7 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
     }
 
     /// <summary>The rating of a series of books is the average of theirs, unless it has one of its own.</summary>
-    private static async Task AverageAsync(AppDb db, int id, CancellationToken ct)
+    internal static async Task AverageAsync(AppDb db, int id, CancellationToken ct)
     {
         var s = await db.Series.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (s == null || s.LockedFields.Split(',').Contains("rating") || (s.Rating != null && MetadataService.ParseIds(s.Sources).ContainsKey("rating"))) return;
@@ -142,6 +142,8 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Written by hand: no source is behind it any more.</summary>
+    internal static string Unsaid(string sources) { var of = MetadataService.ParseIds(sources); return of.Remove("rating") ? JsonSerializer.Serialize(of) : sources; }
     private static string From(string sources, string key) { var of = MetadataService.ParseIds(sources); of["rating"] = key; return JsonSerializer.Serialize(of); }
 
     /// <summary>Waiting: a source could not answer for now, and it might have known. It is asked again two hours later.</summary>

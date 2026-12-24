@@ -1303,5 +1303,6 @@ const ru: Record<string, string> = {
   'Les plus anciens d\'abord': 'Сначала старые',
   'Note du podcast': 'Оценка подкаста',
   'Note de l\'épisode': 'Оценка выпуска',
+  'Note (sur 10)': 'Оценка (из 10)',
 }
 export default ru

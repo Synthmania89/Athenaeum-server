@@ -76,7 +76,8 @@ public static class BookPictures
     /// <summary>A series without a cover of its own wears that of its first book: it follows when that one changes.</summary>
     public static async Task LeadAsync(AppDb db, Series s, Item i, CancellationToken ct)
     {
-        if (s.CoverLocked) return;
+        // The picture of an episode is not that of its show.
+        if (s.CoverLocked || await db.Libraries.AnyAsync(l => l.Id == s.LibraryId && l.Kind == LibraryKind.Podcast, ct)) return;
         var lead = await db.Items.Where(x => x.SeriesId == s.Id && !x.IsSpecial).OrderBy(x => x.SortKey).Select(x => x.Id).FirstOrDefaultAsync(ct);
         if (lead == i.Id || s.ItemCount == 1) (s.CoverKey, s.CoverBlurhash, s.CoverAspect) = (i.CoverKey, i.CoverBlurhash, i.CoverAspect);
     }

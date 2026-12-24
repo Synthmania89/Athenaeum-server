@@ -95,7 +95,7 @@ Three ways of drawing, three ways of reading. **Athenaeum tells them apart, and 
 
 ### Podcasts
 
-<img src="docs/images/podcast.webp" alt="A podcast, with one of its episodes playing">
+<img src="docs/images/podcast.webp" alt="The page of a podcast: its host and guests, then its episodes in a list, each with its picture, date, rating, summary and guests">
 
 Podcasts are at home here, with a type of library of their own, not squeezed in among the audiobooks.
 
@@ -103,14 +103,21 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
   your subscriptions from another app with an OPML file. For each show: every episode, the latest ones, or only those you pick,
   and how many to keep.
 - **Your own files too**: a folder of episodes is a show like any other.
-- **A page for each show**: cover, summary, genres, rating, and its episodes in a list, the newest first, each with what it is about and who
-  speaks.
+- **A page for each show**: cover, summary, genres, rating, hosts and guests. Below, **its episodes in a list**: the picture on the side, then the
+  title, the day, the rating, what it is about and who speaks, with their faces. One button plays it, right there. A long show has a filter, by title,
+  guest or subject, and thousands of episodes come as you go down.
 - **A page for each episode**, with its own title, notes, date and picture, and **its guests**. They come from the feed of the show, then from
   Apple Podcasts and Podcast Index. Shows are recognized through these, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
+- **The last episode in the carousel**: what is new on the home page is the episode itself, and not only the show.
 - **The same player as audiobooks**: chapters, speed, sleep timer, your place in every episode, the visualizer, and the lock
   screen of your phone.
 - With Enhanced, **skip the first seconds** of every episode, where the jingle and the ads live, and put bookmarks on the
   good parts.
+
+<table><tr>
+<td width="73%"><img src="docs/images/episode.webp" alt="The page of one episode, with its picture, its notes, its host and its two guests"><br><sub>One episode has its own page</sub></td>
+<td width="27%"><img src="docs/images/episodes-phone.webp" alt="The same list of episodes on a phone"><br><sub>The list, on a phone</sub></td>
+</tr></table>
 
 ### Read and listen at the same time
 
