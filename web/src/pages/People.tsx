@@ -58,7 +58,7 @@ export function PersonPage() {
   const { id } = useParams({ strict: false }) as { id: string }
   const me = useMe()
   const { data: p, isLoading } = useQuery({ queryKey: ['person', Number(id)], queryFn: () => api.get<PersonData>(`api/people/${id}`), retry: false })
-  const [more, setMore] = useState(false)
+  const [more, setMore] = useState(true)
   if (isLoading) return <div className="pt-24"><Spinner /></div>
   if (!p) return <div className="pt-28 text-center text-dim"><Owl pose="oops" size={260} className="mb-4" />{t('Page introuvable.')}</div>
   const years = p.born && p.died ? `${p.born} – ${p.died}` : p.born ? t('Naissance : {y}', { y: p.born }) : p.died ? `† ${p.died}` : null
@@ -81,7 +81,7 @@ export function PersonPage() {
               <div className="mt-5 max-w-4xl">
                 <p className={`prose-summary ${more ? '' : 'line-clamp-5'}`}>{p.summary}</p>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm md:justify-start">
-                  {long && <button className="text-[.95rem] font-semibold text-accent hover:underline" onClick={() => setMore(v => !v)}>{more ? t('Moins') : t('Plus')}</button>}
+                  {long && <button className="text-[.95rem] font-semibold text-accent hover:underline" onClick={() => setMore(v => !v)}>{more ? t('Réduire') : t('Tout lire')}</button>}
                   {p.summaryCredit && (p.summaryUrl ? <a href={p.summaryUrl} target="_blank" rel="noreferrer" className="text-dim hover:text-accent">{p.summaryCredit}</a> : <span className="text-dim">{p.summaryCredit}</span>)}
                 </div>
               </div>

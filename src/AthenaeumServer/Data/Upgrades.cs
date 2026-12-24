@@ -86,6 +86,13 @@ public static class Upgrades
             }
             db.Settings.Add(new Setting { Key = "upgrade.people", Value = "2.3.0" });
         }
+        // 2.3.1: the year 101 was the date that Calibre writes when it does not know it.
+        if (await db.Settings.FindAsync("upgrade.years") == null)
+        {
+            await db.Items.Where(i => i.Year == 101 && !i.LockedFields.Contains("year")).ExecuteUpdateAsync(u => u.SetProperty(i => i.Year, (int?)null).SetProperty(i => i.MetadataCheckedAt, (DateTime?)null));
+            await db.Series.Where(s => s.Year == 101 && !s.LockedFields.Contains("year")).ExecuteUpdateAsync(u => u.SetProperty(s => s.Year, s => db.Items.Where(i => i.SeriesId == s.Id).Min(i => i.Year)));
+            db.Settings.Add(new Setting { Key = "upgrade.years", Value = "2.3.1" });
+        }
         await db.SaveChangesAsync();
         // 1.6.2: a podcast has episodes, not volumes.
         await db.Items.Where(i => i.NumberKind != NumberKind.None && i.NumberKind != NumberKind.Episode && db.Libraries.Any(l => l.Id == i.LibraryId && l.Kind == LibraryKind.Podcast))

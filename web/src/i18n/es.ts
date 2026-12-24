@@ -1231,7 +1231,6 @@ const es: Record<string, string> = {
   'Ajouter un thème musical': 'Añadir un tema musical',
   'Thème musical': 'Tema musical',
   'Identifier l\'épisode': 'Identificar el episodio',
-  'Ajouter un auteur': 'Añadir un autor',
   'Auteurs, artistes et voix': 'Autores, artistas y voces',
   'Fiche vidée. « Identifier » permet de choisir la bonne.': 'Ficha vaciada. «Identificar» permite elegir la correcta.',
   'Cette fiche n\'a ni photo ni biographie.': 'Esta ficha no tiene foto ni biografía.',
@@ -1286,5 +1285,7 @@ const es: Record<string, string> = {
   'La fiche d\'un seul livre, pour toute la page.': 'La ficha de un solo libro, para toda la página.',
   'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'Ninguna saga con ese nombre. Pruebe su nombre en otro idioma.',
   'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'Ninguna saga con ese nombre exacto. Las más parecidas y las demás del mismo autor:',
+  'Réduire': 'Mostrar menos',
+  'Tout lire': 'Leer todo',
 }
 export default es

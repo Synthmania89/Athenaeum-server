@@ -1,5 +1,13 @@
 # Changes
 
+## 2.3.1
+
+- **The people of a book are shown once**: with their portraits, under the summary. The badges next to the title and the names in the panel on the
+  side are gone. An administrator adds somebody with the **+** at the end of the row.
+- **Summaries are open** when the page opens. *Show less*, under a long one, folds it.
+- One person whose name is written both ways in the files of a series, *Robin Hobb* and *Hobb Robin*, is one person.
+- Books that Calibre gave no date to no longer say *101*.
+
 ## 2.3.0
 
 **The people behind your books**

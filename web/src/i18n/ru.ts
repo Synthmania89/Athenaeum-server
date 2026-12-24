@@ -1231,7 +1231,6 @@ const ru: Record<string, string> = {
   'Ajouter un thème musical': 'Добавить музыкальную тему',
   'Thème musical': 'Музыкальная тема',
   'Identifier l\'épisode': 'Определить выпуск',
-  'Ajouter un auteur': 'Добавить автора',
   'Auteurs, artistes et voix': 'Авторы, художники и голоса',
   'Fiche vidée. « Identifier » permet de choisir la bonne.': 'Страница очищена. «Определить» позволит выбрать правильную.',
   'Cette fiche n\'a ni photo ni biographie.': 'В этой записи нет ни фото, ни биографии.',
@@ -1286,5 +1285,7 @@ const ru: Record<string, string> = {
   'La fiche d\'un seul livre, pour toute la page.': 'Карточка одной книги для всей страницы.',
   'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'Цикл с таким названием не найден. Попробуйте название на другом языке.',
   'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'Цикла с точно таким названием нет. Самые похожие и другие циклы того же автора:',
+  'Réduire': 'Свернуть',
+  'Tout lire': 'Читать полностью',
 }
 export default ru

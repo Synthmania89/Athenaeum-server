@@ -1222,7 +1222,6 @@ const en: Record<string, string> = {
   'Ajouter un thème musical': 'Add a theme song',
   'Thème musical': 'Theme song',
   'Identifier l\'épisode': 'Identify the episode',
-  'Ajouter un auteur': 'Add an author',
   'Auteurs, artistes et voix': 'Authors, artists and voices',
   'Fiche vidée. « Identifier » permet de choisir la bonne.': 'Page cleared. “Identify” lets you choose the right one.',
   'Cette fiche n\'a ni photo ni biographie.': 'This entry has no photo and no biography.',
@@ -1277,5 +1276,7 @@ const en: Record<string, string> = {
   'La fiche d\'un seul livre, pour toute la page.': 'The page of one book, for the whole page.',
   'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'No saga of that name. Try its name in another language.',
   'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'No saga of that exact name. The closest ones, and the others by the same author:',
+  'Réduire': 'Show less',
+  'Tout lire': 'Read it all',
 }
 export default en

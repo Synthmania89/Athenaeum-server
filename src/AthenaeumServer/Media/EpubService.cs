@@ -100,9 +100,7 @@ public static class EpubService
         var authors = Scanning.Opf.Authors(meta);
         var summary = Dcv("description");
         summary = Metadata.ProviderBase.Plain(summary);
-        int? year = null;
-        var date = Dcv("date");
-        if (date != null && date.Length >= 4 && int.TryParse(date[..4], out var y)) year = y;
+        var year = Scanning.Opf.Year(Dcv("date"));
         var isbn = meta.Elements(Dc + "identifier").Select(e => e.Value.Trim())
             .Select(v => v.Replace("urn:isbn:", "", StringComparison.OrdinalIgnoreCase).Replace("-", ""))
             .FirstOrDefault(v => v.Length is 10 or 13 && v.All(c => char.IsDigit(c) || c == 'X'));

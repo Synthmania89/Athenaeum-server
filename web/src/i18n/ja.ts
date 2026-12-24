@@ -1231,7 +1231,6 @@ const ja: Record<string, string> = {
   'Ajouter un thème musical': 'テーマ曲を追加',
   'Thème musical': 'テーマ曲',
   'Identifier l\'épisode': 'エピソードを識別',
-  'Ajouter un auteur': '著者を追加',
   'Auteurs, artistes et voix': '著者・作画・声の出演',
   'Fiche vidée. « Identifier » permet de choisir la bonne.': '情報を消去しました。「識別」で正しい人物を選べます。',
   'Cette fiche n\'a ni photo ni biographie.': 'この項目には写真も略歴もありません。',
@@ -1286,5 +1285,7 @@ const ja: Record<string, string> = {
   'La fiche d\'un seul livre, pour toute la page.': '1冊の本の情報を、このページ全体に使います。',
   'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'この名前のシリーズはありません。別の言語の名前でお試しください。',
   'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': '同じ名前のシリーズはありません。近いものと、同じ著者の他のシリーズ：',
+  'Réduire': '折りたたむ',
+  'Tout lire': '全文を読む',
 }
 export default ja

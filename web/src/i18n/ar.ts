@@ -1231,7 +1231,6 @@ const ar: Record<string, string> = {
   'Ajouter un thème musical': 'إضافة موسيقى مميّزة',
   'Thème musical': 'الموسيقى المميّزة',
   'Identifier l\'épisode': 'تعريف الحلقة',
-  'Ajouter un auteur': 'إضافة مؤلف',
   'Auteurs, artistes et voix': 'المؤلفون والرسامون والأصوات',
   'Fiche vidée. « Identifier » permet de choisir la bonne.': 'أُفرغت الصفحة. «تعريف» يتيح اختيار الصحيحة.',
   'Cette fiche n\'a ni photo ni biographie.': 'لا صورة ولا سيرة في هذه البطاقة.',
@@ -1286,5 +1285,7 @@ const ar: Record<string, string> = {
   'La fiche d\'un seul livre, pour toute la page.': 'صفحة كتاب واحد، للصفحة كلها.',
   'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'لا توجد سلسلة بهذا الاسم. جرّب اسمها بلغة أخرى.',
   'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'لا توجد سلسلة بهذا الاسم تمامًا. الأقرب إليها، وسلاسل المؤلف الأخرى:',
+  'Réduire': 'عرض أقل',
+  'Tout lire': 'قراءة الكل',
 }
 export default ar

@@ -156,7 +156,7 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 
 The kind of page that films have, for books and audiobooks:
 
-- **Who wrote it, who drew it, who reads it**: each of them has a face next to the title and a page of their own, with a few words and all that you
+- **Who wrote it, who drew it, who reads it**: each of them has a face on the page of the book, and a page of their own, with a few words and all that you
   have of them. When a source forgot somebody, add them yourself.
 - **A theme song**, if you like: a `theme.mp3` in its folder plays softly on its page, and stops as soon as you read or listen.
 - **Its series**, every volume in its place, even when they are in different folders.

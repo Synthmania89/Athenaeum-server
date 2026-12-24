@@ -9,7 +9,8 @@ import { useCardSize } from '../cardSize'
 import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
-import { Makers, PeopleRow, NameLinks } from '../components/People'
+import { PeopleRow } from '../components/People'
+import { Summary } from '../components/Summary'
 import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
@@ -34,7 +35,6 @@ export function SeriesPage() {
   const player = usePlayer()
   const together = useReadAndListen()
   const { data: s, isLoading } = useQuery({ queryKey: ['series', Number(id)], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
-  const [more, setMore] = useState(false)
   const [people, setPeople] = useState(false)
   useInLibrary(s?.libraryId)
   const about = useAbout('series', s?.id)
@@ -84,8 +84,6 @@ export function SeriesPage() {
               {audio ? s.totalDuration > 0 && <span>{formatHours(s.totalDuration)}</span> : s.totalPages > 0 && <span>{t('{n} pages', { n: s.totalPages.toLocaleString(locale()) })}</span>}
               {s.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{s.ageRating}</span></span>}
             </div>
-            {/* The guests of a show are many: they are further down, and on their episodes. */}
-            <Makers people={about?.people.filter(p => p.role !== 'guest')} names={[[s.kind === 'podcast' ? 'host' : 'author', s.authors], ['artist', s.artists], ['narrator', s.narrators]]} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {cont && audio && paired.length > 0 && (
                 <button className="btn btn-primary" onClick={() => void together(cont.id, paired[0].card.id)}>
@@ -125,15 +123,10 @@ export function SeriesPage() {
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
             {s.genres && <div className="mb-5 flex flex-wrap gap-2">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
-            {s.summary ? (
-              <div>
-                <p className={`prose-summary ${more ? '' : 'line-clamp-4'}`}>{s.summary}</p>
-                {s.summary.length > 300 && <button className="mt-2 text-[.95rem] font-semibold text-accent hover:underline" onClick={() => setMore(v => !v)}>{more ? t('Moins') : t('Plus')}</button>}
-              </div>
-            ) : <p className="text-dim">{t('Aucun résumé.')}</p>}
+            {s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
+            <PeopleRow people={about?.people} names={[[s.kind === 'podcast' ? 'host' : 'author', s.authors], ['artist', s.artists], ['narrator', s.narrators]]} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             {/* A single book: link it from here. In a series each book has its own page for it. */}
             {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
-            {about && <PeopleRow people={about.people} />}
             {s.items.length === 1 && <>
               <SagaSection about={about} itemId={s.items[0].id} />
               <SameSection about={about} linked={(s.companions[s.items[0].id] ?? []).map(c => c.card.id)} />
@@ -142,7 +135,6 @@ export function SeriesPage() {
             {s.items.length < 2 && <ExtSections detail={detail} />}
           </div>
           <Details detail={detail} rows={[
-            [s.kind === 'podcast' ? t('Animateurs') : t('Auteurs'), s.authors && <NameLinks names={s.authors} people={about?.people} role={s.kind === 'podcast' ? 'host' : 'author'} />], [t('Artistes'), s.artists && <NameLinks names={s.artists} people={about?.people} role="artist" />], [t('Narrateurs'), s.narrators && <NameLinks names={s.narrators} people={about?.people} role="narrator" />],
             [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
           ]} links={s.links} foot={<CreditsButton about={about} />} />
         </div>

@@ -35,6 +35,13 @@ public static partial class Names
         return b.ToString().Normalize(NormalizationForm.FormC);
     }
 
+    /// <summary>The keys of the same name written the other way round: "Hobb Robin" and "Robin Hobb".</summary>
+    public static List<string> Turned(string name)
+    {
+        var w = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return w.Length is < 2 or > 4 ? [] : new[] { KeyOf(string.Concat(w[1..]) + w[0]), KeyOf(w[^1] + string.Concat(w[..^1])) }.Distinct().Where(k => k != KeyOf(name)).ToList();
+    }
+
     /// <summary>Under its last word: "verne jules". Names in an alphabet of their own stay as they are.</summary>
     public static string SortOf(string name)
     {

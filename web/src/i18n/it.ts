@@ -1231,7 +1231,6 @@ const it: Record<string, string> = {
   'Ajouter un thème musical': 'Aggiungi un tema musicale',
   'Thème musical': 'Tema musicale',
   'Identifier l\'épisode': 'Identifica l\'episodio',
-  'Ajouter un auteur': 'Aggiungi un autore',
   'Auteurs, artistes et voix': 'Autori, artisti e voci',
   'Fiche vidée. « Identifier » permet de choisir la bonne.': 'Scheda svuotata. «Identifica» permette di scegliere quella giusta.',
   'Cette fiche n\'a ni photo ni biographie.': 'Questa scheda non ha né foto né biografia.',
@@ -1286,5 +1285,7 @@ const it: Record<string, string> = {
   'La fiche d\'un seul livre, pour toute la page.': 'La scheda di un solo libro, per tutta la pagina.',
   'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'Nessuna saga con questo nome. Provi il nome in un\'altra lingua.',
   'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'Nessuna saga con questo nome esatto. Le più vicine e le altre dello stesso autore:',
+  'Réduire': 'Mostra meno',
+  'Tout lire': 'Leggi tutto',
 }
 export default it

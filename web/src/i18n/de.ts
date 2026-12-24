@@ -1231,7 +1231,6 @@ const de: Record<string, string> = {
   'Ajouter un thème musical': 'Titelmusik hinzufügen',
   'Thème musical': 'Titelmusik',
   'Identifier l\'épisode': 'Folge identifizieren',
-  'Ajouter un auteur': 'Autor hinzufügen',
   'Auteurs, artistes et voix': 'Autoren, Zeichner und Stimmen',
   'Fiche vidée. « Identifier » permet de choisir la bonne.': 'Eintrag geleert. Mit „Identifizieren“ wählen Sie den richtigen.',
   'Cette fiche n\'a ni photo ni biographie.': 'Dieser Eintrag hat weder Foto noch Biografie.',
@@ -1286,5 +1285,7 @@ const de: Record<string, string> = {
   'La fiche d\'un seul livre, pour toute la page.': 'Der Eintrag eines einzelnen Buches, für die ganze Seite.',
   'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'Keine Reihe mit diesem Namen. Versuchen Sie den Namen in einer anderen Sprache.',
   'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'Keine Reihe mit genau diesem Namen. Die ähnlichsten und die anderen desselben Autors:',
+  'Réduire': 'Weniger anzeigen',
+  'Tout lire': 'Alles lesen',
 }
 export default de

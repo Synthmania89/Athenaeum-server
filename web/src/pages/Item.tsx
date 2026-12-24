@@ -11,7 +11,8 @@ import { playItem, usePlayer } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtSections } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
-import { Makers, PeopleRow, NameLinks } from '../components/People'
+import { PeopleRow } from '../components/People'
+import { Summary } from '../components/Summary'
 import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
@@ -32,7 +33,6 @@ export function ItemPage() {
   const player = usePlayer()
   const together = useReadAndListen()
   const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => freshItem(Number(id)) })
-  const [more, setMore] = useState(false)
   const [people, setPeople] = useState(false)
   useInLibrary(d?.libraryId)
   const about = useAbout('item', d?.card.id)
@@ -76,7 +76,6 @@ export function ItemPage() {
               <span>{(d.size / 1048576).toFixed(d.size > 1073741824 ? 0 : 1)} {t('Mo')}</span>
               {pct > 0 && <span className="font-semibold text-accent">{i.progress?.finished ? t('Terminé') : `${Math.round(pct * 100)} %`}</span>}
             </div>
-            <Makers people={about?.people} names={[[d.kind === 'podcast' ? 'host' : 'author', d.authors], ['artist', d.artists], ['narrator', d.narrators], ['guest', d.guests]]} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {/* With a linked book, play and resume open it too; "audio only" stays one click away. */}
               {audio && d.companions.length > 0 && <button className="btn btn-primary" onClick={() => void together(i.id, d.companions[0].card.id)}><BookOpen size={18} />{pct > 0 && pct < 1 ? t('Reprendre avec le livre') : t('Écouter avec le livre')}</button>}
@@ -104,15 +103,10 @@ export function ItemPage() {
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
             {d.genres && <div className="mb-5 flex flex-wrap gap-2">{d.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
-            {d.summary && !(d.seriesSummary && d.kind === 'podcast') ? (
-              <div>
-                <p className={`prose-summary ${more ? '' : 'line-clamp-4'}`}>{d.summary}</p>
-                {d.summary.length > 300 && <button className="mt-2 text-[.95rem] font-semibold text-accent hover:underline" onClick={() => setMore(v => !v)}>{more ? t('Moins') : t('Plus')}</button>}
-              </div>
-            ) : <p className="text-dim">{d.kind === 'podcast' ? t('Cet épisode n\'a pas encore de fiche.') : t('Aucun résumé.')}{d.kind === 'podcast' && me.isAdmin && <> {t('« Identifier », dans le menu, la cherche sur le net.')}</>}</p>}
+            {d.summary && !(d.seriesSummary && d.kind === 'podcast') ? <Summary key={i.id} text={d.summary} /> : <p className="text-dim">{d.kind === 'podcast' ? t('Cet épisode n\'a pas encore de fiche.') : t('Aucun résumé.')}{d.kind === 'podcast' && me.isAdmin && <> {t('« Identifier », dans le menu, la cherche sur le net.')}</>}</p>}
 
+            <PeopleRow people={about?.people} names={[[d.kind === 'podcast' ? 'host' : 'author', d.authors], ['artist', d.artists], ['narrator', d.narrators], ['guest', d.guests]]} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             {d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}
-            {about && <PeopleRow people={about.people} />}
             <SagaSection about={about} itemId={i.id} />
             <SameSection about={about} linked={d.companions.map(c => c.card.id)} />
             <EditionsSection itemId={i.id} workId={about?.workId} />
@@ -137,8 +131,7 @@ export function ItemPage() {
             <ExtSections detail={detail} />
           </div>
           <Details detail={detail} rows={[
-            [d.kind === 'podcast' ? t('Animateurs') : t('Auteurs'), d.authors && <NameLinks names={d.authors} people={about?.people} role={d.kind === 'podcast' ? 'host' : 'author'} />], [t('Artistes'), d.artists && <NameLinks names={d.artists} people={about?.people} role="artist" />], [t('Narrateurs'), d.narrators && <NameLinks names={d.narrators} people={about?.people} role="narrator" />],
-            [t('Invités'), d.guests && <NameLinks names={d.guests} people={about?.people} role="guest" />], [t('Éditeur'), d.publisher], [t('Langue'), languageName(d.language)], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
+            [t('Éditeur'), d.publisher], [t('Langue'), languageName(d.language)], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
             [t('Publié'), d.publishedAt ? new Date(d.publishedAt).toLocaleDateString(locale(), d.publishedAt.includes('T00:00:00') ? { timeZone: 'UTC' } : undefined) : null],
             [t('Fichier'), me.isAdmin ? d.path : null],
           ]} links={d.links} foot={<CreditsButton about={about} />} />

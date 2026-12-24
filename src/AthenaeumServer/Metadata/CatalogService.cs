@@ -54,6 +54,8 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
     private async Task WalkAsync(CancellationToken ct)
     {
         await Task.Delay(TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("ATHENAEUM_CATALOG_DELAY") is { } d && int.TryParse(d, out var s) ? s : 15), ct);
+        try { await TurnAllAsync(ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "Names written the other way round"); }
         while (!ct.IsCancellationRequested)
         {
             var worked = false;
@@ -164,21 +166,53 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
     {
         foreach (var (names, role) in people)
         {
-            var n = 0;
+            var n = 0; var said = new HashSet<int>();
             foreach (var name in Names.Split(names, reversed))
             {
                 var key = Names.KeyOf(name);
                 if (except?.Contains((key, role)) == true) continue;
                 var person = db.People.Local.FirstOrDefault(p => p.Key == key) ?? await db.People.FirstOrDefaultAsync(p => p.Key == key, ct);
+                // "Hobb Robin", in the file of one book, is the Robin Hobb who wrote the others.
+                if (person is null or { PortraitKey: null, ProviderIds: "{}", LockedFields: "" } && Names.Turned(name) is { Count: > 0 } turned
+                    && await db.People.FirstOrDefaultAsync(p => turned.Contains(p.Key) && (p.PortraitKey != null || p.ProviderIds != "{}") && db.Credits.Any(c => c.PersonId == p.Id && c.SeriesId == seriesId), ct) is { } same) person = same;
                 if (person == null)
                 {
                     person = new Person { Key = key, Name = name, SortName = Names.SortOf(name) };
                     db.People.Add(person);
                     await db.SaveChangesAsync(ct);
                 }
-                db.Credits.Add(new Credit { PersonId = person.Id, SeriesId = seriesId, ItemId = itemId, Role = role, Order = n++ });
+                if (said.Add(person.Id)) db.Credits.Add(new Credit { PersonId = person.Id, SeriesId = seriesId, ItemId = itemId, Role = role, Order = n++ });
             }
         }
+    }
+
+    /// <summary>
+    /// Somebody the sources know takes over what stands under the same name written the other way round, in the series where both are. Elsewhere it may
+    /// be somebody else: Henry James is not James Henry.
+    /// </summary>
+    private async Task TurnAsync(AppDb db, Person p, CancellationToken ct)
+    {
+        var turned = Names.Turned(p.Name);
+        if (turned.Count == 0) return;
+        await _pen.WaitAsync(ct);
+        try
+        {
+            foreach (var other in await db.People.Where(o => turned.Contains(o.Key) && o.Id != p.Id && o.PortraitKey == null && o.ProviderIds == "{}" && o.LockedFields == "").Select(o => o.Id).ToListAsync(ct))
+            {
+                await db.Credits.Where(c => c.PersonId == other && db.Credits.Any(x => x.PersonId == p.Id && x.SeriesId == c.SeriesId && x.ItemId == c.ItemId && x.Role == c.Role)).ExecuteDeleteAsync(ct);
+                await db.Credits.Where(c => c.PersonId == other && db.Credits.Any(x => x.PersonId == p.Id && x.SeriesId == c.SeriesId)).ExecuteUpdateAsync(u => u.SetProperty(c => c.PersonId, p.Id), ct);
+            }
+        }
+        finally { _pen.Release(); }
+    }
+
+    /// <summary>The same for everybody, once when the server starts: names read by an earlier version.</summary>
+    private async Task TurnAllAsync(CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        var strangers = await db.People.AsNoTracking().Where(p => p.PortraitKey == null && p.ProviderIds == "{}" && p.LockedFields == "").Select(p => p.Name).ToListAsync(ct);
+        foreach (var keys in strangers.SelectMany(Names.Turned).Distinct().Chunk(400))
+            foreach (var p in await db.People.AsNoTracking().Where(p => keys.Contains(p.Key) && (p.PortraitKey != null || p.ProviderIds != "{}")).ToListAsync(ct)) await TurnAsync(db, p, ct);
     }
 
     /// <summary>The work this book is a form of: one that has an id in common, or the same title by the same author.</summary>
@@ -319,6 +353,7 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         // A source that was refusing to answer: this one comes back tomorrow, and the others wait a little.
         p.CheckedAt = waiting && found.Count == 0 ? DateTime.UtcNow.AddDays(-89) : DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
+        if (found.Count > 0) await TurnAsync(db, p, ct);
         _refused = waiting;
     }
 

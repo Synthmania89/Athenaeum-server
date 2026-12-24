@@ -74,7 +74,7 @@ public static class LocalMetadata
             }
 
             var yearText = S("publishedYear") ?? S("publishedDate");
-            int? year = yearText is { Length: >= 4 } && int.TryParse(yearText[..4], out var y) ? y : null;
+            var year = Opf.Year(yearText);
 
             var chapters = new List<(string, double, double)>();
             if (doc.RootElement.TryGetProperty("chapters", out var ch) && ch.ValueKind == JsonValueKind.Array)
@@ -108,7 +108,7 @@ public static class LocalMetadata
             string? D(string n) => meta.Elements(dc + n).Select(e => e.Value.Trim()).FirstOrDefault(v => v.Length > 0);
             List<string> Ds(string n) => meta.Elements(dc + n).Select(e => e.Value.Trim()).Where(v => v.Length > 0).Distinct().ToList();
             string? M(string n) => meta.Elements().FirstOrDefault(e => e.Name.LocalName == "meta" && (string?)e.Attribute("name") == n)?.Attribute("content")?.Value;
-            int? year = D("date") is { Length: >= 4 } d && int.TryParse(d[..4], out var y) ? y : null;
+            var year = Opf.Year(D("date"));
             var desc = Metadata.ProviderBase.Plain(D("description"));
             if (desc != null) desc = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(desc, "<[^>]+>", " ")).Trim();
             return new LocalMeta
@@ -128,6 +128,9 @@ public static class LocalMetadata
 /// </summary>
 public static class Opf
 {
+    /// <summary>The year of a date. Calibre writes 0101-01-01 when nobody knows it.</summary>
+    public static int? Year(string? date) => date is { Length: >= 4 } && int.TryParse(date[..4], out var y) && y is not (0 or 101) ? y : null;
+
     private static readonly string[] Writers = ["", "aut", "aqt", "cre", "edt", "com", "lyr", "aui"], Drawers = ["ill", "art", "clr", "cov", "pht", "drm", "penciller", "inker"];
     private static List<(string Name, string Role)> People(XElement meta, string element)
     {
