@@ -134,7 +134,7 @@ public static class BrowseEndpoints
             return Results.Ok(new SeriesDetailDto(s.Id, s.LibraryId, s.Library!.Name, s.Library.Kind, s.Name, s.OriginalName, s.Summary, s.Authors,
                 s.Narrators, s.Genres, s.Tags, s.Publisher, s.Language, s.Year, s.Status, s.AgeRating, s.CoverKey, s.CoverBlurhash, s.CoverAspect,
                 s.ItemCount, s.TotalPages, s.TotalDuration, s.AddedAt, s.UpdatedAt, s.LockedFields, s.ProviderIds, s.CoverLocked,
-                s.BackdropKey, s.BackdropBlurhash, s.Rating, meta.LinksFor(s.ProviderIds), s.MetadataFetchedAt, items.Select(i => Map.Card(i, progress.GetValueOrDefault(i.Id))).ToList(), cont,
+                s.BackdropKey, s.BackdropBlurhash, s.Rating, meta.LinksFor(s.ProviderIds, saga: items.Count > 1 && s.Library!.Kind is LibraryKind.Book or LibraryKind.Audiobook), s.MetadataFetchedAt, items.Select(i => Map.Card(i, progress.GetValueOrDefault(i.Id))).ToList(), cont,
                 await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats)
             {
                 Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Artists = s.Artists, Theme = ThemeEndpoints.Url(s), Banner = s.BannerKey, Poster = PosterOf(s, settings),

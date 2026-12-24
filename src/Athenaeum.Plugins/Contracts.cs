@@ -182,6 +182,26 @@ public record PersonQuery(string Name, string Role, IReadOnlyList<string> Titles
     public string? About { get; init; }
 }
 
+/// <summary>One volume of a series of books. OtherTitles: its names in other languages. Summary: its text, when it comes along with the series (server 2.3).</summary>
+public record SeriesVolume(string Title, double? Number = null, int? Year = null, string? ExternalId = null)
+{
+    public IReadOnlyList<string> OtherTitles { get; init; } = [];
+    public string? Summary { get; init; }
+}
+
+/// <summary>A series of books as a whole, a saga or a trilogy: its own title, text, authors and pictures, and its volumes in their order (server 2.3).</summary>
+public record BookSeriesResult(MetadataResult Entry, IReadOnlyList<SeriesVolume> Volumes);
+
+/// <summary>Optional: a source that has a page for a series of books, and not only for each book (server 2.3).</summary>
+public interface IBookSeriesProvider
+{
+    Task<IReadOnlyList<MetadataCandidate>> SearchSeriesAsync(MetadataQuery query, CancellationToken ct);
+    /// <summary>Null when this number is that of a book, or of anything that is not a series.</summary>
+    Task<BookSeriesResult?> GetSeriesAsync(string externalId, CancellationToken ct);
+    /// <summary>Its page, when it is not at the same place as that of a book.</summary>
+    string? SeriesUrlFor(string externalId) => null;
+}
+
 /// <summary>One episode of a podcast to look for (server 2.3).</summary>
 public record EpisodeQuery(string Show, string Title)
 {

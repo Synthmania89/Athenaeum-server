@@ -8,7 +8,7 @@ import { useInLibrary } from '../here'
 import { useCardSize } from '../cardSize'
 import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
-import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
+import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
 import { Makers, PeopleRow, NameLinks } from '../components/People'
 import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
@@ -150,6 +150,7 @@ export function SeriesPage() {
         <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />
         {specials.length > 0 && <ItemSection title={t('Hors-série')} items={specials} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
         {s.kind === 'podcast' && <FeedSection seriesId={s.id} library={s.libraryId} rss={ids(s.providerIds).rss} />}
+        {s.items.length > 1 && (s.kind === 'book' || s.kind === 'audiobook') && s.providerIds !== '{}' && <VolumesSection seriesId={s.id} />}
         {/* The volumes first, then what plugins add (reviews, bookmarks). */}
         {s.items.length > 1 && <ExtSections detail={detail} />}
       </div>

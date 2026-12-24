@@ -51,6 +51,8 @@ export interface ItemDetail {
   /** The summary is that of the series: this one has none of its own. */
   seriesSummary: boolean
 }
+/** A book of a saga, and the one of the library that it is. */
+export interface SagaVolume { number: number | null; title: string; year: number | null; itemId: number | null }
 /** The other form of the same book: the text of an audiobook, or the audiobook of a text. */
 export interface Companion { card: ItemCard; seriesName: string; libraryName: string; libraryId: number; kind: LibraryKind; authors: string | null; narrators: string | null }
 export interface LinkCandidate { item: Companion; score: number; linked: boolean; linkedTo: number | null }

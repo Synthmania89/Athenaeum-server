@@ -1275,5 +1275,16 @@ const es: Record<string, string> = {
   'Ce fichier n\'est pas de la musique (mp3, ogg, opus, wav, flac ou m4a).': 'Este archivo no es música (mp3, ogg, opus, wav, flac o m4a).',
   'Page de l\'épisode': 'Página del episodio',
   'Quand une série ou un livre en a une. Elle s\'arrête dès que vous lisez ou écoutez quelque chose.': 'Cuando una serie o un libro la tiene. Se detiene en cuanto lee o escucha algo.',
+  'Tous les livres de la saga': 'Todos los libros de la saga',
+  '{n} sur {total} dans la bibliothèque': '{n} de {total} en la biblioteca',
+  'Aucune source ne connaît la liste des livres de cette série.': 'Ninguna fuente conoce la lista de libros de esta serie.',
+  'Dans la bibliothèque': 'En la biblioteca',
+  'Que cherchez-vous ?': '¿Qué busca?',
+  'La série ou la saga': 'La serie o la saga',
+  'Un livre': 'Un libro',
+  'La fiche de la saga elle-même : résumé, auteurs, affiche et ordre des livres. Les livres gardent la leur.': 'La ficha de la saga misma: resumen, autores, portada y orden de los libros. Los libros conservan la suya.',
+  'La fiche d\'un seul livre, pour toute la page.': 'La ficha de un solo libro, para toda la página.',
+  'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'Ninguna saga con ese nombre. Pruebe su nombre en otro idioma.',
+  'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'Ninguna saga con ese nombre exacto. Las más parecidas y las demás del mismo autor:',
 }
 export default es

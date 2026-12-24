@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AthenaeumServer.Metadata;
 
 public record ProviderOrderInput(LibraryKind Kind, List<string> Providers);
-public record MetadataApplyInput(string Provider, string ExternalId, List<FoundAt>? Also = null);
+/// <summary>Saga: a series of books as a whole, and not one of its books.</summary>
+public record MetadataApplyInput(string Provider, string ExternalId, List<FoundAt>? Also = null, bool Saga = false);
 /// <summary>A picture chosen in the "Images" window, with what is known of where it comes from.</summary>
 public record RemoteImageInput(string Url, ImageKind Kind = ImageKind.Cover, string? Provider = null, string? Author = null, string? License = null, string? LicenseUrl = null, string? Page = null)
 {
@@ -38,7 +39,7 @@ public static class MetadataEndpoints
         {
             providers = meta.All.Select(p => new
             {
-                p.Key, p.Name, p.IdLabel, supports = p.Supports.Order(), configured = p.IsConfigured, images = p is IMetadataImageProvider, perItem = p.PerItem,
+                p.Key, p.Name, p.IdLabel, supports = p.Supports.Order(), configured = p.IsConfigured, images = p is IMetadataImageProvider, perItem = p.PerItem, sagas = p is IBookSeriesProvider,
                 custom = p is CustomAbsProvider,
                 description = (p as IMetadataProviderSetup)?.Description, signupUrl = (p as IMetadataProviderSetup)?.SignupUrl,
                 keyNeed = (p as IMetadataProviderSetup)?.KeyNeed ?? KeyNeed.None, pluginId = (p as IMetadataProviderSetup)?.SettingsPluginId,
@@ -105,11 +106,11 @@ public static class MetadataEndpoints
         // ---------------- series
         var series = admin.MapGroup("/series/{id:int}");
         series.MapPost("/identify", async (int id, IdentifyInput input, MetadataService meta, CancellationToken ct) =>
-            Results.Ok(await meta.FindSeriesAsync(id, input, ct)));
+            Results.Ok(input.Saga ? await meta.FindSagaAsync(id, input, ct) : await meta.FindSeriesAsync(id, input, ct)));
         // What was chosen is kept even when the page is closed before the end, and its people are on the page that is drawn next.
         series.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CatalogService catalog) =>
         {
-            if (!await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also)) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
+            if (!(input.Saga ? await meta.ApplySagaAsync(id, input.Provider, input.ExternalId, input.Also, CancellationToken.None) : await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also))) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
             await catalog.IndexNowAsync(id, CancellationToken.None);
             return Results.NoContent();
         });

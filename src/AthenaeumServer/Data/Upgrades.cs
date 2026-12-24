@@ -76,6 +76,8 @@ public static class Upgrades
             {
                 // Asked once more by their ids: a source that knows who wrote and who drew puts them apart.
                 await db.Series.Where(s => s.MetadataFetchedAt != null && s.Library!.Kind != LibraryKind.Book && s.Library.Kind != LibraryKind.Audiobook).ExecuteUpdateAsync(u => u.SetProperty(s => s.MetadataCheckedAt, (DateTime?)null));
+                // Sagas and trilogies have a page of their own now.
+                await db.Series.Where(s => s.ItemCount > 1 && (s.Library!.Kind == LibraryKind.Book || s.Library.Kind == LibraryKind.Audiobook)).ExecuteUpdateAsync(u => u.SetProperty(s => s.MetadataCheckedAt, (DateTime?)null));
                 // Every name is read again: a book that was identified while the index was passing over it could be left without its authors.
                 await db.Series.ExecuteUpdateAsync(u => u.SetProperty(s => s.Indexed, false));
                 await db.Items.ExecuteUpdateAsync(u => u.SetProperty(i => i.Indexed, false));

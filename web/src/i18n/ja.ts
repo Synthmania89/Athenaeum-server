@@ -1275,5 +1275,16 @@ const ja: Record<string, string> = {
   'Ce fichier n\'est pas de la musique (mp3, ogg, opus, wav, flac ou m4a).': 'このファイルは音楽ではありません（mp3、ogg、opus、wav、flac、m4a）。',
   'Page de l\'épisode': 'エピソードのページ',
   'Quand une série ou un livre en a une. Elle s\'arrête dès que vous lisez ou écoutez quelque chose.': 'シリーズや本にテーマ曲がある場合に流れます。読書や再生を始めると止まります。',
+  'Tous les livres de la saga': 'シリーズの全巻',
+  '{n} sur {total} dans la bibliothèque': 'ライブラリに {total} 冊中 {n} 冊',
+  'Aucune source ne connaît la liste des livres de cette série.': 'このシリーズの一覧を持つ情報源がありません。',
+  'Dans la bibliothèque': 'ライブラリにあります',
+  'Que cherchez-vous ?': '何を探しますか？',
+  'La série ou la saga': 'シリーズ全体',
+  'Un livre': '1冊の本',
+  'La fiche de la saga elle-même : résumé, auteurs, affiche et ordre des livres. Les livres gardent la leur.': 'シリーズ全体の情報（あらすじ、著者、表紙、巻の順番）。各巻の情報はそのまま残ります。',
+  'La fiche d\'un seul livre, pour toute la page.': '1冊の本の情報を、このページ全体に使います。',
+  'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'この名前のシリーズはありません。別の言語の名前でお試しください。',
+  'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': '同じ名前のシリーズはありません。近いものと、同じ著者の他のシリーズ：',
 }
 export default ja

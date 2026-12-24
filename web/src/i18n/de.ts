@@ -1275,5 +1275,16 @@ const de: Record<string, string> = {
   'Ce fichier n\'est pas de la musique (mp3, ogg, opus, wav, flac ou m4a).': 'Diese Datei ist keine Musik (mp3, ogg, opus, wav, flac oder m4a).',
   'Page de l\'épisode': 'Seite der Folge',
   'Quand une série ou un livre en a une. Elle s\'arrête dès que vous lisez ou écoutez quelque chose.': 'Wenn eine Reihe oder ein Buch eine hat. Sie endet, sobald Sie etwas lesen oder hören.',
+  'Tous les livres de la saga': 'Alle Bücher der Reihe',
+  '{n} sur {total} dans la bibliothèque': '{n} von {total} in der Bibliothek',
+  'Aucune source ne connaît la liste des livres de cette série.': 'Keine Quelle kennt die Liste der Bücher dieser Reihe.',
+  'Dans la bibliothèque': 'In der Bibliothek',
+  'Que cherchez-vous ?': 'Was suchen Sie?',
+  'La série ou la saga': 'Die Reihe oder Saga',
+  'Un livre': 'Ein Buch',
+  'La fiche de la saga elle-même : résumé, auteurs, affiche et ordre des livres. Les livres gardent la leur.': 'Der Eintrag der Reihe selbst: Beschreibung, Autoren, Titelbild und Reihenfolge der Bücher. Die Bücher behalten ihren eigenen.',
+  'La fiche d\'un seul livre, pour toute la page.': 'Der Eintrag eines einzelnen Buches, für die ganze Seite.',
+  'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'Keine Reihe mit diesem Namen. Versuchen Sie den Namen in einer anderen Sprache.',
+  'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'Keine Reihe mit genau diesem Namen. Die ähnlichsten und die anderen desselben Autors:',
 }
 export default de

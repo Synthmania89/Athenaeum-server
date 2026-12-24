@@ -128,6 +128,13 @@ public static class CatalogEndpoints
             var only = MetadataService.PerItem(s.Library!.Kind) && s.ItemCount == 1 ? await db.Items.AsNoTracking().FirstOrDefaultAsync(x => x.SeriesId == id, ct) : null;
             return Results.Ok(await AboutAsync(db, users, meta, catalog, settings, ctx.User.UserId(), s, only, ct));
         });
+        // Every volume of the saga, those that are missing too. Asked when the page is open, and kept by the sources' cache.
+        api.MapGet("/series/{id:int}/volumes", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CancellationToken ct) =>
+        {
+            var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (s == null || !users.CanOpen(ctx.User.UserId(), s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
+            return Results.Ok(await meta.SagaVolumesAsync(id, ct) ?? []);
+        });
         api.MapGet("/items/{id:int}/editions", async (int id, HttpContext ctx, UserService users, AppDb db, CatalogService catalog, MetadataService meta, CancellationToken ct) =>
         {
             var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);

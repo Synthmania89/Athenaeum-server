@@ -334,6 +334,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                         if (e.Subjects.Count > 0) it.Genres = string.Join(", ", e.Subjects.Take(8));
                         d.MetaSeries = e.Series;
                         d.MetaSeriesIndex = e.SeriesIndex;
+                        if (!string.IsNullOrWhiteSpace(e.Series)) (it.Saga, it.SagaNumber) = (e.Series.Trim(), e.SeriesIndex);
                         if (it.Number == null && e.SeriesIndex != null) { it.Number = e.SeriesIndex; it.NumberKind = NumberKind.Volume; }
                     }
                     if (e.CoverEntry != null) cover = EpubService.ReadEntry(c.Path, e.CoverEntry);
@@ -423,6 +424,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             if (local.Genres.Count > 0) it.Genres = string.Join(", ", local.Genres);
             d.MetaSeries = local.Series;
             d.MetaSeriesIndex = local.SeriesIndex;
+            if (!string.IsNullOrWhiteSpace(local.Series)) (it.Saga, it.SagaNumber) = (local.Series.Trim(), local.SeriesIndex);
             if (local.SeriesIndex != null && it.Number == null) { it.Number = local.SeriesIndex; it.NumberKind = NumberKind.Volume; }
         }
 
@@ -548,9 +550,11 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         var themes = new Themes.Finder(lib.PathList);
         foreach (var s in all)
         {
+            // Files without a number, of one saga that has a place for each of them.
+            var saga = s.Items.Count > 1 && s.Items.All(i => i.Number == null && i.SagaNumber != null && i.Saga != null) && s.Items.Select(i => Metadata.MetadataService.SagaKey(i.Saga)).Distinct().Count() == 1;
             var ordered = s.Items
                 .OrderBy(i => i.IsSpecial)
-                .ThenBy(i => i.Number ?? (lib.Kind is LibraryKind.Audiobook or LibraryKind.Podcast ? i.Year ?? double.MaxValue : double.MaxValue))
+                .ThenBy(i => i.Number ?? (saga ? i.SagaNumber : null) ?? (lib.Kind is LibraryKind.Audiobook or LibraryKind.Podcast ? i.Year ?? double.MaxValue : double.MaxValue))
                 .ThenBy(i => i.FileName, NaturalComparer.Instance)
                 .ToList();
             if (lib.Kind == LibraryKind.Podcast) ordered = s.Items.OrderByDescending(i => i.PublishedAt).ThenBy(i => i.FileName, NaturalComparer.Instance).ToList();
@@ -627,7 +631,8 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         src.Authors = Pick("authors", src.Authors, target.Authors);
         src.Artists = Pick("artists", src.Artists, target.Artists);
         src.Narrators = Pick("narrators", src.Narrators, target.Narrators);
-        (src.Guests, src.Theme, src.Saga, src.SagaNumber, src.WorkId, src.Sources) = (target.Guests, target.Theme, target.Saga, target.SagaNumber, target.WorkId, target.Sources);
+        if (target.Saga != null || locked.Contains("saga")) (src.Saga, src.SagaNumber) = (target.Saga, target.SagaNumber);
+        (src.Guests, src.Theme, src.WorkId, src.Sources) = (target.Guests, target.Theme, target.WorkId, target.Sources);
         src.Genres = Pick("genres", src.Genres, target.Genres);
         src.Publisher = Pick("publisher", src.Publisher, target.Publisher);
         src.Language = Pick("language", src.Language, target.Language);

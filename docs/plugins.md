@@ -244,6 +244,7 @@ A source can say more (server 2.2). Implement these on the same class, only thos
 | `IPersonProvider` | an author, an artist or a narrator: portrait, biography, dates. You get some of their books, to tell two people of the same name apart. For the host or the guest of a podcast (server 2.3), `About` has what the notes say of them |
 | `IPersonSearch` | everybody that your source has under a name, for an administrator to choose from (server 2.3) |
 | `IEpisodeProvider` | single episodes of podcasts (server 2.3) |
+| `IBookSeriesProvider` | series of books as a whole: their title, text and pictures, and their volumes in order (server 2.3) |
 
 In a `MetadataResult`, `Authors` wrote it and `Artists` drew it: they are shown apart since server 2.3. `InSeries` gives the series of the book and its place in it. In a `RemoteImage`, `Author`, `License`, `LicenseUrl` and `Page` are
 shown under the picture, and `Kind` can be a `Banner`, a `Poster`, an `AudiobookCover` or a `Portrait`.

@@ -160,6 +160,7 @@ The kind of page that films have, for books and audiobooks:
   have of them. When a source forgot somebody, add them yourself.
 - **A theme song**, if you like: a `theme.mp3` in its folder plays softly on its page, and stops as soon as you read or listen.
 - **Its series**, every volume in its place, even when they are in different folders.
+- **A saga or a trilogy has a page too**, with its own summary and poster, its books in their order, and the list of those you do not have yet.
 - **The same book, another way**: the text, the recording and the translation find each other.
 - **Its other editions**, in print, as an ebook or read aloud, with publisher, year, language and ISBN.
 - **Where everything comes from**: each picture keeps its author and its licence, one click away.

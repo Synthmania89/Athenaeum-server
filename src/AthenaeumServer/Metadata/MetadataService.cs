@@ -13,7 +13,7 @@ namespace AthenaeumServer.Metadata;
 public enum RefreshMode { Missing, ReplaceAll }
 
 /// <summary>The "Identify" form: a name and year to search, and/or ids already known.</summary>
-public record IdentifyInput(string? Name = null, int? Year = null, string? Author = null, Dictionary<string, string>? Ids = null, string? Provider = null);
+public record IdentifyInput(string? Name = null, int? Year = null, string? Author = null, Dictionary<string, string>? Ids = null, string? Provider = null, bool Saga = false);
 
 public record RemoteImageDto(string Provider, string ProviderName, string Url, ImageKind Kind, string? Label, string? Language)
 {
@@ -88,14 +88,16 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     /// Answers about the same book become one: the same title without its subtitle, and an author in common. The best answer speaks for the
     /// others, with a cover and a text from another one when it has none.
     /// </summary>
-    internal static List<FoundDto> Together(List<MetadataCandidate> all)
+    internal static List<FoundDto> Together(List<MetadataCandidate> all, bool sagas = false)
     {
+        // "Foundation series" is "Foundation"; and two answers to the very name that was asked for are one, each in its own language.
+        string Key(string t) => sagas ? SagaKey(Bare(t)) : NameParser.Normalize(Bare(t));
         var groups = new List<List<MetadataCandidate>>();
         foreach (var c in all)
         {
-            var title = NameParser.Normalize(Bare(c.Title));
+            var title = Key(c.Title);
             // One entry per source in a group: two at the same source are two different books, or two editions the administrator can choose from.
-            var home = title.Length == 0 ? null : groups.FirstOrDefault(g => g.All(x => x.Provider != c.Provider) && NameParser.Normalize(Bare(g[0].Title)) == title && SameAuthor(g[0].Author, c.Author) switch
+            var home = title.Length == 0 ? null : groups.FirstOrDefault(g => g.All(x => x.Provider != c.Provider) && (Key(g[0].Title) == title || (sagas && c.Score >= .98 && g[0].Score >= .98)) && SameAuthor(g[0].Author, c.Author) switch
             {
                 true => true, false => false, _ => g[0].Year == null || c.Year == null || Math.Abs(g[0].Year!.Value - c.Year.Value) <= 1,
             });
@@ -279,6 +281,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                 await SaveAroundAsync(db, ct);
                 Changed?.Invoke(id);
             }
+            if (await db.Items.CountAsync(x => x.SeriesId == id, ct) > 1) { await MatchSagaAsync(db, s, s.Library, mode == RefreshMode.ReplaceAll, replaceImages, ct); await SaveAroundAsync(db, ct); }
             return true;
         }
         return await MatchSeries(db, s, s.Library, mode, replaceImages, ct);
@@ -366,7 +369,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             var hits = await IdentifyAsync(ProvidersFor(s.Library), SeriesQuery(s, s.Library), ct);
             return [.. gifts, .. hits.Where(h => h.CoverUrl != null).Take(20).Select(h => new RemoteImageDto(h.Provider, NameOf(h.Provider), h.CoverUrl!, ImageKind.Cover, h.Title, null))];
         }
-        return [.. gifts, .. await ImagesFor(ids, ct)];
+        return [.. gifts, .. PerItem(s.Library.Kind) && only == null ? await SagaImagesAsync(ids, ct) : [], .. await ImagesFor(ids, ct)];
     }
 
     /// <summary>What the people who use Athenaeum made for this book.</summary>
@@ -522,7 +525,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                     // Episodes that came since, or that nobody has found.
                     || (lib.Kind == LibraryKind.Podcast && s.MetadataFetchedAt != null && db.Items.Any(i => i.SeriesId == s.Id && i.MetadataFetchedAt == null && (i.MetadataCheckedAt == null || i.MetadataCheckedAt < week)))))
                 .OrderBy(s => s.SortName).Select(s => s.Id).ToListAsync(ct);
-        if (ids.Count == 0) return;
+        // Series of several books have a page of their own.
+        var sagas = !PerItem(lib.Kind) ? [] : await db.Series.Where(s => s.LibraryId == libraryId && s.ItemCount > 1 && (all || s.MetadataCheckedAt == null || (s.ProviderIds == "{}" && s.MetadataCheckedAt < retry))).OrderBy(s => s.SortName).Select(s => s.Id).ToListAsync(ct);
+        if (ids.Count == 0 && sagas.Count == 0) return;
 
         var status = new MetadataJobStatus { Running = true, LibraryId = lib.Id, LibraryName = lib.Name, Mode = mode, Total = ids.Count, StartedAt = DateTime.UtcNow };
         lock (_lock) _status = status;
@@ -562,6 +567,17 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                 log.LogWarning(ex, "Metadata lookup failed for #{Id}", id);
             }
             status.Done++;
+        }
+
+        // After their books, which say who wrote them.
+        foreach (var id in sagas)
+        {
+            ct.ThrowIfCancellationRequested();
+            db.ChangeTracker.Clear();
+            if (await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct) is not { Library: not null } s) continue;
+            status.Current = s.Name;
+            try { if (await MatchSagaAsync(db, s, s.Library, all, replaceImages, ct)) Changed?.Invoke(id); await SaveAroundAsync(db, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { status.Errors++; log.LogWarning(ex, "Series of books #{Id}", id); }
         }
 
         status.Running = false;
@@ -1042,14 +1058,14 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     private string NameOf(string key) => providers.FirstOrDefault(p => p.Key == key)?.Name ?? key;
 
     /// <summary>Links to provider pages, shown on series and book pages.</summary>
-    public List<ExternalLink> LinksFor(string providerIds)
+    public List<ExternalLink> LinksFor(string providerIds, bool saga = false)
     {
         var links = new List<ExternalLink>();
         foreach (var (k, v) in ParseIds(providerIds))
         {
             var p = providers.FirstOrDefault(x => x.Key == k);
             var known = OtherSites.GetValueOrDefault(k);
-            var url = p?.UrlFor(v) ?? known.Url?.Replace("{id}", v);
+            var url = (saga ? (p as IBookSeriesProvider)?.SeriesUrlFor(v) : null) ?? p?.UrlFor(v) ?? known.Url?.Replace("{id}", v);
             if (k == "wikipedia" && v.Split(':', 2) is [{ Length: 2 or 3 } lang, var page]) url = $"https://{lang}.wikipedia.org/wiki/{Uri.EscapeDataString(page)}";
             if (url != null) links.Add(new ExternalLink(k, p?.Name ?? known.Name ?? k, v, url));
         }

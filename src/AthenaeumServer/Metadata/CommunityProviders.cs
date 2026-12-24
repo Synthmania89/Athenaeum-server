@@ -31,6 +31,7 @@ internal static class Services
     public static readonly string BookBrainz = At("BOOKBRAINZ", "https://api.bookbrainz.org/1");
     public static readonly string AudiobookDb = At("AUDIOBOOKDB", "https://api.audiobookdb.org/api");
     public static readonly string TheBookDb = At("THEBOOKDB", "https://www.thebookdb.net/api/json/v2");
+    public static readonly string Hardcover = At("HARDCOVER", "https://api.hardcover.app/v1/graphql");
     public static readonly string Libex = At("LIBEX", "https://libexdb.com");
     public static readonly string Gutendex = At("GUTENDEX", "https://gutendex.com");
     public static readonly string Archive = At("ARCHIVE", "https://archive.org");
@@ -47,8 +48,8 @@ public record Adaptation(string WikidataId, string Imdb, string? Title);
 /// The crossroads of every database: one entry gives the ids of a book at Goodreads, LibraryThing, Open Library, the BnF, Babelio...
 /// and the films made from it. The text is the beginning of the article in Wikipedia.
 /// </summary>
-public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings, CommonsProvider commons, ILogger<WikidataProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(200)), IMetadataProvider, IPersonProvider, IPersonSearch
+public partial class WikidataProvider(IHttpClientFactory http, IPluginSettings settings, CommonsProvider commons, ILogger<WikidataProvider> log)
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(200)), IMetadataProvider, IPersonProvider, IPersonSearch, IBookSeriesProvider
 {
     public string Key => "wikidata";
     protected override TimeSpan Keep => TimeSpan.FromDays(14);
@@ -130,6 +131,53 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
             // The year of the first edition: an old book printed again is not another one.
             return new MetadataCandidate(Key, x.Id, name, year, authors is { Length: > 0 } ? authors : null, null, Text(x.E, "descriptions"), UrlFor(x.Id), Score(q with { Year = null }, name, null, Aliases(x.E)));
         }).ToList();
+    }
+
+    // Series of books and of novels, trilogies, tetralogies, cycles, and the worlds that several of them share.
+    private static readonly string[] Sagas = ["Q277759", "Q1667921", "Q13593966", "Q17710980", "Q17710986", "Q53843792", "Q1194480", "Q559618", "Q20087698", "Q21191270"];
+    [GeneratedRegex(@"\b(series|trilogy|tetralogy|quartet|pentalogy|cycle|saga|universe|sequence|série|trilogie|tétralogie|univers|reihe|zyklus|serie|trilogia|ciclo)\b", RegexOptions.IgnoreCase)] private static partial Regex SaysSeries();
+
+    // Not a film, nor a series on television.
+    private bool IsSaga(JsonElement e) => (Values(e, "P31").Any(Sagas.Contains) || Values(e, "P527").Any() || SaysSeries().IsMatch(Text(e, "descriptions") ?? "")) && !Values(e, "P345").Any(v => v.StartsWith("tt"));
+
+    /// <summary>A series of books, by its name in any language, or by the article that has this name.</summary>
+    public async Task<IReadOnlyList<MetadataCandidate>> SearchSeriesAsync(MetadataQuery q, CancellationToken ct)
+    {
+        var title = q.Title.Replace("\"", " ").Trim();
+        if (title.Length < 2) return [];
+        var kinds = string.Join('|', Sagas.Select(k => "P31=" + k));
+        var ids = await FindAsync($"inlabel:\"{title}\" haswbstatement:{kinds}", 10, ct);
+        if (ids.Count == 0) ids = await FindAsync($"inlabel:\"{title}\" haswbstatement:P50|P170", 10, ct);
+        // "Millennium trilogy" where Wikidata says "Millennium": the search of Wikipedia knows both.
+        if (ids.Count == 0)
+            foreach (var lang in Languages)
+            {
+                var doc = await GetJsonAsync($"{Services.Wikipedia(lang)}/w/api.php?action=query&format=json&generator=search&gsrlimit=6&prop=pageprops&ppprop=wikibase_item&gsrsearch={EscapeDataString($"{title} {q.Author}".Trim())}", ct);
+                if (doc != null && doc.RootElement.TryGetProperty("query", out var found) && found.TryGetProperty("pages", out var pages) && pages.ValueKind == JsonValueKind.Object)
+                    ids.AddRange(pages.EnumerateObject().Select(p => Str(p.Value, "pageprops", "wikibase_item")).OfType<string>());
+            }
+        if (ids.Count == 0) return [];
+        var entries = await EntitiesAsync(ids.Distinct(), "labels|aliases|descriptions|claims", ct);
+        var list = entries.Where(e => IsSaga(e.Value)).ToList();
+        var people = await NamesAsync(list.SelectMany(e => Makers.SelectMany(p => Values(e.Value, p)).Take(3)), ct);
+        return list.Select(e =>
+        {
+            var authors = Makers.SelectMany(p => Values(e.Value, p)).Distinct().Take(3).Select(p => people.GetValueOrDefault(p)).OfType<string>().ToList();
+            return new MetadataCandidate(Key, e.Key, Text(e.Value, "labels") ?? title, Values(e.Value, "P577").Concat(Values(e.Value, "P571")).Select(Year).Where(y => y != null).Min(), authors.Count > 0 ? string.Join(", ", authors) : null, null,
+                Text(e.Value, "descriptions"), UrlFor(e.Key), MetadataService.SagaScore(q, Aliases(e.Value).Prepend(Text(e.Value, "labels") ?? title)));
+        }).ToList();
+    }
+
+    public async Task<BookSeriesResult?> GetSeriesAsync(string id, CancellationToken ct)
+    {
+        if (!Regex.IsMatch(id, @"^Q\d+$") || (await EntitiesAsync([id], "labels|descriptions|claims", ct)).GetValueOrDefault(id) is not { ValueKind: JsonValueKind.Object } e || !IsSaga(e) || await GetAsync(id, ct) is not { } entry) return null;
+        // Its volumes say that they belong to it, and in which place.
+        var ids = await FindAsync($"haswbstatement:P179={id}", 50, ct);
+        var books = ids.Count == 0 ? [] : await EntitiesAsync(ids, "labels|aliases|claims", ct);
+        var volumes = books.Where(b => Text(b.Value, "labels") != null).Select(b => new SeriesVolume(Text(b.Value, "labels")!,
+            Arr(b.Value, "claims", "P179").Where(c => Str(c, "mainsnak", "datavalue", "value", "id") == id).SelectMany(c => Arr(c, "qualifiers", "P1545")).Select(x => Read.Number(Str(x, "datavalue", "value"))).FirstOrDefault(n => n != null),
+            Values(b.Value, "P577").Select(Year).Where(y => y != null).Min(), b.Key) { OtherTitles = Aliases(b.Value).Distinct().Take(100).ToList() }).OrderBy(v => v.Number ?? 999).ThenBy(v => v.Year ?? 9999).ToList();
+        return new BookSeriesResult(entry with { Year = entry.Year ?? volumes.Select(v => v.Year).Where(y => y != null).Min(), TotalVolumes = volumes.Count > 0 ? volumes.Count : null }, volumes);
     }
 
     private async Task<Dictionary<string, string>> NamesAsync(IEnumerable<string> ids, CancellationToken ct)
@@ -295,7 +343,7 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
 
 /// <summary>Inventaire: a community database of books, on top of Wikidata, whose entries anybody can correct (CC0).</summary>
 public class InventaireProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<InventaireProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider, IPersonSearch
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider, IPersonSearch, IBookSeriesProvider
 {
     public string Key => "inventaire";
     protected override TimeSpan Keep => TimeSpan.FromDays(14);
@@ -351,6 +399,67 @@ public class InventaireProvider(IHttpClientFactory http, IPluginSettings setting
         }).ToList();
     }
 
+    /// <summary>The names an entry has, in every language: a series is looked for in one and written in another.</summary>
+    private static IEnumerable<string> Labels(JsonElement e)
+    {
+        if (e.TryGetProperty("labels", out var l) && l.ValueKind == JsonValueKind.Object) foreach (var x in l.EnumerateObject()) if (x.Value.ValueKind == JsonValueKind.String) yield return x.Value.GetString()!;
+        if (e.TryGetProperty("aliases", out var a) && a.ValueKind == JsonValueKind.Object) foreach (var x in a.EnumerateObject()) foreach (var y in Arr(x.Value)) if (y.ValueKind == JsonValueKind.String) yield return y.GetString()!;
+    }
+
+    /// <summary>Series of books, by their name; and those of the author, for a shelf that has a name of its own.</summary>
+    public async Task<IReadOnlyList<MetadataCandidate>> SearchSeriesAsync(MetadataQuery q, CancellationToken ct)
+    {
+        var doc = await GetJsonAsync($"{Services.Inventaire}/api/search?types=series&limit=8&lang={Lang}&search={EscapeDataString(q.Title)}", ct);
+        var hits = doc == null ? [] : Arr(doc.RootElement, "results").Where(r => Str(r, "uri") != null && Str(r, "type") == "serie").ToDictionary(r => Str(r, "uri")!, r => r);
+        var theirs = new List<string>();
+        if (q.Author != null && await GetJsonAsync($"{Services.Inventaire}/api/search?types=humans&limit=3&lang={Lang}&search={EscapeDataString(q.Author)}", ct) is { } who
+            && Arr(who.RootElement, "results").FirstOrDefault(r => NameParser.Normalize(Str(r, "label")) == NameParser.Normalize(q.Author)) is { ValueKind: JsonValueKind.Object } author
+            && await GetJsonAsync($"{Services.Inventaire}/api/entities?action=author-works&uri={EscapeDataString(Str(author, "uri")!)}", ct) is { } works)
+            theirs = Arr(works.RootElement, "series").Select(x => Str(x, "uri")).OfType<string>().Take(15).ToList();
+        var entries = await ByUriAsync(hits.Keys.Concat(theirs), ct);
+        var people = await ByUriAsync(entries.Values.SelectMany(w => Claims(w, "wdt:P50").Take(2)), ct);
+        var pictures = await PicturesAsync(entries.Keys.Where(k => !hits.ContainsKey(k)), ct);
+        return entries.Select(e =>
+        {
+            var authors = string.Join(", ", Claims(e.Value, "wdt:P50").Take(2).Select(a => people.TryGetValue(a, out var p) ? Text(p, "labels") : null).OfType<string>());
+            if (authors.Length == 0 && theirs.Contains(e.Key)) authors = q.Author!;
+            var score = MetadataService.SagaScore(q, Labels(e.Value));
+            // Another series of the same author: worth showing, never taken without asking.
+            if (theirs.Contains(e.Key)) score = Math.Max(score, .4);
+            else if (q.Author != null && authors.Length > 0 && MetadataService.SameAuthor(authors, q.Author) == false) score *= .6;
+            return new MetadataCandidate(Key, e.Key, Text(e.Value, "labels") ?? "?", Claims(e.Value, "wdt:P577").Select(YearOf).FirstOrDefault(), authors is { Length: > 0 } ? authors : null,
+                hits.TryGetValue(e.Key, out var h) ? Picture(Str(h, "image")) : pictures.GetValueOrDefault(e.Key)?.FirstOrDefault(), Text(e.Value, "descriptions"), UrlFor(e.Key), Math.Round(score, 3));
+        }).Where(c => c.Score >= .4).ToList();
+    }
+
+    /// <summary>The covers of the books of a series, those in the right language first.</summary>
+    private async Task<Dictionary<string, List<string>>> PicturesAsync(IEnumerable<string> uris, CancellationToken ct)
+    {
+        var list = uris.Take(15).ToList();
+        if (list.Count == 0 || await GetJsonAsync($"{Services.Inventaire}/api/entities?action=images&uris={EscapeDataString(string.Join('|', list))}", ct) is not { } doc || !doc.RootElement.TryGetProperty("images", out var all) || all.ValueKind != JsonValueKind.Object) return [];
+        return all.EnumerateObject().Where(x => x.Value.ValueKind == JsonValueKind.Object).ToDictionary(x => x.Name, x => x.Value.EnumerateObject().Where(l => l.Value.ValueKind == JsonValueKind.Array).OrderBy(l => l.Name == Lang ? 0 : l.Name == "en" ? 1 : 2)
+            .SelectMany(l => Arr(l.Value)).Where(p => p.ValueKind == JsonValueKind.String).Select(p => Picture(p.GetString())).OfType<string>().Distinct().Take(12).ToList());
+    }
+
+    public async Task<BookSeriesResult?> GetSeriesAsync(string id, CancellationToken ct)
+    {
+        var uri = Regex.IsMatch(id, @"^Q\d+$") ? $"wd:{id}" : id;
+        if ((await ByUriAsync([uri], ct)).Values.FirstOrDefault() is not { ValueKind: JsonValueKind.Object } self || Str(self, "type") != "serie" || await GetAsync(uri, ct) is not { } entry) return null;
+        var parts = await GetJsonAsync($"{Services.Inventaire}/api/entities?action=serie-parts&uri={EscapeDataString(entry.ExternalId)}", ct) is { } doc ? Arr(doc.RootElement, "parts").Where(p => Str(p, "uri") != null).Take(90).ToList() : [];
+        var books = new Dictionary<string, JsonElement>();
+        foreach (var some in parts.Select(p => Str(p, "uri")!).Chunk(30)) foreach (var (k, v) in await ByUriAsync(some, ct)) books[k] = v;
+        var volumes = parts.Where(p => Str(p, "type") != "serie" && books.ContainsKey(Str(p, "uri")!)).Select(p => (P: p, B: books[Str(p, "uri")!])).Where(x => Text(x.B, "labels") != null)
+            .Select(x => new SeriesVolume(Text(x.B, "labels")!, Read.Number(Str(x.P, "ordinal")), YearOf(Str(x.P, "date")), Str(x.P, "uri")) { OtherTitles = Labels(x.B).Distinct().Take(100).ToList() })
+            .OrderBy(v => v.Number ?? 999).ThenBy(v => v.Year ?? 9999).ToList();
+        var covers = (await PicturesAsync([entry.ExternalId], ct)).Values.FirstOrDefault() ?? [];
+        return new BookSeriesResult(entry with
+        {
+            Year = entry.Year ?? volumes.Select(v => v.Year).Where(y => y != null).Min(), TotalVolumes = volumes.Count > 0 ? volumes.Count : null,
+            // What it has of a series itself is most often a photograph of the books on a shelf.
+            Images = [.. covers.Select(u => new RemoteImage(u) { Page = UrlFor(entry.ExternalId) }), .. entry.Images],
+        }, volumes);
+    }
+
     public async Task<IReadOnlyList<PersonCandidate>> SearchPeopleAsync(string name, CancellationToken ct)
     {
         var doc = await GetJsonAsync($"{Services.Inventaire}/api/search?types=humans&limit=10&lang={Lang}&search={EscapeDataString(name)}", ct);
@@ -379,6 +488,9 @@ public class InventaireProvider(IHttpClientFactory http, IPluginSettings setting
         var texts = await GetJsonAsync($"{Services.Inventaire}/api/data?action=summaries&uri={EscapeDataString(uri)}&langs={Lang}|en", ct);
         var summary = texts == null ? null : Arr(texts.RootElement, "summaries").Where(s => Str(s, "text") is { Length: > 60 })
             .OrderBy(s => Str(s, "lang") == Lang ? 0 : 1).Select(s => $"{Plain(Str(s, "text"))}{(Str(s, "name") is { } from ? $"\n\n{from}" : "")}").FirstOrDefault();
+        // Of an article it gives only the title, and its beginning at another address.
+        foreach (var s in texts == null || summary != null ? [] : Arr(texts.RootElement, "summaries").Where(s => Str(s, "sitelink", "title") != null).OrderBy(s => Str(s, "lang") == Lang ? 0 : 1).Take(2))
+            if (await GetJsonAsync($"{Services.Inventaire}/api/data/wp-extract?lang={Str(s, "sitelink", "lang")}&title={EscapeDataString(Str(s, "sitelink", "title")!)}", ct) is { } doc && Str(doc.RootElement, "extract") is { Length: > 60 } text) { summary = $"{text.Trim()}\n\nWikipedia (CC BY-SA)"; break; }
 
         var others = new Dictionary<string, string>();
         if (uri.StartsWith("wd:")) others["wikidata"] = uri[3..];

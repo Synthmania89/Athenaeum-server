@@ -148,6 +148,18 @@ nobody was found, **⋮ › Identify** on that page shows the people of that nam
 **⋮ › Authors and artists**, on the page of a book, says who made it. Type a name, or choose it in the list. What is written there is locked: no source
 changes it any more. On a comic, the authors of the series count for all its volumes; those of one volume are written on the page of that volume.
 
+### Sagas and trilogies
+
+A folder with several books is a series, and a series has a page of its own. **⋮ › Identify** on that page looks for *the series or saga*: its summary,
+its authors, its poster and the order of its books. The books keep their own pages. The same window can look for *one book* instead, for a folder that
+holds a single novel in several files.
+
+Inventaire, Wikidata, Hardcover (with its key) and Audible know series. A new server does not ask Audible until you add it to an order, and it is often
+the only one that knows a very large saga, such as *Realm of the Elderlings*. When no source has a text for the whole, the page shows that of the first
+volume.
+
+A scan does the same by itself for a series that nobody has identified, when the name and the author agree and at least one of its books is in the list.
+
 **Administration › Metadata › Authors and works** also lists the books that you hold twice. Two readings of the same book are not a double.
 
 ### Terms and licences

@@ -26,6 +26,7 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/items/{id}/tracks/{i}` | a track of an audiobook |
 | `GET`, `PUT`, `DELETE /api/items/{id}/progress` | where the person is. `ago`: the seconds since then, for a place that was kept without a connection |
 | `GET /api/me/progress?ids=1,2,3` | the places in several books at once |
+| `GET /api/series/{id}/volumes` | every book of a saga in its order: `number`, `title`, `year`, and `itemId` for those that are here |
 
 ## Metadata
 
@@ -33,8 +34,8 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 
 | Action | |
 |---|---|
-| Identify | `POST …/identify` `{name, year, author, ids: {isbn, audible, anilist…}, provider}` |
-| Take a result | `POST …/metadata/apply` `{provider, externalId, also: [{provider, externalId}]}` |
+| Identify | `POST …/identify` `{name, year, author, ids: {isbn, audible, anilist…}, provider}`. On a series of books, `saga: true` looks for the series itself |
+| Take a result | `POST …/metadata/apply` `{provider, externalId, also: [{provider, externalId}]}`, with `saga: true` for a result of that search |
 | Refresh | `POST …/metadata/refresh?mode=missing\|replaceAll&images=true` |
 | External ids | `PUT …/ids` `{"anilist": "105778", "isbn": ""}` (empty removes it) |
 | Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind, provider, author, license, licenseUrl, page}` |

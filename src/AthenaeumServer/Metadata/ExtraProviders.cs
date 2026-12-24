@@ -340,9 +340,9 @@ public partial class GcdProvider(IHttpClientFactory http, IPluginSettings settin
 // ============================================================================ Hardcover (books and audiobooks, token)
 
 public class HardcoverProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<HardcoverProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1100)), IMetadataProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1100)), IMetadataProvider, IBookSeriesProvider
 {
-    private const string Endpoint = "https://api.hardcover.app/v1/graphql";
+    private static readonly string Endpoint = Services.Hardcover;
 
     public string Key => "hardcover";
     public string Name => "Hardcover";
@@ -409,6 +409,32 @@ public class HardcoverProvider(IHttpClientFactory http, IPluginSettings settings
             Rating = Json.Number(Str(b, "rating")) is { } r ? Math.Round(r * 2, 1) : null,
             Images = cover != null ? [new RemoteImage(cover)] : [],
         };
+    }
+
+    public async Task<IReadOnlyList<MetadataCandidate>> SearchSeriesAsync(MetadataQuery q, CancellationToken ct)
+    {
+        if (!IsConfigured) return [];
+        var doc = await GetJsonAsync(Endpoint, ct, Query("query($q: String!) { search(query: $q, query_type: \"Series\", per_page: 10, page: 1) { results } }", new JsonObject { ["q"] = q.Title }), Auth());
+        if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("search", out var search) || !search.TryGetProperty("results", out var results)) return [];
+        if (results.ValueKind == JsonValueKind.String) results = JsonDocument.Parse(results.GetString()!).RootElement;
+        return Arr(results, "hits").Where(h => Str(h, "document", "id") != null && Str(h, "document", "name") != null).Select(h => h.GetProperty("document")).Select(d =>
+            new MetadataCandidate(Key, Str(d, "id")!, Str(d, "name")!, null, Str(d, "author_name") ?? Str(d, "author", "name"), null, null, Str(d, "slug") is { } slug ? $"https://hardcover.app/series/{slug}" : null, MetadataService.SagaScore(q, [Str(d, "name")!]))).ToList();
+    }
+
+    public async Task<BookSeriesResult?> GetSeriesAsync(string id, CancellationToken ct)
+    {
+        if (!IsConfigured || !int.TryParse(id, out var seriesId)) return null;
+        var doc = await GetJsonAsync(Endpoint, ct, Query("query($id: Int!) { series_by_pk(id: $id) { id name slug description primary_books_count author { name } book_series(order_by: {position: asc}, limit: 100) { position book { id title release_year users_count image { url } } } } }",
+            new JsonObject { ["id"] = seriesId }), Auth());
+        if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("series_by_pk", out var s) || s.ValueKind != JsonValueKind.Object) return null;
+        // Translations and boxes stand at the same place as the book: the one people read has the word.
+        var books = Arr(s, "book_series").Where(b => Str(b, "book", "title") != null).Select(b => (At: Json.Number(Str(b, "position")), B: b.GetProperty("book"))).Where(b => b.At != null).GroupBy(b => b.At).Select(g => g.OrderByDescending(b => Int(b.B, "users_count") ?? 0).First()).OrderBy(b => b.At).ToList();
+        return new BookSeriesResult(new MetadataResult
+        {
+            Provider = Key, ExternalId = id, Url = Str(s, "slug") is { } slug ? $"https://hardcover.app/series/{slug}" : null, Title = Str(s, "name"), Summary = Plain(Str(s, "description")?.Replace("\n", "<br>")),
+            Authors = Str(s, "author", "name") is { } who ? [who] : [], Year = books.Select(b => Int(b.B, "release_year")).Where(y => y != null).Min(), TotalVolumes = Int(s, "primary_books_count") ?? books.Count,
+            Images = books.Select(b => Str(b.B, "image", "url")).OfType<string>().Distinct().Take(12).Select(u => new RemoteImage(u)).ToList(),
+        }, books.Select(b => new SeriesVolume(Str(b.B, "title")!, b.At, Int(b.B, "release_year"), Str(b.B, "id"))).ToList());
     }
 }
 

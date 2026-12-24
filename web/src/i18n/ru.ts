@@ -1275,5 +1275,16 @@ const ru: Record<string, string> = {
   'Ce fichier n\'est pas de la musique (mp3, ogg, opus, wav, flac ou m4a).': 'Этот файл не музыка (mp3, ogg, opus, wav, flac или m4a).',
   'Page de l\'épisode': 'Страница выпуска',
   'Quand une série ou un livre en a une. Elle s\'arrête dès que vous lisez ou écoutez quelque chose.': 'Если она есть у серии или книги. Умолкает, как только вы начинаете читать или слушать.',
+  'Tous les livres de la saga': 'Все книги цикла',
+  '{n} sur {total} dans la bibliothèque': '{n} из {total} в библиотеке',
+  'Aucune source ne connaît la liste des livres de cette série.': 'Ни один источник не знает списка книг этой серии.',
+  'Dans la bibliothèque': 'В библиотеке',
+  'Que cherchez-vous ?': 'Что вы ищете?',
+  'La série ou la saga': 'Серия или цикл',
+  'Un livre': 'Одна книга',
+  'La fiche de la saga elle-même : résumé, auteurs, affiche et ordre des livres. Les livres gardent la leur.': 'Карточка самого цикла: описание, авторы, обложка и порядок книг. Книги сохраняют свои карточки.',
+  'La fiche d\'un seul livre, pour toute la page.': 'Карточка одной книги для всей страницы.',
+  'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'Цикл с таким названием не найден. Попробуйте название на другом языке.',
+  'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'Цикла с точно таким названием нет. Самые похожие и другие циклы того же автора:',
 }
 export default ru

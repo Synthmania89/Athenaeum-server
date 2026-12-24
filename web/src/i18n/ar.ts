@@ -1275,5 +1275,16 @@ const ar: Record<string, string> = {
   'Ce fichier n\'est pas de la musique (mp3, ogg, opus, wav, flac ou m4a).': 'هذا الملف ليس موسيقى (mp3 أو ogg أو opus أو wav أو flac أو m4a).',
   'Page de l\'épisode': 'صفحة الحلقة',
   'Quand une série ou un livre en a une. Elle s\'arrête dès que vous lisez ou écoutez quelque chose.': 'عندما يكون لسلسلة أو كتاب موسيقى. تتوقف فور بدئك القراءة أو الاستماع.',
+  'Tous les livres de la saga': 'كل كتب السلسلة',
+  '{n} sur {total} dans la bibliothèque': '{n} من {total} في المكتبة',
+  'Aucune source ne connaît la liste des livres de cette série.': 'لا يعرف أي مصدر قائمة كتب هذه السلسلة.',
+  'Dans la bibliothèque': 'في المكتبة',
+  'Que cherchez-vous ?': 'عمّ تبحث؟',
+  'La série ou la saga': 'السلسلة كاملة',
+  'Un livre': 'كتاب واحد',
+  'La fiche de la saga elle-même : résumé, auteurs, affiche et ordre des livres. Les livres gardent la leur.': 'صفحة السلسلة نفسها: الملخص والمؤلفون والغلاف وترتيب الكتب. وتحتفظ الكتب بصفحاتها.',
+  'La fiche d\'un seul livre, pour toute la page.': 'صفحة كتاب واحد، للصفحة كلها.',
+  'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'لا توجد سلسلة بهذا الاسم. جرّب اسمها بلغة أخرى.',
+  'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'لا توجد سلسلة بهذا الاسم تمامًا. الأقرب إليها، وسلاسل المؤلف الأخرى:',
 }
 export default ar

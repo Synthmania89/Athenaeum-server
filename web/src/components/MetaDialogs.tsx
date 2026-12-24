@@ -11,7 +11,7 @@ import { t } from '../i18n'
 export type Target = { type: 'series'; data: SeriesDetail } | { type: 'item'; data: ItemDetail }
 
 interface ProvidersInfo {
-  providers: { key: string; name: string; idLabel: string; supports: LibraryKind[]; configured: boolean }[]
+  providers: { key: string; name: string; idLabel: string; supports: LibraryKind[]; configured: boolean; sagas: boolean }[]
   order: Record<string, string[]>
   extraIds: { key: string; label: string }[]
 }
@@ -219,37 +219,51 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
   const [applying, setApplying] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const list = useMemo(() => (providers.data?.providers ?? []).filter(p => p.supports.includes(kind)), [providers.data, kind])
+  // A series of books has a page of its own, and is not the first of its books.
+  const canBeSaga = target.type === 'series' && (kind === 'book' || kind === 'audiobook')
+  const [saga, setSaga] = useState(canBeSaga && target.type === 'series' && target.data.items.length > 1)
+  const all = useMemo(() => providers.data?.providers ?? [], [providers.data])
+  const list = useMemo(() => all.filter(p => (saga ? p.sagas : p.supports.includes(kind))), [all, kind, saga])
   const idFields = useMemo(() => [
     ...list.map(p => ({ key: p.key, label: p.idLabel, configured: p.configured })),
     ...(kind === 'book' || kind === 'audiobook' ? [{ key: 'isbn', label: 'ISBN', configured: true }] : []),
   ], [list, kind])
 
-  const search = async () => {
+  const search = async (whole = saga) => {
     setBusy(true); setError(null)
     try {
-      const body = { name, year: year ? Number(year) : null, author: author || null, provider: provider || null, ids: Object.fromEntries(Object.entries(ids).filter(([, v]) => v.trim())) }
+      const body = whole ? { name, author: author || null, provider: provider || null, saga: true } : { name, year: year ? Number(year) : null, author: author || null, provider: provider || null, ids: Object.fromEntries(Object.entries(ids).filter(([, v]) => v.trim())) }
       setResults(await api.post<Candidate[]>(`${base(target)}/identify`, body))
     } catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) }
     finally { setBusy(false) }
   }
   const apply = async (c: Candidate) => {
     setApplying(`${c.provider}:${c.externalId}`)
-    try { await api.post(`${base(target)}/metadata/apply`, { provider: c.provider, externalId: c.externalId, also: c.also ?? [] }); onApplied(); onClose() }
+    try { await api.post(`${base(target)}/metadata/apply`, { provider: c.provider, externalId: c.externalId, also: c.also ?? [], saga }); onApplied(); onClose() }
     catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')); setApplying(null) }
   }
-  const pname = (k: string) => list.find(p => p.key === k)?.name ?? k
-  // An episode has its name already: the list is there when the dialog opens.
+  const pname = (k: string) => all.find(p => p.key === k)?.name ?? k
+  const choose = (whole: boolean) => { if (whole === saga) return; setSaga(whole); setProvider(''); setResults(null); setError(null); if (whole) void search(true) }
+  // An episode and a saga have their name already: the list is there when the dialog opens.
   const episode = target.type === 'item' && kind === 'podcast'
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (episode) void search() }, [])
+  useEffect(() => { if (episode || saga) void search() }, [])
 
   return (
     <Modal title={episode ? t('Identifier l\'épisode') : t('Identifier')} onClose={onClose} wide>
+      {canBeSaga && (
+        <div className="mb-4">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('Que cherchez-vous ?')}>
+            <button type="button" className={`chip ${saga ? 'chip-accent' : ''}`} aria-pressed={saga} onClick={() => choose(true)}>{t('La série ou la saga')}</button>
+            <button type="button" className={`chip ${saga ? '' : 'chip-accent'}`} aria-pressed={!saga} onClick={() => choose(false)}>{t('Un livre')}</button>
+          </div>
+          <p className="mt-2 text-sm text-dim">{saga ? t('La fiche de la saga elle-même : résumé, auteurs, affiche et ordre des livres. Les livres gardent la leur.') : t('La fiche d\'un seul livre, pour toute la page.')}</p>
+        </div>
+      )}
       <form onSubmit={e => { e.preventDefault(); void search() }} className="grid gap-3 sm:grid-cols-6">
         <div className="sm:col-span-3"><label className="label">{t('Nom')}</label><input className="input" value={name} onChange={e => setName(e.target.value)} /></div>
-        <div className="sm:col-span-1"><label className="label">{t('Année')}</label><input className="input" inputMode="numeric" value={year} onChange={e => setYear(e.target.value)} /></div>
-        <div className={`sm:col-span-2 ${episode ? 'hidden' : ''}`}><label className="label">{t('Auteur')}</label><input className="input" value={author} onChange={e => setAuthor(e.target.value)} /></div>
+        <div className={`sm:col-span-1 ${saga ? 'hidden' : ''}`}><label className="label">{t('Année')}</label><input className="input" inputMode="numeric" value={year} onChange={e => setYear(e.target.value)} /></div>
+        <div className={`${saga ? 'sm:col-span-3' : 'sm:col-span-2'} ${episode ? 'hidden' : ''}`}><label className="label">{t('Auteur')}</label><input className="input" value={author} onChange={e => setAuthor(e.target.value)} /></div>
         <div className="sm:col-span-2">
           <label className="label">{t('Fournisseur')}</label>
           <select className="input" value={provider} onChange={e => setProvider(e.target.value)}>
@@ -257,7 +271,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
             {list.map(p => <option key={p.key} value={p.key} disabled={!p.configured}>{p.name}{p.configured ? '' : ` ${t('(clé manquante)')}`}</option>)}
           </select>
         </div>
-        <details className={`sm:col-span-4 ${episode ? 'hidden' : ''}`}>
+        <details className={`sm:col-span-4 ${episode || saga ? 'hidden' : ''}`}>
           <summary className="label mt-6 cursor-pointer select-none">{t('Identifiants connus (facultatif)')}</summary>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {idFields.map(f => (
@@ -266,12 +280,13 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
             ))}
           </div>
         </details>
-        <div className="sm:col-span-6 flex justify-end"><button className="btn btn-primary" disabled={busy}><Search size={17} />{t('Rechercher')}</button></div>
+        <div className={`${saga ? 'sm:col-span-4' : 'sm:col-span-6'} flex items-end justify-end`}><button className="btn btn-primary" disabled={busy}><Search size={17} />{t('Rechercher')}</button></div>
       </form>
       {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
       {busy && <Spinner label={t('Recherche chez les fournisseurs…')} />}
       {results && !busy && (
-        results.length === 0 ? <p className="py-10 text-center text-dim">{t('Aucun résultat. Essayez un autre nom, l\'année, ou un identifiant.')}</p> : (
+        results.length === 0 ? <p className="py-10 text-center text-dim">{saga ? t('Aucune saga à ce nom. Essayez son nom dans une autre langue.') : t('Aucun résultat. Essayez un autre nom, l\'année, ou un identifiant.')}</p> : (<>
+          {saga && results[0].score < 0.8 && <p className="mt-5 text-sm text-dim">{t('Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :')}</p>}
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {results.map(c => (
               <div key={`${c.provider}:${c.externalId}`} className="surface flex gap-3 rounded-xl p-3">
@@ -294,7 +309,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
               </div>
             ))}
           </div>
-        ))}
+        </>))}
     </Modal>
   )
 }

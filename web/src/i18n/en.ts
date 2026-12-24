@@ -1266,5 +1266,16 @@ const en: Record<string, string> = {
   'Ce fichier n\'est pas de la musique (mp3, ogg, opus, wav, flac ou m4a).': 'This file is not music (mp3, ogg, opus, wav, flac or m4a).',
   'Page de l\'épisode': 'Episode page',
   'Quand une série ou un livre en a une. Elle s\'arrête dès que vous lisez ou écoutez quelque chose.': 'When a series or a book has one. It stops as soon as you read or listen to something.',
+  'Tous les livres de la saga': 'Every book of the saga',
+  '{n} sur {total} dans la bibliothèque': '{n} of {total} in the library',
+  'Aucune source ne connaît la liste des livres de cette série.': 'No source knows the list of the books of this series.',
+  'Dans la bibliothèque': 'In the library',
+  'Que cherchez-vous ?': 'What are you looking for?',
+  'La série ou la saga': 'The series or saga',
+  'Un livre': 'One book',
+  'La fiche de la saga elle-même : résumé, auteurs, affiche et ordre des livres. Les livres gardent la leur.': 'The page of the saga itself: summary, authors, poster and order of the books. The books keep their own.',
+  'La fiche d\'un seul livre, pour toute la page.': 'The page of one book, for the whole page.',
+  'Aucune saga à ce nom. Essayez son nom dans une autre langue.': 'No saga of that name. Try its name in another language.',
+  'Aucune saga à ce nom exact. Les plus proches, et les autres du même auteur :': 'No saga of that exact name. The closest ones, and the others by the same author:',
 }
 export default en

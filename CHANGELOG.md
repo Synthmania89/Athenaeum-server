@@ -14,6 +14,16 @@
 - The badges are there at once after *Identify* or an edit. What you chose is saved at once too: the other sources complete it afterwards, even if
   you close the page.
 
+**Sagas and trilogies**
+- **Identify, on a series of books, finds the series itself**: *Realm of the Elderlings*, *Millennium* or *The Lord of the Rings*, and not only their
+  books. Its page gets its own summary, authors, genres, year and poster. A button in the window goes back to looking for one book.
+- **The books are put in order.** Files that say nothing of their number get the one that the saga gives them. *Every book of the saga*, on the page,
+  shows the whole list, with those you have.
+- A name works in any language, and with its author in brackets: `Realm of the Elderlings (Robin Hobb)`.
+- The series and the number written in an EPUB, an OPF or a `metadata.json` are shown on the page of the book.
+- Series of several books are found by themselves at the next scan, when their name and their books agree. A folder that only has the name of an
+  author is left alone.
+
 **Podcasts: a page for each episode**
 - Each episode has **its own title, notes, date and picture**, from the feed of the show. The names of files are understood: with the name of the show
   or without, `#1169`, `1169 -`, a date, underscores, or the code that a download adds.
@@ -33,13 +43,13 @@
 - A book whose file had changed forgot its place in its series of books.
 
 **For plugins**
-- A source can be searched for people (`IPersonSearch`) and for episodes (`IEpisodeProvider`).
+- A source can be searched for people (`IPersonSearch`), for episodes (`IEpisodeProvider`) and for series of books (`IBookSeriesProvider`).
 
 **Good to know before you update**
 - Nothing to do: after the update, books that were found without an author and episodes that had the page of their show are repaired by
   themselves, in the background.
-- Tried for real with eleven podcasts, among them one of 2,804 episodes, and with Open Library, Inventaire, Apple and the feeds. Wikidata and Podcast
-  Index were tested against stand-ins only.
+- Tried for real with eleven podcasts, among them one of 2,804 episodes, and with Open Library, Inventaire, Apple and the feeds. Wikidata,
+  Podcast Index and the series of Hardcover were tested against stand-ins only.
 
 ## 2.2.0
 

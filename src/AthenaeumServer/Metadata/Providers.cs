@@ -453,7 +453,7 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
 // ============================================================================ Audible (audiobooks, no key)
 
 public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<AudibleProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider, IBookSeriesProvider
 {
     private const string Groups = "contributors,media,product_attrs,product_desc,product_extended_attrs,series,category_ladders,rating";
 
@@ -500,6 +500,54 @@ public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, 
             InSeries = Arr(p, "series").Where(x => Str(x, "title") != null).Select(x => new SeriesPlace(Str(x, "title")!, Read.Number(Str(x, "sequence")), Str(x, "asin"))).ToList(),
             OtherIds = new Dictionary<string, string> { ["audnexus"] = asin },
         };
+    }
+
+    /// <summary>The series are said on their books: those whose name is looked for, with the cover of one of them.</summary>
+    public async Task<IReadOnlyList<MetadataCandidate>> SearchSeriesAsync(MetadataQuery q, CancellationToken ct)
+    {
+        var doc = await GetJsonAsync($"{Services.Audible(Region)}/1.0/catalog/products?keywords={EscapeDataString(q.Author != null ? $"{q.Title} {q.Author}" : q.Title)}&num_results=25&products_sort_by=Relevance&response_groups=series,contributors,media", ct);
+        if (doc == null) return [];
+        return Arr(doc.RootElement, "products").SelectMany(p => Arr(p, "series").Select(x => (Id: Str(x, "asin"), Title: Str(x, "title"), At: Read.Number(Str(x, "sequence")), Book: p))).Where(x => x.Id != null && x.Title != null)
+            .GroupBy(x => x.Id!)
+            // "Mistborn" and "The Mistborn Saga": one of the two has the books.
+            .GroupBy(g => MetadataService.SagaKey(g.First().Title)).SelectMany(same => same.OrderByDescending(g => g.Count()).Select((g, n) => (g, Less: n == 0 ? 0 : .03))).Select(x =>
+            {
+                var (g, less) = x;
+                var first = g.OrderBy(x => x.At ?? 999).First().Book;
+                return new MetadataCandidate(Key, g.Key, g.First().Title!, null, Arr(first, "authors").Select(a => Str(a, "name")).FirstOrDefault(), Image(first, "500"), null, SeriesUrlFor(g.Key), MetadataService.SagaScore(q, [g.First().Title!]) - less);
+            })
+            // The other series of the author are worth showing, as elsewhere; those of others are not.
+            .Select(c => c.Score < .4 && q.Author != null && MetadataService.SameAuthor(c.Author, q.Author) == true ? c with { Score = .4 } : c).Where(c => c.Score >= .4).ToList();
+    }
+
+    public string? SeriesUrlFor(string id) => $"https://www.audible.{Region}/series/{id}";
+
+    public async Task<BookSeriesResult?> GetSeriesAsync(string asin, CancellationToken ct)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(asin, "^[A-Z0-9]{10}$")) return null;
+        var doc = await GetJsonAsync($"{Services.Audible(Region)}/1.0/catalog/products/{asin}?response_groups=contributors,product_desc,product_attrs,relationships", ct);
+        if (doc == null || !doc.RootElement.TryGetProperty("product", out var p) || Str(p, "content_delivery_type") != "BookSeries") return null;
+        // Several recordings of one volume: one in the right language, then the first that is sold here, has the word.
+        var places = Arr(p, "relationships").Where(r => Str(r, "relationship_to_product") == "child" && Str(r, "asin") != null).Select(r => (Id: Str(r, "asin")!, At: Read.Number(Str(r, "sequence")))).DistinctBy(x => x.Id).Take(100).ToList();
+        var books = new Dictionary<string, JsonElement>();
+        foreach (var some in places.Select(x => x.Id).Chunk(50))
+            if (await GetJsonAsync($"{Services.Audible(Region)}/1.0/catalog/products?asins={string.Join(',', some)}&response_groups=product_desc,media,contributors,category_ladders,product_attrs", ct) is { } more)
+                foreach (var b in Arr(more.RootElement, "products")) if (Str(b, "asin") is { } id && Str(b, "title") != null) books[id] = b;
+        var volumes = places.Where(x => books.ContainsKey(x.Id)).OrderBy(x => x.At ?? 999).Select(x => (x.At, x.Id, B: books[x.Id])).ToList();
+        if (volumes.Count == 0) return null;
+        var mine = Language.Split('-')[0] is { Length: 2 } l ? System.Globalization.CultureInfo.GetCultureInfo(l).EnglishName : "";
+        var numbered = volumes.Where(v => v.At != null).GroupBy(v => v.At).Select(g => g.FirstOrDefault(v => mine.Equals(Str(v.B, "language"), StringComparison.OrdinalIgnoreCase)) is { Id: not null } right ? right : g.First()).ToList();
+        if (numbered.Count == 0) numbered = volumes.DistinctBy(v => Str(v.B, "title")).ToList();
+        var authors = Arr(p, "authors").Select(a => Str(a, "name")).OfType<string>().ToList();
+        return new BookSeriesResult(new MetadataResult
+        {
+            Provider = Key, ExternalId = asin, Url = SeriesUrlFor(asin), Title = Str(p, "title"), Summary = Plain(Str(p, "publisher_summary")),
+            Authors = authors.Count > 0 ? authors : volumes.SelectMany(v => Arr(v.B, "authors").Select(a => Str(a, "name")).OfType<string>()).GroupBy(n => n).OrderByDescending(g => g.Count()).Take(2).Select(g => g.Key).ToList(),
+            Genres = volumes.SelectMany(v => Arr(v.B, "category_ladders").SelectMany(l => { var steps = Arr(l, "ladder").ToList(); return steps.Count > 1 ? steps.Skip(1) : steps; }).Select(c => Str(c, "name")).OfType<string>().Distinct()).GroupBy(n => n).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key).ToList(),
+            Images = numbered.Select(v => Image(v.B, "2400") ?? Image(v.B, "1024") ?? Image(v.B, "500")).OfType<string>().Distinct().Take(12).Select(u => new RemoteImage(u, ImageKind.AudiobookCover) { Page = SeriesUrlFor(asin) }).ToList(),
+            TotalVolumes = numbered.Count,
+        }, // The day it was recorded is not the year of the book.
+        numbered.Select(v => new SeriesVolume(Str(v.B, "title")!, v.At, null, v.Id) { Summary = Plain(Str(v.B, "publisher_summary")) }).ToList());
     }
 
     private static string? Image(JsonElement p, string size) => p.TryGetProperty("product_images", out var imgs) && imgs.ValueKind == JsonValueKind.Object ? Str(imgs, size) : null;

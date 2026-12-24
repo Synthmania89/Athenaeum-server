@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { BookOpen, ChevronDown, ExternalLink, Headphones, Info } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ExternalLink, Headphones, Info } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, formatHours, isSquare, itemLabel, type About, type ContinueEntry, type Edition, type PictureCredit } from '../api'
+import { api, formatHours, isSquare, itemLabel, type About, type ContinueEntry, type Edition, type PictureCredit, type SagaVolume } from '../api'
 import { getLang, t, tn } from '../i18n'
 import { ItemPoster } from './Cards'
 import { Img } from './Img'
@@ -73,6 +73,32 @@ function SameCard({ s }: { s: ContinueEntry }) {
         <span className="mt-1 flex items-center gap-1.5 text-sm text-dim"><Icon size={14} className="text-accent" />{audio ? formatHours(s.item.duration) : s.item.pageCount > 0 ? tn('{n} page', '{n} pages', s.item.pageCount) : s.item.format.toUpperCase()}{s.item.year ? `, ${s.item.year}` : ''}</span>
       </span>
     </Link>
+  )
+}
+
+/** Every book of a saga in its order, those that are not in the library too. The sources are asked when the list is opened. */
+export function VolumesSection({ seriesId }: { seriesId: number }) {
+  const [open, setOpen] = useState(false)
+  const { data, isLoading, isError } = useQuery({ queryKey: ['series', seriesId, 'volumes'], queryFn: () => api.get<SagaVolume[]>(`api/series/${seriesId}/volumes`), enabled: open, staleTime: 3_600_000, retry: false })
+  return (
+    <section className="mt-10">
+      <button className="flex w-full items-center gap-2 text-start" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+        <h2 className="sect-title">{t('Tous les livres de la saga')}{data && data.length > 0 && <small>{t('{n} sur {total} dans la bibliothèque', { n: data.filter(v => v.itemId != null).length, total: data.length })}</small>}</h2>
+        <ChevronDown size={19} className={`shrink-0 text-dim transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (isLoading ? <Spinner label={t('Recherche…')} /> : isError || !data || data.length === 0 ? <p className="mt-3 text-sm text-dim">{t('Aucune source ne connaît la liste des livres de cette série.')}</p> : (
+        <ol className="surface mt-4 gap-0 overflow-hidden md:columns-2 xl:columns-3">
+          {data.map((v, n) => {
+            const line = <><span className="w-9 shrink-0 text-end tabular-nums text-dim">{v.number}</span><span className="min-w-0 flex-1">{v.title}{v.year && <span className="ms-2 text-[.84rem] text-dim">{v.year}</span>}</span></>
+            return (
+              <li key={n} className="break-inside-avoid border-b border-[var(--hair)]">{v.itemId != null
+                ? <Link to="/item/$id" params={{ id: String(v.itemId) }} className="flex items-baseline gap-4 px-4 py-2.5 font-semibold hover:text-accent">{line}<Check size={16} className="shrink-0 self-center text-accent" aria-label={t('Dans la bibliothèque')} /></Link>
+                : <span className="flex items-baseline gap-4 px-4 py-2.5 text-dim">{line}</span>}</li>
+            )
+          })}
+        </ol>
+      ))}
+    </section>
   )
 }
 
