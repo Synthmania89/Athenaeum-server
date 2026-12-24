@@ -15,6 +15,8 @@ namespace AthenaeumServer.Metadata;
 public static class MetadataContext
 {
     public static readonly AsyncLocal<string?> Language = new();
+    /// <summary>The language an administrator chose for this very search, two letters. Null: nobody chose, and each source answers as it is set up.</summary>
+    public static readonly AsyncLocal<string?> Chosen = new();
     /// <summary>An administrator asked for everything again: the answers kept from last time are not used.</summary>
     public static readonly AsyncLocal<bool> Fresh = new();
     /// <summary>Set by who wants to know whether a source had no answer because it did not have one, or because it could not give it now.</summary>
@@ -24,6 +26,8 @@ public static class MetadataContext
     public static readonly AsyncLocal<(double Duration, string? Narrators)> Recording = new();
     /// <summary>ISBN of the file being worked on: tells its publisher, when the source answers about the work.</summary>
     public static readonly AsyncLocal<string?> Isbn = new();
+    /// <summary>The language that book is written in, two letters: its cover is that of an edition in this language.</summary>
+    public static readonly AsyncLocal<string?> Written = new();
 
     /// <summary>Which of the recordings of a book is this one: the reader first, then the length, then a complete one with a picture.</summary>
     public static T? Best<T>(IEnumerable<T> all, Func<T, double> duration, Func<T, IEnumerable<string>> narrators, Func<T, bool> abridged, Func<T, bool> picture) where T : struct
@@ -219,7 +223,7 @@ public class AudnexusProvider(IHttpClientFactory http, IPluginSettings settings,
     public string Name => "Audnexus";
     public string IdLabel => "ASIN (Audnexus)";
     public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Audiobook };
-    private string Region => Setting("audible.region") switch { "com" => "us", "co.uk" => "uk", "com.au" => "au", { } r => r, _ => "ca" };
+    private string Region => AudibleShop switch { "com" => "us", "co.uk" => "uk", "com.au" => "au", "co.jp" => "jp", "com.br" => "br", var r => r };
 
     public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<MetadataCandidate>>([]);

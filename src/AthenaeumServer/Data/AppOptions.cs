@@ -98,6 +98,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["metadata.custom"] = "[]",
         ["metadata.order.comic"] = "comicvine,metron,gcd,itunes,googlebooks,inventaire,wikidata",
         ["metadata.order.manga"] = "mangadex,anilist,mangaupdates,mal,kitsu,wikidata",
+        // Sources of pictures by kind of library. Empty: the server chooses.
+        ["images.order.comic"] = "", ["images.order.manga"] = "", ["images.order.book"] = "", ["images.order.audiobook"] = "", ["images.order.podcast"] = "",
         ["metadata.order.book"] = "openlibrary,googlebooks,hardcover,inventaire,wikidata,bookbrainz,itunes,gutenberg,archive",
         ["metadata.order.audiobook"] = "audiosilo,audiobookdb,openlibrary,googlebooks,hardcover,itunes,librivox,musicbrainz,bookbrainz,inventaire,wikidata,archive",
         // "personal", or "business": then only the sources whose conditions let a business use them are asked.

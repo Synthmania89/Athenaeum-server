@@ -220,6 +220,7 @@ public partial class MetadataService
         await NameAuthorAsync(i, i.Series.Library, 1, ct);
         if (settings.GetBool("metadata.aggregate") && providers.FirstOrDefault(p => p.Key == provider) is { } primary) await AggregateItem(db, i, primary, first, ct);
         await FollowItem(db, i, fill: false, ct);
+        i.LockedFields = Kept(i.LockedFields, i.Series.Library, "title", i.Summary);
         await SaveAroundAsync(db, ct);
     }
 
@@ -231,6 +232,7 @@ public partial class MetadataService
         UseLanguageOf(s.Library);
         if (settings.GetBool("metadata.aggregate") && providers.FirstOrDefault(p => p.Key == provider) is { } primary) await AggregateSeries(db, s, primary, first, ct);
         await NameAuthorAsync(s, s.Library, 1, ct);
+        s.LockedFields = Kept(s.LockedFields, s.Library, "name", s.Summary);
         Settle(s);
         await SaveAroundAsync(db, ct);
     }

@@ -1,5 +1,36 @@
 # Changes
 
+## 2.5.0
+
+**You choose where a picture comes from**
+- **⋮ › Images** searches again, in every kind of library and for every kind of picture: covers, backdrops, banners and posters. Ask **all sources at
+  once, or only one**: each has its button, with the number of pictures it found. The window remembers your choice for each kind of library.
+- **Search with other words**: another title, another author, or one click on a volume of the series. For a wide picture, a genre often does better than
+  a title.
+- **Choose the language**, for pictures and in **⋮ › Identify**: French, English, Spanish and the others. Audible and Apple are then asked in the shop
+  of that language, Open Library gives the edition, and Google Books and the others answer in it. An entry taken in another language than that of its
+  library keeps its title and its summary: both are locked, and no refresh translates them back.
+- *Administration › Metadata › Rights and pictures* has a new card: for each kind of library, the sources from which **the server itself** takes covers and
+  backdrops, in your order. Leave it on *Automatic* and nothing changes.
+
+**Books have the covers of books**
+- A series of books that only Audible knew showed the square covers of its audiobooks, and could take one by itself. Libraries of books, comics and manga
+  no longer see them. A series that had taken one gets the cover of its first book back.
+- For a series of books, the covers of its volumes are looked for as well, and not only its name.
+- Between the covers that Open Library has for a book, the server prefers one in the language of the book.
+
+**Five more sources of pictures, 44 in all**
+- **Penguin Random House** (covers of its books by ISBN), **RanobeDB** (light novels), **Deezer** (audiobooks and podcasts), and **Openverse** (photos and
+  illustrations under a free licence, for backdrops, banners and posters), all without a key. **fanart.tv** has backdrops, banners and posters of the films
+  and series made from books, with a free key.
+- TMDB, TVmaze and Wikimedia Commons can now be searched by words. AniList and Kitsu also answer for light novels in a library of books.
+
+**What you write stays**
+- **A summary that you empty stays empty.** The page of the book used to show the summary of its series in its place, so the old text seemed to come
+  back. The carousel and the reading apps follow too.
+- A book that is alone in its series has two pages, its own and that of the series: what you change on one is changed on the other.
+- A rating that you locked is no longer replaced when you identify the book again.
+
 ## 2.4.2
 
 **Podcasts and their episodes, rated by Podchaser**

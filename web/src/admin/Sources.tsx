@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Ban, CheckCircle2, ChevronDown, ExternalLink, KeyRound, ListRestart, Loader2, Plus, RefreshCw, Save, Trash2, XCircle, Zap } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { api, formatHours, itemLabel, kindLabel, type ItemCard, type LibraryKind } from '../api'
+import { api, formatHours, itemLabel, kindLabel, type ArtSource, type ItemCard, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Spinner } from '../components/Modal'
 import { LANGUAGES, t } from '../i18n'
@@ -16,7 +16,7 @@ const usePlugins = () => useQuery({ queryKey: ['admin', 'plugins'], queryFn: () 
  * Ordered list of sources: the first is the main source,
  * the next ones are fallbacks that fill what it did not find.
  */
-export function ProviderOrderList({ kind, all, order, onChange }: { kind: LibraryKind; all: ProviderInfo[]; order: string[]; onChange: (list: string[]) => void }) {
+export function ProviderOrderList({ kind, all, order, onChange, detail }: { kind: LibraryKind; all: Pick<ProviderInfo, 'key' | 'name' | 'supports' | 'configured' | 'allowed' | 'keyNeed'>[]; order: string[]; onChange: (list: string[]) => void; detail?: (key: string) => string }) {
   const usable = all.filter(p => p.supports.includes(kind))
   const enabled = order.filter(k => usable.some(p => p.key === k))
   const move = (i: number, d: number) => { const n = [...enabled]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; onChange(n) }
@@ -29,7 +29,7 @@ export function ProviderOrderList({ kind, all, order, onChange }: { kind: Librar
         return (
           <div key={k} className="mb-1 flex items-center gap-2 rounded-lg bg-fg/6 px-2 py-1.5 text-sm">
             <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${i === 0 ? 'bg-accent text-on-accent' : 'bg-fg/10 text-dim'}`}>{i === 0 ? t('Principal') : t('Secours {n}', { n: i })}</span>
-            <span className="min-w-0 flex-1 truncate">{p.name}</span>
+            <span className="min-w-0 flex-1 truncate">{p.name}{detail && <span className="block truncate text-xs text-dim">{detail(k)}</span>}</span>
             {!p.configured && <span className="text-red-300" title={t('Clé manquante : ignoré tant qu\'elle n\'est pas enregistrée.')}><KeyRound size={13} /></span>}
             {!p.allowed && <span className="text-dim" title={t('Laissée de côté : ses conditions ne vont pas avec l\'usage choisi plus bas.')}><Ban size={13} /></span>}
             <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} title={t('Monter')} aria-label={t('Monter')} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
@@ -77,6 +77,46 @@ export function KindOrders({ flash }: { flash: (s: string) => void }) {
               </div>
               <ProviderOrderList kind={k} all={prov.data.providers} order={order} onChange={list => setDrafts(d => ({ ...d, [k]: list }))} />
               {drafts[k] && <button className="btn btn-primary mt-2 h-8 w-full text-xs" onClick={() => void save(k)}>{t('Enregistrer')}</button>}
+            </div>
+          )
+        })}
+      </div>
+    </Card>
+  )
+}
+
+const ART_NAMES = { cover: 'couvertures', backdrop: 'fonds', banner: 'bandeaux', poster: 'affiches' } as const
+
+/** Where the server takes pictures from by itself: it chooses, or the administrator does. In the "Images" window every source can be asked, whatever is chosen here. */
+export function PictureOrders({ flash }: { flash: (s: string) => void }) {
+  const qc = useQueryClient()
+  const { data } = useQuery({ queryKey: ['admin', 'picture-sources'], queryFn: () => api.get<Record<string, { order: string[]; sources: ArtSource[] }>>('api/admin/metadata/images/sources') })
+  const [drafts, setDrafts] = useState<Record<string, string[]>>({})
+  if (!data) return <Card title={t('Sources d\'images par type de bibliothèque')}><Spinner /></Card>
+  const save = async (kind: LibraryKind, providers: string[]) => {
+    await api.put('api/admin/metadata/images/order', { kind, providers })
+    setDrafts(d => { const n = { ...d }; delete n[kind]; return n })
+    void qc.invalidateQueries({ queryKey: ['admin', 'picture-sources'] }); flash(t('Ordre enregistré.'))
+  }
+  return (
+    <Card title={t('Sources d\'images par type de bibliothèque')}>
+      <p className="-mt-2 mb-4 text-sm text-dim">{t('D\'où viennent les couvertures et les fonds que le serveur prend de lui-même, le premier qui en a une l\'emporte. Dans la fenêtre « Images » d\'un livre, toutes les sources restent au choix.')}</p>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
+        {KINDS.map(k => {
+          const Icon = kindIcon(k)
+          const { order, sources } = data[k]
+          const mine = drafts[k] ?? order, own = mine.length > 0 || k in drafts
+          const all = sources.map(s => ({ ...s, supports: [k], allowed: true }))
+          return (
+            <div key={k} className="rounded-xl bg-well p-3">
+              <div className="mb-3 flex items-center gap-2 font-semibold"><Icon size={16} className="text-accent" />{kindLabel(k)}</div>
+              <div className="mb-3 flex gap-1.5" role="group" aria-label={kindLabel(k)}>
+                <button className={`chip ${own ? '' : 'chip-accent'}`} aria-pressed={!own} onClick={() => { if (order.length > 0) void save(k, []); else setDrafts(d => { const n = { ...d }; delete n[k]; return n }) }}>{t('Automatique')}</button>
+                <button className={`chip ${own ? 'chip-accent' : ''}`} aria-pressed={own} onClick={() => { if (!own) setDrafts(d => ({ ...d, [k]: sources.filter(s => s.configured && s.kinds.includes('cover')).slice(0, 2).map(s => s.key) })) }}>{t('À mon choix')}</button>
+              </div>
+              {own ? <ProviderOrderList kind={k} all={all} order={mine} onChange={list => setDrafts(d => ({ ...d, [k]: list }))} detail={key => (sources.find(s => s.key === key)?.kinds ?? []).filter(x => x in ART_NAMES).map(x => t(ART_NAMES[x as keyof typeof ART_NAMES])).join(', ')} />
+                : <p className="text-sm text-dim">{t('La source qui a donné la fiche, puis celles qui la complètent.')}</p>}
+              {drafts[k] && drafts[k].length > 0 && <button className="btn btn-primary mt-2 h-8 w-full text-xs" onClick={() => void save(k, drafts[k])}>{t('Enregistrer')}</button>}
             </div>
           )
         })}

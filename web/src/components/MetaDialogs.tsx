@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
 import { FromBooks, type ArtKind } from './BookPictures'
 import { Modal, Spinner, Toast } from './Modal'
+import { OnlinePictures } from './OnlinePictures'
 import { namedOf, partName, partsOf, PeopleDialog, PeopleField, sameNames, savePeople, type Named, type Part } from './PeopleEditor'
 import { ThemeDialog } from './ThemeSong'
-import { t } from '../i18n'
+import { LANGUAGES, t } from '../i18n'
 
 export type Target = { type: 'series'; data: SeriesDetail } | { type: 'item'; data: ItemDetail }
 
@@ -217,6 +218,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
   const [year, setYear] = useState(String((target.type === 'series' ? target.data.year : target.data.card.year) ?? ''))
   const [author, setAuthor] = useState((target.data.authors ?? '').split(',')[0]?.trim() ?? '')
   const [provider, setProvider] = useState('')
+  const [language, setLanguage] = useState('')
   const [ids, setIds] = useState<Record<string, string>>({})
   const [results, setResults] = useState<Candidate[] | null>(null)
   const [busy, setBusy] = useState(false)
@@ -233,21 +235,24 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
     ...(kind === 'book' || kind === 'audiobook' ? [{ key: 'isbn', label: 'ISBN', configured: true }] : []),
   ], [list, kind])
 
-  const search = async (whole = saga) => {
+  const search = async (whole = saga, by = { provider, language }) => {
     setBusy(true); setError(null)
+    const from = { provider: by.provider || null, language: by.language || null }
     try {
-      const body = whole ? { name, author: author || null, provider: provider || null, saga: true } : { name, year: year ? Number(year) : null, author: author || null, provider: provider || null, ids: Object.fromEntries(Object.entries(ids).filter(([, v]) => v.trim())) }
+      const body = whole ? { name, author: author || null, ...from, saga: true } : { name, year: year ? Number(year) : null, author: author || null, ...from, ids: Object.fromEntries(Object.entries(ids).filter(([, v]) => v.trim())) }
       setResults(await api.post<Candidate[]>(`${base(target)}/identify`, body))
     } catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) }
     finally { setBusy(false) }
   }
   const apply = async (c: Candidate) => {
     setApplying(`${c.provider}:${c.externalId}`)
-    try { await api.post(`${base(target)}/metadata/apply`, { provider: c.provider, externalId: c.externalId, also: c.also ?? [], saga }); onApplied(); onClose() }
+    try { await api.post(`${base(target)}/metadata/apply`, { provider: c.provider, externalId: c.externalId, also: c.also ?? [], saga, language: language || null }); onApplied(); onClose() }
     catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')); setApplying(null) }
   }
   const pname = (k: string) => all.find(p => p.key === k)?.name ?? k
-  const choose = (whole: boolean) => { if (whole === saga) return; setSaga(whole); setProvider(''); setResults(null); setError(null); if (whole) void search(true) }
+  const choose = (whole: boolean) => { if (whole === saga) return; setSaga(whole); setProvider(''); setResults(null); setError(null); if (whole) void search(true, { provider: '', language }) }
+  /** Another source or another language: what is shown is searched again. */
+  const switchTo = (by: { provider: string; language: string }) => { setProvider(by.provider); setLanguage(by.language); if (results || busy) void search(saga, by) }
   // An episode and a saga have their name already: the list is there when the dialog opens.
   const episode = target.type === 'item' && kind === 'podcast'
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,13 +275,21 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
         <div className={`${saga ? 'sm:col-span-3' : 'sm:col-span-2'} ${episode ? 'hidden' : ''}`}><label className="label">{t('Auteur')}</label><input className="input" value={author} onChange={e => setAuthor(e.target.value)} /></div>
         <div className="sm:col-span-2">
           <label className="label">{t('Fournisseur')}</label>
-          <select className="input" value={provider} onChange={e => setProvider(e.target.value)}>
+          <select className="input" value={provider} onChange={e => switchTo({ provider: e.target.value, language })}>
             <option value="">{t('Tous (dans l\'ordre choisi)')}</option>
             {list.map(p => <option key={p.key} value={p.key} disabled={!p.configured}>{p.name}{p.configured ? '' : ` ${t('(clé manquante)')}`}</option>)}
           </select>
         </div>
-        <details className={`sm:col-span-4 ${episode || saga ? 'hidden' : ''}`}>
-          <summary className="label mt-6 cursor-pointer select-none">{t('Identifiants connus (facultatif)')}</summary>
+        <div className={`sm:col-span-2 ${episode ? 'hidden' : ''}`}>
+          <label className="label">{t('Langue')}</label>
+          <select className="input" value={language} onChange={e => switchTo({ provider, language: e.target.value })}>
+            <option value="">{t('Celle de la bibliothèque')}</option>{LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        </div>
+        <div className={`flex items-end justify-end ${episode ? 'sm:col-span-4' : 'sm:col-span-2'}`}><button className="btn btn-primary w-full sm:w-auto" disabled={busy}><Search size={17} />{t('Rechercher')}</button></div>
+        {language && <p className="text-sm text-dim sm:col-span-6">{t('La fiche choisie garde son titre et son résumé dans cette langue : les deux sont verrouillés.')}</p>}
+        <details className={`sm:col-span-6 ${episode || saga ? 'hidden' : ''}`}>
+          <summary className="label cursor-pointer select-none">{t('Identifiants connus (facultatif)')}</summary>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {idFields.map(f => (
               <div key={f.key}><label className="text-xs text-dim">{f.label}</label>
@@ -284,7 +297,6 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
             ))}
           </div>
         </details>
-        <div className={`${saga ? 'sm:col-span-4' : 'sm:col-span-6'} flex items-end justify-end`}><button className="btn btn-primary" disabled={busy}><Search size={17} />{t('Rechercher')}</button></div>
       </form>
       {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
       {busy && <Spinner label={t('Recherche chez les fournisseurs…')} />}
@@ -320,11 +332,11 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
 
 // ------------------------------------------------------------------ images
 
-const ART: { k: ArtKind; name: string; help: string; ratio: string; grid: string }[] = [
-  { k: 'cover', name: 'Couvertures', help: '', ratio: '2 / 3', grid: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' },
-  { k: 'backdrop', name: 'Fonds', help: 'L\u2019image large derrière la page et dans le carrousel.', ratio: '16 / 9', grid: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' },
-  { k: 'banner', name: 'Bandeaux', help: 'Une bande très large, prise à la place du fond sur les grands écrans larges.', ratio: '16 / 5', grid: 'grid-cols-1 sm:grid-cols-2' },
-  { k: 'poster', name: 'Affiches', help: 'Une image haute, prise à la place du fond sur un téléphone.', ratio: '2 / 3', grid: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' },
+const ART: { k: ArtKind; name: string; help: string; ratio: string }[] = [
+  { k: 'cover', name: 'Couvertures', help: '', ratio: '2 / 3' },
+  { k: 'backdrop', name: 'Fonds', help: 'L\u2019image large derrière la page et dans le carrousel.', ratio: '16 / 9' },
+  { k: 'banner', name: 'Bandeaux', help: 'Une bande très large, prise à la place du fond sur les grands écrans larges.', ratio: '16 / 5' },
+  { k: 'poster', name: 'Affiches', help: 'Une image haute, prise à la place du fond sur un téléphone.', ratio: '2 / 3' },
 ]
 const LICENSES: [string, string][] = [
   ['Public domain', 'https://creativecommons.org/publicdomain/mark/1.0/'], ['CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
@@ -339,19 +351,14 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
   const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState('')
   const [file, setFile] = useState<File | null>(null)
-  const [where, setWhere] = useState<'online' | 'books' | null>(null)
+  const [place, setPlace] = useState<'online' | 'books'>('online')
   const books = series ? series.items : [(target.data as ItemDetail).card]
-  const { data, isLoading } = useQuery({ queryKey: ['remote-images', target.type, base(target)], queryFn: () => api.get<RemoteImage[]>(`${base(target)}/images/remote`) })
-  const of = (k: ArtKind) => (data ?? []).filter(i => i.kind === k || (k === 'cover' && i.kind === 'audiobookCover'))
   const art = ART.find(x => x.k === type)!
-  const list = of(type)
-  // Nothing online: the books are shown at once.
-  const place = where ?? (data && list.length === 0 && kind !== 'podcast' ? 'books' : 'online')
   const run = async (what: string, act: () => Promise<unknown>) => {
     setBusy(what); setError(null)
     try { await act(); onSet(); onClose() } catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) } finally { setBusy(null) }
   }
-  const pick = (i: RemoteImage) => run(i.url, () => api.post(`${base(target)}/images/remote`, { url: i.url, kind: type, provider: i.provider, author: i.author, license: i.license, licenseUrl: i.licenseUrl, page: i.page }))
+  const pick = (i: RemoteImage) => run(i.url, () => api.post(`${base(target)}/images/remote`, { url: i.url, kind: type, provider: i.provider, author: i.author, license: i.license, licenseUrl: i.licenseUrl, page: i.page, externalId: i.externalId }))
   const pickLink = () => run('link', () => api.post(`${base(target)}/images/remote`, { url: link.trim(), kind: type }))
   /** Back to what the server draws, until a source has something better. */
   const drawn = () => run('glass', () => api.del(`${base(target)}/backdrop`))
@@ -359,7 +366,7 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
   return (
     <Modal title={t('Images')} onClose={onClose} wide>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {series && ART.map(x => <button key={x.k} className={`chip ${type === x.k ? 'chip-accent' : ''}`} aria-pressed={type === x.k} onClick={() => { setType(x.k); setFile(null); setWhere(null) }}>{t(x.name)}{data && <span className="opacity-60">{of(x.k).length}</span>}</button>)}
+        {series && ART.map(x => <button key={x.k} className={`chip ${type === x.k ? 'chip-accent' : ''}`} aria-pressed={type === x.k} onClick={() => { setType(x.k); setFile(null) }}>{t(x.name)}</button>)}
         <div className="flex-1" />
         {type === 'backdrop' && <button className="btn btn-ghost h-9 text-sm" disabled={!!busy} onClick={() => void drawn()}><Sparkles size={16} />{t('Dessiner depuis la couverture')}</button>}
         {has && <button className="btn btn-ghost h-9 text-sm" disabled={!!busy} onClick={() => void run('del', () => api.del(`api/admin/series/${series!.id}/art/${type}`))}><Trash2 size={16} />{t('Retirer')}</button>}
@@ -373,28 +380,15 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
         onSend={form => void run('upload', () => api.post(`api/admin/${target.type === 'series' ? 'series' : 'items'}/${series ? series.id : (target.data as ItemDetail).card.id}/art/${type}`, form))} /> : (
         <>
           <div className="segments mb-4" role="tablist">
-            <button role="tab" aria-selected={place === 'online'} onClick={() => setWhere('online')}><Globe size={16} />{t('En ligne')}{data && list.length > 0 && <span className="opacity-60">{list.length}</span>}</button>
-            <button role="tab" aria-selected={place === 'books'} onClick={() => setWhere('books')}><BookImage size={16} />{books.length > 1 ? t('Dans les livres') : t('Dans le livre')}</button>
+            <button role="tab" aria-selected={place === 'online'} onClick={() => setPlace('online')}><Globe size={16} />{t('En ligne')}</button>
+            <button role="tab" aria-selected={place === 'books'} onClick={() => setPlace('books')}><BookImage size={16} />{books.length > 1 ? t('Dans les livres') : t('Dans le livre')}</button>
           </div>
           {place === 'books' ? <FromBooks key={type} books={books} kind={kind} art={type} busy={!!busy} onUse={(itemId, p, crop) => void run('book', () => api.post(`${base(target)}/images/book`, { itemId, page: p.page, path: p.path, kind: type, crop }))} /> : <>
-          <form className="mb-4 flex gap-2" onSubmit={e => { e.preventDefault(); if (/^https?:\/\//.test(link.trim())) void pickLink() }}>
+          <OnlinePictures url={base(target)} kind={kind} art={type} ratio={art.ratio} busy={busy} onPick={i => void pick(i)} />
+          <form className="mt-6 flex gap-2 border-t border-[var(--hair)] pt-4" onSubmit={e => { e.preventDefault(); if (/^https?:\/\//.test(link.trim())) void pickLink() }}>
             <input className="input h-9" value={link} onChange={e => setLink(e.target.value)} placeholder={t('Ou collez l\'adresse d\'une image')} aria-label={t('Ou collez l\'adresse d\'une image')} />
             <button className="btn btn-ghost h-9 text-sm" disabled={!!busy || !/^https?:\/\//.test(link.trim())}>{t('Utiliser')}</button>
           </form>
-          {isLoading ? <Spinner label={t('Recherche d\'images…')} /> : list.length === 0 ? <p className="py-10 text-center text-dim">{type === 'cover' || type === 'backdrop' ? t('Aucune image. Identifiez d\'abord l\'entrée pour voir celles du fournisseur.') : t('Aucune source n\'en a pour ce livre. Vous pouvez envoyer la vôtre.')}</p> : (
-            <div className={`grid items-start gap-x-3 gap-y-4 ${art.grid}`}>
-              {list.map(i => (
-                <button key={i.url} onClick={() => void pick(i)} disabled={!!busy} className="card text-start">
-                  <div className="card-img" style={{ aspectRatio: type === 'cover' && (i.kind === 'audiobookCover' || isSquare(kind)) ? '1 / 1' : art.ratio }}>
-                    <img src={i.url} alt="" loading="lazy" referrerPolicy="no-referrer" className={`h-full w-full object-cover ${busy === i.url ? 'opacity-40' : ''}`} />
-                  </div>
-                  <span className="mt-1.5 block truncate text-xs font-semibold">{i.providerName}</span>
-                  <span className="block truncate text-xs text-dim">{[i.width && i.height ? `${i.width} × ${i.height}` : null, i.language, i.author ?? i.label].filter(Boolean).join(', ')}</span>
-                  {i.license && <span className={`mt-1 inline-block max-w-full truncate rounded px-1.5 py-px text-[11px] font-semibold ${i.free ? 'bg-emerald-500/15 text-emerald-300' : 'bg-fg/10 text-dim'}`}>{i.license}</span>}
-                </button>
-              ))}
-            </div>
-          )}
           </>}
         </>
       )}

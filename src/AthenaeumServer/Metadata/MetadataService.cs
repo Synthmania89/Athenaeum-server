@@ -13,7 +13,7 @@ namespace AthenaeumServer.Metadata;
 public enum RefreshMode { Missing, ReplaceAll }
 
 /// <summary>The "Identify" form: a name and year to search, and/or ids already known.</summary>
-public record IdentifyInput(string? Name = null, int? Year = null, string? Author = null, Dictionary<string, string>? Ids = null, string? Provider = null, bool Saga = false);
+public record IdentifyInput(string? Name = null, int? Year = null, string? Author = null, Dictionary<string, string>? Ids = null, string? Provider = null, bool Saga = false, string? Language = null);
 
 public record RemoteImageDto(string Provider, string ProviderName, string Url, ImageKind Kind, string? Label, string? Language)
 {
@@ -25,6 +25,10 @@ public record RemoteImageDto(string Provider, string ProviderName, string Url, I
     public string? Page { get; init; }
     /// <summary>Its licence lets anybody show it.</summary>
     public bool Free { get; init; }
+    /// <summary>A small one, for the list.</summary>
+    public string? Thumb { get; init; }
+    /// <summary>Send it back with the choice: the entry is asked for the picture in full size.</summary>
+    public string? ExternalId { get; init; }
 }
 
 /// <summary>The same book at several sources, as one answer: the best entry, and where else it was found.</summary>
@@ -76,8 +80,26 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     }
 
     /// <summary>Metadata language for a library: its own choice, else the provider plugin's default.</summary>
-    private static void UseLanguageOf(Library lib) => MetadataContext.Language.Value = lib.MetadataLanguage;
-    private string LanguageOf(Library? lib) => lib?.MetadataLanguage ?? Lang;
+    private static void UseLanguageOf(Library lib) => MetadataContext.Language.Value = MetadataContext.Chosen.Value ?? lib.MetadataLanguage;
+    private string LanguageOf(Library? lib) => MetadataContext.Chosen.Value ?? lib?.MetadataLanguage ?? Lang;
+    /// <summary>From here on, in this language: the choice of an administrator for one search or one entry.</summary>
+    private static void Speak(string? language) => MetadataContext.Chosen.Value = Languages.Chosen(language);
+
+    /// <summary>The same, for what is done afterwards.</summary>
+    private static Func<CancellationToken, Task> Speaking(Func<CancellationToken, Task> work)
+    {
+        var chosen = MetadataContext.Chosen.Value;
+        return async ct => { MetadataContext.Chosen.Value = chosen; await work(ct); };
+    }
+
+    /// <summary>What was chosen in another language than that of the library is locked, title and text: the next refresh would translate it back.</summary>
+    private string Kept(string locks, Library lib, string title, string? summary)
+    {
+        if (MetadataContext.Chosen.Value is not { } chosen || chosen == Languages.Two(lib.MetadataLanguage ?? Lang)) return locks;
+        var all = Locks(locks); all.Add(title);
+        if (!Empty(summary) && !TextLanguage.IsNot(summary, chosen)) all.Add("summary");
+        return string.Join(',', all);
+    }
 
     // ================================================================== identify (manual)
 
@@ -116,6 +138,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         await using var db = await dbf.CreateDbContextAsync(ct);
         var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (s?.Library == null) return [];
+        Speak(input.Language);
         UseLanguageOf(s.Library);
         var q = SeriesQuery(s, s.Library, input.Name) with { Year = input.Year ?? s.Year, Author = input.Author ?? FirstAuthor(s.Authors), Ids = input.Ids };
         return Remember($"series:{id}", await IdentifyAsync(Pick(s.Library, input.Provider), q, ct));
@@ -126,6 +149,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         await using var db = await dbf.CreateDbContextAsync(ct);
         var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (i?.Series?.Library == null) return [];
+        Speak(input.Language);
         UseLanguageOf(i.Series.Library);
         if (i.Series.Library.Kind == LibraryKind.Podcast) return await IdentifyEpisodeAsync(i, input, ct);
         var q = ItemQuery(i, i.Series, i.Series.Library) with { Ids = input.Ids ?? new Dictionary<string, string>() };
@@ -142,7 +166,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         : providers.Where(p => p.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase) && p.IsConfigured && Allowed(p)).ToList();
 
     /// <summary>Which recording this is, for the sources that know several of the same book.</summary>
-    private static void UseRecordingOf(Item? i) => (MetadataContext.Recording.Value, MetadataContext.Isbn.Value) = ((i?.Duration ?? 0, i?.Narrators), Isbn.Clean(i?.Isbn));
+    private static void UseRecordingOf(Item? i) => (MetadataContext.Recording.Value, MetadataContext.Isbn.Value, MetadataContext.Written.Value) = ((i?.Duration ?? 0, i?.Narrators), Isbn.Clean(i?.Isbn), Languages.Two(i?.Language));
 
     /// <summary>Ids first (direct lookups, score 100 %), then a name search on every provider in parallel.</summary>
     private async Task<List<MetadataCandidate>> IdentifyAsync(List<IMetadataProvider> list, MetadataQuery q, CancellationToken ct)
@@ -170,7 +194,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         });
         found.AddRange((await Task.WhenAll(searches)).SelectMany(r => r));
         // Sources have several entries for one book, some of them nearly empty: between two that fit as well, the one that says who wrote it.
-        return found.GroupBy(c => (c.Provider, c.ExternalId)).Select(g => g.First()).OrderByDescending(c => c.Score)
+        // In a language somebody chose, what is written in another one comes a little further down.
+        var chosen = MetadataContext.Chosen.Value;
+        return found.GroupBy(c => (c.Provider, c.ExternalId)).Select(g => g.First()).OrderByDescending(c => c.Score - (chosen != null && TextLanguage.IsNot(c.Description, chosen) ? .06 : 0))
             .ThenByDescending(c => (string.IsNullOrWhiteSpace(c.Author) ? 0 : 4) + (c.CoverUrl == null ? 0 : 2) + (string.IsNullOrWhiteSpace(c.Description) ? 0 : 1)).ToList();
     }
 
@@ -181,7 +207,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
 
     /// <summary>The covers of an answer that may be taken, the right kind first: a square one for a recording, that of the paper for a book.</summary>
     private IEnumerable<RemoteImage> Covers(MetadataResult r, LibraryKind kind) =>
-        r.Images.Where(IsCover).Where(Allowed).OrderBy(i => (i.Kind == ImageKind.AudiobookCover) == (kind == LibraryKind.Audiobook) ? 0 : 1);
+        r.Images.Where(IsCover).Where(Allowed).Where(i => !(Paper(kind) && i.Kind == ImageKind.AudiobookCover)).OrderBy(i => (i.Kind == ImageKind.AudiobookCover) == (kind == LibraryKind.Audiobook) ? 0 : 1);
 
     /// <summary>The first of these that can be read: a source sometimes names a picture it does not have.</summary>
     private async Task<(ThumbResult Thumb, RemoteImage Image)?> TakeCoverAsync(AppDb db, MetadataResult r, LibraryKind kind, CancellationToken ct)
@@ -211,8 +237,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     // ================================================================== apply / refresh (manual)
 
     /// <summary>The admin picked an entry in "Identify": everything not locked is replaced, images included.</summary>
-    public async Task<bool> ApplySeriesAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null)
+    public async Task<bool> ApplySeriesAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null, string? language = null)
     {
+        Speak(language);
         var p = providers.FirstOrDefault(x => x.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
         var r = p == null ? null : await SafeGet(p, externalId, ct);
         if (r == null) return false;
@@ -226,10 +253,12 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         s.Sources = "{}";
         // The rating was that of another one.
         if (!Locks(s.LockedFields).Contains("rating")) (s.Rating, s.RatingCheckedAt) = (null, null);
-        await ApplyToSeries(db, s, r, fill: false, replaceImages: true, ct);
+        await ApplyToSeries(db, s, r, fill: false, replaceImages: true, ct, byHand: true);
+        if (!Takes(s.Library.Kind, r.Provider) && !Locks(s.LockedFields).Contains("cover")) await ChosenCoverAsync(db, s, null, ct);
         if (Empty(s.Authors) && s.Library.Kind != LibraryKind.Podcast) s.Authors = Agreed(Votes([r.Title, s.Name, s.OriginalName], Remembered($"series:{id}")), 1);
+        s.LockedFields = Kept(s.LockedFields, s.Library, "name", s.Summary);
         await SaveSeries(db, s, ct);
-        Later(s.Id, t => CompleteSeriesAsync(id, p!.Key, r, t));
+        Later(s.Id, Speaking(t => CompleteSeriesAsync(id, p!.Key, r, t)));
         if (s.Library.Kind == LibraryKind.Podcast) CompleteEpisodes(s.Id, RefreshMode.ReplaceAll);
         return true;
     }
@@ -242,8 +271,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         return JsonSerializer.Serialize(ids);
     }
 
-    public async Task<bool> ApplyItemAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null)
+    public async Task<bool> ApplyItemAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null, string? language = null)
     {
+        Speak(language);
         await using var db = await dbf.CreateDbContextAsync(ct);
         var i = await db.Items.Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (i?.Series?.Library == null) return false;
@@ -258,11 +288,13 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         i.Sources = "{}";
         if (!Locks(i.LockedFields).Contains("rating")) (i.Rating, i.RatingCheckedAt) = (null, null);
         (i.Saga, i.SagaNumber) = Locks(i.LockedFields).Contains("saga") ? (i.Saga, i.SagaNumber) : (null, null);
-        await ApplyToItem(db, i, r, fill: false, replaceImages: true, ct);
+        await ApplyToItem(db, i, r, fill: false, replaceImages: true, ct, byHand: true);
+        if (!Takes(i.Series.Library.Kind, r.Provider) && !Locks(i.LockedFields).Contains("cover")) await ChosenCoverAsync(db, i.Series, i, ct);
         if (Empty(i.Authors)) i.Authors = Agreed(Votes([r.Title, i.Title, i.Series.Name], Remembered($"item:{id}")), 1);
         await FollowItem(db, i, fill: false, ct);
+        i.LockedFields = Kept(i.LockedFields, i.Series.Library, "title", i.Summary);
         await db.SaveChangesAsync(ct);
-        Later(i.SeriesId, t => CompleteItemAsync(id, p!.Key, r, t));
+        Later(i.SeriesId, Speaking(t => CompleteItemAsync(id, p!.Key, r, t)));
         return true;
     }
 
@@ -372,7 +404,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             var hits = await IdentifyAsync(ProvidersFor(s.Library), SeriesQuery(s, s.Library), ct);
             return [.. gifts, .. hits.Where(h => h.CoverUrl != null).Take(20).Select(h => new RemoteImageDto(h.Provider, NameOf(h.Provider), h.CoverUrl!, ImageKind.Cover, h.Title, null))];
         }
-        return [.. gifts, .. PerItem(s.Library.Kind) && only == null ? await SagaImagesAsync(ids, ct) : [], .. await ImagesFor(ids, ct)];
+        return OnPaper(s.Library.Kind, [.. gifts, .. PerItem(s.Library.Kind) && only == null ? await SagaImagesAsync(ids, ct) : [], .. await ImagesFor(ids, ct)]);
     }
 
     /// <summary>What the people who use Athenaeum made for this book.</summary>
@@ -404,8 +436,10 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             var hits = await IdentifyAsync(ProvidersFor(i.Series.Library), ItemQuery(i, i.Series, i.Series.Library), ct);
             list.AddRange(hits.Where(h => h.CoverUrl != null).Take(20).Select(h => new RemoteImageDto(h.Provider, NameOf(h.Provider), h.CoverUrl!, ImageKind.Cover, h.Title, null)));
         }
-        return list.GroupBy(x => x.Url).Select(g => g.First()).ToList();
+        return OnPaper(i.Series.Library.Kind, list.GroupBy(x => x.Url).Select(g => g.First()));
     }
+
+    private static List<RemoteImageDto> OnPaper(LibraryKind kind, IEnumerable<RemoteImageDto> all) => all.Where(x => !(Paper(kind) && x.Kind == ImageKind.AudiobookCover)).ToList();
 
     private async Task<List<RemoteImageDto>> ImagesFor(Dictionary<string, string> ids, CancellationToken ct)
     {
@@ -435,14 +469,11 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     /// <summary>A picture chosen by an administrator: from a source, or an address pasted by hand, with what is known of its author.</summary>
     public async Task<bool> SetSeriesImageAsync(int id, RemoteImageInput input, CancellationToken ct)
     {
-        var (url, kind) = (input.Url, input.Kind);
         await using var db = await dbf.CreateDbContextAsync(ct);
-        var s = await db.Series.FindAsync([id], ct);
-        if (s == null) return false;
-        var t = await DownloadAsync(url, $"series:{id}:{kind}", Sizes(kind), ct);
-        if (t == null) return false;
-        await CreditAsync(db, t.Key, input.Provider ?? "link", input.Image, ct);
-        Put(s, kind, t);
+        var s = await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (s == null || await TakeAsync(input, s.Library!.Kind, $"series:{id}:{input.Kind}", Sizes(input.Kind), ct) is not { } taken) return false;
+        await CreditAsync(db, taken.Thumb.Key, input.Provider ?? "link", taken.Image with { Kind = input.Kind }, ct);
+        Put(s, input.Kind, taken.Thumb);
         await db.SaveChangesAsync(ct);
         return true;
     }
@@ -463,13 +494,11 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
 
     public async Task<bool> SetItemImageAsync(int id, RemoteImageInput input, CancellationToken ct)
     {
-        var url = input.Url;
         await using var db = await dbf.CreateDbContextAsync(ct);
-        var i = await db.Items.FindAsync([id], ct);
-        if (i == null) return false;
-        var t = await DownloadAsync(url, $"item:{id}:cover", null, ct);
-        if (t == null) return false;
-        await CreditAsync(db, t.Key, input.Provider ?? "link", input.Image, ct);
+        var i = await db.Items.Include(x => x.Series).ThenInclude(x => x!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (i == null || await TakeAsync(input with { Kind = ImageKind.Cover }, i.Series!.Library!.Kind, $"item:{id}:cover", null, ct) is not { } taken) return false;
+        var t = taken.Thumb;
+        await CreditAsync(db, t.Key, input.Provider ?? "link", taken.Image with { Kind = ImageKind.Cover }, ct);
         i.CoverKey = t.Key; i.CoverBlurhash = t.Blurhash; i.CoverAspect = t.Aspect; i.CoverLocked = true;
         if (await db.Series.FindAsync([i.SeriesId], ct) is { } s) await BookPictures.LeadAsync(db, s, i, ct);
         await db.SaveChangesAsync(ct);
@@ -630,8 +659,10 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (hit is not { } h) { await db.SaveChangesAsync(ct); return false; }
 
         var fill = mode == RefreshMode.Missing && s.MetadataFetchedAt != null;
+        var cover = WantsCover(s, fill, replaceImages);
         await ApplyToSeries(db, s, h.Result, fill, replaceImages, ct);
         if (settings.GetBool("metadata.aggregate")) await AggregateSeries(db, s, h.Provider, h.Result, ct);
+        if (cover) await ChosenCoverAsync(db, s, null, ct);
         await NameAuthorAsync(s, lib, 2, ct);
         s.MetadataCheckedAt = Checked(Complete(s), order);
         await SaveSeries(db, s, ct);
@@ -655,9 +686,11 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
 
         // Files with their own metadata (metadata.json, OPF, ComicInfo) keep it on the first match when the library prefers local metadata.
         var fill = mode == RefreshMode.Missing && (i.MetadataFetchedAt != null || (lib.UseLocalMetadata && i.Summary != null));
+        var cover = !Locks(i.LockedFields).Contains("cover") && (replaceImages || i.CoverKey == null);
         await ApplyToItem(db, i, h.Result, fill, replaceImages, ct);
         await NameAuthorAsync(i, lib, 2, ct);
         if (settings.GetBool("metadata.aggregate")) await AggregateItem(db, i, h.Provider, h.Result, ct);
+        if (cover) await ChosenCoverAsync(db, i.Series!, i, ct);
         i.MetadataCheckedAt = Checked(Complete(i, lib), order);
         await FollowItem(db, i, fill, ct);
         return true;
@@ -809,7 +842,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         authors?.Split([',', '&', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
 
     public MetadataQuery SeriesQuery(Series s, Library lib, string? title = null) =>
-        new(KindOf(lib.Kind), (title ?? s.Name).Trim(), FirstAuthor(s.Authors), s.Year, null, lib.MetadataLanguage ?? Lang, null, ParseIds(s.ProviderIds));
+        new(KindOf(lib.Kind), (title ?? s.Name).Trim(), FirstAuthor(s.Authors), s.Year, null, LanguageOf(lib), null, ParseIds(s.ProviderIds));
 
     public MetadataQuery ItemQuery(Item i, Series s, Library lib)
     {
@@ -817,7 +850,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         // A number that is not an ISBN is not searched for: file names are full of them.
         var isbn = Isbn.Clean(i.Isbn) ?? Isbn.Clean(ids.GetValueOrDefault("isbn"));
         var title = i.Title is { Length: > 0 } t ? t : s.ItemCount <= 1 ? s.Name : $"{s.Name} {i.Number}";
-        return new(KindOf(lib.Kind), title.Trim(), FirstAuthor(i.Authors) ?? FirstAuthor(s.Authors), i.Year, isbn, lib.MetadataLanguage ?? Lang, i.Number, ids) { Duration = i.Duration > 0 ? i.Duration : null };
+        return new(KindOf(lib.Kind), title.Trim(), FirstAuthor(i.Authors) ?? FirstAuthor(s.Authors), i.Year, isbn, LanguageOf(lib), i.Number, ids) { Duration = i.Duration > 0 ? i.Duration : null };
     }
 
     /// <summary>Names to try in order: as is, without "(Remastered)"-style notes, the original title, then with the umbrella folder.</summary>
@@ -858,7 +891,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         public override string ToString() => JsonSerializer.Serialize(_of);
     }
 
-    private async Task ApplyToSeries(AppDb db, Series s, MetadataResult r, bool fill, bool replaceImages, CancellationToken ct)
+    private async Task ApplyToSeries(AppDb db, Series s, MetadataResult r, bool fill, bool replaceImages, CancellationToken ct, bool byHand = false)
     {
         var locked = Locks(s.LockedFields);
         var origins = new Origins(s.Sources, r.Provider);
@@ -887,13 +920,13 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (r.Rating != null && !locked.Contains("rating") && (!fill || s.Rating == null)) { s.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
         if (r.Language != null && s.Language == null && !locked.Contains("language")) s.Language = r.Language;
 
-        if (!locked.Contains("cover") && (replaceImages || s.CoverKey == null || (!fill && !s.CoverLocked && settings.GetBool("metadata.replaceCovers")))
-            && await TakeCoverAsync(db, r, s.Library?.Kind ?? LibraryKind.Comic, ct) is { } c)
+        var kind = s.Library?.Kind ?? LibraryKind.Comic;
+        if (WantsCover(s, fill, replaceImages) && CoverFrom(kind, r.Provider, byHand) && await TakeCoverAsync(db, r, kind, ct) is { } c)
         {
             (s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.CoverLocked) = (c.Thumb.Key, c.Thumb.Blurhash, c.Thumb.Aspect, true);
         }
         else await RecogniseAsync(db, s.CoverKey, r, ct);
-        if (Wide(r) is { } backdrop && (NoBanner(s) || (replaceImages && s.BackdropSource != "chosen"))) await TakeBannerAsync(db, s, backdrop, r.Provider, ct);
+        if (Takes(kind, r.Provider) && Wide(r) is { } backdrop && (NoBanner(s) || (replaceImages && s.BackdropSource != "chosen"))) await TakeBannerAsync(db, s, backdrop, r.Provider, ct);
         // The first source that knows the country has the last word, unless everything is replaced.
         if (r.Origin is { Length: 2 } from && (string.IsNullOrEmpty(s.Origin) || !fill)) s.Origin = from.ToLowerInvariant();
         if (r.LongStrip == true || (r.LongStrip != null && (s.LongStrip == null || !fill))) s.LongStrip = r.LongStrip;
@@ -904,6 +937,12 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         s.Sources = origins.ToString();
         s.MetadataFetchedAt = DateTime.UtcNow;
     }
+
+    private bool WantsCover(Series s, bool fill, bool replaceImages) =>
+        !Locks(s.LockedFields).Contains("cover") && (replaceImages || s.CoverKey == null || (!fill && !s.CoverLocked && settings.GetBool("metadata.replaceCovers")));
+
+    /// <summary>When the administrator chose the sources of pictures, those are asked in their own order, once everything else is known; an entry chosen by hand still gives its own cover.</summary>
+    private bool CoverFrom(LibraryKind kind, string provider, bool byHand) => PictureOrder(kind).Count == 0 || (byHand && Takes(kind, provider));
 
     /// <summary>Until 2.2 those who drew were written with the authors: an answer that knows who did what puts them in their place.</summary>
     private static bool Mixed(string field, string? current, MetadataResult r, HashSet<string> locked)
@@ -916,7 +955,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     /// <summary>The wide picture of an answer that may be taken.</summary>
     private RemoteImage? Wide(MetadataResult r) => r.Images.FirstOrDefault(x => x.Kind is ImageKind.Backdrop or ImageKind.Banner && Allowed(x));
 
-    private async Task ApplyToItem(AppDb db, Item i, MetadataResult r, bool fill, bool replaceImages, CancellationToken ct)
+    private async Task ApplyToItem(AppDb db, Item i, MetadataResult r, bool fill, bool replaceImages, CancellationToken ct, bool byHand = false)
     {
         var locked = Locks(i.LockedFields);
         var kind = i.Series?.Library?.Kind ?? LibraryKind.Book;
@@ -947,14 +986,14 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         // A recording that has the cover of the paper book, for want of its own, takes its own when a source has it.
         var paper = kind == LibraryKind.Audiobook && fill && i.CoverKey != null && !locked.Contains("cover") && r.Images.Any(x => x.Kind == ImageKind.AudiobookCover)
             && (db.Artworks.Local.FirstOrDefault(a => a.Key == i.CoverKey) ?? await db.Artworks.FindAsync([i.CoverKey], ct)) is { Kind: ImageKind.Cover, Provider: not ("upload" or "link") };
-        if (!locked.Contains("cover") && (replaceImages || i.CoverKey == null || paper) && await TakeCoverAsync(db, r, kind, ct) is { } c && !(paper && c.Image.Kind != ImageKind.AudiobookCover))
+        if (!locked.Contains("cover") && (replaceImages || i.CoverKey == null || paper) && CoverFrom(kind, r.Provider, byHand) && await TakeCoverAsync(db, r, kind, ct) is { } c && !(paper && c.Image.Kind != ImageKind.AudiobookCover))
         {
             (i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.CoverLocked) = (c.Thumb.Key, c.Thumb.Blurhash, c.Thumb.Aspect, true);
         }
         else await RecogniseAsync(db, i.CoverKey, r, ct);
         if (i.Series is { } s)
         {
-            if (Wide(r) is { } backdrop && NoBanner(s)) await TakeBannerAsync(db, s, backdrop, r.Provider, ct);
+            if (Takes(kind, r.Provider) && Wide(r) is { } backdrop && NoBanner(s)) await TakeBannerAsync(db, s, backdrop, r.Provider, ct);
             if (NoBanner(s) && i.MetadataFetchedAt == null) s.BackdropCheckedAt = null;
         }
         i.Sources = origins.ToString();

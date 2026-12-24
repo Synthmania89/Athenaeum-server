@@ -148,7 +148,7 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 
 <img src="docs/images/library.webp" alt="A library of books, with badges on the covers">
 
-- **39 sources of covers, summaries and banners.** The open ones that people write together come first: Open Library, Wikidata,
+- **44 sources of covers, summaries and banners.** The open ones that people write together come first: Open Library, Wikidata,
   AudioSilo, BookBrainz, Inventaire, MusicBrainz, LibriVox, Project Gutenberg. Then Google Books, Hardcover, ComicVine, Metron,
   MangaDex, AniList, MyAnimeList, Apple Podcasts and others. A main source and fallbacks for each library, your own keys, and a
   button to test them. **You never need a paid one.**
@@ -174,13 +174,22 @@ The kind of page that films have, for books and audiobooks:
 - **Its other editions**, in print, as an ebook or read aloud, with publisher, year, language and ISBN.
 - **Where everything comes from**: each picture keeps its author and its licence, one click away.
 
+### The cover you want, from where you want
+
+<img src="docs/images/pictures.webp" alt="The Images window: a title, an author, a language, a button for each source with the number of covers it has, and the covers themselves">
+
+- **Ask every source at once, or only one.** Covers, backdrops, banners and posters, in every kind of library.
+- **In the language that you choose**, or in all of them. The same goes for the title and the summary of a book.
+- **Not the right words?** Type others, or click on a volume of the series.
+- The server can choose for you, from the sources that you trust, in your order.
+
 ### A banner for everything
 
 <img src="docs/images/glass.webp" alt="Four series, each with a banner of stained glass in the colours of its cover">
 
 Films have banners. Books mostly do not. So when no source has one, Athenaeum **makes a stained-glass window in the colours of
 the cover**. When a film or a series was made from the book, its picture can take that place: from TVmaze, without a key, and from
-TMDB, with a free one. Or put your own.
+TMDB and fanart.tv, with a free one. Or put your own.
 
 <img src="docs/images/from-page.webp" alt="A part of a manga page, framed to become the backdrop of its series">
 
@@ -249,7 +258,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 
 | | Plugin | What it brings |
 |---|---|---|
-| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 39 sources of covers, summaries, genres, portraits and banners. |
+| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 44 sources of covers, summaries, genres, portraits and banners. |
 | <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
@@ -363,7 +372,7 @@ On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
 ```mermaid
 flowchart LR
   F["Your folders<br>books, comics, manga, audiobooks"] -->|scan, then watch| S
-  M["39 online sources"] -->|covers, summaries| S
+  M["44 online sources"] -->|covers, summaries| S
   P["Plugins"] --- S
   S["Athenaeum Server"] --> D[("Library<br>one SQLite file")]
   S --> W["Browser"]
@@ -470,7 +479,7 @@ What is not there yet, so that nothing takes you by surprise:
 - Mihon and KOReader were tested against what their own code asks for, not yet on every device. Tell us if yours frowns.
 - Most sources were tried for real. These were only tested against stand-ins that answer like them: Wikidata, Wikipedia and Wikimedia
   Commons (they refused our test machine, which shares its address with many others), and those that want a key: AudiobookDB, TheBookDB,
-  TMDB, Podchaser. Tell us when a real one frowns.
+  TMDB, fanart.tv, Podchaser. Openverse too, which had enough of our test machine. Tell us when a real one frowns.
 - The Discord plugin was tested against a stand-in that imitates Discord, and uses a way that Discord does not document. Tell us how it goes.
 - Requests was tested with a real Shelfarr. Readarr has only been tried against a stand-in that imitates it: tell us how
   yours behaves.

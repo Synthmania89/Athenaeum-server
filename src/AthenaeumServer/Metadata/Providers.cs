@@ -30,7 +30,7 @@ public class AniListProvider(IHttpClientFactory http, IPluginSettings settings, 
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
-        var doc = await Query($"query ($s: String) {{ Page(perPage: 10) {{ media(search: $s, type: MANGA, sort: SEARCH_MATCH) {{ {Fields} }} }} }}", new { s = q.Title }, ct);
+        var doc = await Query($"query ($s: String) {{ Page(perPage: 10) {{ media(search: $s, type: MANGA{(q.Kind == MediaKind.Book ? ", format_in: [NOVEL]" : "")}, sort: SEARCH_MATCH) {{ {Fields} }} }} }}", new { s = q.Title }, ct);
         if (doc == null) return [];
         if (_recent.Count > 300) _recent.Clear();
         foreach (var m in Arr(doc.RootElement, "data", "Page", "media")) if (Str(m, "id") is { } mid) _recent[mid] = m.GetRawText();
@@ -265,7 +265,8 @@ public class GoogleBooksProvider(IHttpClientFactory http, IPluginSettings settin
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
         var term = q.Isbn != null ? $"isbn:{q.Isbn}" : $"intitle:{q.Title}" + (q.Author != null ? $"+inauthor:{q.Author}" : "");
-        var doc = await GetJsonAsync($"{Services.GoogleBooks}/volumes?q={EscapeDataString(term)}&maxResults=10&printType=books{KeyParam}", ct);
+        var only = q.Isbn == null && MetadataContext.Chosen.Value is { } l ? $"&langRestrict={l}" : "";
+        var doc = await GetJsonAsync($"{Services.GoogleBooks}/volumes?q={EscapeDataString(term)}&maxResults=10&printType=books{only}{KeyParam}", ct);
         if (doc == null) return [];
         return Arr(doc.RootElement, "items").Where(b => q.Kind != MediaKind.Comic || b.TryGetProperty("volumeInfo", out var i) && Arr(i, "categories").Any(c => (c.GetString() ?? "").Contains("Comic", StringComparison.OrdinalIgnoreCase))).Select(b =>
         {
@@ -316,6 +317,7 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
+        if (q.Isbn == null && MetadataContext.Chosen.Value is { } wanted) return await SearchInAsync(wanted, q, ct);
         var url = q.Isbn != null
             ? $"{Services.OpenLibrary}/search.json?isbn={EscapeDataString(q.Isbn)}&limit=5&fields=key,title,author_name,first_publish_year,cover_i"
             : $"{Services.OpenLibrary}/search.json?title={EscapeDataString(q.Title)}&limit=10&fields=key,title,author_name,first_publish_year,cover_i"
@@ -330,6 +332,24 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
             return new MetadataCandidate(Key, id, title, year, Arr(d, "author_name").Select(a => a.GetString()).FirstOrDefault(),
                 Int(d, "cover_i") is { } c ? $"{Services.OpenLibraryCovers}/b/id/{c}-M.jpg" : null, null, UrlFor(id), q.Isbn != null ? 1 : Score(q, title, year));
         }).ToList();
+    }
+
+    /// <summary>In one language: each work under the title, and with the cover, of its edition in that language. Works known not to have one are left out.</summary>
+    private async Task<IReadOnlyList<MetadataCandidate>> SearchInAsync(string wanted, MetadataQuery q, CancellationToken ct)
+    {
+        var doc = await GetJsonAsync($"{Services.OpenLibrary}/search.json?title={EscapeDataString(q.Title)}{(q.Author != null ? $"&author={EscapeDataString(q.Author)}" : "")}&lang={wanted}&limit=20&fields=key,title,author_name,first_publish_year,cover_i,language,editions,editions.title,editions.language,editions.cover_i", ct);
+        if (doc == null) return [];
+        return Arr(doc.RootElement, "docs").Select(d =>
+        {
+            var edition = Arr(d, "editions", "docs").FirstOrDefault();
+            var said = Arr(d, "language").Select(l => Languages.Two(l.GetString())).OfType<string>().ToList();
+            var here = edition.ValueKind == JsonValueKind.Object ? Arr(edition, "language").Select(l => Languages.Two(l.GetString())).OfType<string>().ToList() : [];
+            var mine = here.Contains(wanted);
+            if (!mine && said.Count > 0 && !said.Contains(wanted)) return null;
+            var (work, title) = (Str(d, "title") ?? "?", mine ? Str(edition, "title") ?? Str(d, "title") ?? "?" : Str(d, "title") ?? "?");
+            var cover = (mine ? Int(edition, "cover_i") : null) ?? Int(d, "cover_i"); var id = Str(d, "key")!.Replace("/works/", ""); var year = Int(d, "first_publish_year");
+            return new MetadataCandidate(Key, id, title, year, Arr(d, "author_name").Select(a => a.GetString()).FirstOrDefault(), cover != null ? $"{Services.OpenLibraryCovers}/b/id/{cover}-M.jpg" : null, null, UrlFor(id), Score(q, title, year, [work]));
+        }).OfType<MetadataCandidate>().ToList();
     }
 
     /// <summary>What its readers think of the books of that title: every work, with its votes.</summary>
@@ -400,11 +420,29 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
         // Its number at Wikidata, when somebody wrote it down: no need to look for it there by the title.
         var others = new Dictionary<string, string>();
         if (w.TryGetProperty("identifiers", out var known) && known.ValueKind == JsonValueKind.Object && Arr(known, "wikidata").Select(x => x.GetString()).FirstOrDefault(x => x?.StartsWith('Q') == true) is { } wikidata) others["wikidata"] = wikidata;
+        // In a language somebody chose: the title, the cover and the text of an edition in that language.
+        string? title = Str(w, "title"), publisher = null;
+        var list = MetadataContext.Chosen.Value != null || covers.Count > 1 ? await GetJsonAsync($"{Services.OpenLibrary}/works/{id}/editions.json?limit=50", ct) : null;
+        Dictionary<int, string> spoken = [];
+        if (list != null)
+        {
+            // The first cover of a work is that of any edition, in any language: one in the language of the book comes before it, and then one in English.
+            spoken = Arr(list.RootElement, "entries").SelectMany(e => Arr(e, "covers").Where(c => c.ValueKind == JsonValueKind.Number).Select(c => (Cover: c.GetInt32(), Language: Languages.Two(Lang(e))))).Where(x => x.Language != null).GroupBy(x => x.Cover).ToDictionary(g => g.Key, g => g.First().Language!);
+            var mother = MetadataContext.Chosen.Value ?? MetadataContext.Written.Value ?? Language.Split('-')[0];
+            covers = covers.OrderBy(c => spoken.GetValueOrDefault(c) is not { } l ? 1 : l == mother ? 0 : l == "en" ? 1 : 2).ToList();
+        }
+        if (MetadataContext.Chosen.Value is { } wanted && list != null
+            && Arr(list.RootElement, "entries").Where(e => Languages.Two(Lang(e)) == wanted).OrderBy(e => Arr(e, "covers").Any() ? 0 : 1).ToList() is { Count: > 0 } mine)
+        {
+            title = Str(mine[0], "title") ?? title; publisher = Arr(mine[0], "publishers").Select(p => p.GetString()).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
+            covers = [.. mine.SelectMany(e => Arr(e, "covers").Take(1).Where(c => c.ValueKind == JsonValueKind.Number).Select(c => c.GetInt32())).Where(c => c > 0), .. covers];
+            if (desc == null || TextLanguage.IsNot(desc, wanted)) desc = mine.Select(e => Str(e, "description") ?? Str(e, "description", "value")).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t) && !TextLanguage.IsNot(t, wanted)) ?? desc;
+        }
         return new MetadataResult
         {
-            Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Str(w, "title"), Summary = Plain(Markdown(desc)?.Replace("\n", "<br>")), Authors = authors,
-            Genres = GenreNames.FromSubjects(Arr(w, "subjects").Select(s => s.GetString() ?? "")), Rating = rating, Year = year, InSeries = series == null ? [] : [series], Publisher = await PublisherOf(id, ct), OtherIds = others,
-            Images = covers.Select(c => Cover(c, id)).Take(3).ToList(),
+            Provider = Key, ExternalId = id, Url = UrlFor(id), Title = title, Summary = Plain(Markdown(desc)?.Replace("\n", "<br>")), Authors = authors,
+            Genres = GenreNames.FromSubjects(Arr(w, "subjects").Select(s => s.GetString() ?? "")), Rating = rating, Year = year, InSeries = series == null ? [] : [series], Publisher = await PublisherOf(id, ct) ?? publisher, OtherIds = others,
+            Images = covers.Distinct().Select(c => Cover(c, id) with { Language = spoken.GetValueOrDefault(c) }).Take(3).ToList(),
         };
     }
 
@@ -488,7 +526,7 @@ public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, 
     public string Name => "Audible";
     public string IdLabel => "ASIN Audible";
     public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Audiobook };
-    private string Region => Setting("audible.region") ?? "ca";
+    private string Region => AudibleShop;
     public string? UrlFor(string id) => $"https://www.audible.{Region}/pd/{id}";
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
@@ -496,7 +534,10 @@ public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, 
         var keywords = q.Author != null ? $"{q.Title} {q.Author}" : q.Title;
         var doc = await GetJsonAsync($"{Services.Audible(Region)}/1.0/catalog/products?keywords={EscapeDataString(keywords)}&num_results=10&products_sort_by=Relevance&response_groups={Groups}", ct);
         if (doc == null) return [];
-        return Arr(doc.RootElement, "products").Select(p =>
+        // The French shop sells English books too: in a language somebody chose, those come only when there is nothing else.
+        var products = Arr(doc.RootElement, "products").ToList();
+        if (MetadataContext.Chosen.Value is { } wanted && products.Where(p => Languages.Two(Str(p, "language")) == wanted).ToList() is { Count: > 0 } mine) products = mine;
+        return products.Select(p =>
         {
             var title = Str(p, "title") ?? "?";
             var year = YearOf(Str(p, "release_date"));
@@ -507,8 +548,11 @@ public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, 
 
     public async Task<MetadataResult?> GetAsync(string asin, CancellationToken ct)
     {
-        var doc = await GetJsonAsync($"{Services.Audible(Region)}/1.0/catalog/products/{asin}?response_groups={Groups}", ct);
-        if (doc == null || !doc.RootElement.TryGetProperty("product", out var p)) return null;
+        // A recording chosen in another language is not sold in the shop of the settings: that one knows its number, and nothing else.
+        JsonElement p = default;
+        foreach (var shop in new[] { Region, "com", "fr", "de" }.Distinct())
+            if (await GetJsonAsync($"{Services.Audible(shop)}/1.0/catalog/products/{asin}?response_groups={Groups}", ct) is { } doc && doc.RootElement.TryGetProperty("product", out p) && Str(p, "title") != null) break;
+        if (p.ValueKind != JsonValueKind.Object || Str(p, "title") == null) return null;
         var cover = Image(p, "2400") ?? Image(p, "1024") ?? Image(p, "500");
         return new MetadataResult
         {
@@ -601,7 +645,7 @@ public partial class ITunesProvider(IHttpClientFactory http, IPluginSettings set
         var term = media == "podcast" || q.Author == null ? q.Title : $"{q.Title} {q.Author}";
         var list = await Shop(Country);
         // Books in another language than the interface: the American shop has nearly everything.
-        if (Country != "us" && !list.Any(c => c.Score >= 0.85)) list.AddRange(await Shop("us"));
+        if (Country != "us" && MetadataContext.Chosen.Value == null && !list.Any(c => c.Score >= 0.85)) list.AddRange(await Shop("us"));
         return list;
 
         async Task<List<MetadataCandidate>> Shop(string country)

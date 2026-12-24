@@ -106,6 +106,15 @@ public static class ProviderTerms
             Data = "Usage non commercial", Pictures = Studios, Credit = "This product uses the TMDB API but is not endorsed or certified by TMDB.", Business = BusinessUse.Ask, Site = "https://www.themoviedb.org", Url = "https://www.themoviedb.org/api-terms-of-use",
         },
         ["tvmaze"] = new() { Data = "CC BY-SA", Pictures = Studios, Credit = "TVmaze", Business = BusinessUse.Yes, Site = "https://www.tvmaze.com", Url = "https://www.tvmaze.com/api" },
+        ["fanarttv"] = new() { Data = "Usage non commercial", Pictures = Studios, Credit = "fanart.tv", Business = BusinessUse.Ask, Site = "https://fanart.tv", Url = "https://fanart.tv/terms-and-conditions/", Note = "Images faites par ses membres pour des films et des séries." },
+        ["openverse"] = new()
+        {
+            Data = "CC0", Pictures = Each, FreePictures = true, Business = BusinessUse.Yes, Site = "https://openverse.org", Url = "https://docs.openverse.org/terms_of_service.html",
+            Note = "L'auteur et la licence de chaque image sont gardés et affichés. Seules celles que l'on peut modifier et montrer partout sont proposées.",
+        },
+        ["penguin"] = new() { Data = Silent, Pictures = Publishers, Business = BusinessUse.Unknown, Site = "https://www.penguinrandomhouse.com", Url = "https://developer.penguinrandomhouse.com/docs/read/enhanced_prh_api/concepts/Images", Note = "Les couvertures de l'éditeur, à l'adresse qu'il documente." },
+        ["ranobedb"] = new() { Data = "ODbL 1.0", Pictures = Publishers, Business = BusinessUse.No, Site = "https://ranobedb.org", Url = "https://ranobedb.org/api/docs/v0", Note = "Base ouverte des light novels, pour un usage non commercial." },
+        ["deezer"] = new() { Data = "Conditions de Deezer", Pictures = Publishers, Business = BusinessUse.No, Site = "https://www.deezer.com", Url = "https://developers.deezer.com/termsofuse", Note = "Pour un usage personnel. Aucun son n'est pris, seulement la pochette." },
         ["community"] = new()
         {
             Data = "CC0", Pictures = Each, FreePictures = true, Business = BusinessUse.Yes, Site = "https://github.com/Synthmania89/athenaeum-server/tree/main/artwork", Url = "https://github.com/Synthmania89/athenaeum-server/blob/main/artwork/README.md",

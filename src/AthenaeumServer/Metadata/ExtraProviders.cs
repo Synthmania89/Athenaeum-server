@@ -47,7 +47,7 @@ public class KitsuProvider(IHttpClientFactory http, IPluginSettings settings, IL
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
-        var doc = await GetJsonAsync($"https://kitsu.io/api/edge/manga?filter%5Btext%5D={EscapeDataString(q.Title)}&page%5Blimit%5D=10", ct, null, JsonApi);
+        var doc = await GetJsonAsync($"https://kitsu.io/api/edge/manga?filter%5Btext%5D={EscapeDataString(q.Title)}{(q.Kind == MediaKind.Book ? "&filter%5Bsubtype%5D=novel" : "")}&page%5Blimit%5D=10", ct, null, JsonApi);
         if (doc == null) return [];
         return Arr(doc.RootElement, "data").Select(m =>
         {

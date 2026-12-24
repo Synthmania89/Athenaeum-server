@@ -26,6 +26,19 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
     protected virtual TimeSpan Breath => TimeSpan.FromSeconds(5);
     protected string? Setting(string key) => settings.Get(BuiltInMetadataPlugin.PluginId, key);
     protected string Language => MetadataContext.Language.Value ?? Setting("language") ?? "fr";
+    /// <summary>The Audible shop to ask: the one of the settings, or that of the language somebody chose for this search.</summary>
+    protected string AudibleShop
+    {
+        get
+        {
+            var set = Setting("audible.region") is { Length: > 0 } s ? s : "ca";
+            return MetadataContext.Chosen.Value switch
+            {
+                "fr" => "fr", "de" => "de", "es" => "es", "it" => "it", "ja" => "co.jp", "pt" => "com.br",
+                "en" => set is "ca" or "co.uk" or "com.au" or "in" ? set : "com", _ => set,
+            };
+        }
+    }
 
     /// <summary>How long an answer is kept here. Open databases: two weeks. Zero: the source does not allow it.</summary>
     protected virtual TimeSpan Keep => TimeSpan.FromHours(20);
@@ -283,6 +296,9 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
         var prefix = nb.StartsWith(na) || na.StartsWith(nb) ? 0.15 : 0;
         return Math.Min(0.99, jaccard * 0.85 + prefix);
     }
+
+    /// <summary>A film or a series that may well be the one: its name is that of the book, or has it inside ("Frank Herbert's Dune").</summary>
+    protected static bool Alike(string words, string? name) => name != null && (TitleScore(words, name) >= .6 || (NameParser.Normalize(words) is { Length: >= 4 } w && $" {NameParser.Normalize(name)} ".Contains($" {w} ")));
 
     protected static double Score(MetadataQuery q, string title, int? year, IEnumerable<string>? altTitles = null)
     {

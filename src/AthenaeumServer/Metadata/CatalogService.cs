@@ -476,11 +476,5 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
     }
 
     /// <summary>"eng", "English" and "en" are "en".</summary>
-    internal static string? LanguageName(string? l) => l?.Trim().ToLowerInvariant() switch
-    {
-        null or "" or "und" or "mul" => null,
-        "eng" or "english" => "en", "fre" or "fra" or "french" or "français" => "fr", "spa" or "spanish" => "es", "ita" or "italian" => "it", "por" or "portuguese" => "pt", "ger" or "deu" or "german" => "de", "rus" or "russian" => "ru",
-        "jpn" or "japanese" => "ja", "ara" or "arabic" => "ar", "chi" or "zho" or "chinese" => "zh", "dut" or "nld" or "dutch" => "nl", "pol" or "polish" => "pl", "kor" or "korean" => "ko", "swe" or "swedish" => "sv",
-        var x => x.Split('-')[0] is { Length: <= 12 } s ? s : null,
-    };
+    internal static string? LanguageName(string? l) => Languages.Two(l);
 }

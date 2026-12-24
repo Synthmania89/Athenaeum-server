@@ -12,7 +12,7 @@ public class BuiltInMetadataPlugin : IPlugin
 
     public Guid Id => PluginId;
     public string Name => "Métadonnées intégrées";
-    public string Description => "39 sources de résumés, genres, auteurs, couvertures et bannières, pour les livres, BD, mangas, livres audio et podcasts.";
+    public string Description => "44 sources de résumés, genres, auteurs, couvertures et bannières, pour les livres, BD, mangas, livres audio et podcasts.";
     public Version Version => new(1, 4, 0);
 
     public IReadOnlyList<PluginSetting> Settings =>
@@ -41,6 +41,9 @@ public class BuiltInMetadataPlugin : IPlugin
         new("libex.url", "Libex : adresse du serveur", SettingType.Text, null, "Vide : libexdb.com, le serveur de ses auteurs."),
         new("gutendex.url", "Gutendex : adresse du serveur", SettingType.Text, null, "Vide : gutendex.com."),
         new("tmdb.apiKey", "TMDB : clé API", SettingType.Password, null, "Gratuite : compte TMDB › Paramètres › API. La clé courte ou le jeton long."),
+        new("fanarttv.apiKey", "fanart.tv : clé API", SettingType.Password, null, "Gratuite, avec un compte fanart.tv."),
+        new("openverse.clientId", "Openverse : identifiant", SettingType.Text, null, "Facultatif : pour faire plus de recherches par jour."),
+        new("openverse.clientSecret", "Openverse : secret", SettingType.Password, null),
     ];
 
     public void ConfigureServices(IServiceCollection services)
@@ -88,6 +91,12 @@ public class BuiltInMetadataPlugin : IPlugin
         services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<TmdbProvider>());
         services.AddSingleton<TvMazeProvider>();
         services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<TvMazeProvider>());
+        services.AddSingleton<FanartTvProvider>();
+        services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<FanartTvProvider>());
+        services.AddSingleton<IMetadataProvider, OpenverseProvider>();
+        services.AddSingleton<IMetadataProvider, PenguinProvider>();
+        services.AddSingleton<IMetadataProvider, RanobeDbProvider>();
+        services.AddSingleton<IMetadataProvider, DeezerProvider>();
         services.AddSingleton<RssPodcastProvider>();
         services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<RssPodcastProvider>());
     }

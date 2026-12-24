@@ -35,11 +35,13 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 
 | Action | |
 |---|---|
-| Identify | `POST …/identify` `{name, year, author, ids: {isbn, audible, anilist…}, provider}`. On a series of books, `saga: true` looks for the series itself |
-| Take a result | `POST …/metadata/apply` `{provider, externalId, also: [{provider, externalId}]}`, with `saga: true` for a result of that search |
+| Identify | `POST …/identify` `{name, year, author, ids: {isbn, audible, anilist…}, provider, language}`. On a series of books, `saga: true` looks for the series itself |
+| Take a result | `POST …/metadata/apply` `{provider, externalId, also: [{provider, externalId}], language}`, with `saga: true` for a result of that search |
 | Refresh | `POST …/metadata/refresh?mode=missing\|replaceAll&images=true` |
 | External ids | `PUT …/ids` `{"anilist": "105778", "isbn": ""}` (empty removes it) |
-| Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind, provider, author, license, licenseUrl, page}` |
+| Who has pictures | `GET …/images/sources` : the words to begin with, other titles, and the sources with the kinds of pictures they have |
+| Look for pictures | `GET …/images/search?source=openlibrary&kind=cover\|backdrop\|banner\|poster&title=&author=&lang=fr`. One source at a time. `busy: true` when it did not answer |
+| Take a picture | `POST …/images/remote` `{url, kind, provider, externalId, author, license, licenseUrl, page}`. With `externalId`, the full size is taken from that entry. `GET …/images/remote` lists what the known numbers have |
 | A picture from a book | `GET /api/admin/items/{id}/pictures` lists what is inside, `POST …/images/book` `{itemId, page or path, kind, crop: [left, top, width, height]}` takes it. Without `page` or `path`: the cover of that book. `crop` goes from 0 to 1 |
 | Send a picture | `POST …/art/{cover\|backdrop\|banner\|poster}`, a form with `file`, and `author`, `license`, `licenseUrl`, `page` if you wish |
 | Who made it | `PUT …/people` `{authors: [{name, ids}], artists: […], narrators: […], guests: […]}`. A part that is not sent is left as it is. `ids` comes from the search below |
@@ -55,6 +57,7 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Look again | `POST /api/admin/people/{id}/refresh` |
 | Portrait | `POST` (a form with `file`) or `DELETE /api/admin/people/{id}/portrait` |
 | Books held twice | `GET /api/admin/metadata/doubles` |
+| Picture sources of the server | `GET /api/admin/metadata/images/sources`, `PUT /api/admin/metadata/images/order` `{kind, providers}`. An empty list: automatic |
 | Ratings | `POST /api/admin/metadata/ratings/search` looks again for everything that has none. `GET /api/admin/metadata/engine` says where it is, in `ratings` |
 
 ## Podcasts

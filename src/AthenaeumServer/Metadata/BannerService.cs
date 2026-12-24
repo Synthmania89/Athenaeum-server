@@ -12,7 +12,7 @@ namespace AthenaeumServer.Metadata;
 /// or the series made from the book, found through Wikidata (which also gives the ids of the book everywhere else). Works in the
 /// background, slowly, and looks again every month.
 /// </summary>
-public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService settings, MetadataService meta, WikidataProvider wiki, TmdbProvider tmdb, TvMazeProvider maze, CommunityArtProvider community,
+public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService settings, MetadataService meta, WikidataProvider wiki, TmdbProvider tmdb, TvMazeProvider maze, CommunityArtProvider community, FanartTvProvider fanart,
     IEnumerable<IMetadataProvider> providers, ImageService images, ILogger<BannerService> log) : BackgroundService
 {
     private readonly SemaphoreSlim _bell = new(0, 1);
@@ -144,11 +144,13 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
         if (only != null) foreach (var (k, v) in MetadataService.ParseIds(only.ProviderIds)) ids.TryAdd(k, v);
 
         // Somebody made one for this very book, and gives it: nothing fits better.
-        foreach (var gift in await community.FindAsync(ids, Isbn.Clean(only?.Isbn), only?.Title ?? s.Name, (only?.Authors ?? s.Authors)?.Split(',')[0], ct))
+        if (meta.Takes(s.Library.Kind, community.Key)) foreach (var gift in await community.FindAsync(ids, Isbn.Clean(only?.Isbn), only?.Title ?? s.Name, (only?.Authors ?? s.Authors)?.Split(',')[0], ct))
             if (gift.Kind == ImageKind.Backdrop && await meta.TakeBannerAsync(db, s, gift, community.Key, ct)) return true;
 
+        if (await meta.ChosenBannerAsync(db, s, only, ct)) return true;
+
         // Manga: a second source of banners when the first has none.
-        if (kind == MediaKind.Manga && providers.FirstOrDefault(p => p.Key == "kitsu") is { } kitsu)
+        if (kind == MediaKind.Manga && meta.Takes(s.Library.Kind, "kitsu") && providers.FirstOrDefault(p => p.Key == "kitsu") is { } kitsu)
         {
             var id = ids.GetValueOrDefault("kitsu");
             var best = id != null ? null : (await kitsu.SearchAsync(meta.SeriesQuery(s, s.Library), ct)).OrderByDescending(c => c.Score).FirstOrDefault();
@@ -173,12 +175,18 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
         var films = await wiki.AdaptationsAsync(q, ct);
         if (films.Count == 0) return false;
         var imdb = films.Select(f => f.Imdb).Distinct().ToList();
-        foreach (var (key, best) in new[] { ("tmdb", tmdb.IsConfigured && meta.Allowed(tmdb) ? await tmdb.BestAsync(imdb, ct) : null), ("tvmaze", await maze.BestAsync(imdb, ct)) })
+        // Which of them, in the order that was chosen, or else in this one.
+        var order = meta.PictureOrder(s.Library.Kind);
+        var film = tmdb.IsConfigured && meta.Allowed(tmdb) ? await tmdb.BestAsync(imdb, ct) : null; var show = await maze.BestAsync(imdb, ct);
+        // Kept even without a picture that fits: the "Images" window of the administration shows the others.
+        var now = MetadataService.ParseIds(s.ProviderIds);
+        if (film != null) now["tmdb"] = film;
+        if (show != null) now["tvmaze"] = show;
+        s.ProviderIds = JsonSerializer.Serialize(now);
+        foreach (var key in new[] { "tmdb", "tvmaze", "fanarttv" }.Where(k => meta.Takes(s.Library.Kind, k)).OrderBy(order.IndexOf))
         {
-            if (best == null) continue;
-            var all = key == "tmdb" ? await tmdb.GetImagesAsync(best, ct) : await maze.GetImagesAsync(best, ct);
-            // Kept even without a picture that fits: the "Images" window of the administration shows the others.
-            var now = MetadataService.ParseIds(s.ProviderIds); now[key] = best; s.ProviderIds = JsonSerializer.Serialize(now);
+            if (key switch { "tmdb" => film == null, "tvmaze" => show == null, _ => !fanart.IsConfigured || !meta.Allowed(fanart) }) continue;
+            var all = key switch { "tmdb" => await tmdb.GetImagesAsync(film!, ct), "tvmaze" => await maze.GetImagesAsync(show!, ct), _ => await fanart.OfAsync(show, film, ct) };
             foreach (var picture in all.Where(i => i.Kind == ImageKind.Backdrop).Take(3))
                 if (await meta.TakeBannerAsync(db, s, picture, key, ct)) { log.LogInformation("Banner for {Series} from {Source}", s.Name, key); return true; }
         }

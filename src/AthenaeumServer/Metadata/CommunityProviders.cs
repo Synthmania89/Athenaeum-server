@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Athenaeum.Plugins;
+using AthenaeumServer.Data;
 using AthenaeumServer.Scanning;
 using static System.Uri;
 
@@ -27,7 +28,7 @@ internal static class Services
     public static readonly string OpenLibrary = At("OPENLIBRARY", "https://openlibrary.org");
     public static readonly string OpenLibraryCovers = At("OPENLIBRARY_COVERS", "https://covers.openlibrary.org");
     public static readonly string GoogleBooks = At("GOOGLEBOOKS", "https://www.googleapis.com/books/v1");
-    public static string Audible(string region) => At("AUDIBLE", $"https://api.audible.{region}");
+    public static string Audible(string region) => At("AUDIBLE", $"https://api.audible.{region}").Replace("{region}", region);
     public static readonly string BookBrainz = At("BOOKBRAINZ", "https://api.bookbrainz.org/1");
     public static readonly string AudiobookDb = At("AUDIOBOOKDB", "https://api.audiobookdb.org/api");
     public static readonly string TheBookDb = At("THEBOOKDB", "https://www.thebookdb.net/api/json/v2");
@@ -36,6 +37,13 @@ internal static class Services
     public static readonly string Gutendex = At("GUTENDEX", "https://gutendex.com");
     public static readonly string Archive = At("ARCHIVE", "https://archive.org");
     public static readonly string Commons = At("COMMONS", "https://commons.wikimedia.org");
+    // Server 2.5.
+    public static readonly string Penguin = At("PENGUIN", "https://images.penguinrandomhouse.com");
+    public static readonly string Ranobe = At("RANOBEDB", "https://ranobedb.org");
+    public static readonly string RanobeImages = At("RANOBEDB_IMAGES", "https://images.ranobedb.org");
+    public static readonly string Deezer = At("DEEZER", "https://api.deezer.com");
+    public static readonly string Openverse = At("OPENVERSE", "https://api.openverse.org");
+    public static readonly string FanartTv = At("FANARTTV", "https://webservice.fanart.tv");
     public static readonly string CommunityArt = At("COMMUNITY_ART", "https://raw.githubusercontent.com/Synthmania89/athenaeum-server/main/artwork/index.json");
 }
 
@@ -794,7 +802,7 @@ public class PodchaserProvider(IHttpClientFactory http, IPluginSettings settings
 /// This product uses the TMDB API but is not endorsed or certified by TMDB.
 /// </summary>
 public class TmdbProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<TmdbProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(100)), IMetadataProvider, IMetadataImageProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(100)), IMetadataProvider, IMetadataImageProvider, IPictureSource
 {
     public string Key => "tmdb";
     public string Name => "TMDB";
@@ -817,6 +825,28 @@ public class TmdbProvider(IHttpClientFactory http, IPluginSettings settings, ILo
     protected override HttpRequestMessage? CheckRequest() => Get(Url("configuration"), Headers);
     public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery query, CancellationToken ct) => Task.FromResult<IReadOnlyList<MetadataCandidate>>([]);
     public Task<MetadataResult?> GetAsync(string externalId, CancellationToken ct) => Task.FromResult<MetadataResult?>(null);
+
+    public IReadOnlyList<ImageKind> PicturesFor(LibraryKind library) => library == LibraryKind.Podcast ? [] : [ImageKind.Backdrop, ImageKind.Banner, ImageKind.Poster];
+
+    /// <summary>Films and series by their name, the closest and best known first. The one that was found by the number of the book comes before them.</summary>
+    public async Task<List<(string Id, string? Name)>> FindAsync(PictureQuery q, CancellationToken ct)
+    {
+        if (!IsConfigured) return [];
+        var list = new List<(string Id, string? Name)>();
+        if (q.Ids.GetValueOrDefault("tmdb") is { } known) list.Add((known, null));
+        if (await GetJsonAsync(Url("search/multi", $"include_adult=false&query={EscapeDataString(q.Words)}"), ct, null, Headers) is { } doc)
+            list.AddRange(Arr(doc.RootElement, "results").Where(r => Str(r, "media_type") is "movie" or "tv" && (Str(r, "backdrop_path") ?? Str(r, "poster_path")) != null && !(r.TryGetProperty("adult", out var a) && a.ValueKind == JsonValueKind.True))
+                .Select(r => (R: r, Name: Str(r, "title") ?? Str(r, "name"), Score: new[] { Str(r, "title"), Str(r, "name"), Str(r, "original_title"), Str(r, "original_name") }.OfType<string>().Select(t => TitleScore(q.Words, t)).DefaultIfEmpty(0).Max()))
+                .Where(x => x.Score >= .6 || Alike(q.Words, x.Name)).OrderByDescending(x => Math.Round(x.Score, 1)).ThenByDescending(x => Json.Number(Str(x.R, "vote_count")) ?? 0).Select(x => ($"{Str(x.R, "media_type")}/{Str(x.R, "id")}", x.Name)));
+        return list.DistinctBy(x => x.Id).Take(4).ToList();
+    }
+
+    public async Task<IReadOnlyList<RemoteImage>> FindPicturesAsync(PictureQuery q, CancellationToken ct)
+    {
+        var list = new List<RemoteImage>();
+        foreach (var (id, name) in await FindAsync(q, ct)) list.AddRange((await GetImagesAsync(id, ct)).Select(i => i with { Label = i.Label ?? name }));
+        return list;
+    }
 
     /// <summary>The best known of these films that has a picture: "movie/438631" and its number of votes.</summary>
     public async Task<string?> BestAsync(IEnumerable<string> imdb, CancellationToken ct)
@@ -841,7 +871,7 @@ public class TmdbProvider(IHttpClientFactory http, IPluginSettings settings, ILo
     {
         if (!IsConfigured || !Regex.IsMatch(externalId, @"^(movie|tv)/\d+$")) return [];
         // Without words on them first: the title of the film is not the title of the book.
-        var doc = await GetJsonAsync(Url($"{externalId}/images", "include_image_language=null,en"), ct, null, Headers);
+        var doc = await GetJsonAsync(Url($"{externalId}/images", $"include_image_language=null,en{(MetadataContext.Chosen.Value is { } l and not "en" ? $",{l}" : "")}"), ct, null, Headers);
         if (doc == null) return [];
         IEnumerable<JsonElement> Best(string list, int width) => Arr(doc.RootElement, list).Where(b => Str(b, "file_path") != null && Int(b, "width") >= width)
             .OrderBy(b => Str(b, "iso_639_1") == null ? 0 : 1).ThenByDescending(b => Json.Number(Str(b, "vote_average")) ?? 0);
@@ -853,7 +883,7 @@ public class TmdbProvider(IHttpClientFactory http, IPluginSettings settings, ILo
 
 /// <summary>TVmaze: wide pictures of the series made from a book, without a key (CC BY-SA).</summary>
 public class TvMazeProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<TvMazeProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(550)), IMetadataProvider, IMetadataImageProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(550)), IMetadataProvider, IMetadataImageProvider, IPictureSource
 {
     public string Key => "tvmaze";
     public string Name => "TVmaze";
@@ -874,12 +904,35 @@ public class TvMazeProvider(IHttpClientFactory http, IPluginSettings settings, I
         return best?.Id;
     }
 
+    public IReadOnlyList<ImageKind> PicturesFor(LibraryKind library) => library == LibraryKind.Podcast ? [] : [ImageKind.Backdrop, ImageKind.Banner, ImageKind.Poster];
+
+    /// <summary>The number of a series at TheTVDB.</summary>
+    public async Task<string?> TvdbAsync(string id, CancellationToken ct) => Regex.IsMatch(id, @"^\d+$") && await GetJsonAsync($"{Services.TvMaze}/shows/{id}", ct) is { } one ? Str(one.RootElement, "externals", "thetvdb") : null;
+
+    /// <summary>Series by their name, the closest first, with their number at TheTVDB.</summary>
+    public async Task<List<(string Id, string? Name, string? Tvdb)>> FindAsync(PictureQuery q, CancellationToken ct)
+    {
+        var list = new List<(string Id, string? Name, string? Tvdb)>();
+        if (q.Ids.GetValueOrDefault("tvmaze") is { } known && Regex.IsMatch(known, @"^\d+$") && await GetJsonAsync($"{Services.TvMaze}/shows/{known}", ct) is { } one) list.Add((known, Str(one.RootElement, "name"), Str(one.RootElement, "externals", "thetvdb")));
+        if (await GetJsonAsync($"{Services.TvMaze}/search/shows?q={EscapeDataString(q.Words)}", ct) is { } doc)
+            list.AddRange(Arr(doc.RootElement).Where(r => Str(r, "show", "id") != null && Alike(q.Words, Str(r, "show", "name"))).Select(r => (Str(r, "show", "id")!, Str(r, "show", "name"), Str(r, "show", "externals", "thetvdb"))));
+        return list.DistinctBy(x => x.Id).Take(3).ToList();
+    }
+
+    public async Task<IReadOnlyList<RemoteImage>> FindPicturesAsync(PictureQuery q, CancellationToken ct)
+    {
+        var list = new List<RemoteImage>();
+        foreach (var (id, name, _) in await FindAsync(q, ct)) list.AddRange((await GetImagesAsync(id, ct)).Select(i => i with { Label = name }));
+        return list;
+    }
+
     public async Task<IReadOnlyList<RemoteImage>> GetImagesAsync(string externalId, CancellationToken ct)
     {
         if (!Regex.IsMatch(externalId, @"^\d+$")) return [];
         var doc = await GetJsonAsync($"{Services.TvMaze}/shows/{externalId}/images", ct);
-        return doc == null ? [] : Arr(doc.RootElement).Where(i => Str(i, "type") == "background" && Str(i, "resolutions", "original", "url") != null)
-            .OrderBy(i => i.TryGetProperty("main", out var m) && m.ValueKind == JsonValueKind.True ? 0 : 1).ThenByDescending(i => Int(i, "resolutions", "original", "width") ?? 0).Take(24)
-            .Select(i => new RemoteImage(Str(i, "resolutions", "original", "url")!, ImageKind.Backdrop, Int(i, "resolutions", "original", "width"), Int(i, "resolutions", "original", "height")) { Page = UrlFor(externalId) }).ToList();
+        return doc == null ? [] : Arr(doc.RootElement).Where(i => Str(i, "type") is "background" or "banner" or "poster" && Str(i, "resolutions", "original", "url") != null)
+            .OrderBy(i => i.TryGetProperty("main", out var m) && m.ValueKind == JsonValueKind.True ? 0 : 1).ThenByDescending(i => Int(i, "resolutions", "original", "width") ?? 0)
+            .GroupBy(i => Str(i, "type")).SelectMany(g => g.Take(24))
+            .Select(i => new RemoteImage(Str(i, "resolutions", "original", "url")!, Str(i, "type") switch { "banner" => ImageKind.Banner, "poster" => ImageKind.Poster, _ => ImageKind.Backdrop }, Int(i, "resolutions", "original", "width"), Int(i, "resolutions", "original", "height")) { Page = UrlFor(externalId) }).ToList();
     }
 }

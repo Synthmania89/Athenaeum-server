@@ -16,7 +16,7 @@ import { Modal, Spinner } from '../components/Modal'
 import { locale, t } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
-import { BannersCard, DoublesCard, EngineCard, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
+import { BannersCard, DoublesCard, EngineCard, PictureOrders, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
 import { CustomCss, HomeSettings, RestartBanner, ServerCard, ServerPaths } from './System'
 
 interface ScanResult { libraryId: number; libraryName: string; startedAt: string; seconds: number; found: number; added: number; updated: number; removed: number; unchanged: number; errors: number; message: string | null }
@@ -197,6 +197,7 @@ export function AdminMetadata() {
         <SourceCards flash={flash} />
         <CustomProviders raw={settings.data['metadata.custom'] ?? '[]'} onSaved={() => { void qc.invalidateQueries({ queryKey: ['admin'] }); flash(t('Enregistré.')) }} />
       </> : tab === 'pictures' ? <>
+        <PictureOrders flash={flash} />
         <UsageCard values={settings.data} flash={flash} />
         <BannersCard values={settings.data} flash={flash} />
       </> : tab === 'people' ? <>

@@ -6,9 +6,9 @@ namespace AthenaeumServer.Metadata;
 
 public record ProviderOrderInput(LibraryKind Kind, List<string> Providers);
 /// <summary>Saga: a series of books as a whole, and not one of its books.</summary>
-public record MetadataApplyInput(string Provider, string ExternalId, List<FoundAt>? Also = null, bool Saga = false);
+public record MetadataApplyInput(string Provider, string ExternalId, List<FoundAt>? Also = null, bool Saga = false, string? Language = null);
 /// <summary>A picture chosen in the "Images" window, with what is known of where it comes from.</summary>
-public record RemoteImageInput(string Url, ImageKind Kind = ImageKind.Cover, string? Provider = null, string? Author = null, string? License = null, string? LicenseUrl = null, string? Page = null)
+public record RemoteImageInput(string Url, ImageKind Kind = ImageKind.Cover, string? Provider = null, string? Author = null, string? License = null, string? LicenseUrl = null, string? Page = null, string? ExternalId = null)
 {
     internal RemoteImage Image => new(Url, Kind) { Author = MetadataEndpoints.Short(Author), License = MetadataEndpoints.Short(License), LicenseUrl = MetadataEndpoints.Link(LicenseUrl), Page = MetadataEndpoints.Link(Page) };
 }
@@ -29,6 +29,14 @@ public static class MetadataEndpoints
     /// <summary>A proxy in front of the server hangs up after a minute or so: the answer comes before, and the work goes on.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(25);
     private static IResult Refreshed(bool? matched) => matched switch { true => Results.NoContent(), false => Results.Ok(new { matched = false }), _ => Results.Ok(new { running = true }) };
+
+    /// <summary>Pictures looked for on purpose: who can be asked, and what one of them has.</summary>
+    private static void Pictures(RouteGroupBuilder group, bool item)
+    {
+        group.MapGet("/images/sources", async (int id, MetadataService meta, CancellationToken ct) => await meta.PictureStartAsync(item, id, ct) is { } start ? Results.Ok(start) : Results.NotFound());
+        group.MapGet("/images/search", async (int id, string source, MetadataService meta, CancellationToken ct, string? kind = null, string? title = null, string? author = null, string? lang = null) =>
+            await meta.FindPicturesAsync(item, id, source, Enum.TryParse<ImageKind>(kind, true, out var k) ? k : ImageKind.Cover, title, author, lang, ct) is { } answer ? Results.Ok(answer) : Results.NotFound());
+    }
 
     public static void MapMetadata(this IEndpointRouteBuilder app)
     {
@@ -74,6 +82,16 @@ public static class MetadataEndpoints
             return Results.Ok(valid);
         });
 
+        // The same for pictures. None at all: the server chooses.
+        admin.MapGet("/metadata/images/sources", (MetadataService meta) => Enum.GetValues<LibraryKind>().ToDictionary(k => k.ToString().ToLowerInvariant(), k => new { order = meta.PictureOrder(k), sources = meta.OwnPictureSources(k) }));
+        admin.MapPut("/metadata/images/order", (ProviderOrderInput input, MetadataService meta, SettingsService settings) =>
+        {
+            var there = meta.OwnPictureSources(input.Kind).Select(s => s.Key).ToHashSet();
+            var valid = input.Providers.Where(there.Contains).Distinct().ToList();
+            settings.Save(new Dictionary<string, string> { [MetadataService.PictureOrderKey(input.Kind)] = string.Join(',', valid) });
+            return Results.Ok(valid);
+        });
+
         // Banners: how many come from a source, how many the server drew, and a new search.
         admin.MapGet("/metadata/banners", async (AppDb db, BannerService banners, CancellationToken ct) => new
         {
@@ -110,7 +128,7 @@ public static class MetadataEndpoints
         // What was chosen is kept even when the page is closed before the end, and its people are on the page that is drawn next.
         series.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CatalogService catalog) =>
         {
-            if (!(input.Saga ? await meta.ApplySagaAsync(id, input.Provider, input.ExternalId, input.Also, CancellationToken.None) : await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also))) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
+            if (!(input.Saga ? await meta.ApplySagaAsync(id, input.Provider, input.ExternalId, input.Also, CancellationToken.None, input.Language) : await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also, input.Language))) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
             await catalog.IndexNowAsync(id, CancellationToken.None);
             return Results.NoContent();
         });
@@ -120,6 +138,7 @@ public static class MetadataEndpoints
             await meta.SetSeriesIdsAsync(id, ids, ct) ? Results.NoContent() : Results.NotFound());
         series.MapGet("/images/remote", async (int id, MetadataService meta, CancellationToken ct, string? type = null) =>
             Results.Ok((await meta.RemoteImagesForSeriesAsync(id, ct)).Where(x => type == null || x.Kind.ToString().Equals(type, StringComparison.OrdinalIgnoreCase))));
+        Pictures(series, false);
         series.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
             await meta.SetSeriesImageAsync(id, input, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
         series.MapDelete("/metadata", async (int id, MetadataService meta, CancellationToken ct) =>
@@ -134,7 +153,7 @@ public static class MetadataEndpoints
             Results.Ok(await meta.FindItemAsync(id, input, ct)));
         item.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CatalogService catalog, AppDb db) =>
         {
-            if (!await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also)) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
+            if (!await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also, input.Language)) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
             await catalog.IndexNowAsync(await db.Items.Where(i => i.Id == id).Select(i => i.SeriesId).FirstOrDefaultAsync(), CancellationToken.None);
             return Results.NoContent();
         });
@@ -144,6 +163,7 @@ public static class MetadataEndpoints
             await meta.SetItemIdsAsync(id, ids, ct) ? Results.NoContent() : Results.NotFound());
         item.MapGet("/images/remote", async (int id, MetadataService meta, CancellationToken ct) =>
             Results.Ok(await meta.RemoteImagesForItemAsync(id, ct)));
+        Pictures(item, true);
         item.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
             await meta.SetItemImageAsync(id, input, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
         item.MapDelete("/metadata", async (int id, MetadataService meta, CancellationToken ct) =>

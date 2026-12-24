@@ -109,6 +109,16 @@ public static class Upgrades
             if (again && await db.Settings.FindAsync(MetadataTodo) == null) db.Settings.Add(new Setting { Key = MetadataTodo, Value = "2.4.1" });
             db.Settings.Add(new Setting { Key = "upgrade.visits", Value = "2.4.1" });
         }
+        // 2.5: a series of books known only to Audible could take the square picture of its recording. The first book gives its cover back.
+        if (await db.Settings.FindAsync("upgrade.paperCovers") == null)
+        {
+            foreach (var s in await db.Series.Include(s => s.Items).Where(s => s.CoverKey != null && s.Library!.Kind == LibraryKind.Book && db.Artworks.Any(a => a.Key == s.CoverKey && a.Kind == Athenaeum.Plugins.ImageKind.AudiobookCover)).ToListAsync())
+            {
+                var first = s.Items.OrderBy(i => i.IsSpecial).ThenBy(i => i.SortKey).FirstOrDefault(i => i.CoverKey != null && i.CoverKey != s.CoverKey);
+                (s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.CoverLocked) = (first?.CoverKey, first?.CoverBlurhash, first?.CoverAspect ?? .7f, false);
+            }
+            db.Settings.Add(new Setting { Key = "upgrade.paperCovers", Value = "2.5.0" });
+        }
         await db.SaveChangesAsync();
         // 1.6.2: a podcast has episodes, not volumes.
         await db.Items.Where(i => i.NumberKind != NumberKind.None && i.NumberKind != NumberKind.Episode && db.Libraries.Any(l => l.Id == i.LibraryId && l.Kind == LibraryKind.Podcast))

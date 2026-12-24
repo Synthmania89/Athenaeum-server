@@ -64,8 +64,12 @@ public partial class MetadataService
         await using var db = await dbf.CreateDbContextAsync(ct);
         var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (s?.Library == null) return [];
+        Speak(input.Language);
         UseLanguageOf(s.Library);
-        return Together(await SearchSagasAsync(s.Library, SagaQuery(s, s.Library, input.Name, input.Author), input.Provider, ct), sagas: true);
+        // The square picture of a recording is not the cover of a series of books.
+        var paper = s.Library.Kind != LibraryKind.Audiobook;
+        var heard = paper ? providers.Where(p => !p.Supports.Contains(MediaKind.Book)).Select(p => p.Key).ToHashSet() : [];
+        return Together((await SearchSagasAsync(s.Library, SagaQuery(s, s.Library, input.Name, input.Author), input.Provider, ct)).Select(c => heard.Contains(c.Provider) ? c with { CoverUrl = null } : c).ToList(), sagas: true);
     }
 
     private async Task<BookSeriesResult?> GetSagaAsync(string provider, string id, CancellationToken ct)
@@ -76,8 +80,9 @@ public partial class MetadataService
     }
 
     /// <summary>What was chosen, completed by the same series at the other sources.</summary>
-    public async Task<bool> ApplySagaAsync(int id, string provider, string externalId, IEnumerable<FoundAt>? also, CancellationToken ct)
+    public async Task<bool> ApplySagaAsync(int id, string provider, string externalId, IEnumerable<FoundAt>? also, CancellationToken ct, string? language = null)
     {
+        Speak(language);
         await using var db = await dbf.CreateDbContextAsync(ct);
         var s = await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (s?.Library == null) return false;
@@ -87,6 +92,7 @@ public partial class MetadataService
         foreach (var a in (also ?? []).Where(a => a.Provider != provider).Take(3)) if (await GetSagaAsync(a.Provider, a.ExternalId, ct) is { } r) more.Add(r);
         Forget(s);
         await WriteSagaAsync(db, s, first, more, replace: true, images: true, ct);
+        s.LockedFields = Kept(s.LockedFields, s.Library, "name", s.Summary);
         await db.SaveChangesAsync(ct);
         return true;
     }
@@ -113,12 +119,14 @@ public partial class MetadataService
         if (!Locks(s.LockedFields).Contains("summary") && s.Summary != null && books.Any(b => b.Summary == s.Summary)) s.Summary = null;
         // So did its year; the saga knows when it began.
         if (!Locks(s.LockedFields).Contains("year") && first.Entry.Year != null && books.Any(b => b.Year == s.Year)) s.Year = null;
-        // The square picture of a recording is not the cover of a book, nor the other way round: only for a page that has none.
+        // The square picture of a recording is never the cover of a book; that of the paper is one for a recording that has none.
         var square = s.Library!.Kind == LibraryKind.Audiobook;
-        MetadataResult Ready(BookSeriesResult r) => r.Entry with { InSeries = [], Narrators = [], Images = r.Entry.Images.Where(i => s.CoverKey == null || !IsCover(i) || i.Kind == ImageKind.AudiobookCover == square).ToList() };
+        MetadataResult Ready(BookSeriesResult r) => r.Entry with { InSeries = [], Narrators = [], Images = r.Entry.Images.Where(i => !IsCover(i) || i.Kind == ImageKind.AudiobookCover == square || (square && s.CoverKey == null)).ToList() };
         var entry = Ready(first);
+        var cover = WantsCover(s, !replace, images);
         await ApplyToSeries(db, s, entry, fill: !replace, replaceImages: images && entry.Images.Any(IsCover), ct);
         foreach (var r in more) await ApplyToSeries(db, s, Ready(r), fill: true, replaceImages: false, ct);
+        if (cover) await ChosenCoverAsync(db, s, null, ct);
 
         // The place of each volume.
         var places = Volumes(new[] { first }.Concat(more), books).Where(v => v.Book != null && v.Volume.Number != null).ToList();

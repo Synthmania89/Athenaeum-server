@@ -98,10 +98,14 @@ so that they all speak of the same one. *Administration › Metadata › Fill in
 | Books | Open Library, Google Books (key), Hardcover (token), Inventaire, Wikidata, BookBrainz, Apple Books, Project Gutenberg, Internet Archive, ISBNdb (key), FantLab, TheBookDB (key) |
 | Audiobooks | AudioSilo, AudiobookDB (key), Open Library, Google Books (key), Hardcover (token), Apple Books, LibriVox, MusicBrainz, BookBrainz, Inventaire, Wikidata, Internet Archive, FantLab, Audible (10 regions), Audnexus, Libex |
 | Podcasts | Apple Podcasts, Podcast Index (key), Taddy (key), Listen Notes (key), Podchaser (key), fyyd, RSS |
-| Pictures only | Wikimedia Commons, [Athenaeum Community](../artwork/README.md), TVmaze, TMDB (key) |
+| Pictures only | Wikimedia Commons, [Athenaeum Community](../artwork/README.md), TVmaze, TMDB (key), fanart.tv (key), Openverse, Penguin Random House, RanobeDB, Deezer |
 
 **Wikidata** knows few summaries and many numbers: it gives a book its ids at Goodreads, LibraryThing, Open Library, Babelio, the BnF and
 others, and tells which film or series was made from it.
+
+**⋮ › Identify** asks all of them, or the one you choose, in the language of the library or in another one. What you take in another language keeps
+its title and its summary: both are locked. Audible is then asked in the shop of that language (French, English, German, Spanish, Italian, Japanese or
+Portuguese), and so is Apple.
 
 Any source that speaks the "custom metadata provider" format works too. Keys go in **Administration › Metadata**, each
 with a **Test** button.
@@ -112,7 +116,7 @@ tags, chapters of an M4B.
 ### Banners
 
 A series without a banner is looked for in the sources of its library, then at Kitsu for a manga, and for a book among the films and
-series made from it (TVmaze, and TMDB with a free key), and in the pictures made by the community. When there is none, a stained-glass window is drawn in the colours of its cover, more or less blurred.
+series made from it (TVmaze, and TMDB and fanart.tv with a free key), and in the pictures made by the community. When there is none, a stained-glass window is drawn in the colours of its cover, more or less blurred.
 A real banner takes its place as soon as one is found, and what you choose yourself (**⋮ › Images**) is never replaced. This
 is done slowly, in the background; **Administration › Metadata › Banners** shows where it is, and turns off either part.
 
@@ -150,10 +154,18 @@ the shows are asked for.
 | Poster (tall) | instead of the backdrop on a phone |
 | Portrait | authors, artists, narrators, hosts and guests |
 
-**⋮ › Images** has two sides. **Online** lists what each source has, with its size, its author and its licence. **In the books** takes a picture from
+**⋮ › Images** has two sides. **Online** asks the sources: all of them, or the one you click on. It begins with the title and the author of the book,
+and with its numbers at the sources; type other words, click on a volume of the series or on a genre, or choose a language. Each picture has its size,
+its author and its licence when the source says so. A source that does not answer has a small sign, and holds nobody up. **In the books** takes a picture from
 your own files: the cover of any volume, a page of a comic or a PDF, or a picture inside an EPUB, whole or only a part of it (the front of an
 unfolded jacket, one panel as a backdrop). In the reader, an administrator finds the same under the settings: *Use this page as a picture*. The
 files of the books are never changed.
+
+*Administration › Metadata › Rights and pictures › Picture sources by library type* is about what the server does **by itself**. On *Automatic*, the cover
+comes from the source that gave the entry. With *My choice*, only the sources of your list are asked, in your order: by the numbers of the book there or
+its ISBN, or by its title and author when there is no doubt. Openverse, Wikimedia Commons and RanobeDB find
+pictures by words alone, so you have to look: they are in the window, and not in this list.
+A library of books, comics or manga never takes the square cover of an audiobook.
 
 You can also send your own picture. People who make pictures can [give them to every server](../artwork/README.md).
 
@@ -190,7 +202,7 @@ Every source has its terms. Each card in **Administration › Metadata** says wh
 is a help, not legal advice.
 
 - **Use and rights** has two questions. *Who is this server for?* For a business, only the sources that allow it are asked: AudioSilo, BookBrainz,
-  Open Library, Wikidata, Wikimedia Commons, Inventaire, LibriVox and TVmaze. *Which pictures?* All of them, or only those under a free
+  Open Library, Wikidata, Wikimedia Commons, Inventaire, LibriVox, TVmaze and Openverse. *Which pictures?* All of them, or only those under a free
   licence (public domain, CC0, CC BY, CC BY-SA).
 - The source, the author and the licence of a picture are kept with it. **Sources and credits**, on the page of a book, shows them to everybody,
   and so does the **Sources** page of the menu.

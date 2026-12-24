@@ -76,7 +76,11 @@ export interface Candidate { provider: string; externalId: string; title: string
   /** The same book at other sources. */
   also: { provider: string; externalId: string; url: string | null }[] }
 export type ImageKind = 'cover' | 'backdrop' | 'logo' | 'banner' | 'poster' | 'audiobookCover' | 'portrait'
-export interface RemoteImage { provider: string; providerName: string; url: string; kind: ImageKind; label: string | null; language: string | null; width: number | null; height: number | null; author: string | null; license: string | null; licenseUrl: string | null; page: string | null; free: boolean }
+export interface RemoteImage { provider: string; providerName: string; url: string; kind: ImageKind; label: string | null; language: string | null; width: number | null; height: number | null; author: string | null; license: string | null; licenseUrl: string | null; page: string | null; free: boolean
+  /** A small one, for the list; and the entry that has it in full size, to send back with the choice. */
+  thumb?: string | null; externalId?: string | null }
+/** A source of pictures: what it has for this kind of library. `chosen`: one of those the server takes pictures from by itself. */
+export interface ArtSource { key: string; name: string; kinds: ImageKind[]; configured: boolean; keyNeed: 'none' | 'optional' | 'required'; signupUrl: string | null; description: string | null; chosen: boolean }
 
 export type Role = 'author' | 'artist' | 'narrator' | 'host' | 'guest'
 export interface PersonCard { id: number; name: string; portrait: string | null; blurhash: string | null; books: number }
@@ -108,13 +112,13 @@ export class ApiError extends Error {
   constructor(status: number, message: string, detail?: string) { super(message); this.status = status; this.detail = detail }
 }
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(url, {
-    method,
+    method, signal,
     credentials: 'same-origin',
     headers: body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-  }).catch((e: unknown) => { window.dispatchEvent(new Event('ath:lost')); throw e })
+  }).catch((e: unknown) => { if (!signal?.aborted) window.dispatchEvent(new Event('ath:lost')); throw e })
   // A proxy that answers for a stopped server.
   if (res.status >= 502 && res.status <= 504 && !res.headers.has('x-offline')) window.dispatchEvent(new Event('ath:lost'))
   if (res.status === 401 && !url.startsWith('api/auth/')) {
@@ -132,7 +136,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 }
 
 export const api = {
-  get: <T,>(url: string) => request<T>('GET', url),
+  get: <T,>(url: string, signal?: AbortSignal) => request<T>('GET', url, undefined, signal),
   post: <T,>(url: string, body?: unknown) => request<T>('POST', url, body ?? {}),
   put: <T,>(url: string, body?: unknown) => request<T>('PUT', url, body ?? {}),
   del: <T,>(url: string) => request<T>('DELETE', url),

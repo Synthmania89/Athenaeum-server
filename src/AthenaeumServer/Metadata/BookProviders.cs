@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Athenaeum.Plugins;
+using AthenaeumServer.Data;
 using AthenaeumServer.Scanning;
 using static System.Uri;
 
@@ -345,7 +346,7 @@ public class LibexProvider(IHttpClientFactory http, IPluginSettings settings, IL
     public override string Description => "Livres audio : le catalogue d'Audible par un logiciel libre, sur le serveur de ses auteurs ou sur le vôtre. Sans clé.";
     public override IReadOnlyList<string> SettingKeys => ["libex.url", "audible.region"];
     public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Audiobook };
-    private string Region => Setting("audible.region") switch { "com" => "us", "co.uk" => "uk", "com.au" => "au", "co.jp" => "jp", { Length: > 0 } r => r, _ => "ca" };
+    private string Region => AudibleShop switch { "com" => "us", "co.uk" => "uk", "com.au" => "au", "co.jp" => "jp", "com.br" => "br", var r => r };
     private string Root => Setting("libex.url") is { Length: > 8 } own && own.StartsWith("http") ? own.TrimEnd('/') : Services.Libex;
 
     private MetadataCandidate Candidate(JsonElement b, double score) => new(Key, Str(b, "asin")!, Str(b, "title") ?? "?", YearOf(Str(b, "releaseDate")), Arr(b, "authors").Select(a => Str(a, "name")).FirstOrDefault(), Str(b, "imageUrl"), Plain(Str(b, "description")), Str(b, "link"), score);
@@ -400,7 +401,7 @@ public class GutenbergProvider(IHttpClientFactory http, IPluginSettings settings
     {
         // Nothing here is under copyright: without an author, the title of a novel of last year would find a sermon of 1810.
         if (q.Isbn != null || q.Author == null) return [];
-        var doc = await GetJsonAsync($"{Root}/books/?search={EscapeDataString($"{q.Title} {q.Author.Split(' ')[^1]}")}", ct);
+        var doc = await GetJsonAsync($"{Root}/books/?search={EscapeDataString($"{q.Title} {q.Author.Split(' ')[^1]}")}{(MetadataContext.Chosen.Value is { } l ? $"&languages={l}" : "")}", ct);
         return doc == null ? [] : Arr(doc.RootElement, "results").Take(12).Where(b => Str(b, "id") != null).Select(b =>
         {
             var title = Str(b, "title") ?? "?"; var id = Str(b, "id")!;
@@ -449,7 +450,7 @@ public class InternetArchiveProvider(IHttpClientFactory http, IPluginSettings se
         var shelf = q.Kind == MediaKind.Audiobook ? "mediatype:audio AND collection:(librivoxaudio OR audio_bookspoetry)" : "mediatype:texts AND NOT access-restricted-item:true";
         var what = q.Isbn != null ? $"isbn:{q.Isbn}" : $"title:({Term(q.Title)}) AND creator:({Term(q.Author!.Split(' ')[^1])})";
         var fields = string.Concat(new[] { "identifier", "title", "creator", "year", "description", "downloads" }.Select(f => $"&fl[]={f}"));
-        var doc = await GetJsonAsync($"{Services.Archive}/advancedsearch.php?q={EscapeDataString($"{what} AND {shelf}")}{fields}&sort[]={EscapeDataString("downloads desc")}&rows=8&page=1&output=json", ct);
+        var doc = await GetJsonAsync($"{Services.Archive}/advancedsearch.php?q={EscapeDataString($"{what} AND {shelf}{(MetadataContext.Chosen.Value is { } l ? $" AND language:({l} OR {Languages.Marc(l)} OR {Languages.English(l)})" : "")}")}{fields}&sort[]={EscapeDataString("downloads desc")}&rows=8&page=1&output=json", ct);
         return doc == null ? [] : Arr(doc.RootElement, "response", "docs").Where(d => Str(d, "identifier") != null).Select(d =>
         {
             var title = One(d, "title") ?? "?"; var id = Str(d, "identifier")!; var bare = Regex.Replace(title, @"\s*[\(\[].*$", "");
@@ -485,7 +486,7 @@ public class InternetArchiveProvider(IHttpClientFactory http, IPluginSettings se
 /// and shown; a file whose licence is not written, or not a free one, is left where it is.
 /// </summary>
 public partial class CommonsProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<CommonsProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider, IMetadataImageProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider, IMetadataImageProvider, IPictureSource
 {
     public string Key => "commons";
     public string Name => "Wikimedia Commons";
@@ -527,6 +528,23 @@ public partial class CommonsProvider(IHttpClientFactory http, IPluginSettings se
         var doc = await GetJsonAsync($"{Services.Commons}/w/api.php?action=query&format=json&titles={EscapeDataString("File:" + name)}&{Info(width)}", ct);
         return doc != null && doc.RootElement.TryGetProperty("query", out var q) && q.TryGetProperty("pages", out var pages) && pages.ValueKind == JsonValueKind.Object && pages.EnumerateObject().Select(p => p.Value).FirstOrDefault() is { ValueKind: JsonValueKind.Object } page
             ? Picture(page, kind, label) : null;
+    }
+
+    public IReadOnlyList<ImageKind> PicturesFor(LibraryKind library) => library is LibraryKind.Book or LibraryKind.Comic ? [ImageKind.Cover, ImageKind.Backdrop, ImageKind.Banner, ImageKind.Poster] : [ImageKind.Backdrop, ImageKind.Banner, ImageKind.Poster];
+
+    /// <summary>Under these words, and those of the work itself. Only what is under a free licence, and large.</summary>
+    public async Task<IReadOnlyList<RemoteImage>> FindPicturesAsync(PictureQuery q, CancellationToken ct)
+    {
+        var list = new List<RemoteImage>();
+        if (q.Ids.GetValueOrDefault("wikidata") is { } work) list.AddRange(await GetImagesAsync(work, ct));
+        // A cover is not looked for by words: what comes back is anything.
+        if (q.Kind == ImageKind.Cover) return list;
+        var tall = q.Kind == ImageKind.Poster;
+        var doc = await GetJsonAsync($"{Services.Commons}/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch={EscapeDataString($"filetype:bitmap {(tall ? "fileh:>1000" : "filew:>1500")} {q.Words}")}&{Info(1920)}", ct);
+        if (doc != null && doc.RootElement.TryGetProperty("query", out var found) && found.TryGetProperty("pages", out var pages) && pages.ValueKind == JsonValueKind.Object)
+            list.AddRange(pages.EnumerateObject().OrderBy(p => Int(p.Value, "index") ?? 99).Select(p => (Picture: Picture(p.Value, null, null), Title: Str(p.Value, "title"))).Where(x => x.Picture != null)
+                .Select(x => x.Picture! with { Label = Regex.Replace(x.Title ?? "", @"^File:|\.\w{3,4}$", ""), Kind = x.Picture!.Height > x.Picture.Width * 1.15 ? ImageKind.Poster : x.Picture.Kind }));
+        return list.GroupBy(i => i.Url).Select(g => g.First()).ToList();
     }
 
     /// <summary>The picture of the work, and the wide ones of its category.</summary>
