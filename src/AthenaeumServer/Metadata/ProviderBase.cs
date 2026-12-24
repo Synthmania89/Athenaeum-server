@@ -20,6 +20,8 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
     public bool Paused => DateTime.UtcNow < _blockedUntil;
     /// <summary>The way this service says "not so fast".</summary>
     protected virtual bool TooFast(HttpStatusCode status) => status == HttpStatusCode.TooManyRequests;
+    /// <summary>What the answer says besides its text: how much may still be asked.</summary>
+    protected virtual void Heard(HttpResponseMessage answer) { }
     /// <summary>How long it is left alone before one more go, when it does not say.</summary>
     protected virtual TimeSpan Breath => TimeSpan.FromSeconds(5);
     protected string? Setting(string key) => settings.Get(BuiltInMetadataPlugin.PluginId, key);
@@ -57,6 +59,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
             {
                 ResponseCache.Current?.Asked(Source);
                 using var res = await client.SendAsync(req, ct);
+                Heard(res);
                 if (TooFast(res.StatusCode))
                 {
                     var retry = res.Headers.RetryAfter?.Delta ?? Breath;

@@ -108,6 +108,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["people.search"] = "true",
         // A rating for the books, comics and shows that have none.
         ["ratings.search"] = "true",
+        // Set by the server: the podcasts have been looked for with the key of Podchaser.
+        ["ratings.podchaser"] = "false",
         ["metadata.order.podcast"] = "itunes,podcastindex,podchaser,fyyd,rss",
         ["metadata.autoAfterScan"] = "true",
         ["metadata.autoMatchScore"] = "85",

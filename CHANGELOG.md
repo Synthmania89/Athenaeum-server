@@ -1,5 +1,15 @@
 # Changes
 
+## 2.4.2
+
+**Podcasts and their episodes, rated by Podchaser**
+- With the free key of [Podchaser](https://www.podchaser.com/profile/settings/api) in *Administration › Metadata › Sources*, each podcast has the rating
+  that its listeners give it there, and **so do its episodes** when at least three people rated them.
+- A rating that came from the reviews at Apple gives way to it by itself, about a minute after the key is saved. A rating that you wrote stays.
+- The show is recognized by its number at Apple, and not by its name alone.
+- It is asked once a month, and only while your free account has points left. Without a key, or when nobody rated a show there, the reviews at Apple
+  still answer.
+
 ## 2.4.1
 
 **Ratings for everything**

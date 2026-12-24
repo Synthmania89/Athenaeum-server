@@ -129,10 +129,16 @@ somebody opens its page:
 | Books, audiobooks | Open Library or Apple Books, whichever has more votes; Hardcover, Google Books and Audible when you use them |
 | Comics | the readers of its volumes at Apple Books or Open Library |
 | Podcasts | Podchaser with its free key, or else the average of the last reviews written on Apple Podcasts |
+| Episodes of podcasts | Podchaser with its free key |
 
-Fewer than five votes are not a rating. Only sources that a library of yours uses are asked, in the language of the book. A series of books has the
+Fewer than five votes are not a rating (three, for an episode). Only sources that a library of yours uses are asked, in the language of the book. A series of books has the
 average of its books. What was not found is looked for again after a month. **Administration › Metadata › Authors and works › Ratings** shows how many
 are left, looks again now, or turns it off. A rating that you write yourself (**⋮ › Edit metadata**) is locked like every other field.
+
+**The key of Podchaser**: make an account at podchaser.com, open [its API settings](https://www.podchaser.com/profile/settings/api), and copy the key and the
+secret into **Administration › Metadata › Sources › Podchaser**. It does not have to be in an order. The podcasts are asked for again about a minute
+later, then once a month. A hundred episodes cost about 400 points, and a free account has 25,000 each month (December 2026). When few are left, only
+the shows are asked for.
 
 ### The kinds of pictures
 

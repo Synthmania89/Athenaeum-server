@@ -48,6 +48,7 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
             var worked = false;
             try
             {
+                await NewKeyAsync(ct);
                 while (_first.Reader.TryRead(out var id))
                     try { await SeriesAsync(id, 15, ct); worked = true; }
                     finally { _soon.TryRemove(id, out _); }
@@ -68,11 +69,33 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
     // After the metadata pass, which knows their numbers and often finds the rating as well; or once somebody has identified them.
     private static IQueryable<Item> Unrated(AppDb db) => db.Items.Where(i => i.Rating == null && (i.RatingCheckedAt == null || i.RatingCheckedAt < Again) && !i.LockedFields.Contains("rating")
         && (i.Series!.Library!.Kind == LibraryKind.Book || i.Series.Library.Kind == LibraryKind.Audiobook) && (i.MetadataFetchedAt != null || (i.Series.Library.FetchMetadata && i.MetadataCheckedAt != null)));
-    private static IQueryable<Series> UnratedSeries(AppDb db) => db.Series.Where(s => s.Rating == null && (s.RatingCheckedAt == null || s.RatingCheckedAt < Again) && !s.LockedFields.Contains("rating")
+    // With the key of Podchaser, every podcast is asked for, once a month: its rating there is worth more than the reviews at Apple, and its episodes have theirs.
+    private static IQueryable<Series> UnratedSeries(AppDb db, bool pod) => db.Series.Where(s => (s.RatingCheckedAt == null || s.RatingCheckedAt < Again)
+        && ((s.Rating == null && !s.LockedFields.Contains("rating")) || (pod && s.Library!.Kind == LibraryKind.Podcast))
         && s.Library!.Kind != LibraryKind.Book && s.Library.Kind != LibraryKind.Audiobook && (s.MetadataFetchedAt != null || (s.Library.FetchMetadata && s.MetadataCheckedAt != null)));
 
+    /// <summary>Whoever gave its key wants it, whether it is in the order of the sources or not.</summary>
+    private PodchaserProvider? Pod => providers.OfType<PodchaserProvider>().FirstOrDefault(p => p.IsConfigured && meta.Allowed(p) && settings.GetBool("ratings.podchaser") && (p.Points is null or > 100));
+
+    private (int Key, DateTime At) _refused;
+
+    /// <summary>The key of Podchaser has just been given: the podcasts that were rated by the reviews at Apple are looked at once more. A key that is refused is tried again when it changes, or an hour later.</summary>
+    private async Task NewKeyAsync(CancellationToken ct)
+    {
+        var pod = providers.OfType<PodchaserProvider>().FirstOrDefault(p => p.IsConfigured && meta.Allowed(p));
+        if (pod != null == settings.GetBool("ratings.podchaser")) return;
+        if (pod != null)
+        {
+            if (_refused.Key == pod.Written && _refused.At > DateTime.UtcNow.AddHours(-1)) return;
+            if (!await pod.OpensAsync(ct)) { _refused = (pod.Written, DateTime.UtcNow); return; }
+            await using var db = await dbf.CreateDbContextAsync(ct);
+            await db.Series.Where(s => s.Library!.Kind == LibraryKind.Podcast).ExecuteUpdateAsync(u => u.SetProperty(s => s.RatingCheckedAt, (DateTime?)null), ct);
+        }
+        settings.Save(new Dictionary<string, string> { ["ratings.podchaser"] = pod != null ? "true" : "false" });
+    }
+
     public async Task<(int Waiting, int Without)> CountAsync(AppDb db, CancellationToken ct) =>
-        (await Unrated(db).CountAsync(ct) + await UnratedSeries(db).CountAsync(ct),
+        (await Unrated(db).CountAsync(ct) + await UnratedSeries(db, Pod != null).CountAsync(ct),
          await db.Items.CountAsync(i => i.Rating == null && (i.Series!.Library!.Kind == LibraryKind.Book || i.Series.Library.Kind == LibraryKind.Audiobook), ct)
             + await db.Series.CountAsync(s => s.Rating == null && s.Library!.Kind != LibraryKind.Book && s.Library.Kind != LibraryKind.Audiobook, ct));
 
@@ -90,7 +113,7 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
         var item = await Unrated(db).OrderBy(i => i.RatingCheckedAt != null).ThenByDescending(i => i.AddedAt).Select(i => new { i.SeriesId, i.AddedAt, i.RatingCheckedAt }).FirstOrDefaultAsync(ct);
-        var series = await UnratedSeries(db).OrderBy(s => s.RatingCheckedAt != null).ThenByDescending(s => s.AddedAt).Select(s => new { s.Id, s.AddedAt, s.RatingCheckedAt }).FirstOrDefaultAsync(ct);
+        var series = await UnratedSeries(db, Pod != null).OrderBy(s => s.RatingCheckedAt != null).ThenByDescending(s => s.AddedAt).Select(s => new { s.Id, s.AddedAt, s.RatingCheckedAt }).FirstOrDefaultAsync(ct);
         if (item == null || series == null) return item?.SeriesId ?? series?.Id;
         if (item.RatingCheckedAt == null != (series.RatingCheckedAt == null)) return item.RatingCheckedAt == null ? item.SeriesId : series.Id;
         return item.AddedAt >= series.AddedAt ? item.SeriesId : series.Id;
@@ -103,14 +126,14 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
         MetadataContext.Language.Value = lib.MetadataLanguage;
         if (!MetadataService.PerItem(lib.Kind))
         {
-            if (!await UnratedSeries(db).AnyAsync(x => x.Id == id, ct)) return;
+            if (!await UnratedSeries(db, Pod != null).AnyAsync(x => x.Id == id, ct)) return;
             Current = s.Name;
             if (s.Language is { Length: >= 2 } read) MetadataContext.Language.Value = read[..2].ToLowerInvariant();
             var (found, waiting) = await TryAsync(() => lib.Kind == LibraryKind.Podcast ? OfShowAsync(s, lib, ct) : OfDrawnAsync(s, lib, ct), s.Name);
             await db.Series.Where(x => x.Id == id).ExecuteUpdateAsync(u => u.SetProperty(x => x.RatingCheckedAt, waiting ? Later : DateTime.UtcNow), ct);
             if (found is not { } r) return;
             // Read again: the sources took their time, and somebody may have identified it since.
-            var now = await db.Series.FirstOrDefaultAsync(x => x.Id == id && x.Rating == null, ct);
+            var now = await db.Series.FirstOrDefaultAsync(x => x.Id == id && (x.Rating == null || r.Source == "podchaser") && !x.LockedFields.Contains("rating"), ct);
             if (now == null) return;
             (now.Rating, now.Sources) = (Math.Round(r.Value, 1), From(now.Sources, r.Source));
             await db.SaveChangesAsync(ct);
@@ -211,10 +234,32 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
         var ids = MetadataService.ParseIds(s.ProviderIds); var q = meta.SeriesQuery(s, lib);
         async Task<string?> At(IMetadataProvider p) => ids.TryGetValue(p.Key, out var id) ? id
             : (await p.SearchAsync(q, ct)).OrderByDescending(c => c.Score).FirstOrDefault() is { } best && best.Score >= meta.MinScore ? best.ExternalId : null;
-        if (Source("podchaser", lib) is { } pod && await At(pod) is { } there && (await pod.GetAsync(there, ct))?.Rating is { } r) return (r, "podchaser");
+        if (Pod is { } pod)
+        {
+            // Its number at Apple says exactly which show it is; a name alone may be that of another.
+            var number = ids.GetValueOrDefault("itunes")?.Split('@')[0];
+            var votes = number is { Length: > 0 } ? await pod.VotesAsync(number, true, ct) : await At(pod) is { } there ? await pod.VotesAsync(there, false, ct) : null;
+            if (votes != null) await OfEpisodesAsync(s.Id, votes, ct);
+            if (votes?.Average is { } r) return (r, "podchaser");
+        }
+        if (s.Rating != null) return null;
         // Apple keeps its average to itself, and gives what the last five hundred listeners wrote.
         if (Source("itunes", lib) is ITunesProvider apple && await At(apple) is { } show && await apple.ReviewsAsync(show, ct) is { } written) return (written.Value, "itunes");
         return null;
+    }
+
+    private async Task OfEpisodesAsync(int series, PodchaserProvider.Votes votes, CancellationToken ct)
+    {
+        if (votes.Episodes.Count == 0) return;
+        var byGuid = votes.Episodes.Where(e => e.Guid != null).GroupBy(e => e.Guid!).ToDictionary(g => g.Key, g => g.First().Average);
+        var byTitle = votes.Episodes.GroupBy(e => NameParser.Normalize(e.Title)).Where(g => g.Key.Length > 3 && g.Count() == 1).ToDictionary(g => g.Key, g => g.First().Average);
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        foreach (var i in await db.Items.Where(i => i.SeriesId == series && !i.LockedFields.Contains("rating")).ToListAsync(ct))
+        {
+            if (!(MetadataService.ParseIds(i.ProviderIds).GetValueOrDefault("guid") is { } guid && byGuid.TryGetValue(guid, out var value)) && !(i.Title != null && byTitle.TryGetValue(NameParser.Normalize(i.Title), out value))) continue;
+            (i.Rating, i.Sources, i.RatingCheckedAt) = (value, From(i.Sources, "podchaser"), DateTime.UtcNow);
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>

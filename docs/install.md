@@ -51,15 +51,15 @@ For administrators: group policy, Intune, scripts. The letters at the end (`-en`
 `-ar`) only change the language of the installer.
 
 ```
-msiexec /i AthenaeumServer-2.4.1-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100
+msiexec /i AthenaeumServer-2.4.2-win-x64-en.msi /qn DATADIR=D:\Athenaeum PORT=8100
 ```
 
-The `.exe` can be quiet too: `AthenaeumServer-2.4.1-win-x64-setup.exe /S /DATADIR=D:\Athenaeum /PORT=8100`.
+The `.exe` can be quiet too: `AthenaeumServer-2.4.2-win-x64-setup.exe /S /DATADIR=D:\Athenaeum /PORT=8100`.
 
 ## Debian and Ubuntu
 
 ```sh
-sudo apt install ./athenaeum-server_2.4.1_amd64.deb
+sudo apt install ./athenaeum-server_2.4.2_amd64.deb
 ```
 
 The `./` matters: it tells apt that this is a file. The server starts by itself, on port 8100. To change the port or the data
@@ -78,7 +78,7 @@ them, for example with `sudo setfacl -R -m u:athenaeum:rX /srv/media`.
 One file for Fedora, openSUSE, Arch and all the others that have systemd:
 
 ```sh
-sudo bash athenaeum-server-2.4.1-linux-x64.run
+sudo bash athenaeum-server-2.4.2-linux-x64.run
 ```
 
 It asks for the data folder and the port, makes the service, and opens the firewall. Without questions: `--yes`. Everything
@@ -106,7 +106,7 @@ else: `--help`.
 
 - **Updating**: `docker compose pull`, then `docker compose up -d`.
 - **Stopping**: `docker compose down`. Your data stays in its folder.
-- **A version of your choice**: replace `latest` by its number, such as `:2.4.1`.
+- **A version of your choice**: replace `latest` by its number, such as `:2.4.2`.
 - **Building it yourself**: `docker build -t athenaeum .` in a copy of this repository.
 - Leave the data folder on `/data` in the dashboard: to move it, change the left side of the `volumes` line instead.
 

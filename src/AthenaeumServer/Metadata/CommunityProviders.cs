@@ -697,6 +697,46 @@ public class PodchaserProvider(IHttpClientFactory http, IPluginSettings settings
 
     private const string Fields = "id title description imageUrl webUrl rssUrl language startDate ratingAverage ratingCount applePodcastsId categories { title } author { name }";
     private string? _token; private string? _for; private DateTime _until;
+    private int? _points; private DateTime _heard;
+
+    /// <summary>What a free account may still ask this month. After a day without news it is asked again: the month may be a new one.</summary>
+    public int? Points => _heard > DateTime.UtcNow.AddDays(-1) ? _points : null;
+    protected override void Heard(HttpResponseMessage answer)
+    {
+        if (answer.Headers.TryGetValues("X-Podchaser-Points-Remaining", out var said) && int.TryParse(said.FirstOrDefault(), out var left)) (_points, _heard) = (left, DateTime.UtcNow);
+    }
+
+    /// <summary>Which key is written in the settings, without showing it.</summary>
+    public int Written => HashCode.Combine(Setting("podchaser.key")?.Trim(), Setting("podchaser.secret")?.Trim());
+    public async Task<bool> OpensAsync(CancellationToken ct) => await SignInAsync(ct) != null;
+
+    /// <summary>What the listeners of a show think of it and of its episodes, out of ten.</summary>
+    public sealed record Votes(string Id, double? Average, List<(string? Guid, string Title, double Average)> Episodes);
+
+    /// <summary>
+    /// By its number at Apple, which a feed and this place both know. The episodes that people rated come first, a hundred at a time: about four points
+    /// each, of the 25,000 that a free account has every month. Some are left for the other questions.
+    /// </summary>
+    public async Task<Votes?> VotesAsync(string id, bool apple, CancellationToken ct)
+    {
+        Votes? all = null; var seen = new HashSet<string>();
+        for (var page = 0; page < 10; page++)
+        {
+            if (await SignInAsync(ct) is not { } headers) { MetadataContext.Miss(); return all; }
+            var some = page > 0 || Points is null or > 3000;
+            var doc = await GetJsonAsync($"{Services.Podchaser}/graphql", ct, Body("query($id: String!, $type: PodcastIdentifierType!" + (some ? ", $page: Int!" : "") + ") { podcast(identifier: { id: $id, type: $type }) { id ratingAverage ratingCount"
+                + (some ? " episodes(first: 100, page: $page, sort: { sortBy: RATING, direction: DESCENDING }) { data { guid title ratingAverage ratingCount } }" : "") + " } }",
+                some ? new { id, type = apple ? "APPLE_PODCASTS" : "PODCHASER", page } : new { id, type = apple ? "APPLE_PODCASTS" : "PODCHASER" }), headers);
+            if (doc == null || !doc.RootElement.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.Object || !d.TryGetProperty("podcast", out var p) || p.ValueKind != JsonValueKind.Object) return all;
+            all ??= new(Str(p, "id") ?? id, Int(p, "ratingCount") >= 5 && Json.Number(Str(p, "ratingAverage")) is { } stars ? Math.Round(stars * 2, 1) : null, []);
+            var there = Arr(p, "episodes", "data").ToList();
+            // One or two people are not an opinion.
+            foreach (var e in there.Where(e => Int(e, "ratingCount") >= 3))
+                if (Json.Number(Str(e, "ratingAverage")) is { } value && seen.Add(Str(e, "guid") ?? Str(e, "title") ?? "")) all.Episodes.Add((Str(e, "guid"), Str(e, "title") ?? "", Math.Round(value * 2, 1)));
+            if (there.Count < 100 || !there.Any(e => Int(e, "ratingCount") > 0) || Points is < 3000) break;
+        }
+        return all;
+    }
 
     private static StringContent Body(string query, object variables) => new(JsonSerializer.Serialize(new { query, variables }), System.Text.Encoding.UTF8, "application/json");
 
