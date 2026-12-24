@@ -17,6 +17,9 @@ public static class MetadataContext
     public static readonly AsyncLocal<string?> Language = new();
     /// <summary>An administrator asked for everything again: the answers kept from last time are not used.</summary>
     public static readonly AsyncLocal<bool> Fresh = new();
+    /// <summary>Set by who wants to know whether a source had no answer because it did not have one, or because it could not give it now.</summary>
+    public static readonly AsyncLocal<System.Runtime.CompilerServices.StrongBox<bool>?> Missed = new();
+    public static void Miss() { if (Missed.Value is { } box) box.Value = true; }
     /// <summary>Length and reader of the recording being worked on: the same book is often read by several people.</summary>
     public static readonly AsyncLocal<(double Duration, string? Narrators)> Recording = new();
     /// <summary>ISBN of the file being worked on: tells its publisher, when the source answers about the work.</summary>

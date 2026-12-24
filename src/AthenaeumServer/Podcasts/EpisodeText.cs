@@ -59,6 +59,23 @@ public static partial class EpisodeText
         return p.Words.FirstOrDefault(w => w.Length is > 1 and < 6 && int.TryParse(w, out _)) is { } other ? p with { Number = int.Parse(other) } : p;
     }
 
+    /// <summary>The number of a long show in the name of a file: "1169 - Elon Musk". A small one may only be the place of the file in its folder.</summary>
+    private static int? Place(Parts file) => file.Number is >= 100 ? file.Number : file.Number == null && file.Words.Length > 1 && int.TryParse(file.Words[0], out var n) && n >= 100 ? n : null;
+
+    /// <summary>A title that was cut from the name of its file, and lost the number: "Elon Musk", who came five times.</summary>
+    public static bool Cut(string title, string file, string show)
+    {
+        var (t, f) = (Read(title, show), Read(file, show));
+        return t.Number == null && t.Words.Length is > 0 and <= 3 && Place(f) is { } n && t.Words.All(w => f.Words.Contains(w) && w != n.ToString());
+    }
+
+    /// <summary>The page of another visit of the same guest: the file says 1169, and the title that it was given #2404.</summary>
+    public static bool Mistaken(string title, string file, string show)
+    {
+        var (t, f) = (Read(title, show), Read(file, show));
+        return t.Number != null && t.Words.Length <= 3 && Place(f) is { } n && n != t.Number;
+    }
+
     /// <summary>How sure it is that these two are one episode, from 0 to 1.</summary>
     public static double Score(Parts file, Parts episode, DateTime? fileDate = null, DateTime? episodeDate = null, double fileLength = 0, double? episodeLength = null)
     {

@@ -115,18 +115,18 @@ public static class CatalogEndpoints
         });
 
         // ---------------- around a book: its people, its series of books, its other forms, and the credits
-        api.MapGet("/items/{id:int}/about", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CatalogService catalog, SettingsService settings, CancellationToken ct) =>
+        api.MapGet("/items/{id:int}/about", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CatalogService catalog, RatingService ratings, SettingsService settings, CancellationToken ct) =>
         {
             var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (i == null || !users.CanOpen(ctx.User.UserId(), i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult)) return Results.NotFound();
-            return Results.Ok(await AboutAsync(db, users, meta, catalog, settings, ctx.User.UserId(), i.Series, i, ct));
+            return Results.Ok(await AboutAsync(db, users, meta, catalog, ratings, settings, ctx.User.UserId(), i.Series, i, ct));
         });
-        api.MapGet("/series/{id:int}/about", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CatalogService catalog, SettingsService settings, CancellationToken ct) =>
+        api.MapGet("/series/{id:int}/about", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CatalogService catalog, RatingService ratings, SettingsService settings, CancellationToken ct) =>
         {
             var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null || !users.CanOpen(ctx.User.UserId(), s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
             var only = MetadataService.PerItem(s.Library!.Kind) && s.ItemCount == 1 ? await db.Items.AsNoTracking().FirstOrDefaultAsync(x => x.SeriesId == id, ct) : null;
-            return Results.Ok(await AboutAsync(db, users, meta, catalog, settings, ctx.User.UserId(), s, only, ct));
+            return Results.Ok(await AboutAsync(db, users, meta, catalog, ratings, settings, ctx.User.UserId(), s, only, ct));
         });
         // Every volume of the saga, those that are missing too. Asked when the page is open, and kept by the sources' cache.
         api.MapGet("/series/{id:int}/volumes", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CancellationToken ct) =>
@@ -157,17 +157,19 @@ public static class CatalogEndpoints
         });
 
         // ---------------- the engine: what is kept, what was asked
-        admin.MapGet("/metadata/engine", async (ResponseCache cache, CatalogService catalog, MetadataService meta, AppDb db, CancellationToken ct) =>
+        admin.MapGet("/metadata/engine", async (ResponseCache cache, CatalogService catalog, RatingService ratings, MetadataService meta, AppDb db, CancellationToken ct) =>
         {
-            var (answers, bytes) = cache.Size();
+            var (answers, bytes) = cache.Size(); var (unrated, without) = await ratings.CountAsync(db, ct);
             return Results.Ok(new
             {
                 answers, bytes, people = await db.People.CountAsync(ct), portraits = await db.People.CountAsync(p => p.PortraitKey != null, ct), works = await db.Works.CountAsync(ct), waiting = await db.People.CountAsync(p => p.CheckedAt == null, ct), current = catalog.Current,
+                ratings = new { waiting = unrated, without, current = ratings.Current },
                 use = meta.All.Select(p => (p.Key, Use: cache.Use.GetValueOrDefault(p.Key), Paused: p is ProviderBase { Paused: true })).Where(x => x.Use != null || x.Paused)
                     .ToDictionary(x => x.Key, x => new { asked = x.Use?.Asked ?? 0, kept = x.Use?.Kept ?? 0, lastAt = x.Use?.LastAt, error = x.Use?.ErrorAt > DateTime.UtcNow.AddDays(-1) ? x.Use?.LastError : null, paused = x.Paused }),
             });
         });
         admin.MapDelete("/metadata/engine/answers", (ResponseCache cache) => { cache.Clear(); return Results.NoContent(); });
+        admin.MapPost("/metadata/ratings/search", async (RatingService ratings, CancellationToken ct) => { await ratings.RestartAsync(ct); return Results.Accepted(); });
         admin.MapPost("/metadata/people/search", async (AppDb db, CatalogService catalog, CancellationToken ct) =>
         {
             await db.People.Where(p => p.PortraitKey == null || p.Summary == null).ExecuteUpdateAsync(u => u.SetProperty(p => p.CheckedAt, (DateTime?)null), ct);
@@ -247,7 +249,7 @@ public static class CatalogEndpoints
         return list;
     }
 
-    private static async Task<object> AboutAsync(AppDb db, UserService users, MetadataService meta, CatalogService catalog, SettingsService settings, int uid, Series s, Item? i, CancellationToken ct)
+    private static async Task<object> AboutAsync(AppDb db, UserService users, MetadataService meta, CatalogService catalog, RatingService ratings, SettingsService settings, int uid, Series s, Item? i, CancellationToken ct)
     {
         // ---- people: of the book, or of everything in the series
         var kind = s.Library!.Kind;
@@ -262,7 +264,10 @@ public static class CatalogEndpoints
         if (searching) foreach (var p in people.Where(p => !p.Searched)) catalog.Meet(p.Id);
         var unread = !s.Indexed || i?.Indexed == false;
         if (unread) catalog.Read(s.Id);
-        var more = searching || unread || meta.Busy(s.Id);
+        // Its rating too, when it has none yet. An episode has the one of its show.
+        if (MetadataService.PerItem(kind) ? i != null ? i is { Rating: null, RatingCheckedAt: null } : await db.Items.AnyAsync(x => x.SeriesId == s.Id && x.Rating == null && x.RatingCheckedAt == null, ct) : i == null && s is { Rating: null, RatingCheckedAt: null })
+            if (s.Library.FetchMetadata || (i?.MetadataFetchedAt ?? s.MetadataFetchedAt) != null) ratings.Soon(s.Id);
+        var more = searching || unread || meta.Busy(s.Id) || ratings.Busy(s.Id);
 
         // ---- the series of books it belongs to, and the same book in its other forms
         var libs = users.AllowedLibraryIds(uid); var adult = users.SeesAdult(uid);

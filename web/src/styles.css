@@ -294,6 +294,20 @@ button.chip:hover, a.chip:hover { background: color-mix(in srgb, var(--text) 15%
 .resume .meter { background: rgba(255,255,255,.22); }
 @media (hover: none) { .resume .resume-title { padding-inline-end: 1.7rem; } }
 
+/* The episodes of a show, one under the other. On a phone the button sits on the picture. */
+.episodes { overflow: hidden; }
+.episode { position: relative; display: grid; grid-template-columns: 8.75rem minmax(0, 1fr) auto; align-items: center; gap: 1.4rem; padding: 1.15rem 1.3rem; }
+.episode + .episode { border-top: 1px solid var(--hair); }
+.episode:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.episode-card { align-self: start; }
+.episode-play { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 999px; color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); border: 1px solid var(--hair-strong); transition: background .15s, color .15s; }
+.episode-play:hover, .episode-play:focus-visible { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+@media (max-width: 640px) {
+  .episode { grid-template-columns: 6.25rem minmax(0, 1fr); gap: .95rem; padding: .95rem; }
+  .episode .ath-badges-br { display: none; }
+  .episode-play { position: absolute; top: 4.85rem; inset-inline-start: 4.85rem; width: 2.5rem; height: 2.5rem; background: var(--accent); border-color: transparent; color: var(--on-accent); box-shadow: 0 6px 14px -6px var(--shade); }
+}
+
 .fade-in { animation: fade .25s ease both; }
 @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
 

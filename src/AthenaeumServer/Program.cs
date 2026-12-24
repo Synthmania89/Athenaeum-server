@@ -109,6 +109,8 @@ try
     s.AddSingleton<ResponseCache>();
     s.AddSingleton<CatalogService>();
     s.AddHostedService(sp => sp.GetRequiredService<CatalogService>());
+    s.AddSingleton<RatingService>();
+    s.AddHostedService(sp => sp.GetRequiredService<RatingService>());
     s.AddSingleton<BannerService>();
     s.AddHostedService(sp => sp.GetRequiredService<BannerService>());
     s.AddHostedService<ScanWorker>();

@@ -93,6 +93,22 @@ public static class Upgrades
             await db.Series.Where(s => s.Year == 101 && !s.LockedFields.Contains("year")).ExecuteUpdateAsync(u => u.SetProperty(s => s.Year, s => db.Items.Where(i => i.SeriesId == s.Id).Min(i => i.Year)));
             db.Settings.Add(new Setting { Key = "upgrade.years", Value = "2.3.1" });
         }
+        // 2.3.2: "1169 - Elon Musk" could get the page of another of his visits. The files are read again, and the episodes looked for by their number.
+        if (await db.Settings.FindAsync("upgrade.visits") == null)
+        {
+            var again = false;
+            foreach (var i in await db.Items.Include(i => i.Series).Where(i => i.MetadataFetchedAt != null && i.Title != null && i.ProviderIds.Contains("\"guid\"") && i.Series!.Library!.Kind == LibraryKind.Podcast && !i.LockedFields.Contains("title")).ToListAsync())
+            {
+                var (day, name) = Scanning.NameParser.SplitDate(Path.GetFileNameWithoutExtension(i.FileName));
+                if (!Podcasts.EpisodeText.Mistaken(i.Title!, name, i.Series!.Name)) continue;
+                (i.Title, i.Summary, i.Guests, i.PublishedAt, i.Year) = (Podcasts.EpisodeText.Bare(name, i.Series.Name), null, null, day, null);
+                (i.ProviderIds, i.Sources, i.MetadataFetchedAt, i.MetadataCheckedAt, i.Signature, i.Indexed) = ("{}", "{}", null, null, "", false);
+                (i.CoverKey, i.CoverBlurhash, i.CoverLocked) = (null, null, false);
+                i.Series.Indexed = false; again = true;
+            }
+            if (again && await db.Settings.FindAsync(MetadataTodo) == null) db.Settings.Add(new Setting { Key = MetadataTodo, Value = "2.3.2" });
+            db.Settings.Add(new Setting { Key = "upgrade.visits", Value = "2.3.2" });
+        }
         await db.SaveChangesAsync();
         // 1.6.2: a podcast has episodes, not volumes.
         await db.Items.Where(i => i.NumberKind != NumberKind.None && i.NumberKind != NumberKind.Episode && db.Libraries.Any(l => l.Id == i.LibraryId && l.Kind == LibraryKind.Podcast))

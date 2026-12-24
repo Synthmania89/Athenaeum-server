@@ -18,6 +18,10 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
     protected IPluginSettings Settings => settings;
     /// <summary>It answered "too many requests" and is left alone for a while.</summary>
     public bool Paused => DateTime.UtcNow < _blockedUntil;
+    /// <summary>The way this service says "not so fast".</summary>
+    protected virtual bool TooFast(HttpStatusCode status) => status == HttpStatusCode.TooManyRequests;
+    /// <summary>How long it is left alone before one more go, when it does not say.</summary>
+    protected virtual TimeSpan Breath => TimeSpan.FromSeconds(5);
     protected string? Setting(string key) => settings.Get(BuiltInMetadataPlugin.PluginId, key);
     protected string Language => MetadataContext.Language.Value ?? Setting("language") ?? "fr";
 
@@ -31,7 +35,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
         // Without the names of the accounts: an answer does not depend on them, except for the sources that keep nothing.
         var request = kept == null ? "" : post == null ? url : url + "\n" + await post.ReadAsStringAsync(ct);
         if (kept != null && !MetadataContext.Fresh.Value && kept.Get(Source, request) is { Found: true } known) return known.Body == null ? null : JsonDocument.Parse(known.Body);
-        if (DateTime.UtcNow < _blockedUntil) { _trouble = ("limited", 429, null); return null; }
+        if (DateTime.UtcNow < _blockedUntil) { _trouble = ("limited", 429, null); MetadataContext.Miss(); return null; }
         for (var attempt = 0; attempt < 2; attempt++)
         {
             await _gate.WaitAsync(ct);
@@ -53,14 +57,14 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
             {
                 ResponseCache.Current?.Asked(Source);
                 using var res = await client.SendAsync(req, ct);
-                if (res.StatusCode == HttpStatusCode.TooManyRequests)
+                if (TooFast(res.StatusCode))
                 {
-                    var retry = res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
+                    var retry = res.Headers.RetryAfter?.Delta ?? Breath;
                     if (retry > TimeSpan.FromSeconds(30) || attempt >= 1)
                     {
                         // Circuit breaker: stop calling a provider that keeps refusing; the others carry on.
                         _blockedUntil = DateTime.UtcNow + (retry > TimeSpan.FromMinutes(5) ? retry : TimeSpan.FromMinutes(5));
-                        _trouble = ("limited", 429, null);
+                        _trouble = ("limited", 429, null); MetadataContext.Miss();
                         log.LogWarning("{Provider} is rate limiting this server; paused until {Until:HH:mm}", GetType().Name, _blockedUntil.ToLocalTime());
                         return null;
                     }
@@ -81,7 +85,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
                     log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url);
                     // "I do not have it" is an answer too, for a day.
                     if (res.StatusCode == HttpStatusCode.NotFound) kept?.Put(Source, request, null, TimeSpan.FromHours(20));
-                    else { _trouble = ("http", (int)res.StatusCode, null); ResponseCache.Current?.Failed(Source, $"HTTP {(int)res.StatusCode}"); }
+                    else { _trouble = ("http", (int)res.StatusCode, null); ResponseCache.Current?.Failed(Source, $"HTTP {(int)res.StatusCode}"); if ((int)res.StatusCode >= 500) MetadataContext.Miss(); }
                     return null;
                 }
                 var body = await res.Content.ReadAsByteArrayAsync(ct);
@@ -90,13 +94,13 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
                 kept?.Put(Source, request, body, Keep);
                 return doc;
             }
-            catch (JsonException) { ResponseCache.Current?.Failed(Source, "JSON"); return null; }
+            catch (JsonException) { ResponseCache.Current?.Failed(Source, "JSON"); MetadataContext.Miss(); return null; }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
                 log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
                 // A line that is cut now and then: one more go. A source that takes twenty seconds would take them again.
                 if (ex is HttpRequestException && attempt == 0) { await Task.Delay(1200, ct); post = post == null ? null : await Clone(post); continue; }
-                _trouble = ("unreachable", null, ex is TaskCanceledException ? "timeout" : ex.Message);
+                _trouble = ("unreachable", null, ex is TaskCanceledException ? "timeout" : ex.Message); MetadataContext.Miss();
                 // Too slow twice in a row: the books that wait behind it would wait as long, each time.
                 if (ex is TaskCanceledException && ++_late >= 2) { _late = 0; _blockedUntil = DateTime.UtcNow.AddMinutes(10); log.LogInformation("{Provider} does not answer in time; left alone for 10 minutes", GetType().Name); }
                 ResponseCache.Current?.Failed(Source, ex is TaskCanceledException ? "timeout" : ex.Message);
@@ -186,7 +190,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
             var body = await res.Content.ReadAsStringAsync(ct);
             var ms = watch.ElapsedMilliseconds;
             if (res.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return new ProviderCheck(false, "rejected", status, ms, Snippet(body));
-            if (res.StatusCode == HttpStatusCode.TooManyRequests) return new ProviderCheck(false, "limited", status, ms);
+            if (TooFast(res.StatusCode)) return new ProviderCheck(false, "limited", status, ms);
             if (!res.IsSuccessStatusCode) return new ProviderCheck(false, "http", status, ms, Snippet(body));
             // Some APIs answer 200 with an error inside (ComicVine, GraphQL).
             var problem = CheckBody(body);

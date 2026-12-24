@@ -8,10 +8,11 @@ sent as `X-Api-Key` or `?api_key=`.
 | | |
 |---|---|
 | `GET /api/me` | the account and its settings |
-| `GET /api/home` | the home page |
+| `GET /api/home?spotlight=` | the home page. `spotlight` is the carousel: `updated` (new releases), `recent`, `random`, `topRated`, `unread`, `continue`, `off`; without it, what the server is set to. A slide with an `item` is about that volume or that episode. `releases`, in each library: what came out last |
 | `GET /api/libraries` | the libraries this account can see |
-| `GET /api/libraries/{id}/series?sort=&q=&letter=&offset=&limit=` | the series of a library |
+| `GET /api/libraries/{id}/series?sort=&q=&letter=&offset=&limit=` | the series of a library. `sort`: `name`, `added`, `released`, `updated`, `year`, `count` or `random`, with `dir=asc\|desc` |
 | `GET /api/series/{id}`, `GET /api/items/{id}` | a series, a book |
+| `GET /api/series/{id}/episodes?q=&order=newest\|oldest&offset=&limit=` | the episodes of a podcast, 100 at most at a time: `item`, the first words of its `summary`, `publishedAt`, `rating`, `people` |
 | `GET /api/search?q=` | search: series, books and people |
 | `GET /api/items/{id}/about`, `GET /api/series/{id}/about` | its people, its series of books, the same book in other forms, and the credits of its pictures and texts (server 2.2) |
 | `GET /api/items/{id}/editions` | the editions that the sources know |
@@ -54,6 +55,7 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Look again | `POST /api/admin/people/{id}/refresh` |
 | Portrait | `POST` (a form with `file`) or `DELETE /api/admin/people/{id}/portrait` |
 | Books held twice | `GET /api/admin/metadata/doubles` |
+| Ratings | `POST /api/admin/metadata/ratings/search` looks again for everything that has none. `GET /api/admin/metadata/engine` says where it is, in `ratings` |
 
 ## Podcasts
 

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { Credited, PersonCard, Role } from '../api'
 import { t, tn } from '../i18n'
 import { Img } from './Img'
@@ -66,4 +67,14 @@ export function PersonPoster({ p }: { p: PersonCard }) {
       <span className="mt-0.5 block text-[.82rem] text-dim">{tn('{n} livre', '{n} livres', p.books)}</span>
     </Link>
   )
+}
+
+/** The people in the panel of facts, one line for each role, with a link when they have a page. `names`: what is written on the book, until they are known. */
+export function peopleRows(people: Credited[] | undefined, names: [Role, string | null | undefined][]): [string, ReactNode][] {
+  return names.map(([role, list]) => {
+    const known = (people ?? []).filter(p => p.role === role)
+    const written = (list ?? '').split(/[,;]/).map(n => n.trim()).filter(Boolean)
+    const some = known.length > 0 ? known.slice(0, 6).map(p => <Link key={p.id} to="/person/$id" params={{ id: String(p.id) }} className="hover:text-accent hover:underline">{p.name}</Link>) : written.slice(0, 6).map(n => <span key={n}>{n}</span>)
+    return [rolesName(role), some.length > 0 && <>{some.map((x, i) => <span key={i}>{i > 0 && ', '}{x}</span>)}</>]
+  })
 }

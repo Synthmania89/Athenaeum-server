@@ -96,6 +96,8 @@ public class Series
     /// <summary>Last search for a banner.</summary>
     public DateTime? BackdropCheckedAt { get; set; }
     public double? Rating { get; set; }
+    /// <summary>Last search for a rating. Null: not looked for yet.</summary>
+    public DateTime? RatingCheckedAt { get; set; }
     /// <summary>True when the cover was chosen by an admin or a metadata provider; the scanner then leaves it alone.</summary>
     public bool CoverLocked { get; set; }
     /// <summary>Comma separated field names the scanner and providers must not overwrite.</summary>
@@ -146,6 +148,7 @@ public class Item
     public string? Tags { get; set; }
     public string? AgeRating { get; set; }
     public double? Rating { get; set; }
+    public DateTime? RatingCheckedAt { get; set; }
     public long Size { get; set; }
     /// <summary>Change detector: size + last write ticks of the file (or newest file of a folder).</summary>
     public string Signature { get; set; } = "";

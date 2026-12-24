@@ -59,7 +59,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     public bool Allowed(IMetadataProvider p) => !Business || p is CustomAbsProvider || ProviderTerms.Of(p)?.Business == BusinessUse.Yes;
     /// <summary>May this picture be taken, with the choices of the administrator?</summary>
     public bool Allowed(RemoteImage i) => !FreeOnly || ProviderTerms.IsFree(i.License);
-    private double MinScore => Math.Clamp(settings.GetInt("metadata.autoMatchScore"), 50, 100) / 100.0;
+    internal double MinScore => Math.Clamp(settings.GetInt("metadata.autoMatchScore"), 50, 100) / 100.0;
     private string Lang => pluginSettings.Get(BuiltInMetadataPlugin.PluginId, "language") ?? "fr";
 
     /// <summary>Enabled providers for a library, in its own order or else the order of its kind. Providers missing a key are skipped.</summary>
@@ -224,6 +224,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         (s.Authors, s.Artists, s.Narrators) = WithoutOldNames(s.Authors, s.Artists, s.Narrators, s.Sources, s.LockedFields);
         s.ProviderIds = Also(also);
         s.Sources = "{}";
+        // The rating was that of another one.
+        if (!Locks(s.LockedFields).Contains("rating")) (s.Rating, s.RatingCheckedAt) = (null, null);
         await ApplyToSeries(db, s, r, fill: false, replaceImages: true, ct);
         if (Empty(s.Authors) && s.Library.Kind != LibraryKind.Podcast) s.Authors = Agreed(Votes([r.Title, s.Name, s.OriginalName], Remembered($"series:{id}")), 1);
         await SaveSeries(db, s, ct);
@@ -254,6 +256,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         (i.Authors, i.Artists, i.Narrators) = WithoutOldNames(i.Authors, i.Artists, i.Narrators, i.Sources, i.LockedFields);
         i.ProviderIds = Also(also, ParseIds(i.ProviderIds).Where(kv => kv.Key == "isbn").ToDictionary());
         i.Sources = "{}";
+        if (!Locks(i.LockedFields).Contains("rating")) (i.Rating, i.RatingCheckedAt) = (null, null);
         (i.Saga, i.SagaNumber) = Locks(i.LockedFields).Contains("saga") ? (i.Saga, i.SagaNumber) : (null, null);
         await ApplyToItem(db, i, r, fill: false, replaceImages: true, ct);
         if (Empty(i.Authors)) i.Authors = Agreed(Votes([r.Title, i.Title, i.Series.Name], Remembered($"item:{id}")), 1);
@@ -329,7 +332,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         await db.Series.Where(s => s.Id == id).ExecuteUpdateAsync(u => u
             .SetProperty(s => s.ProviderIds, "{}").SetProperty(s => s.MetadataFetchedAt, (DateTime?)null).SetProperty(s => s.MetadataCheckedAt, (DateTime?)null)
             .SetProperty(s => s.BackdropKey, (string?)null).SetProperty(s => s.BackdropBlurhash, (string?)null).SetProperty(s => s.BackdropSource, (string?)null)
-            .SetProperty(s => s.BackdropCheckedAt, (DateTime?)null).SetProperty(s => s.Rating, (double?)null)
+            .SetProperty(s => s.BackdropCheckedAt, (DateTime?)null).SetProperty(s => s.Rating, (double?)null).SetProperty(s => s.RatingCheckedAt, (DateTime?)null)
             .SetProperty(s => s.Origin, (string?)null).SetProperty(s => s.LongStrip, (bool?)null)
             .SetProperty(s => s.BannerKey, (string?)null).SetProperty(s => s.PosterKey, (string?)null).SetProperty(s => s.Sources, "{}")
             .SetProperty(s => s.CoverLocked, false).SetProperty(s => s.Summary, (string?)null), ct);
@@ -623,7 +626,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                 hit = await FindBySearch(order, SeriesQuery(s, lib, title), ct);
                 if (hit != null) break;
             }
-        s.MetadataCheckedAt = DateTime.UtcNow;
+        s.MetadataCheckedAt = Checked(false, order);
         if (hit is not { } h) { await db.SaveChangesAsync(ct); return false; }
 
         var fill = mode == RefreshMode.Missing && s.MetadataFetchedAt != null;
@@ -1001,7 +1004,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (Can("ageRating", s.AgeRating) && First(b => b.AgeRating) is { } age) s.AgeRating = age;
         if (Can("year", s.Year) && books.Min(b => b.Year) is { } year) s.Year = year;
         // The average moves with each book, unless the series itself was identified and has its own.
-        if (!locked.Contains("rating") && (s.Rating == null || s.ProviderIds is "{}" or "") && books.Where(b => b.Rating != null).Select(b => b.Rating!.Value).DefaultIfEmpty(-1).Average() is >= 0 and var rating)
+        if (!locked.Contains("rating") && (s.Rating == null || !ParseIds(s.Sources).ContainsKey("rating")) && books.Where(b => b.Rating != null).Select(b => b.Rating!.Value).DefaultIfEmpty(-1).Average() is >= 0 and var rating)
             s.Rating = Math.Round(rating, 1);
         if (count == 1) s.MetadataFetchedAt = DateTime.UtcNow;
         var lead = await db.Items.Where(x => x.SeriesId == s.Id && !x.IsSpecial).OrderBy(x => x.SortKey).Select(x => x.Id).FirstOrDefaultAsync(ct);
@@ -1106,6 +1109,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     /// <summary>Downloads a remote image (15 MB max) and stores it as WebP thumbnails under a stable key.</summary>
     public async Task<ThumbResult?> DownloadAsync(string url, string identity, int[]? widths, CancellationToken ct)
     {
+        // A source that names a picture without its address must not cost the book everything else.
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https")) return null;
         var key = ImageService.KeyFor($"{identity}|{url}");
         try
         {

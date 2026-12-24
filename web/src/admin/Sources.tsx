@@ -215,8 +215,8 @@ export function SourceCards({ flash }: { flash: (s: string) => void }) {
 // ------------------------------------------------------------------ the engine: who uses it, what it keeps
 
 interface Use { asked: number; kept: number; lastAt: string | null; error: string | null; paused: boolean }
-interface Engine { answers: number; bytes: number; people: number; portraits: number; works: number; waiting: number; current: string | null; use: Record<string, Use> }
-const useEngine = () => useQuery({ queryKey: ['admin', 'engine'], queryFn: () => api.get<Engine>('api/admin/metadata/engine'), refetchInterval: q => (q.state.data?.waiting ? 5000 : 60000) })
+interface Engine { answers: number; bytes: number; people: number; portraits: number; works: number; waiting: number; current: string | null; ratings: { waiting: number; without: number; current: string | null }; use: Record<string, Use> }
+const useEngine = () => useQuery({ queryKey: ['admin', 'engine'], queryFn: () => api.get<Engine>('api/admin/metadata/engine'), refetchInterval: q => (q.state.data?.waiting || q.state.data?.ratings.waiting ? 5000 : 60000) })
 
 /** Two or three choices as cards; the one that counts is lit. */
 function Choices<T extends string>({ title, value, options, onChange }: { title: string; value: T; options: { v: T; name: string; help: string }[]; onChange: (v: T) => void }) {
@@ -283,6 +283,27 @@ export function EngineCard({ values, flash }: { values: Record<string, string>; 
             <button className="btn btn-ghost h-9 text-sm" disabled={clear.isPending || e.answers === 0} onClick={() => clear.mutate()}><Trash2 size={15} />{t('Effacer les réponses')}</button>
           </div>
         </>
+      )}
+    </Card>
+  )
+}
+
+/** A rating for what has none: which sources are asked, and how far it is. */
+export function RatingsCard({ values, flash }: { values: Record<string, string>; flash: (s: string) => void }) {
+  const qc = useQueryClient()
+  const engine = useEngine()
+  const [search, setSearch] = useState(values['ratings.search'] !== 'false')
+  const again = useMutation({ mutationFn: () => api.post('api/admin/metadata/ratings/search', {}), onSuccess: () => { flash(t('Recherche lancée.')); void engine.refetch() } })
+  const save = async (v: boolean) => { setSearch(v); await api.put('api/admin/settings', { 'ratings.search': String(v) }); flash(t('Enregistré.')); void qc.invalidateQueries({ queryKey: ['admin'] }) }
+  const r = engine.data?.ratings
+  return (
+    <Card title={t('Notes')} actions={<button className="btn btn-ghost h-9" disabled={again.isPending || !search} onClick={() => again.mutate()}><RefreshCw size={15} />{t('Chercher de nouveau')}</button>}>
+      <Toggle checked={search} onChange={v => void save(v)} label={t('Chercher une note pour ce qui n\'en a pas')} help={t('Chez les lecteurs d\'Open Library, d\'Apple Books, d\'AniList, de MangaDex et des autres sources que vous utilisez. Pour les podcasts : Podchaser avec sa clé gratuite, sinon les derniers avis écrits sur Apple Podcasts.')} />
+      {r && (
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-[.95rem]">
+          <span><b className="tabular-nums">{r.without}</b> <span className="text-dim">{t('sans note')}</span></span>
+          {r.waiting > 0 && search && <span className="flex items-center gap-1.5 text-dim"><Loader2 size={13} className="animate-spin" />{r.current ? t('Cherche : {name}', { name: r.current }) : t('{n} à chercher', { n: r.waiting })}</span>}
+        </div>
       )}
     </Card>
   )

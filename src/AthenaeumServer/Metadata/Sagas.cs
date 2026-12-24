@@ -102,7 +102,7 @@ public partial class MetadataService
         if (Old("tags")) s.Tags = null;
         if (Old("publisher")) s.Publisher = null;
         if (Old("year")) s.Year = null;
-        if (Old("rating")) s.Rating = null;
+        if (!locked.Contains("rating")) (s.Rating, s.RatingCheckedAt) = (null, null);
         (s.ProviderIds, s.Sources) = ("{}", "{}");
     }
 

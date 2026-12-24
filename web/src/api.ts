@@ -18,7 +18,9 @@ export interface SeriesCard {
   totalPages?: number; totalDuration?: number; finished?: number; formats?: string[] | null; origin?: DrawnType | null
 }
 export interface ItemCard { id: number; seriesId: number; format: ItemFormat; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
-export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind }
+/** An episode in the list of its show. */
+export interface Episode { item: ItemCard; summary: string | null; publishedAt: string | null; rating: number | null; people: { id: number | null; name: string; role: Role; portrait: string | null; blurhash: string | null }[] }
+export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind; publishedAt?: string | null; seriesCover?: string | null; alone?: boolean }
 export interface ExternalLink { provider: string; name: string; id: string; url: string }
 export interface SeriesDetail {
   id: number; libraryId: number; libraryName: string; kind: LibraryKind; name: string; originalName: string | null; summary: string | null
@@ -56,7 +58,9 @@ export interface SagaVolume { number: number | null; title: string; year: number
 /** The other form of the same book: the text of an audiobook, or the audiobook of a text. */
 export interface Companion { card: ItemCard; seriesName: string; libraryName: string; libraryId: number; kind: LibraryKind; authors: string | null; narrators: string | null }
 export interface LinkCandidate { item: Companion; score: number; linked: boolean; linkedTo: number | null }
-export interface Spotlight { id: number; libraryId: number; name: string; summary: string | null; year: number | null; genres: string | null; rating: number | null; authors: string | null; cover: string | null; coverBlurhash: string | null; coverAspect: number; backdrop: string | null; backdropBlurhash: string | null; itemCount: number; kind: LibraryKind; banner: string | null; poster: string | null }
+export interface Spotlight { id: number; libraryId: number; name: string; summary: string | null; year: number | null; genres: string | null; rating: number | null; authors: string | null; cover: string | null; coverBlurhash: string | null; coverAspect: number; backdrop: string | null; backdropBlurhash: string | null; itemCount: number; kind: LibraryKind; banner: string | null; poster: string | null
+  /** The very book or episode this is about; the texts and the cover are then its own. */
+  item: ItemCard | null; publishedAt: string | null }
 export interface PagedSeries { total: number; items: SeriesCard[] }
 export interface Home {
   spotlight: Spotlight[]
@@ -64,7 +68,7 @@ export interface Home {
   sections: string[]
   continueItems: ContinueEntry[]
   upNext: ContinueEntry[]
-  libraries: { library: { id: number; name: string; kind: LibraryKind }; recentlyAdded: SeriesCard[]; recentlyUpdated: SeriesCard[] }[]
+  libraries: { library: { id: number; name: string; kind: LibraryKind }; recentlyAdded: SeriesCard[]; releases: ContinueEntry[] }[]
 }
 export interface Me { id: number; name: string; role: string; isAdmin: boolean; avatar: string | null; local: boolean; preferences: { hiddenLibraries: number[]; theme: string | null; font: string | null; language: string | null; reader: Record<string, string> } }
 export interface AuthState { quick?: boolean; setupRequired: boolean; signedIn: boolean; user: { id: number; name: string; isAdmin: boolean } | null; siteName: string; version: string; ui: { font: string; theme: string; logo?: string; css: string | null }; portal: { url: string; name: string } | null }

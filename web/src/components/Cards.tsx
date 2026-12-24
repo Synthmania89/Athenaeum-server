@@ -43,7 +43,7 @@ function BadgeView({ b }: { b: Badge }) {
 }
 
 /** Small buttons a plugin adds on hover ("remove from Continue"). */
-function CardActions({ info }: { info: CardInfo }) {
+export function CardActions({ info }: { info: CardInfo }) {
   useExt()
   const list = ext.cardActions(info)
   if (list.length === 0) return null
@@ -103,7 +103,8 @@ export function SeriesPoster({ s, square, kind, context = 'library' }: { s: Seri
   )
 }
 
-export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover }: { i: ItemCard; square: boolean; onOpen?: () => void; kind?: LibraryKind; seriesName?: string; seriesCover?: string | null }) {
+/** `under`: said under the title, in the place of the length. */
+export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover, under }: { i: ItemCard; square: boolean; onOpen?: () => void; kind?: LibraryKind; seriesName?: string; seriesCover?: string | null; under?: string | null }) {
   useExt()
   const px = posterWidth(useCardSize())
   const pct = i.progress?.finished ? 1 : i.progress?.percent ?? 0
@@ -120,7 +121,7 @@ export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover }:
       </div>
       <div className="mt-2.5 px-0.5">
         <div className="line-clamp-2 text-[.94rem] font-semibold leading-snug text-fg">{itemLabel(i)}</div>
-        <div className="truncate text-[.82rem] text-dim">{i.format === 'audio' ? formatHours(i.duration) : i.pageCount ? tn('{n} page', '{n} pages', i.pageCount) : i.format.toUpperCase()}</div>
+        <div className="truncate text-[.82rem] text-dim">{under ? under : i.format === 'audio' ? formatHours(i.duration) : i.pageCount ? tn('{n} page', '{n} pages', i.pageCount) : i.format.toUpperCase()}</div>
       </div>
     </>
   )

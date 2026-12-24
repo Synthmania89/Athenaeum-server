@@ -379,6 +379,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<double?>("Rating")
                         .HasColumnType("REAL");
 
+                    b.Property<DateTime?>("RatingCheckedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Saga")
                         .HasColumnType("TEXT");
 
@@ -903,6 +906,9 @@ namespace AthenaeumServer.Data.Migrations
 
                     b.Property<double?>("Rating")
                         .HasColumnType("REAL");
+
+                    b.Property<DateTime?>("RatingCheckedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("ReadingMode")
                         .HasColumnType("TEXT");

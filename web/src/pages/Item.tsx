@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw, Star } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
-import { api, fileUrl, formatDuration, formatHours, isSquare, itemLabel } from '../api'
+import { api, fileUrl, formatDuration, formatHours, isSquare, itemLabel, type Role } from '../api'
 import { useMe } from '../auth'
 import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
@@ -11,7 +11,8 @@ import { playItem, usePlayer } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtSections } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
-import { PeopleRow } from '../components/People'
+import { PeopleRow, peopleRows } from '../components/People'
+import { Rating } from '../components/Rating'
 import { Summary } from '../components/Summary'
 import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
@@ -39,6 +40,7 @@ export function ItemPage() {
   if (isLoading || !d) return <div className="pt-24"><Spinner /></div>
 
   const i = d.card
+  const makers: [Role, string | null][] = [[d.kind === 'podcast' ? 'host' : 'author', d.authors], ['artist', d.artists], ['narrator', d.narrators], ['guest', d.guests]]
   const detail: DetailInfo = { ...d, type: 'item', id: i.id }
   const square = isSquare(d.kind)
   const audio = i.format === 'audio'
@@ -69,7 +71,7 @@ export function ItemPage() {
             {d.saga && !sameName(d.saga, d.seriesName) && <div className="mt-1.5 text-dim">{d.sagaNumber != null ? t('{series}, livre {n}', { series: d.saga, n: d.sagaNumber }) : d.saga}</div>}
             <div className="facts mt-3.5 justify-center md:justify-start">
               {i.year && <span>{i.year}</span>}
-              {d.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{d.rating.toFixed(1)}</span>}
+              <Rating value={d.rating} about={about} kind={d.kind} />
               {d.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{d.ageRating}</span></span>}
               {audio ? <span>{formatHours(i.duration)}</span> : i.pageCount > 0 && <span>{tn('{n} page', '{n} pages', i.pageCount)}</span>}
               <span className="uppercase">{i.format === 'imageFolder' ? t('images') : i.format === 'archive' ? d.path.split('.').pop() : i.format}</span>
@@ -105,7 +107,7 @@ export function ItemPage() {
             {d.genres && <div className="mb-5 flex flex-wrap gap-2">{d.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
             {d.summary && !(d.seriesSummary && d.kind === 'podcast') ? <Summary key={i.id} text={d.summary} /> : <p className="text-dim">{d.kind === 'podcast' ? t('Cet épisode n\'a pas encore de fiche.') : t('Aucun résumé.')}{d.kind === 'podcast' && me.isAdmin && <> {t('« Identifier », dans le menu, la cherche sur le net.')}</>}</p>}
 
-            <PeopleRow people={about?.people} names={[[d.kind === 'podcast' ? 'host' : 'author', d.authors], ['artist', d.artists], ['narrator', d.narrators], ['guest', d.guests]]} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
+            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             {d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}
             <SagaSection about={about} itemId={i.id} />
             <SameSection about={about} linked={d.companions.map(c => c.card.id)} />
@@ -131,6 +133,7 @@ export function ItemPage() {
             <ExtSections detail={detail} />
           </div>
           <Details detail={detail} rows={[
+            ...peopleRows(about?.people, makers),
             [t('Éditeur'), d.publisher], [t('Langue'), languageName(d.language)], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
             [t('Publié'), d.publishedAt ? new Date(d.publishedAt).toLocaleDateString(locale(), d.publishedAt.includes('T00:00:00') ? { timeZone: 'UTC' } : undefined) : null],
             [t('Fichier'), me.isAdmin ? d.path : null],

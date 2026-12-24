@@ -13,7 +13,7 @@ import { Svg } from '../components/ExtSlots'
 import { ext, useExt } from '../ext'
 import { FONTS, savedFont } from '../fonts'
 import { saveFont, savePref, saveTheme } from '../userPrefs'
-import { SPOTLIGHT_SOURCES } from '../admin/System'
+import { ADDED, NEWEST, SPOTLIGHT_SOURCES } from '../admin/System'
 import { Avatar } from '../components/Avatar'
 import { useLibraries } from '../components/Layout'
 import { Coffee } from '../components/Coffee'
@@ -132,6 +132,7 @@ export function ProfilePage() {
                 <option value="">{t('Choix du serveur')}</option>
                 {SPOTLIGHT_SOURCES.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
               </select>
+              {(spot === 'updated' || spot === 'recent') && <p className="mt-2 text-sm text-dim">{t(spot === 'updated' ? NEWEST : ADDED)}</p>}
               {spot !== 'off' && <SpotlightLibraries />}
             </Section>
 

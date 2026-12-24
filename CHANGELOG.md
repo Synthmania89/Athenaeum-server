@@ -1,5 +1,40 @@
 # Changes
 
+## 2.3.2
+
+**Ratings for everything**
+- Books, comics, manga, audiobooks and podcasts that have no rating **get one by themselves**, in the background, and at once for the page that you
+  open. A series of books shows the average of its books.
+- They come from the readers of Open Library, Apple Books, MangaDex, AniList and the other sources that your libraries use. Leave the pointer on the
+  star to see which one. A rating needs at least five votes: a book that hardly anybody rated stays without one.
+- **Podcasts**: [Podchaser](https://www.podchaser.com/) has the general opinion, with its free key in *Administration › Metadata*. Without it,
+  Athenaeum takes the average of the last reviews *written* on Apple Podcasts. People who write are often harder to please than people who only tap a
+  star, so that number can be low.
+- *Administration › Metadata › Ratings* shows where it is, starts it again, or turns it off. A rating that you wrote yourself is never touched.
+
+**What is new is new**
+- **The carousel shows the thing itself**: the last episode of a podcast, the last volume of a series, with its own title, text, date and button, and
+  not only the page of the show or the series.
+- **New releases** goes by the date on which something came out, from this year to the oldest. An old book is no longer on top because its page changed.
+- **Recently added** goes by the day on which something arrived. A whole library that arrives on one day follows the dates of release.
+- The rows of the home page follow the same rules, and a show with an episode every day does not take every place in the carousel.
+- Two orders in the libraries: *Last added* and *Latest release*.
+- The full date in a `ComicInfo.xml` is read, and not only its year.
+
+**The episodes of a podcast are a list**
+- The picture of the episode on the side, and next to it its title, day, length and rating, what it is about, and who speaks, with their faces. The
+  button plays it at once. Thousands of episodes come as you go down, and a long show has a filter (by title, guest or subject) and an order.
+- An episode that nobody rated by itself shows the rating of its show, with an empty star.
+- **`1169 - Elon Musk` is that episode**, and no longer another visit of the same guest. Those that had the wrong page are put right by themselves after
+  the update.
+
+**Also**
+- Apple refuses a question now and then. It is asked again a little later, instead of being taken for "unknown": fewer comics and podcasts stay without
+  a page.
+- A source that names a picture without its address no longer costs the book its other information.
+
+**The panel on the side** of a book, an audiobook or a series names its author, narrator and artist again. The portraits stay under the summary.
+
 ## 2.3.1
 
 - **The people of a book are shown once**: with their portraits, under the summary. The badges next to the title and the names in the panel on the

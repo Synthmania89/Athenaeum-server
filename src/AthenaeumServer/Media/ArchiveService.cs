@@ -13,6 +13,8 @@ public record ComicInfo(string? Series, string? Title, string? Number, string? V
     string? Publisher, string? Genre, string? Tags, string? LanguageISO, int? Year, string? AgeRating, int? PageCount)
 {
     public string? Artists { get; init; }
+    /// <summary>The day it came out, when all of it is written.</summary>
+    public DateTime? Published { get; init; }
 }
 
 /// <summary>
@@ -245,6 +247,7 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
             return new ComicInfo(V("Series"), V("Title"), V("Number"), V("Volume"), V("Summary"), V("Writer"), V("Publisher"),
                 V("Genre"), V("Tags"), V("LanguageISO"), I("Year"), V("AgeRating"), I("PageCount"))
             {
+                Published = I("Year") is > 1800 and < 2200 and var y && I("Month") is >= 1 and <= 12 and var m && I("Day") is >= 1 and var d && d <= DateTime.DaysInMonth(y, m) ? new DateTime(y, m, d, 0, 0, 0, DateTimeKind.Utc) : null,
                 // Letters and cover are not named: a volume would have ten artists.
                 Artists = string.Join(", ", new[] { V("Penciller"), V("Inker"), V("Colorist") }.OfType<string>().SelectMany(v => v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     .Distinct(StringComparer.OrdinalIgnoreCase).Take(6)) is { Length: > 0 } drawn ? drawn : V("CoverArtist"),

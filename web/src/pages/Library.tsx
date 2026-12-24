@@ -12,7 +12,7 @@ import { Spinner } from '../components/Modal'
 import { SubscribeButton, WaitingShows } from '../podcasts/Podcasts'
 import { t, tn } from '../i18n'
 
-const SORTS = [['name', 'Nom'], ['added', 'Date d\u2019ajout'], ['updated', 'Mise à jour'], ['year', 'Année'], ['count', 'Nombre de tomes'], ['random', 'Aléatoire']] as const
+const SORTS = [['name', 'Nom'], ['added', 'Date d\u2019ajout'], ['updated', 'Dernier ajout'], ['released', 'Dernière sortie'], ['year', 'Année'], ['count', 'Nombre de tomes'], ['random', 'Aléatoire']] as const
 const TYPE_NAMES: Record<DrawnType, string> = { manga: 'Mangas', manhwa: 'Manhwas', manhua: 'Manhuas' }
 const LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
@@ -22,7 +22,8 @@ export function LibraryPage() {
   const libs = useLibraries()
   const lib = libs.data?.find(l => l.library.id === Number(id))?.library
   const [sort, setSort] = useState(() => sessionStorage.getItem(`ath.sort.${id}`) ?? 'name')
-  const [dir, setDir] = useState<'asc' | 'desc'>('asc')
+  // Dates and numbers begin with the last ones, names with A.
+  const [dir, setDir] = useState<'asc' | 'desc'>(() => (['name', 'random'].includes(sort) ? 'asc' : 'desc'))
   const [letter, setLetter] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
   const q = useDeferredValue(filter)
@@ -63,7 +64,7 @@ export function LibraryPage() {
         {(lib?.kind === 'book' || lib?.kind === 'audiobook') && <Link to="/people" className="btn btn-ghost h-[2.35rem]"><Feather size={16} />{t('Auteurs et narrateurs')}</Link>}
         <div className="flex w-full gap-2 sm:w-auto">
           <div className="find min-w-0 flex-1 sm:w-60 sm:flex-none"><ListFilter size={16} /><input className="input" placeholder={t('Filtrer…')} aria-label={t('Filtrer…')} value={filter} onChange={e => setFilter(e.target.value)} /></div>
-          <select className="input h-[2.35rem] w-36 shrink-0 rounded-full text-[.9rem] sm:w-44" value={sort} onChange={e => setSort(e.target.value)} aria-label={t('Ordre')}>
+          <select className="input h-[2.35rem] w-36 shrink-0 rounded-full text-[.9rem] sm:w-44" value={sort} onChange={e => { setSort(e.target.value); setDir(['name', 'random'].includes(e.target.value) ? 'asc' : 'desc') }} aria-label={t('Ordre')}>
             {SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
           </select>
           <button className="btn btn-ghost btn-icon h-[2.35rem] w-[2.35rem] shrink-0" onClick={() => setDir(d => (d === 'asc' ? 'desc' : 'asc'))} title={t('Ordre')} aria-label={t('Ordre')}>{dir === 'asc' ? <ArrowDownAZ size={18} /> : <ArrowUpZA size={18} />}</button>

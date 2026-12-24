@@ -45,7 +45,7 @@ public partial class MetadataService
     }
 
     /// <summary>What a file may be called: its title, unless that is the name of the show, and its name on the disk.</summary>
-    private static List<string> NamesOf(Item i, Series s, bool file = false) => new[] { file ? null : i.Title, NameParser.SplitDate(Path.GetFileNameWithoutExtension(i.FileName)).Name, Path.GetFileNameWithoutExtension(i.FileName) }
+    private static List<string> NamesOf(Item i, Series s, bool file = false) => new[] { file || (i.Title != null && EpisodeText.Cut(i.Title, NameParser.SplitDate(Path.GetFileNameWithoutExtension(i.FileName)).Name, s.Name)) ? null : i.Title, NameParser.SplitDate(Path.GetFileNameWithoutExtension(i.FileName)).Name, Path.GetFileNameWithoutExtension(i.FileName) }
         .OfType<string>().Where(n => n.Length > 0 && NameParser.Normalize(n) != NameParser.Normalize(s.Name)).Distinct().ToList();
 
     private async Task<int> RefreshEpisodes(AppDb db, Series s, RefreshMode mode, bool images, CancellationToken ct, int? only = null)

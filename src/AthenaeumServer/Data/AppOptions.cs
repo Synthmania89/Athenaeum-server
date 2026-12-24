@@ -106,6 +106,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["metadata.pictures"] = "all",
         // Portraits and biographies of authors and narrators.
         ["people.search"] = "true",
+        // A rating for the books, comics and shows that have none.
+        ["ratings.search"] = "true",
         ["metadata.order.podcast"] = "itunes,podcastindex,podchaser,fyyd,rss",
         ["metadata.autoAfterScan"] = "true",
         ["metadata.autoMatchScore"] = "85",

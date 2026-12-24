@@ -118,6 +118,22 @@ is done slowly, in the background; **Administration › Metadata › Banners** s
 
 What the server draws is the window of glass, or **Cinema**: the cover out of focus in a dark room. It is always marked as drawn by Athenaeum.
 
+### Ratings
+
+A source often knows a book well and has no opinion of it. So whatever has no rating is looked for again, slowly, in the background, and first when
+somebody opens its page:
+
+| For | Ratings from |
+|---|---|
+| Manga | MangaDex, AniList, MyAnimeList, Kitsu and the others of the library |
+| Books, audiobooks | Open Library or Apple Books, whichever has more votes; Hardcover, Google Books and Audible when you use them |
+| Comics | the readers of its volumes at Apple Books or Open Library |
+| Podcasts | Podchaser with its free key, or else the average of the last reviews written on Apple Podcasts |
+
+Fewer than five votes are not a rating. Only sources that a library of yours uses are asked, in the language of the book. A series of books has the
+average of its books. What was not found is looked for again after a month. **Administration › Metadata › Ratings** shows how many are left, looks
+again now, or turns it off. A rating that you wrote yourself is locked like every other field.
+
 ### The kinds of pictures
 
 | Kind | Where |
@@ -194,6 +210,17 @@ AudiobookDB does not allow a shared copy of its answers, so they are not kept.
   lower it to 1.
 - When a page takes more than 3 seconds to read from the disk, the log says so, with the file. If the log says nothing, look at the network
   between the server and the browser.
+
+## The home page
+
+**New releases** goes by the date on which a volume or an episode came out, **Recently added** by the day on which its file arrived. When a whole library
+arrives on one day, that day follows the dates of release. The dates come from the feed of a podcast, from `ComicInfo.xml` (year, month and day), from
+the EPUB and from the sources. A book that only has a year counts as the middle of it, and one that has no date comes last.
+Volumes of a manga whose files say nothing have the year in which their series began.
+
+The carousel shows a volume or an episode with its own title and text when it is the news, and the page of the series when all of it is new. It takes from
+each library in turn what came out in the last twelve months, then the newest of the rest. Everybody chooses what it shows in **My profile**, and an
+administrator what new accounts see, and the libraries it may take from, in **Administration › Settings**.
 
 ## Podcast subscriptions
 

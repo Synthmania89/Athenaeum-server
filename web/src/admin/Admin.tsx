@@ -16,7 +16,7 @@ import { Modal, Spinner } from '../components/Modal'
 import { locale, t } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
-import { BannersCard, DoublesCard, EngineCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
+import { BannersCard, DoublesCard, EngineCard, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
 import { CustomCss, HomeSettings, RestartBanner, ServerCard, ServerPaths } from './System'
 
 interface ScanResult { libraryId: number; libraryName: string; startedAt: string; seconds: number; found: number; added: number; updated: number; removed: number; unchanged: number; errors: number; message: string | null }
@@ -201,6 +201,7 @@ export function AdminMetadata() {
         <BannersCard values={settings.data} flash={flash} />
       </> : tab === 'people' ? <>
         <EngineCard values={settings.data} flash={flash} />
+        <RatingsCard values={settings.data} flash={flash} />
         <DoublesCard />
       </> : (
         <CoreSettings title={t('Comportement')} values={settings.data} onSaved={() => flash(t('Réglages enregistrés.'))} fields={[

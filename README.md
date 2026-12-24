@@ -103,7 +103,8 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
   your subscriptions from another app with an OPML file. For each show: every episode, the latest ones, or only those you pick,
   and how many to keep.
 - **Your own files too**: a folder of episodes is a show like any other.
-- **A page for each show**: cover, summary, genres, and its episodes, the newest first.
+- **A page for each show**: cover, summary, genres, rating, and its episodes in a list, the newest first, each with what it is about and who
+  speaks.
 - **A page for each episode**, with its own title, notes, date and picture, and **its guests**. They come from the feed of the show, then from
   Apple Podcasts and Podcast Index. Shows are recognized through these, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
 - **The same player as audiobooks**: chapters, speed, sleep timer, your place in every episode, the visualizer, and the lock
@@ -146,6 +147,7 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
   button to test them. **You never need a paid one.**
 - **Every book keeps its numbers**: ISBN, Goodreads, LibraryThing, Open Library, Audible, AniList and others, with a link to its page there.
 - **What one source does not have, the next ones fill in**: the summary from here, the genres from there, the rating from a third.
+- **Ratings for all of it**, podcasts included, looked for in the background.
 - What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags. A field
   that you edit by hand stays yours.
 - Search that forgives accents and word order, and finds people too.

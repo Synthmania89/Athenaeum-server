@@ -143,8 +143,12 @@ public class MangaDexProvider(IHttpClientFactory http, IPluginSettings settings,
             if (Str(links, "mu") is { } mu) others["mangaupdates"] = mu;
         }
         var cover = CoverUrl(m, "");
+        // Its ratings are kept apart from its pages. "Bayesian": with few votes, not far from the average.
+        var opinion = await GetJsonAsync($"https://api.mangadex.org/statistics/manga/{id}", ct);
+        var rating = opinion != null && opinion.RootElement.TryGetProperty("statistics", out var all) && all.TryGetProperty(id, out var mine) ? Json.Number(Str(mine, "rating", "bayesian")) : null;
         return new MetadataResult
         {
+            Rating = rating is > 0 ? Math.Round(rating.Value, 1) : null,
             Provider = Key, ExternalId = id, Url = UrlFor(id), Title = Titles(a)[0],
             OriginalTitle = Arr(a, "altTitles").Select(t => Str(t, "ja")).FirstOrDefault(t => t != null),
             Summary = Desc(a), Authors = Rel(m, "author"), Artists = Rel(m, "artist"),
@@ -299,7 +303,7 @@ public class GoogleBooksProvider(IHttpClientFactory http, IPluginSettings settin
 // ============================================================================ Open Library (books, no key)
 
 public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<OpenLibraryProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1000)), IMetadataProvider, IMetadataImageProvider, IEditionProvider, IPersonProvider, IPersonSearch
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1000)), IMetadataProvider, IMetadataImageProvider, IEditionProvider, IPersonProvider, IPersonSearch, IRatingSource
 {
     public string Key => "openlibrary";
     // One request a second, and the answers are kept: what they ask of programs that do not leave an address.
@@ -326,6 +330,27 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
             return new MetadataCandidate(Key, id, title, year, Arr(d, "author_name").Select(a => a.GetString()).FirstOrDefault(),
                 Int(d, "cover_i") is { } c ? $"{Services.OpenLibraryCovers}/b/id/{c}-M.jpg" : null, null, UrlFor(id), q.Isbn != null ? 1 : Score(q, title, year));
         }).ToList();
+    }
+
+    /// <summary>What its readers think of the books of that title: every work, with its votes.</summary>
+    public async Task<IReadOnlyList<RatedTitle>> RatingsAsync(MetadataQuery q, CancellationToken ct)
+    {
+        const string fields = "&fields=key,title,author_name,ratings_average,ratings_count,editions,editions.title";
+        async Task<List<RatedTitle>> Ask(string what)
+        {
+            var doc = await GetJsonAsync($"{Services.OpenLibrary}/search.json?{what}&limit=25{fields}", ct);
+            return doc == null ? [] : Arr(doc.RootElement, "docs").Where(d => Int(d, "ratings_count") > 0 && Json.Number(Str(d, "ratings_average")) is > 0)
+                .Select(d => new RatedTitle(Str(d, "title") ?? "", string.Join(", ", Arr(d, "author_name").Select(a => a.GetString()).OfType<string>().Take(4)) is { Length: > 0 } who ? who : null, Json.Number(Str(d, "ratings_average"))!.Value * 2, Int(d, "ratings_count")!.Value)
+                    // The edition that has the title that was asked for, when the work has another one.
+                    { OtherTitles = Arr(d, "editions", "docs").Select(e => Str(e, "title")).OfType<string>().ToList() }).ToList();
+        }
+        // The number of the work, when it is known, needs no guess: its title is the one that was asked for.
+        if (q.Ids?.GetValueOrDefault(Key) is { } id && (await Ask($"q=key:/works/{EscapeDataString(id)}")).FirstOrDefault() is { Votes: >= 20 } own) return [own with { Title = q.Title, Author = q.Author ?? own.Author }];
+        var by = q.Author != null ? $"&author={EscapeDataString(q.Author)}" : "";
+        var list = await Ask($"title={EscapeDataString(MetadataService.Bare(q.Title))}{by}");
+        // "Mistborn: The Final Empire" is there under its own name.
+        if (list.Count == 0 && q.Title.Split(": ", 2) is [_, { Length: > 3 } last]) list = await Ask($"title={EscapeDataString(last)}{by}");
+        return list;
     }
 
     /// <summary>Year of the first edition, and the rating out of ten when at least three people gave their opinion: the page of a work has neither.</summary>
@@ -556,13 +581,16 @@ public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, 
 // ============================================================================ iTunes (books, audiobooks and podcasts, no key)
 
 public partial class ITunesProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<ITunesProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(3000)), IMetadataProvider, IEpisodeProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(3400)), IMetadataProvider, IEpisodeProvider, IRatingSource
 {
     public string Key => "itunes";
     public override string Description => "Apple Books et Apple Podcasts : livres, livres audio et podcasts, avec résumés, notes et couvertures haute résolution. Sans clé.";
     public string Name => "Apple (iTunes)";
     public string IdLabel => "Apple id";
     public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Book, MediaKind.Comic, MediaKind.Audiobook, MediaKind.Podcast };
+    // Apple says it with an empty 403, now and then, even at the pace that it asks for.
+    protected override bool TooFast(System.Net.HttpStatusCode status) => status is System.Net.HttpStatusCode.TooManyRequests or System.Net.HttpStatusCode.Forbidden;
+    protected override TimeSpan Breath => TimeSpan.FromSeconds(10);
     private static string Service => Environment.GetEnvironmentVariable("ATHENAEUM_ITUNES") is { Length: > 0 } other ? other : "https://itunes.apple.com";
     /// <summary>The shop that has books in this language.</summary>
     private string Country => Language.Split('-')[0] switch { "fr" => "fr", "en" => "us", "es" => "es", "it" => "it", "pt" => "br", "de" => "de", "ru" => "ru", "ja" => "jp", "ar" => "ae", _ => "us" };
@@ -617,6 +645,41 @@ public partial class ITunesProvider(IHttpClientFactory http, IPluginSettings set
             Rating = Json.Number(Str(r, "averageUserRating")) is { } stars && Int(r, "userRatingCount") >= 3 ? Math.Round(stars * 2, 1) : null,
             Year = YearOf(Str(r, "releaseDate")), Images = Big(Str(r, "artworkUrl100"), 1400) is { } img ? [new RemoteImage(img, Str(r, "wrapperType") == "audiobook" ? ImageKind.AudiobookCover : ImageKind.Cover) { Page = Str(r, "collectionViewUrl") ?? Str(r, "trackViewUrl") }] : [], OtherIds = others,
         };
+    }
+
+    /// <summary>What the readers of Apple Books think of the books of that title, in the shop of the language and in the American one.</summary>
+    public async Task<IReadOnlyList<RatedTitle>> RatingsAsync(MetadataQuery q, CancellationToken ct)
+    {
+        var list = new List<RatedTitle>();
+        foreach (var country in new[] { Country, "us" }.Distinct())
+        {
+            var doc = await GetJsonAsync($"{Service}/search?term={EscapeDataString($"{q.Title} {q.Author}".Trim())}&media=ebook&limit=30&country={country}", ct);
+            if (doc != null)
+                list.AddRange(Arr(doc.RootElement, "results").Where(r => Int(r, "userRatingCount") > 0 && Json.Number(Str(r, "averageUserRating")) is > 0)
+                    .Where(r => q.Kind != MediaKind.Comic || Arr(r, "genreIds").Any(g => g.GetString() == "9026"))
+                    .Select(r => new RatedTitle(Str(r, "trackName") ?? "", Str(r, "artistName"), Json.Number(Str(r, "averageUserRating"))!.Value * 2, Int(r, "userRatingCount")!.Value)));
+        }
+        return list;
+    }
+
+    /// <summary>What the last five hundred people who wrote about a show gave it, in the shop it was found in, or else in the American one. Null: fewer than ten did.</summary>
+    public async Task<RatedTitle?> ReviewsAsync(string id, CancellationToken ct)
+    {
+        var parts = id.Split('@');
+        if (!parts[0].All(char.IsAsciiDigit)) return null;
+        foreach (var country in new[] { parts.Length > 1 ? parts[1] : Country, "us" }.Distinct())
+        {
+            var stars = new List<double>();
+            for (var page = 1; page <= 10; page++)
+            {
+                var doc = await GetJsonAsync($"{Service}/{country}/rss/customerreviews/page={page}/id={parts[0]}/sortby=mostrecent/json", ct);
+                var there = doc == null ? [] : Arr(doc.RootElement, "feed", "entry").Select(e => Json.Number(Str(e, "im:rating", "label"))).OfType<double>().ToList();
+                stars.AddRange(there);
+                if (there.Count < 49) break;
+            }
+            if (stars.Count >= 10) return new RatedTitle(id, null, stars.Average() * 2, stars.Count);
+        }
+        return null;
     }
 
     /// <summary>Single episodes, of any age: the directory is searched by the name of the show and that of the episode.</summary>

@@ -456,6 +456,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         it.Genres = ci.Genre ?? it.Genres;
         it.Language = ci.LanguageISO ?? it.Language;
         it.Year = ci.Year ?? it.Year;
+        it.PublishedAt = ci.Published ?? it.PublishedAt;
         d.MetaSeries = ci.Series;
         if (it.Number == null)
         {

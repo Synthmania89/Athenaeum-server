@@ -144,12 +144,15 @@ export function CustomCss({ values, onSaved }: { values: Record<string, string>;
 // ------------------------------------------------------------------ home
 
 const SECTIONS: [string, string][] = [
-  ['continue', 'Continuer'], ['upNext', 'À suivre'], ['recentlyAdded', 'Ajouts récents (par bibliothèque)'], ['recentlyUpdated', 'Nouveaux tomes et épisodes (par bibliothèque)'],
+  ['continue', 'Continuer'], ['upNext', 'À suivre'], ['recentlyAdded', 'Ajouts récents (par bibliothèque)'], ['recentlyUpdated', 'Nouvelles sorties (par bibliothèque)'],
 ]
 export const SPOTLIGHT_SOURCES: [string, string][] = [
-  ['random', 'Au hasard'], ['recent', 'Récemment ajoutés'], ['updated', 'Nouveaux tomes et épisodes'], ['topRated', 'Les mieux notés'],
+  ['random', 'Au hasard'], ['recent', 'Récemment ajoutés'], ['updated', 'Nouvelles sorties'], ['topRated', 'Les mieux notés'],
   ['continue', 'En cours de lecture'], ['unread', 'Pas encore commencés'], ['off', 'Masqué'],
 ]
+
+export const NEWEST = 'Ce qui est paru en dernier, du plus récent au plus ancien : le dernier épisode d\'un podcast, le dernier tome d\'une série.'
+export const ADDED = 'Ce qui vient d\'arriver sur le serveur. Ce qui est arrivé le même jour suit la date de parution.'
 
 /** What the home page shows: the hero at the top and the rows under it, in order. */
 export function HomeSettings({ values, onSaved }: { values: Record<string, string>; onSaved: () => void }) {
@@ -176,9 +179,10 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-3">
           <div><label className="label">{t('En tête de l\'accueil (carrousel)')}</label>
-            <select className="input" value={source} onChange={e => setSource(e.target.value)}>{SPOTLIGHT_SOURCES.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></div>
+            <select className="input" value={source} onChange={e => setSource(e.target.value)}>{SPOTLIGHT_SOURCES.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
+            {(source === 'updated' || source === 'recent') && <p className="mt-1.5 text-sm text-dim">{t(source === 'updated' ? NEWEST : ADDED)}</p>}</div>
           <div><label className="label">{t('Nombre de séries')}</label><input className="input w-28" type="number" min={1} max={20} value={count} onChange={e => setCount(e.target.value)} /></div>
-          <Toggle checked={banner} onChange={setBanner} label={t('Les séries avec une bannière d\'abord')} help={t('Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.')} />
+          {!['updated', 'recent', 'continue'].includes(source) && <Toggle checked={banner} onChange={setBanner} label={t('Les séries avec une bannière d\'abord')} help={t('Chaque bibliothèque en donne une à tour de rôle. Sans bannière, la couverture floutée sert de fond.')} />}
           <div>
             <label className="label">{t('Bibliothèques du carrousel')}</label>
             <div className="flex flex-wrap gap-1.5">

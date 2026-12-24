@@ -24,7 +24,17 @@ public record ItemCardDto(int Id, int SeriesId, ItemFormat Format, double? Numbe
     string? Title, string FileName, bool IsSpecial, string? Cover, string? Blurhash, float Aspect, int PageCount, double Duration,
     int? Year, DateTime AddedAt, ProgressDto? Progress, string? Genres = null);
 
-public record ContinueDto(ItemCardDto Item, string SeriesName, int LibraryId, LibraryKind Kind);
+/// <summary>An episode in the list of its show. Rating: its own, which few have. A person without an id has no page yet.</summary>
+public record EpisodeDto(ItemCardDto Item, string? Summary, DateTime? PublishedAt, double? Rating, List<EpisodePersonDto> People);
+public record EpisodePersonDto(int? Id, string Name, string Role, string? Portrait, string? Blurhash);
+
+public record ContinueDto(ItemCardDto Item, string SeriesName, int LibraryId, LibraryKind Kind)
+{
+    /// <summary>For a new release: its day, the cover of its series, and whether it is the only book there.</summary>
+    public DateTime? PublishedAt { get; init; }
+    public string? SeriesCover { get; init; }
+    public bool Alone { get; init; }
+}
 
 public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, LibraryKind Kind, string Name, string? OriginalName,
     string? Summary, string? Authors, string? Narrators, string? Genres, string? Tags, string? Publisher, string? Language,

@@ -8,6 +8,16 @@ namespace AthenaeumServer.Api;
 
 public static class BrowseEndpoints
 {
+    /// <summary>The first words of a text, on one line.</summary>
+    private static string? Beginning(string? text, int length)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var one = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (one.Length <= length) return one;
+        var end = one.LastIndexOf(' ', length);
+        return one[..(end > length / 2 ? end : char.IsHighSurrogate(one[length - 1]) ? length - 1 : length)].TrimEnd(' ', ',', '.', ';', ':') + "…";
+    }
+
     public static void MapBrowse(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").RequireAuthorization();
@@ -102,10 +112,14 @@ public static class BrowseEndpoints
             var desc = dir.Equals("desc", StringComparison.OrdinalIgnoreCase);
             query = (sort, desc) switch
             {
-                ("added", false) => query.OrderBy(s => s.AddedAt),
-                ("added", true) => query.OrderByDescending(s => s.AddedAt),
-                ("updated", false) => query.OrderBy(s => s.UpdatedAt),
-                ("updated", true) => query.OrderByDescending(s => s.UpdatedAt),
+                // What came in on one day is in the order of its release.
+                ("added", false) => query.OrderBy(s => s.AddedAt.Date).ThenBy(s => s.Year).ThenBy(s => s.AddedAt),
+                ("added", true) => query.OrderByDescending(s => s.AddedAt.Date).ThenByDescending(s => s.Year).ThenByDescending(s => s.AddedAt),
+                ("updated", false) => query.OrderBy(s => s.Items.Max(i => (DateTime?)i.AddedAt)),
+                ("updated", true) => query.OrderByDescending(s => s.Items.Max(i => (DateTime?)i.AddedAt)),
+                // By its last episode, or by the year of its last volume.
+                ("released", false) => query.OrderBy(s => (s.Items.Max(i => i.PublishedAt != null ? i.PublishedAt.Value.Year : i.Year) ?? s.Year) == null).ThenBy(s => s.Items.Max(i => i.PublishedAt != null ? i.PublishedAt.Value.Year : i.Year) ?? s.Year).ThenBy(s => s.Items.Max(i => i.PublishedAt)).ThenBy(s => s.SortName),
+                ("released", true) => query.OrderByDescending(s => s.Items.Max(i => i.PublishedAt != null ? i.PublishedAt.Value.Year : i.Year) ?? s.Year).ThenByDescending(s => s.Items.Max(i => i.PublishedAt)).ThenBy(s => s.SortName),
                 ("year", false) => query.OrderBy(s => s.Year == null).ThenBy(s => s.Year).ThenBy(s => s.SortName),
                 ("year", true) => query.OrderByDescending(s => s.Year).ThenBy(s => s.SortName),
                 ("count", false) => query.OrderBy(s => s.ItemCount),
@@ -140,6 +154,33 @@ public static class BrowseEndpoints
                 Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Artists = s.Artists, Theme = ThemeEndpoints.Url(s), Banner = s.BannerKey, Poster = PosterOf(s, settings),
                 Reading = Media.Reading.Drawn(s.Library.Kind) ? Media.Reading.ModeOf(s.Library.Kind, s.Origin, s.LongStrip, s.ReadingMode, s.Library.ReadingMode) : null,
             });
+        });
+
+        // The episodes of a show with what they are about and who speaks, some at a time: a show may have thousands.
+        api.MapGet("/series/{id:int}/episodes", async (int id, HttpContext ctx, UserService users, AppDb db, CancellationToken ct, string? q = null, string order = "newest", int offset = 0, int limit = 30) =>
+        {
+            var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (s == null || !users.CanOpen(ctx.User.UserId(), s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
+            var some = db.Items.AsNoTracking().Where(i => i.SeriesId == id);
+            foreach (var word in NameParser.Normalize(q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                some = some.Where(i => i.SearchText.Contains(word) || (i.Guests != null && EF.Functions.Like(i.Guests, $"%{word}%")) || (i.Summary != null && EF.Functions.Like(i.Summary, $"%{word}%")));
+            var total = await some.CountAsync(ct);
+            // The place of an episode is the newest first; the oldest are the last.
+            var list = await (order == "oldest" ? some.OrderByDescending(i => i.SortKey) : some.OrderBy(i => i.SortKey)).Skip(Math.Max(0, offset)).Take(Math.Clamp(limit, 1, 100)).ToListAsync(ct);
+            var ids = list.Select(i => i.Id).ToList(); var uid = ctx.User.UserId();
+            var progress = await db.Progress.AsNoTracking().Where(p => p.UserId == uid && ids.Contains(p.ItemId)).ToDictionaryAsync(p => p.ItemId, ct);
+            var credits = await db.Credits.AsNoTracking().Where(c => c.SeriesId == id && (c.ItemId == null || ids.Contains(c.ItemId.Value))).OrderBy(c => c.Order)
+                .Join(db.People, c => c.PersonId, p => p.Id, (c, p) => new { c.ItemId, c.Role, c.Order, p.Id, p.Name, p.PortraitKey, p.PortraitBlurhash }).ToListAsync(ct);
+            return Results.Ok(new PagedDto<EpisodeDto>(total, list.Select(i =>
+            {
+                var own = credits.Where(c => c.ItemId == i.Id).ToList();
+                var people = own.Concat(credits.Where(c => c.ItemId == null && own.All(o => o.Role != c.Role))).Where(c => c.Role is CreditRole.Author or CreditRole.Guest).OrderBy(c => c.Role == CreditRole.Guest).ThenBy(c => c.Order).DistinctBy(c => c.Id)
+                    .Select(c => new EpisodePersonDto(c.Id, c.Name, c.Role == CreditRole.Guest ? "guest" : "host", c.PortraitKey, c.PortraitBlurhash)).ToList();
+                // Not read yet: the names alone.
+                foreach (var (names, role) in new[] { (i.Authors ?? s.Authors, "host"), (i.Guests, "guest") })
+                    if (people.All(p => p.Role != role)) people.AddRange((names ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(n => people.All(p => p.Name != n)).Select(n => new EpisodePersonDto(null, n, role, null, null)));
+                return new EpisodeDto(Map.Card(i, progress.GetValueOrDefault(i.Id)), Beginning(i.Summary, 420), i.PublishedAt, i.Rating, people);
+            }).ToList()));
         });
 
         api.MapGet("/items/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, SettingsService settings, CancellationToken ct) =>
@@ -201,15 +242,14 @@ public static class BrowseEndpoints
             var rows = new List<object>();
             foreach (var lib in users.Libraries().Where(l => libs.Contains(l.Id)))
             {
-                var added = await db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).For(adult).OrderByDescending(s => s.AddedAt).Take(size).ToListAsync(ct);
+                var shelf = db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).For(adult);
+                var added = await shelf.OrderByDescending(s => s.AddedAt.Date).ThenByDescending(s => s.Year).ThenByDescending(s => s.AddedAt).Take(size).ToListAsync(ct);
                 if (added.Count == 0) continue;
-                var updated = await db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id && s.UpdatedAt > s.AddedAt.AddMinutes(10)).For(adult)
-                    .OrderByDescending(s => s.UpdatedAt).Take(size).ToListAsync(ct);
                 rows.Add(new
                 {
                     library = new { lib.Id, lib.Name, lib.Kind },
                     recentlyAdded = await Cards(db, uid, added, ct),
-                    recentlyUpdated = await Cards(db, uid, updated, ct),
+                    releases = await ReleasesAsync(db, uid, lib, shelf, size, ct),
                 });
             }
 
@@ -225,14 +265,13 @@ public static class BrowseEndpoints
             var readingSeries = recent.Where(p => !p.Finished).Select(p => p.SeriesId).Distinct().ToList();
             q = source switch
             {
-                "updated" => q.Where(s => s.UpdatedAt > s.AddedAt.AddMinutes(10)),
                 "topRated" => q.Where(s => s.Rating != null),
                 "continue" => q.Where(s => readingSeries.Contains(s.Id)),
                 "unread" => q.Where(s => !db.Progress.Any(p => p.UserId == uid && p.SeriesId == s.Id)),
                 _ => q,
             };
             var preferBanner = settings.GetBool("home.spotlightRequireBanner") && source != "continue";
-            var spot = source == "off" ? [] : await Spotlight(q, source, pool, count, preferBanner, settings.GetBool("posters.cover"), ct);
+            var spot = source is "recent" or "updated" ? await NewestSpotlight(db, q, source == "updated", pool, count, settings.GetBool("posters.cover"), ct) : source == "off" ? [] : await Spotlight(q, source, pool, count, preferBanner, settings.GetBool("posters.cover"), ct);
             if (source == "continue") spot = spot.OrderBy(s => readingSeries.IndexOf(s.Id)).ToList();
 
             return Results.Ok(new
@@ -281,7 +320,48 @@ public static class BrowseEndpoints
     private static string? PosterOf(Series s, SettingsService settings) => s.PosterKey ?? (settings.GetBool("posters.cover") && s.CoverAspect < TallCover && (s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true) ? s.CoverKey : null);
 
     public record SpotlightDto(int Id, int LibraryId, string Name, string? Summary, int? Year, string? Genres, double? Rating, string? Authors, string? Cover, string? CoverBlurhash,
-        float CoverAspect, string? Backdrop, string? BackdropBlurhash, int ItemCount, LibraryKind Kind, string? Banner = null, string? Poster = null);
+        float CoverAspect, string? Backdrop, string? BackdropBlurhash, int ItemCount, LibraryKind Kind, string? Banner = null, string? Poster = null)
+    {
+        /// <summary>The book or the episode this is about, when it is not the whole series; the texts and the cover are then its own.</summary>
+        public ItemCardDto? Item { get; init; }
+        public DateTime? PublishedAt { get; init; }
+    }
+
+    /// <summary>The last releases, or what was added last: the very episode or book, on the picture of its series. The newest is the first.</summary>
+    private static async Task<List<SpotlightDto>> NewestSpotlight(AppDb db, IQueryable<Series> q, bool released, List<int> libraries, int count, bool coverAsPoster, CancellationToken ct)
+    {
+        var shelves = new List<List<Newest.Entry>>();
+        foreach (var lib in libraries) shelves.Add(released ? await Newest.ReleasedAsync(db, lib, q, count, ct) : await Newest.AddedAsync(db, lib, q, count, ct));
+        var list = released ? Newest.Releases(shelves, count) : Newest.Additions(shelves, count);
+        return list.Select(e =>
+        {
+            var (s, i) = (e.Series, e.Item);
+            // A book alone in its series, or a series that came in all at once: its page says it better.
+            var own = s.ItemCount > 1 && !e.Whole;
+            var poster = s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true) ? s.CoverKey : null);
+            return new SpotlightDto(s.Id, s.LibraryId, s.Name, (own ? i.Summary : null) ?? s.Summary ?? i.Summary, i.Year ?? s.Year, (own ? i.Genres : null) ?? s.Genres, (own ? i.Rating : null) ?? s.Rating, (own ? i.Authors : null) ?? s.Authors ?? s.Artists,
+                (own ? i.CoverKey : null) ?? s.CoverKey, own && i.CoverKey != null ? i.CoverBlurhash : s.CoverBlurhash, own && i.CoverKey != null ? i.CoverAspect : s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, poster)
+            { Item = own ? Map.Card(i, null) : null, PublishedAt = own ? i.PublishedAt : null };
+        }).ToList();
+    }
+
+    /// <summary>The last releases of one library, from the newest: several episodes of a show, one volume of a series.</summary>
+    private static async Task<List<ContinueDto>> ReleasesAsync(AppDb db, int uid, Library lib, IQueryable<Series> shelf, int size, CancellationToken ct)
+    {
+        List<Item> list;
+        if (lib.Kind == LibraryKind.Podcast)
+        {
+            var ids = shelf.Select(s => s.Id);
+            var last = await db.Items.AsNoTracking().Include(i => i.Series).Where(i => i.LibraryId == lib.Id && ids.Contains(i.SeriesId) && i.PublishedAt != null).OrderByDescending(i => i.PublishedAt).Take(size * 12).ToListAsync(ct);
+            // A show that speaks every day leaves some room to the others.
+            var most = Math.Max(4, (int)Math.Ceiling(size / (double)Math.Max(1, last.Select(i => i.SeriesId).Distinct().Count())));
+            list = last.GroupBy(i => i.SeriesId).SelectMany(g => g.Take(most)).OrderByDescending(i => i.PublishedAt).Take(size).ToList();
+        }
+        else list = (await Newest.ReleasedAsync(db, lib.Id, shelf, size, ct)).Select(e => { e.Item.Series = e.Series; e.Item.Year ??= e.Series.Year; return e.Item; }).ToList();
+        var wanted = list.Select(i => i.Id).ToList();
+        var progress = await db.Progress.AsNoTracking().Where(p => p.UserId == uid && wanted.Contains(p.ItemId)).ToDictionaryAsync(p => p.ItemId, ct);
+        return list.Select(i => new ContinueDto(Map.Card(i, progress.GetValueOrDefault(i.Id)), i.Series!.Name, lib.Id, lib.Kind) { PublishedAt = i.PublishedAt, SeriesCover = i.Series.CoverKey, Alone = i.Series.ItemCount == 1 }).ToList();
+    }
 
     /// <summary>
     /// The banner of the home page: each library in turn gives one, so that manga, which nearly all have a wide picture, do not take
@@ -296,8 +376,6 @@ public static class BrowseEndpoints
                 .ThenBy(s => s.Summary != null || s.Items.Any(i => i.Summary != null) ? 0 : 1);
             mine = source switch
             {
-                "recent" => mine.ThenByDescending(s => s.AddedAt),
-                "updated" => mine.ThenByDescending(s => s.UpdatedAt),
                 "topRated" => mine.ThenByDescending(s => s.Rating).ThenBy(s => EF.Functions.Random()),
                 _ => mine.ThenBy(s => EF.Functions.Random()),
             };

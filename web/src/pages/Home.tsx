@@ -4,13 +4,13 @@ import { Link } from '@tanstack/react-router'
 import { BookOpen, ChevronLeft, ChevronRight, Headphones, Plus, Star } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import { useMe } from '../auth'
-import { api, img, isSquare, kindLabel, type Home as HomeData, type SeriesCard, type Spotlight } from '../api'
+import { api, img, isSquare, itemLabel, kindLabel, type ContinueEntry, type Home as HomeData, type SeriesCard, type Spotlight } from '../api'
 import { Img } from '../components/Img'
-import { binding, ContinueCard, itemInfo, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
+import { binding, ContinueCard, itemInfo, ItemPoster, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { Spinner } from '../components/Modal'
 import { Row } from '../components/Row'
 import { Wide } from './Series'
-import { t } from '../i18n'
+import { locale, t } from '../i18n'
 
 export function HomePage() {
   const me = useMe()
@@ -27,6 +27,7 @@ export function HomePage() {
   const cont = data.continueItems.filter(c => visible(itemInfo(c.item, 'continue', c.kind, c.seriesName)))
   const next = data.upNext.filter(c => visible(itemInfo(c.item, 'upNext', c.kind, c.seriesName)))
   const shown = (list: SeriesCard[]) => list.filter(s => visible(seriesInfo(s, 'home')))
+  const out = (list: ContinueEntry[]) => list.filter(c => visible(itemInfo(c.item, 'home', c.kind, c.seriesName)))
   const hour = new Date().getHours()
   const hello = t(hour < 5 ? 'Encore debout, {name} ?' : hour < 12 ? 'Bonjour, {name}' : hour < 18 ? 'Bon après-midi, {name}' : 'Bonsoir, {name}', { name: me.name })
   const rows: Record<string, React.ReactNode> = {
@@ -37,9 +38,9 @@ export function HomePage() {
         {shown(r.recentlyAdded).map(s => <SeriesPoster key={s.id} s={s} square={isSquare(r.library.kind)} kind={r.library.kind} context="home" />)}
       </Row>
     )),
-    recentlyUpdated: data.libraries.map(r => shown(r.recentlyUpdated).length > 0 && (
-      <Row key={`u${r.library.id}`} title={<Titled what={t('Nouveaux tomes')} name={r.library.name} />} to="/library/$id" params={{ id: String(r.library.id) }}>
-        {shown(r.recentlyUpdated).map(s => <SeriesPoster key={s.id} s={s} square={isSquare(r.library.kind)} kind={r.library.kind} context="home" />)}
+    recentlyUpdated: data.libraries.map(r => out(r.releases).length > 0 && (
+      <Row key={`u${r.library.id}`} title={<Titled what={t('Nouvelles sorties')} name={r.library.name} />} to="/library/$id" params={{ id: String(r.library.id) }}>
+        {out(r.releases).map(c => <Release key={c.item.id} c={c} />)}
       </Row>
     )),
   }
@@ -61,6 +62,16 @@ export function HomePage() {
   )
 }
 
+/** The day of an episode, the year of a book. The day is that of the feed, wherever the reader is. */
+const outOn = (published: string | null | undefined, year: number | null) => (published ? new Date(published).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric', ...(published.includes('T00:00:00') ? { timeZone: 'UTC' } : {}) }) : year ? String(year) : null)
+
+/** A book or an episode that came out: its own cover, and under its title the series and the date. */
+function Release({ c }: { c: ContinueEntry }) {
+  // The only book of its folder has no number to show.
+  const i = c.alone ? { ...c.item, number: null, numberLabel: null, title: c.item.title ?? c.seriesName } : c.item
+  return <ItemPoster i={i} square={isSquare(c.kind)} kind={c.kind} seriesName={c.seriesName} seriesCover={c.seriesCover} under={[outOn(c.publishedAt, c.item.year), c.alone ? null : c.seriesName].filter(Boolean).join(' · ')} />
+}
+
 const Titled = ({ what, name }: { what: string; name: string }) => <span>{name}<small>{what}</small></span>
 
 /** The series of the day, one after the other: its picture across the page, its cover, and the covers of the others to choose from. */
@@ -74,6 +85,9 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
   }, [paused, i, items.length])
   const s = items[i]
   const square = isSquare(s.kind)
+  // About one book or one episode: its page first, and that of its series next to it.
+  const one = s.item
+  const name = one ? itemLabel(one) : s.name
   const Icon = square ? Headphones : BookOpen
   const go = (n: number) => setI((n + items.length) % items.length)
   return (
@@ -90,21 +104,23 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
       <div className="over absolute inset-x-0 bottom-20 flex items-end justify-between gap-8 px-4 sm:bottom-24 sm:px-8">
         <div key={s.id} className="flex min-w-0 max-w-4xl items-end gap-8 fade-in">
           {s.cover && (
-            <Link to="/series/$id" params={{ id: String(s.id) }} className="card hidden shrink-0 md:block" tabIndex={-1} aria-hidden>
+            <Link to={one ? '/item/$id' : '/series/$id'} params={{ id: String(one?.id ?? s.id) }} className="card hidden shrink-0 md:block" tabIndex={-1} aria-hidden>
               <div className={`card-img ${square ? 'h-48' : 'h-72'} ${binding(square, s.kind)}`} style={{ aspectRatio: square ? '1' : '2 / 3' }}><Img k={s.cover} hash={s.coverBlurhash} width={400} eager className="h-full w-full" /></div>
             </Link>
           )}
           <div className="min-w-0 pb-1">
             {s.cover && !s.backdrop && <div className={`card-img mb-5 w-32 md:hidden ${binding(square, s.kind)}`} style={{ aspectRatio: square ? '1' : '2 / 3' }}><Img k={s.cover} hash={s.coverBlurhash} width={400} eager className="h-full w-full" /></div>}
-            <h1 className="mb-2.5 text-[2.1rem] font-extrabold leading-[1.08] tracking-[-.025em] sm:text-5xl xl:text-[3.6rem]">{s.name}</h1>
+            {one && name !== s.name && <Link to="/series/$id" params={{ id: String(s.id) }} className="mb-1.5 inline-block text-[1.02rem] font-semibold text-accent hover:underline">{s.name}</Link>}
+            <h1 className={`mb-2.5 line-clamp-3 font-extrabold leading-[1.08] tracking-[-.025em] ${name.length > 44 ? 'text-[1.7rem] sm:text-4xl xl:text-[2.7rem]' : 'text-[2.1rem] sm:text-5xl xl:text-[3.6rem]'}`}>{name}</h1>
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[.95rem] text-fg/85">
               {s.authors && <span className="font-semibold">{s.authors.split(',')[0]}</span>}
-              {s.year && <span>{s.year}</span>}
+              {outOn(s.publishedAt, s.year) && <span>{outOn(s.publishedAt, s.year)}</span>}
               {s.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{s.rating.toFixed(1)}</span>}
             </div>
             {s.summary && <p className="line-clamp-3 max-w-2xl text-[.97rem] leading-relaxed text-fg/85 sm:text-[1.05rem]">{s.summary}</p>}
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Link to="/series/$id" params={{ id: String(s.id) }} className="btn btn-primary"><Icon size={18} />{t('Voir la série')}</Link>
+              {one && <Link to="/item/$id" params={{ id: String(one.id) }} className="btn btn-primary"><Icon size={18} />{s.kind === 'podcast' ? t('Voir l\'épisode') : s.kind === 'book' || s.kind === 'audiobook' ? t('Voir le livre') : t('Voir le tome')}</Link>}
+              <Link to="/series/$id" params={{ id: String(s.id) }} className={`btn ${one ? 'btn-ghost' : 'btn-primary'}`}>{!one && <Icon size={18} />}{s.kind === 'podcast' ? t('Voir le podcast') : t('Voir la série')}</Link>
               <span className="chip hidden h-9 px-3.5 sm:inline-flex">{kindLabel(s.kind)}</span>
               {s.genres?.split(',').slice(0, 2).map(g => <span key={g} className="chip hidden h-9 px-3.5 sm:inline-flex">{g.trim()}</span>)}
             </div>
@@ -113,7 +129,7 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
         {items.length > 1 && (
           <div className="hidden shrink-0 items-end gap-2 lg:flex">
             <button className="btn btn-ghost btn-icon mb-1.5 h-9 w-9" onClick={() => go(i - 1)} aria-label={t('Précédent')}><ChevronLeft size={18} className="flip" /></button>
-            {items.map((x, n) => <button key={x.id} onClick={() => setI(n)} title={x.name} aria-label={x.name} aria-current={n === i} className="shelf-pick"><img src={img(x.cover, 200)} alt="" /></button>)}
+            {items.map((x, n) => <button key={x.id} onClick={() => setI(n)} title={x.item ? itemLabel(x.item) : x.name} aria-label={x.item ? itemLabel(x.item) : x.name} aria-current={n === i} className="shelf-pick"><img src={img(x.cover, 200)} alt="" /></button>)}
             <button className="btn btn-ghost btn-icon mb-1.5 h-9 w-9" onClick={() => go(i + 1)} aria-label={t('Suivant')}><ChevronRight size={18} className="flip" /></button>
           </div>
         )}

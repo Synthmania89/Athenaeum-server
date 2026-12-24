@@ -1,15 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw, Star } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { api, formatHours, img, isSquare, type ItemCard, type SeriesDetail } from '../api'
+import { api, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
 import { useInLibrary } from '../here'
 import { useCardSize } from '../cardSize'
 import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
-import { PeopleRow } from '../components/People'
+import { EpisodeList } from '../components/Episodes'
+import { PeopleRow, peopleRows } from '../components/People'
+import { Rating } from '../components/Rating'
 import { Summary } from '../components/Summary'
 import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
@@ -40,6 +42,7 @@ export function SeriesPage() {
   const about = useAbout('series', s?.id)
   if (isLoading || !s) return <div className="pt-24"><Spinner /></div>
 
+  const makers: [Role, string | null][] = [[s.kind === 'podcast' ? 'host' : 'author', s.authors], ['artist', s.artists], ['narrator', s.narrators]]
   const detail: DetailInfo = { ...s, type: 'series' }
   const square = isSquare(s.kind)
   const audio = s.kind === 'audiobook' || s.kind === 'podcast'
@@ -79,7 +82,7 @@ export function SeriesPage() {
               {s.origin && <span title={t('Se lit {way}', { way: t(WAYS[s.reading ?? 'ltr']) })} className="flex items-center gap-1.5 font-semibold text-accent"><WayIcon way={s.reading} />{t(TYPES[s.origin])}</span>}
               {s.year && <span>{s.year}</span>}
               {s.status && <span>{STATUS[s.status] ? t(STATUS[s.status]) : s.status}</span>}
-              {s.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{s.rating.toFixed(1)}</span>}
+              <Rating value={s.rating} about={about} kind={s.kind} />
               <span>{s.itemCount} {s.itemCount === 1 ? unitOne : unit}</span>
               {audio ? s.totalDuration > 0 && <span>{formatHours(s.totalDuration)}</span> : s.totalPages > 0 && <span>{t('{n} pages', { n: s.totalPages.toLocaleString(locale()) })}</span>}
               {s.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{s.ageRating}</span></span>}
@@ -124,7 +127,7 @@ export function SeriesPage() {
           <div>
             {s.genres && <div className="mb-5 flex flex-wrap gap-2">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
             {s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
-            <PeopleRow people={about?.people} names={[[s.kind === 'podcast' ? 'host' : 'author', s.authors], ['artist', s.artists], ['narrator', s.narrators]]} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
+            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             {/* A single book: link it from here. In a series each book has its own page for it. */}
             {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
             {s.items.length === 1 && <>
@@ -135,12 +138,14 @@ export function SeriesPage() {
             {s.items.length < 2 && <ExtSections detail={detail} />}
           </div>
           <Details detail={detail} rows={[
+            ...peopleRows(about?.people, makers),
             [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
           ]} links={s.links} foot={<CreditsButton about={about} />} />
         </div>
 
-        <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />
-        {specials.length > 0 && <ItemSection title={t('Hors-série')} items={specials} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
+        {s.kind === 'podcast' ? s.items.length > 0 && <EpisodeList key={s.id} s={s} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} onPlay={open} />
+          : <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
+        {s.kind !== 'podcast' && specials.length > 0 && <ItemSection title={t('Hors-série')} items={specials} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
         {s.kind === 'podcast' && <FeedSection seriesId={s.id} library={s.libraryId} rss={ids(s.providerIds).rss} />}
         {s.items.length > 1 && (s.kind === 'book' || s.kind === 'audiobook') && s.providerIds !== '{}' && <VolumesSection seriesId={s.id} />}
         {/* The volumes first, then what plugins add (reviews, bookmarks). */}
