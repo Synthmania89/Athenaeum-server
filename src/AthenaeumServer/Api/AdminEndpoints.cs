@@ -175,6 +175,7 @@ public static class AdminEndpoints
         {
             var s = await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null) return Results.NotFound();
+            var before = ByHand.Of(s);
             var locks = Locks(s.LockedFields);
             void Set<T>(string field, T? value, Func<T?> get, Action<T?> set)
             {
@@ -201,6 +202,7 @@ public static class AdminEndpoints
             var people = false;
             foreach (var (field, value, now) in new[] { ("authors", input.Authors, s.Authors), ("artists", input.Artists, s.Artists), ("narrators", input.Narrators, s.Narrators) })
                 if (value != null && value != (now ?? "")) { await Metadata.MetadataService.WriteAsync(db, s, null, field, NullIfEmpty(value), ct); people = true; }
+            if (await OnlyAsync(db, s, ct) is { } only) ByHand.Share(s, only, before, toSeries: false, always: Metadata.MetadataService.PerItem(s.Library!.Kind));
             await db.SaveChangesAsync(ct);
             if (people) await catalog.IndexNowAsync(id, CancellationToken.None);
             return Results.NoContent();
@@ -210,6 +212,7 @@ public static class AdminEndpoints
         {
             var i = await db.Items.Include(x => x.Series).ThenInclude(x => x!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (i == null) return Results.NotFound();
+            var before = ByHand.Of(i);
             var locks = Locks(i.LockedFields);
             void Set(string field, string? value, string? current, Action<string?> set)
             {
@@ -219,6 +222,8 @@ public static class AdminEndpoints
             }
             Set("title", input.Title, i.Title, v => i.Title = v);
             Set("summary", input.Summary, i.Summary, v => i.Summary = v);
+            // The page showed the text of the series, and somebody does not want it there.
+            if (input.Summary != null && string.IsNullOrWhiteSpace(input.Summary) && i.Summary == null && i.Series!.Summary != null) locks.Add("summary");
             Set("genres", input.Genres, i.Genres, v => i.Genres = v);
             Set("publisher", input.Publisher, i.Publisher, v => i.Publisher = v);
             Set("language", input.Language, i.Language, v => i.Language = v);
@@ -233,6 +238,7 @@ public static class AdminEndpoints
             var people = false;
             foreach (var (field, value, now) in new[] { ("authors", input.Authors, i.Authors), ("artists", input.Artists, i.Artists), ("narrators", input.Narrators, i.Narrators), ("guests", input.Guests, i.Guests) })
                 if (value != null && value != (now ?? "")) { await Metadata.MetadataService.WriteAsync(db, i.Series!, i, field, NullIfEmpty(value), ct); people = true; }
+            if (await OnlyAsync(db, i.Series!, ct) != null) ByHand.Share(i.Series!, i, before, toSeries: true, always: Metadata.MetadataService.PerItem(i.Series!.Library!.Kind));
             await db.SaveChangesAsync(ct);
             if (rated && Metadata.MetadataService.PerItem(i.Series!.Library!.Kind)) await Metadata.RatingService.AverageAsync(db, i.SeriesId, ct);
             if (people) await catalog.IndexNowAsync(i.SeriesId, CancellationToken.None);
@@ -308,6 +314,9 @@ public static class AdminEndpoints
 
     private static string? NullIfEmpty(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
-    private static HashSet<string> Locks(string fields) =>
-        fields.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    private static HashSet<string> Locks(string fields) => ByHand.Locks(fields);
+
+    /// <summary>The book, when a series has only one. An episode is never its show.</summary>
+    private static async Task<Item?> OnlyAsync(AppDb db, Series s, CancellationToken ct) =>
+        s.Library!.Kind != LibraryKind.Podcast && await db.Items.Where(x => x.SeriesId == s.Id).Take(2).ToListAsync(ct) is [var only] ? only : null;
 }

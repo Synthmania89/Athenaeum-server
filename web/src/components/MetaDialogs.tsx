@@ -28,7 +28,8 @@ export function useRefresh(t: Target) {
   const qc = useQueryClient()
   return () => {
     void qc.invalidateQueries({ queryKey: t.type === 'series' ? ['series', t.data.id] : ['item', t.data.card.id] })
-    if (t.type === 'item') void qc.invalidateQueries({ queryKey: ['series', t.data.card.seriesId] })
+    // A book alone in its series is on both pages.
+    void qc.invalidateQueries({ queryKey: t.type === 'item' ? ['series', t.data.card.seriesId] : ['item'] })
     void qc.invalidateQueries({ queryKey: ['person'] })
     void qc.invalidateQueries({ queryKey: ['people'] })
     void qc.invalidateQueries({ queryKey: ['home'] })
@@ -113,7 +114,9 @@ const ITEM_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
 function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () => void; onSaved: () => void }) {
   const fields = target.type === 'series' ? SERIES_FIELDS : ITEM_FIELDS
   const source: Record<string, unknown> = target.type === 'series' ? (target.data as unknown as Record<string, unknown>)
-    : { ...(target.data as unknown as Record<string, unknown>), title: target.data.card.title, number: target.data.card.number, year: target.data.card.year }
+    : { ...(target.data as unknown as Record<string, unknown>), title: target.data.card.title, number: target.data.card.number, year: target.data.card.year,
+        // The text of the show is not that of the episode.
+        ...(target.data.seriesSummary && target.data.kind === 'podcast' ? { summary: null } : {}) }
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(([k]) => [k, source[k] == null ? '' : String(source[k])])))
   const [locks, setLocks] = useState<Set<string>>(() => new Set((target.data.lockedFields ?? '').split(',').map(s => s.trim()).filter(Boolean)))
   const [busy, setBusy] = useState(false)

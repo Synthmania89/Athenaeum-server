@@ -884,8 +884,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (r.Year != null && Can("year", s.Year)) s.Year = r.Year;
         if (r.Status != null && Can("status", s.Status)) s.Status = r.Status;
         if (r.AgeRating != null && Can("ageRating", s.AgeRating)) s.AgeRating = r.AgeRating;
-        if (r.Rating != null && (!fill || s.Rating == null)) { s.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
-        if (r.Language != null && s.Language == null) s.Language = r.Language;
+        if (r.Rating != null && !locked.Contains("rating") && (!fill || s.Rating == null)) { s.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
+        if (r.Language != null && s.Language == null && !locked.Contains("language")) s.Language = r.Language;
 
         if (!locked.Contains("cover") && (replaceImages || s.CoverKey == null || (!fill && !s.CoverLocked && settings.GetBool("metadata.replaceCovers")))
             && await TakeCoverAsync(db, r, s.Library?.Kind ?? LibraryKind.Comic, ct) is { } c)
@@ -933,7 +933,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (r.Narrators.Count > 0 && Can("narrators", i.Narrators)) i.Narrators = Join(r.Narrators);
         if (r.Genres.Count > 0 && Can("genres", i.Genres)) i.Genres = Join(GenreNames.Clean(r.Genres).Take(6));
         if (r.Tags.Count > 0 && Can("tags", i.Tags)) i.Tags = Join(r.Tags.Take(12));
-        if (r.Rating != null && (!fill || i.Rating == null)) { i.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
+        if (r.Rating != null && !locked.Contains("rating") && (!fill || i.Rating == null)) { i.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
         if (r.AgeRating != null && Can("ageRating", i.AgeRating)) i.AgeRating = r.AgeRating;
         if (r.Publisher != null && Can("publisher", i.Publisher)) i.Publisher = r.Publisher;
         if (r.Language != null && Can("language", i.Language)) i.Language = r.Language;

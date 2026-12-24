@@ -193,7 +193,7 @@ public static class BrowseEndpoints
             var siblings = await db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId).OrderBy(x => x.SortKey).Select(x => x.Id).ToListAsync(ct);
             var pos = siblings.IndexOf(i.Id);
             return Results.Ok(new ItemDetailDto(Map.Card(i, p), i.LibraryId, i.Series!.Library!.Kind, i.Series.Name, i.Series.CoverKey,
-                i.Summary ?? i.Series.Summary, i.Authors, i.Narrators, i.Genres, i.Publisher, i.Language, i.Isbn, i.Size,
+                ByHand.Summary(i, i.Series), i.Authors, i.Narrators, i.Genres, i.Publisher, i.Language, i.Isbn, i.Size,
                 ctx.User.IsAdmin() ? i.Path : Path.GetFileName(i.Path),
                 i.Tracks.OrderBy(t => t.Index).Select(t => new TrackDto(t.Index, t.Title, t.Duration, t.Offset, t.Mime, t.Size)).ToList(),
                 i.Chapters.OrderBy(c => c.Index).Select(c => new ChapterDto(c.Index, c.Title, c.Start, c.End)).ToList(),
@@ -201,7 +201,7 @@ public static class BrowseEndpoints
                 ImageVersion(i), i.ProviderIds, i.LockedFields, i.CoverLocked, meta.LinksFor(i.ProviderIds), i.MetadataFetchedAt, i.PublishedAt,
                 (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating)
             {
-                Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = i.Artists, Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && i.Series.Summary != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
+                Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = i.Artists, Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && ByHand.Summary(i, i.Series) != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
                 Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
             });
         });
@@ -339,7 +339,7 @@ public static class BrowseEndpoints
             // A book alone in its series, or a series that came in all at once: its page says it better.
             var own = s.ItemCount > 1 && !e.Whole;
             var poster = s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true) ? s.CoverKey : null);
-            return new SpotlightDto(s.Id, s.LibraryId, s.Name, (own ? i.Summary : null) ?? s.Summary ?? i.Summary, i.Year ?? s.Year, (own ? i.Genres : null) ?? s.Genres, (own ? i.Rating : null) ?? s.Rating, (own ? i.Authors : null) ?? s.Authors ?? s.Artists,
+            return new SpotlightDto(s.Id, s.LibraryId, s.Name, own ? ByHand.Summary(i, s) : ByHand.Summary(s, i), i.Year ?? s.Year, (own ? i.Genres : null) ?? s.Genres, (own ? i.Rating : null) ?? s.Rating, (own ? i.Authors : null) ?? s.Authors ?? s.Artists,
                 (own ? i.CoverKey : null) ?? s.CoverKey, own && i.CoverKey != null ? i.CoverBlurhash : s.CoverBlurhash, own && i.CoverKey != null ? i.CoverAspect : s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, poster)
             { Item = own ? Map.Card(i, null) : null, PublishedAt = own ? i.PublishedAt : null };
         }).ToList();
@@ -381,7 +381,7 @@ public static class BrowseEndpoints
             };
             var found = await mine.Take(count).Select(s => new SpotlightDto(s.Id, s.LibraryId, s.Name,
                 // Books carry their summary themselves: the first one that has one speaks for the series.
-                s.Summary ?? s.Items.Where(i => i.Summary != null).OrderBy(i => i.SortKey).Select(i => i.Summary).FirstOrDefault(),
+                s.Summary ?? (("," + s.LockedFields + ",").Contains(",summary,") ? null : s.Items.Where(i => i.Summary != null).OrderBy(i => i.SortKey).Select(i => i.Summary).FirstOrDefault()),
                 s.Year, s.Genres, s.Rating, s.Authors ?? s.Artists, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))) ? s.CoverKey : null))).ToListAsync(ct);
             if (found.Count > 0) shelves.Add(new(found));
         }

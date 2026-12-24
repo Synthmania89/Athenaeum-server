@@ -161,7 +161,7 @@ public static class Opds
                 (i.Genres ?? s.Genres ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(g => new XElement(A + "category", new XAttribute("term", Clean(g)), new XAttribute("label", Clean(g)))),
                 (i.Language ?? s.Language) is { Length: > 0 } ? new XElement(Dc + "language", Clean(i.Language ?? s.Language!)) : null, (i.Publisher ?? s.Publisher) is { Length: > 0 } ? new XElement(Dc + "publisher", Clean(i.Publisher ?? s.Publisher!)) : null,
                 (i.Year ?? s.Year) is > 0 ? new XElement(Dc + "issued", (i.Year ?? s.Year).ToString()) : null, i.Isbn is { Length: > 0 } isbn ? new XElement(Dc + "identifier", $"urn:isbn:{Clean(isbn)}") : null,
-                new XElement(A + "summary", new XAttribute("type", "text"), Clean(i.Summary ?? s.Summary ?? "")), Covers(ctx, i.CoverKey ?? s.CoverKey));
+                new XElement(A + "summary", new XAttribute("type", "text"), Clean(ByHand.Summary(i, s) ?? "")), Covers(ctx, i.CoverKey ?? s.CoverKey));
             // An open link: it can be downloaded without buying or borrowing anything.
             e.Add(L("http://opds-spec.org/acquisition/open-access", Link(ctx, $"file/{i.Id}/{Uri.EscapeDataString(FileName(i))}"), Mime(i), i.Format == ItemFormat.ImageFolder ? "" : new XAttribute("length", i.Size), new XAttribute("title", FileName(i))));
             if (i.PageCount > 0 && i.Format is (ItemFormat.Archive or ItemFormat.ImageFolder or ItemFormat.Pdf))
