@@ -1,6 +1,6 @@
 # Changes
 
-## 2.3.2
+## 2.4.1
 
 **Ratings for everything**
 - Books, comics, manga, audiobooks and podcasts that have no rating **get one by themselves**, in the background, and at once for the page that you

@@ -93,7 +93,7 @@ public static class Upgrades
             await db.Series.Where(s => s.Year == 101 && !s.LockedFields.Contains("year")).ExecuteUpdateAsync(u => u.SetProperty(s => s.Year, s => db.Items.Where(i => i.SeriesId == s.Id).Min(i => i.Year)));
             db.Settings.Add(new Setting { Key = "upgrade.years", Value = "2.3.1" });
         }
-        // 2.3.2: "1169 - Elon Musk" could get the page of another of his visits. The files are read again, and the episodes looked for by their number.
+        // 2.4.1: "1169 - Elon Musk" could get the page of another of his visits. The files are read again, and the episodes looked for by their number.
         if (await db.Settings.FindAsync("upgrade.visits") == null)
         {
             var again = false;
@@ -106,8 +106,8 @@ public static class Upgrades
                 (i.CoverKey, i.CoverBlurhash, i.CoverLocked) = (null, null, false);
                 i.Series.Indexed = false; again = true;
             }
-            if (again && await db.Settings.FindAsync(MetadataTodo) == null) db.Settings.Add(new Setting { Key = MetadataTodo, Value = "2.3.2" });
-            db.Settings.Add(new Setting { Key = "upgrade.visits", Value = "2.3.2" });
+            if (again && await db.Settings.FindAsync(MetadataTodo) == null) db.Settings.Add(new Setting { Key = MetadataTodo, Value = "2.4.1" });
+            db.Settings.Add(new Setting { Key = "upgrade.visits", Value = "2.4.1" });
         }
         await db.SaveChangesAsync();
         // 1.6.2: a podcast has episodes, not volumes.
