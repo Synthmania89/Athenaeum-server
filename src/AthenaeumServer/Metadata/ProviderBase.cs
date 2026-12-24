@@ -113,27 +113,34 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
     /// <summary>Raw text (RSS, XML). Same throttle and User-Agent as JSON calls.</summary>
     protected async Task<string?> GetTextAsync(string url, CancellationToken ct)
     {
-        await _gate.WaitAsync(ct);
-        try
+        // A feed is read whole and rarely: a line that is cut, or a server that is busy, gets one more go.
+        for (var attempt = 0; ; attempt++)
         {
-            var wait = _last + minInterval - DateTime.UtcNow;
-            if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
-            _last = DateTime.UtcNow;
-        }
-        finally { _gate.Release(); }
-        try
-        {
-            using var client = http.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(30);
-            using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
-            using var res = await client.SendAsync(req, ct);
-            return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync(ct) : null;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
-        {
-            log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
-            return null;
+            await _gate.WaitAsync(ct);
+            try
+            {
+                var wait = _last + minInterval - DateTime.UtcNow;
+                if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+                _last = DateTime.UtcNow;
+            }
+            finally { _gate.Release(); }
+            try
+            {
+                using var client = http.CreateClient();
+                client.Timeout = TimeSpan.FromSeconds(40);
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+                using var res = await client.SendAsync(req, ct);
+                if (res.IsSuccessStatusCode) return await res.Content.ReadAsStringAsync(ct);
+                log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url);
+                if (!TooFast(res.StatusCode) && (int)res.StatusCode < 500) return null;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException && !ct.IsCancellationRequested)
+            {
+                log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
+            }
+            if (attempt > 0) { log.LogInformation("{Provider}: {Url} cannot be read for now", GetType().Name, url); MetadataContext.Miss(); return null; }
+            await Task.Delay(TimeSpan.FromSeconds(3), ct);
         }
     }
 

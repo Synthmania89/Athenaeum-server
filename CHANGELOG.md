@@ -32,6 +32,7 @@
 **Also**
 - Apple refuses a question now and then. It is asked again a little later, instead of being taken for "unknown": fewer comics and podcasts stay without
   a page.
+- A podcast feed that cannot be read is asked again a few seconds later, then at the next pass, and no longer a week later.
 - A source that names a picture without its address no longer costs the book its other information.
 
 **The panel on the side** of a book, an audiobook or a series names its author, narrator and artist again. The portraits stay under the summary.

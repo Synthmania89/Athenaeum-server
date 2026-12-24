@@ -93,7 +93,8 @@ public partial class MetadataService
                 asked++;
                 e = await AskEpisodeAsync(i, s, feed, ct);
             }
-            i.MetadataCheckedAt = DateTime.UtcNow;
+            // The feed could not be read this time: again with the next pass, and not in a week.
+            i.MetadataCheckedAt = e == null && feed != null && show == null ? DateTime.UtcNow.AddDays(-400) : DateTime.UtcNow;
             if (e != null)
             {
                 await ApplyEpisodeAsync(db, i, s, e, mode == RefreshMode.Missing && ParseIds(i.ProviderIds).ContainsKey("guid") && !mistaken.Contains(i.Id), images, common, guests, ct);
