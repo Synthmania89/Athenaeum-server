@@ -34,6 +34,9 @@ export interface SeriesDetail {
   reading: ReadingWay | null; readingMode: ReadingWay | null
   /** A strip for wide screens and a tall picture for phones, when there are. */
   banner: string | null; poster: string | null
+  artists: string | null
+  /** The address of the music of the page. */
+  theme: string | null
 }
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
@@ -44,6 +47,9 @@ export interface ItemDetail {
   providerIds: string; lockedFields: string; coverLocked: boolean; links: ExternalLink[]; metadataFetchedAt: string | null; publishedAt: string | null
   companions: Companion[]; origin: DrawnType | null; reading: ReadingWay | null
   saga: string | null; sagaNumber: number | null; seriesBanner: string | null; seriesPoster: string | null
+  artists: string | null; guests: string | null; theme: string | null
+  /** The summary is that of the series: this one has none of its own. */
+  seriesSummary: boolean
 }
 /** The other form of the same book: the text of an audiobook, or the audiobook of a text. */
 export interface Companion { card: ItemCard; seriesName: string; libraryName: string; libraryId: number; kind: LibraryKind; authors: string | null; narrators: string | null }
@@ -66,13 +72,19 @@ export interface Candidate { provider: string; externalId: string; title: string
 export type ImageKind = 'cover' | 'backdrop' | 'logo' | 'banner' | 'poster' | 'audiobookCover' | 'portrait'
 export interface RemoteImage { provider: string; providerName: string; url: string; kind: ImageKind; label: string | null; language: string | null; width: number | null; height: number | null; author: string | null; license: string | null; licenseUrl: string | null; page: string | null; free: boolean }
 
-export type Role = 'author' | 'narrator'
+export type Role = 'author' | 'artist' | 'narrator' | 'host' | 'guest'
 export interface PersonCard { id: number; name: string; portrait: string | null; blurhash: string | null; books: number }
-export interface Credited { id: number; name: string; role: Role; portrait: string | null; blurhash: string | null }
+/** `searched`: the sources have been asked who it is. Until then, a portrait may still come. */
+export interface Credited { id: number; name: string; role: Role; portrait: string | null; blurhash: string | null; searched: boolean }
+/** Somebody the sources know under a name, with their numbers there. */
+export interface FoundPerson { name: string; description: string | null; born: number | null; died: number | null; portraits: string[]; books: number | null; knownFor: string | null; sources: { provider: string; url: string | null }[]; ids: Record<string, string> }
+export interface KnownPerson { id: number; name: string; portrait: string | null; blurhash: string | null; born: number | null; died: number | null; books: number }
 /** Where a picture comes from. `generated`: the server drew it from the cover. */
 export interface PictureCredit { use: string; provider: string; providerName: string; author: string | null; license: string | null; licenseUrl: string | null; page: string | null; generated: boolean }
 export interface About {
   people: Credited[]
+  /** The server is still looking for something: worth asking again in a moment. */
+  more: boolean
   saga: { name: string; number: number | null; books: { number: number | null; book: ContinueEntry }[] } | null
   same: ContinueEntry[]; workId: number | null; pictures: PictureCredit[]; texts: { field: string; provider: string; providerName: string }[]
 }
@@ -143,6 +155,8 @@ export function formatHours(seconds: number) {
 export function itemLabel(i: Pick<ItemCard, 'number' | 'numberKind' | 'numberLabel' | 'title' | 'fileName' | 'isSpecial'>) {
   const n = i.numberLabel ?? (i.number != null ? String(i.number) : null)
   const prefix = n == null ? null : i.numberKind === 'chapter' ? t('Chapitre {n}', { n }) : i.numberKind === 'episode' ? t('Épisode {n}', { n }) : i.numberKind === 'issue' ? `#${n}` : t('Tome {n}', { n })
+  // "#1169 - Elon Musk" has its number already.
+  if (i.title && n && i.numberKind === 'episode' && new RegExp(`(^|\\D)0*${n.replace('.', '\\.')}(\\D|$)`).test(i.title)) return i.title
   if (prefix && i.title) return `${prefix} · ${i.title}`
   return prefix ?? i.title ?? i.fileName
 }

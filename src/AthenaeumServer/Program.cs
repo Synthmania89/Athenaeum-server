@@ -198,6 +198,8 @@ try
     app.MapAdmin();
     app.MapMetadata();
     app.MapCatalog();
+    app.MapThemes();
+app.MapPeople();
     app.MapBookPictures();
     AthenaeumServer.Podcasts.PodcastEndpoints.MapPodcasts(app);
     AthenaeumServer.OtherApps.Opds.MapOpds(app);

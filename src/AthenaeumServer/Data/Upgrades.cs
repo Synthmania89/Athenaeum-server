@@ -5,6 +5,9 @@ namespace AthenaeumServer.Data;
 /// <summary>Things to settle once in a database written by an older version, after the migrations.</summary>
 public static class Upgrades
 {
+    /// <summary>There until the metadata service has gone over what an older version left incomplete.</summary>
+    public const string MetadataTodo = "upgrade.people.todo";
+
     public static async Task RunAsync(AppDb db)
     {
         // 1.6.1: which series are 18+.
@@ -65,6 +68,21 @@ public static class Upgrades
             // A book that names no cover: its first page may show one. The next scan reads it again; what was corrected stays.
             await db.Items.Where(i => i.CoverKey == null && i.Format == ItemFormat.Epub).ExecuteUpdateAsync(u => u.SetProperty(i => i.Signature, ""));
             db.Settings.Add(new Setting { Key = "upgrade.engine", Value = "2.2.0" });
+        }
+        // 2.3: those who draw have a place of their own, podcasts have hosts and guests, and each episode its own page.
+        if (await db.Settings.FindAsync("upgrade.people") == null)
+        {
+            if (await db.Series.AnyAsync())
+            {
+                // Asked once more by their ids: a source that knows who wrote and who drew puts them apart.
+                await db.Series.Where(s => s.MetadataFetchedAt != null && s.Library!.Kind != LibraryKind.Book && s.Library.Kind != LibraryKind.Audiobook).ExecuteUpdateAsync(u => u.SetProperty(s => s.MetadataCheckedAt, (DateTime?)null));
+                // Every name is read again: a book that was identified while the index was passing over it could be left without its authors.
+                await db.Series.ExecuteUpdateAsync(u => u.SetProperty(s => s.Indexed, false));
+                await db.Items.ExecuteUpdateAsync(u => u.SetProperty(i => i.Indexed, false));
+                // Books that were found without an author, and episodes that carry the page of their show: done in the background, once.
+                db.Settings.Add(new Setting { Key = MetadataTodo, Value = "2.3.0" });
+            }
+            db.Settings.Add(new Setting { Key = "upgrade.people", Value = "2.3.0" });
         }
         await db.SaveChangesAsync();
         // 1.6.2: a podcast has episodes, not volumes.

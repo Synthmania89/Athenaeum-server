@@ -248,7 +248,7 @@ public class AudnexusProvider(IHttpClientFactory http, IPluginSettings settings,
 // ============================================================================ Podcast Index (podcasts, free key)
 
 public class PodcastIndexProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<PodcastIndexProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(300)), IMetadataProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(300)), IMetadataProvider, IEpisodeProvider
 {
     public string Key => "podcastindex";
     public override string Description => "Podcasts : index ouvert de plus de 4 millions de flux, catégories et nombre d'épisodes. Clé et secret gratuits.";
@@ -300,6 +300,24 @@ public class PodcastIndexProvider(IHttpClientFactory http, IPluginSettings setti
             Language = Str(f, "language"), AgeRating = f.TryGetProperty("explicit", out var e) && e.ValueKind == JsonValueKind.True ? "explicit" : null,
             TotalChapters = Int(f, "episodeCount"), Images = art != null ? [new RemoteImage(art)] : [], OtherIds = others,
         };
+    }
+
+    /// <summary>The index keeps the episodes a feed no longer lists, when the feed itself keeps only the last hundred.</summary>
+    public async Task<IReadOnlyList<EpisodeResult>> FindEpisodesAsync(EpisodeQuery q, CancellationToken ct)
+    {
+        if (!IsConfigured || (q.Feed == null && !q.ShowIds.ContainsKey(Key))) return [];
+        var show = q.ShowIds.TryGetValue(Key, out var id) ? $"byfeedid?id={EscapeDataString(id)}" : $"byfeedurl?url={EscapeDataString(q.Feed!)}";
+        var doc = await GetJsonAsync($"https://api.podcastindex.org/api/1.0/episodes/{show}&max=1000&fulltext", ct, null, Auth());
+        if (doc == null) return [];
+        static List<string> People(JsonElement e, bool guests) => Arr(e, "persons").Where(p => (Str(p, "role")?.ToLowerInvariant() == "guest") == guests).Select(p => Str(p, "name")).OfType<string>().Take(8).ToList();
+        var file = Podcasts.EpisodeText.Read(q.Title, q.Show);
+        return Arr(doc.RootElement, "items").Select(e => (E: e, Score: Podcasts.EpisodeText.Score(file, Podcasts.EpisodeText.Read(Str(e, "title") ?? "", q.Show), q.PublishedAt, When(e), q.Duration, Int(e, "duration"))))
+            .Where(x => x.Score > .3).OrderByDescending(x => x.Score).Take(12).Select(x => new EpisodeResult(Key, Str(x.E, "id")!, Str(x.E, "title") ?? "?")
+            {
+                Show = q.Show, Feed = q.Feed, Guid = Str(x.E, "guid"), Summary = Podcasts.EpisodeText.WithoutAds(Plain(Str(x.E, "description"))), PublishedAt = When(x.E), Duration = Int(x.E, "duration"),
+                Image = Str(x.E, "image") is { Length: > 0 } own && own != Str(x.E, "feedImage") ? own : null, Url = Str(x.E, "link"), Hosts = People(x.E, false), Guests = People(x.E, true),
+            }).ToList();
+        static DateTime? When(JsonElement e) => e.TryGetProperty("datePublished", out var d) && d.TryGetInt64(out var n) && n > 0 ? DateTimeOffset.FromUnixTimeSeconds(n).UtcDateTime : null;
     }
 }
 

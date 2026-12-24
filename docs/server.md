@@ -7,6 +7,8 @@
 - [Metadata sources](#metadata-sources)
 - [Speed](#speed)
 - [Podcast subscriptions](#podcast-subscriptions)
+- [Episodes of podcasts](#episodes-of-podcasts)
+- [Music for the pages](#music-for-the-pages)
 - [Where the code is](#where-the-code-is)
 - [Building](#building)
 
@@ -124,7 +126,7 @@ What the server draws is the window of glass, or **Cinema**: the cover out of fo
 | Backdrop (16:9) | behind the page and in the carousel |
 | Banner (very wide) | instead of the backdrop on a large wide screen |
 | Poster (tall) | instead of the backdrop on a phone |
-| Portrait | authors and narrators |
+| Portrait | authors, artists, narrators, hosts and guests |
 
 **⋮ › Images** has two sides. **Online** lists what each source has, with its size, its author and its licence. **In the books** takes a picture from
 your own files: the cover of any volume, a page of a comic or a PDF, or a picture inside an EPUB, whole or only a part of it (the front of an
@@ -139,8 +141,12 @@ The same book can be on the shelves as a text, as a recording, and in another la
 their numbers at the sources and their ISBN first, then by title and author. From there come *The same book, another way*, the series
 of a book with the place of each volume, and the list of known editions, which is asked for only when somebody opens it.
 
-Each author and each narrator has a page, with a portrait and a biography when Wikidata, Wikipedia or Open Library know them. A
-name is not enough: one of the books that you have must be theirs. When it is wrong, an administrator corrects it with **⋮** on that page.
+Each author, artist, narrator, host and guest has a page, with a portrait and a biography when Wikidata, Wikipedia or Open Library know them. A
+name is not enough: one of the books that you have must be theirs, or the notes of the episode must say the same of them. When it is wrong, or when
+nobody was found, **⋮ › Identify** on that page shows the people of that name, to choose from.
+
+**⋮ › Authors and artists**, on the page of a book, says who made it. Type a name, or choose it in the list. What is written there is locked: no source
+changes it any more. On a comic, the authors of the series count for all its volumes; those of one volume are written on the page of that volume.
 
 **Administration › Metadata › Authors and works** also lists the books that you hold twice. Two readings of the same book are not a double.
 
@@ -189,6 +195,21 @@ another app brings all its subscriptions at once. For each show, choose:
 
 The episodes go in the folder of the library, one folder for each show, so this library's folder must be writable by the server.
 Feeds are read every 2 hours; change it in **Administration › Settings**. With Docker, do not mount that folder with `:ro`.
+
+## Episodes of podcasts
+
+A show that was identified, or subscribed to, has a feed, and the feed has a page for each episode: title, notes, date and often a picture. A file is
+tied to its episode by its number, its title, its date and its length. When it does not find it, **⋮ › Identify** on the episode searches the feed and
+Apple Podcasts, by title, number or guest. [Podcast Index](https://podcastindex.org) keeps episodes that some feeds have dropped: its key is free,
+in **Administration › Metadata**.
+
+Guests come from the feed when it names them. Otherwise they are read in the title and in the notes, for shows that receive people.
+
+## Music for the pages
+
+A series, a show or a book can have its music, which plays softly when its page opens. Put a `theme.mp3` in its folder and scan, or use **⋮ › Add a
+theme song**: that one is kept by the server, in the folder `themes` of its data, and your own folders are not changed. The speaker button on the
+page mutes it for that account, and **My profile › Page music** has the volume.
 
 ## Where the code is
 

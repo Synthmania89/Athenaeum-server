@@ -48,7 +48,7 @@ public record Adaptation(string WikidataId, string Imdb, string? Title);
 /// and the films made from it. The text is the beginning of the article in Wikipedia.
 /// </summary>
 public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings, CommonsProvider commons, ILogger<WikidataProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(200)), IMetadataProvider, IPersonProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(200)), IMetadataProvider, IPersonProvider, IPersonSearch
 {
     public string Key => "wikidata";
     protected override TimeSpan Keep => TimeSpan.FromDays(14);
@@ -175,6 +175,27 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
     // Voice actor, actor, film actor, television actor, presenter, narrator.
     private const string Readers = "Q2405480|Q33999|Q10800557|Q10798782|Q947873|Q15077007";
 
+    public async Task<IReadOnlyList<PersonCandidate>> SearchPeopleAsync(string name, CancellationToken ct)
+    {
+        name = name.Replace("\"", " ").Trim();
+        if (name.Length < 2) return [];
+        // Those who write or read aloud first, then anybody of that name: a painter who made one book is still its author.
+        var ids = await FindAsync($"inlabel:\"{name}\" haswbstatement:P31=Q5 haswbstatement:{string.Join('|', (Writers + "|" + Readers).Split('|').Select(j => "P106=" + j))}", 8, ct);
+        if (ids.Count < 4) ids = ids.Concat(await FindAsync($"inlabel:\"{name}\" haswbstatement:P31=Q5", 6, ct)).Distinct().ToList();
+        if (ids.Count == 0) return [];
+        var people = await EntitiesAsync(ids, "labels|descriptions|claims", ct);
+        return ids.Where(people.ContainsKey).Select(id =>
+        {
+            var e = people[id];
+            return new PersonCandidate(Key, id, Text(e, "labels") ?? name)
+            {
+                Description = Text(e, "descriptions"), Born = Values(e, "P569").Select(Year).FirstOrDefault(y => y != null), Died = Values(e, "P570").Select(Year).FirstOrDefault(y => y != null), Url = UrlFor(id),
+                Portrait = Values(e, "P18").FirstOrDefault() is { } file ? $"https://commons.wikimedia.org/wiki/Special:FilePath/{EscapeDataString(file)}?width=200" : null,
+                OtherIds = Values(e, "P648").FirstOrDefault(v => v.EndsWith('A')) is { } ol ? new Dictionary<string, string> { ["openlibrary"] = ol } : new Dictionary<string, string>(),
+            };
+        }).ToList();
+    }
+
     /// <summary>
     /// Somebody by name, only when it is certainly that person: the author of one of the books that are here, or the only writer of that name with an
     /// article in Wikipedia. The portrait comes from Wikimedia Commons, with its photographer and its licence.
@@ -185,7 +206,9 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
         if (id == null)
         {
             var name = q.Name.Replace("\"", " ").Trim();
-            if (name.Length < 4 || !name.Contains(' ') && q.Role == "narrator") return null;
+            if (name.Length < 4 || !name.Contains(' ') && q.Role is "narrator" or "host" or "guest") return null;
+            if (q.Role is "host" or "guest") { if ((id = await KnownForAsync(name, q.About ?? "", ct)) == null) return null; }
+            else {
             var jobs = string.Join('|', (q.Role == "narrator" ? Readers : Writers).Split('|').Select(j => "P106=" + j));
             var ids = await FindAsync($"inlabel:\"{name}\" haswbstatement:P31=Q5 haswbstatement:{jobs}", 8, ct);
             if (ids.Count == 0) return null;
@@ -201,6 +224,7 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
                 if (q.Role == "narrator" && !Regex.IsMatch(string.Join(' ', Arr2(people[same[0]], "descriptions")), @"narrat|voice|voix|stimme|synchron|audiobook|livre audio", RegexOptions.IgnoreCase)) return null;
                 id = same[0];
             }
+            }
         }
         if (!Regex.IsMatch(id, @"^Q\d+$") || (await EntitiesAsync([id], "labels|descriptions|claims|sitelinks", ct)).GetValueOrDefault(id) is not { ValueKind: JsonValueKind.Object } e) return null;
         var (text, credit, page) = await ArticleAsync(e, ct);
@@ -212,6 +236,23 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
             Born = Values(e, "P569").Select(Year).FirstOrDefault(y => y != null), Died = Values(e, "P570").Select(Year).FirstOrDefault(y => y != null),
             Portrait = Values(e, "P18").FirstOrDefault() is { } file ? await commons.FileAsync(file, ImageKind.Portrait, 960, null, ct) : null,
         };
+    }
+
+    /// <summary>
+    /// The host or the guest of a podcast can be anybody: a boxer, a physicist. It is the person of that name with an article whose description has a
+    /// word in common with what the show says of them ("comedian", "neuroscientist"), when there is only one.
+    /// </summary>
+    private async Task<string?> KnownForAsync(string name, string about, CancellationToken ct)
+    {
+        var ids = await FindAsync($"inlabel:\"{name}\" haswbstatement:P31=Q5", 10, ct);
+        if (ids.Count == 0) return null;
+        var people = await EntitiesAsync(ids, "labels|aliases|descriptions|sitelinks", ct);
+        var said = Words(about.Replace(name, " ", StringComparison.OrdinalIgnoreCase)).ToHashSet();
+        var fit = ids.Where(people.ContainsKey).Where(i => Aliases(people[i]).Any(a => NameParser.Normalize(a) == NameParser.Normalize(name)) && Languages.Any(l => Str(people[i], "sitelinks", $"{l}wiki", "title") != null))
+            .Where(i => Arr2(people[i], "descriptions").SelectMany(Words).Any(said.Contains)).ToList();
+        return fit.Count == 1 ? fit[0] : null;
+        // "comedian" and "comedians", "journaliste" and "journalistes" are one word.
+        static IEnumerable<string> Words(string s) => NameParser.Normalize(s).Split(' ').Where(w => w.Length > 4 && w is not ("american" or "british" or "canadian" or "french" or "english" or "former" or "people" or "person" or "known" or "professional" or "world")).Select(w => w.TrimEnd('s'));
     }
 
     private static IEnumerable<string> Arr2(JsonElement e, string what) => e.TryGetProperty(what, out var all) && all.ValueKind == JsonValueKind.Object ? all.EnumerateObject().Select(x => Str(x.Value, "value")).OfType<string>() : [];
@@ -254,7 +295,7 @@ public class WikidataProvider(IHttpClientFactory http, IPluginSettings settings,
 
 /// <summary>Inventaire: a community database of books, on top of Wikidata, whose entries anybody can correct (CC0).</summary>
 public class InventaireProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<InventaireProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(400)), IMetadataProvider, IPersonSearch
 {
     public string Key => "inventaire";
     protected override TimeSpan Keep => TimeSpan.FromDays(14);
@@ -307,6 +348,20 @@ public class InventaireProvider(IHttpClientFactory http, IPluginSettings setting
             var authors = work.ValueKind == JsonValueKind.Object ? string.Join(", ", Claims(work, "wdt:P50").Take(2).Select(a => people.TryGetValue(a, out var p) ? Text(p, "labels") : null).OfType<string>()) : "";
             var others = work.ValueKind == JsonValueKind.Object && work.TryGetProperty("labels", out var l) && l.ValueKind == JsonValueKind.Object ? l.EnumerateObject().Select(x => x.Value.GetString() ?? "") : [];
             return new MetadataCandidate(Key, uri, title, null, authors is { Length: > 0 } ? authors : null, Picture(Str(r, "image")), Str(r, "description"), UrlFor(uri), Score(q with { Year = null }, title, null, others));
+        }).ToList();
+    }
+
+    public async Task<IReadOnlyList<PersonCandidate>> SearchPeopleAsync(string name, CancellationToken ct)
+    {
+        var doc = await GetJsonAsync($"{Services.Inventaire}/api/search?types=humans&limit=10&lang={Lang}&search={EscapeDataString(name)}", ct);
+        return doc == null ? [] : Arr(doc.RootElement, "results").Where(r => Str(r, "uri") != null && Str(r, "label") != null).Select(r =>
+        {
+            var uri = Str(r, "uri")!;
+            return new PersonCandidate(Key, uri, Str(r, "label")!)
+            {
+                Description = Str(r, "description"), Portrait = Picture(Str(r, "image")), Url = UrlFor(uri),
+                OtherIds = uri.StartsWith("wd:") ? new Dictionary<string, string> { ["wikidata"] = uri[3..] } : new Dictionary<string, string>(),
+            };
         }).ToList();
     }
 

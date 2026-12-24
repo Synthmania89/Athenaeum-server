@@ -206,7 +206,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         foreach (var dir in WalkDirectories(root))
         {
             List<string> audioFiles;
-            try { audioFiles = Directory.EnumerateFiles(dir).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f))).ToList(); }
+            try { audioFiles = Directory.EnumerateFiles(dir).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f)).ToList(); }
             catch { continue; }
             if (audioFiles.Count == 0) continue;
 
@@ -252,7 +252,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         foreach (var show in SafeDirs(root))
         {
             var showName = NameParser.CleanSeriesName(Path.GetFileName(show));
-            foreach (var f in Directory.EnumerateFiles(show, "*", SearchOption.AllDirectories).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f))))
+            foreach (var f in Directory.EnumerateFiles(show, "*", SearchOption.AllDirectories).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f)))
             {
                 var fi = new FileInfo(f);
                 yield return new Candidate(f, ItemFormat.Audio, "dir:" + Rel(root, show), showName, show, $"{fi.Length}:{fi.LastWriteTimeUtc.Ticks}", fi.Length, [f], null);
@@ -325,6 +325,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                     {
                         if (it.Title == null || e.Title != null && !LooksLikeFileName(e.Title)) it.Title = e.Title ?? it.Title;
                         if (e.Authors.Count > 0) it.Authors = string.Join(", ", e.Authors);
+                        if (e.Artists.Count > 0) it.Artists = string.Join(", ", e.Artists);
                         it.Summary = e.Summary;
                         it.Publisher = e.Publisher;
                         it.Language ??= e.Language;
@@ -351,7 +352,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             if (thumb != null) { it.CoverKey = thumb.Key; it.CoverBlurhash = thumb.Blurhash; it.CoverAspect = thumb.Aspect; }
         }
 
-        it.SearchText = NameParser.Normalize($"{it.Title} {it.FileName} {it.Authors} {it.Narrators}");
+        it.SearchText = NameParser.Normalize($"{it.Title} {it.FileName} {it.Authors} {it.Artists} {it.Narrators}");
         return d;
     }
 
@@ -410,6 +411,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         {
             it.Title = local.Title ?? it.Title;
             if (local.Authors.Count > 0) it.Authors = string.Join(", ", local.Authors);
+            if (local.Artists.Count > 0) it.Artists = string.Join(", ", local.Artists);
             if (local.Narrators.Count > 0) it.Narrators = string.Join(", ", local.Narrators);
             it.Summary = local.Description ?? it.Summary;
             it.Year = local.Year ?? it.Year;
@@ -447,6 +449,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         if (ci.Title != null) it.Title = ci.Title;
         it.Summary = Metadata.ProviderBase.Plain(ci.Summary) ?? it.Summary;
         it.Authors = ci.Writer ?? it.Authors;
+        it.Artists = ci.Artists ?? it.Artists;
         it.Publisher = ci.Publisher ?? it.Publisher;
         it.Genres = ci.Genre ?? it.Genres;
         it.Language = ci.LanguageISO ?? it.Language;
@@ -542,6 +545,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         await db.Series.Where(s => s.LibraryId == lib.Id && !db.Items.Any(i => i.SeriesId == s.Id)).ExecuteDeleteAsync(ct);
 
         var all = await db.Series.Where(s => s.LibraryId == lib.Id).Include(s => s.Items).ToListAsync(ct);
+        var themes = new Themes.Finder(lib.PathList);
         foreach (var s in all)
         {
             var ordered = s.Items
@@ -561,6 +565,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             var online = s.MetadataFetchedAt != null;
             bool Free(string field, object? current) => !locked.Contains(field) && (!online || current == null || current is string { Length: 0 });
             if (Free("authors", s.Authors)) s.Authors = ordered.Select(i => i.Authors).FirstOrDefault(a => !string.IsNullOrWhiteSpace(a));
+            if (Free("artists", s.Artists)) s.Artists = ordered.Select(i => i.Artists).FirstOrDefault(a => !string.IsNullOrWhiteSpace(a));
             if (Free("narrators", s.Narrators)) s.Narrators = ordered.Select(i => i.Narrators).FirstOrDefault(a => !string.IsNullOrWhiteSpace(a));
             if (Free("year", s.Year)) s.Year = ordered.Where(i => i.Year != null).Select(i => i.Year).Min();
             if (Free("genres", s.Genres))
@@ -574,7 +579,12 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             s.SortName = NameParser.SortName(s.Name);
             var parent = Path.GetDirectoryName(s.FolderPath);
             var umbrella = parent != null && !lib.PathList.Any(r => PathEquals(r, parent)) && !lib.PathList.Any(r => PathEquals(r, s.FolderPath)) ? Path.GetFileName(parent) : "";
-            s.SearchText = NameParser.Normalize($"{s.Name} {s.OriginalName} {umbrella} {s.Authors} {s.Narrators} {string.Join(' ', ordered.Select(i => i.Title))}");
+            s.SearchText = NameParser.Normalize($"{s.Name} {s.OriginalName} {umbrella} {s.Authors} {s.Artists} {s.Narrators} {string.Join(' ', ordered.Select(i => i.Title))}");
+
+            // Music for the page: "theme.mp3" in the folder of the series, or in that of one book.
+            if (!locked.Contains("theme") && !Themes.Sent(s.Theme)) s.Theme = themes.In(s.FolderPath);
+            foreach (var i in ordered.Where(i => !Themes.Sent(i.Theme) && !i.LockedFields.Split(',').Contains("theme")))
+                i.Theme = (i.Format == ItemFormat.Audio && Path.GetExtension(i.Path).Length == 0 || i.Format == ItemFormat.ImageFolder ? i.Path : Path.GetDirectoryName(i.Path)) is { } own && !PathEquals(own, s.FolderPath) ? themes.In(own) : null;
 
             if (!s.CoverLocked)
             {
@@ -615,7 +625,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         src.Title = Pick("title", src.Title, target.Title);
         src.Summary = Pick("summary", src.Summary, target.Summary);
         src.Authors = Pick("authors", src.Authors, target.Authors);
+        src.Artists = Pick("artists", src.Artists, target.Artists);
         src.Narrators = Pick("narrators", src.Narrators, target.Narrators);
+        (src.Guests, src.Theme, src.Saga, src.SagaNumber, src.WorkId, src.Sources) = (target.Guests, target.Theme, target.Saga, target.SagaNumber, target.WorkId, target.Sources);
         src.Genres = Pick("genres", src.Genres, target.Genres);
         src.Publisher = Pick("publisher", src.Publisher, target.Publisher);
         src.Language = Pick("language", src.Language, target.Language);

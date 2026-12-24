@@ -38,11 +38,15 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             if (e.State is EntityState.Added or EntityState.Modified)
             {
                 e.Entity.Adult = AdultContent.Is(e.Entity.AgeRating, e.Entity.Genres, e.Entity.Tags);
-                if (e.Property(x => x.Authors).IsModified || e.Property(x => x.Narrators).IsModified) e.Entity.Indexed = false;
+                if (e.State == EntityState.Modified && !e.Property(x => x.Indexed).IsModified && (e.Property(x => x.Authors).IsModified || e.Property(x => x.Artists).IsModified || e.Property(x => x.Narrators).IsModified)) Again(e.Property(x => x.Indexed));
             }
         foreach (var e in ChangeTracker.Entries<Item>())
-            if (e.State == EntityState.Modified && !e.Property(x => x.Indexed).IsModified && new[] { nameof(Item.Authors), nameof(Item.Narrators), nameof(Item.Title), nameof(Item.Isbn), nameof(Item.ProviderIds) }.Any(p => e.Property(p).IsModified)) e.Entity.Indexed = false;
+            if (e.State == EntityState.Modified && !e.Property(x => x.Indexed).IsModified && new[] { nameof(Item.Authors), nameof(Item.Artists), nameof(Item.Narrators), nameof(Item.Guests), nameof(Item.Title), nameof(Item.Isbn), nameof(Item.ProviderIds) }.Any(p => e.Property(p).IsModified)) Again(e.Property(x => x.Indexed));
     }
+
+    /// <summary>Written even when it was false already in this copy: the index may have gone over the row since it was read.</summary>
+    private static void Again(Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry<Item, bool> indexed) { indexed.CurrentValue = false; indexed.IsModified = true; }
+    private static void Again(Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry<Series, bool> indexed) { indexed.CurrentValue = false; indexed.IsModified = true; }
 
     protected override void OnModelCreating(ModelBuilder b)
     {

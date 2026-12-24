@@ -411,6 +411,29 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 .portrait { display: block; position: relative; overflow: hidden; border-radius: 999px; background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--accent) 48%, var(--bg)), color-mix(in srgb, var(--accent) 16%, var(--bg)) 72%); box-shadow: 0 0 0 1px var(--hair-strong), 0 14px 24px -16px var(--shade); container-type: inline-size; }
 .portrait > span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 34cqw; letter-spacing: .02em; color: color-mix(in srgb, var(--text) 88%, transparent); }
 .portrait > div { position: absolute; inset: 0; }
+.makers { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .95rem; justify-content: center; }
+@media (min-width: 768px) { .makers { justify-content: flex-start; } }
+.maker { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; max-width: min(100%, 22rem); height: 2.65rem; padding: 0 1rem 0 .26rem; border-radius: 999px; font-size: .96rem; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--bg) 46%, transparent); border: 1px solid var(--hair); backdrop-filter: blur(10px); transition: border-color .15s, background .15s; }
+a.maker:hover, button.maker:hover { border-color: var(--accent); background: color-mix(in srgb, var(--bg) 62%, transparent); }
+.maker:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.maker small { flex: none; margin-inline-start: -.1rem; font-size: .8rem; font-weight: 500; color: var(--dim); }
+.maker .portrait { box-shadow: 0 0 0 1px var(--hair-strong); }
+.maker-more { padding: 0; min-width: 2.65rem; justify-content: center; color: var(--dim); }
+.maker-add { border-style: dashed; border-color: var(--hair-strong); color: var(--dim); }
+.maker-add:not(.maker-more) { padding-inline: .8rem 1.05rem; gap: .45rem; }
+/* Names in a form: each one is a piece that can be opened or taken out. */
+.named { display: flex; flex-wrap: wrap; gap: .4rem; padding: .4rem; border-radius: .75rem; border: 1px solid var(--hair-strong); background: color-mix(in srgb, var(--text) 4%, transparent); }
+.named:focus-within { border-color: var(--accent); }
+.named > input { flex: 1 1 9rem; min-width: 7rem; height: 2.1rem; padding-inline: .5rem; background: none; border: 0; outline: 0; color: var(--text); font-size: .95rem; }
+.named > span { display: inline-flex; align-items: center; max-width: 100%; height: 2.1rem; border-radius: 999px; font-size: .9rem; font-weight: 600; background: color-mix(in srgb, var(--text) 9%, transparent); }
+.named > span[data-on=true] { box-shadow: 0 0 0 2px var(--accent); }
+.named > span > button { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; height: 100%; padding: 0 .3rem 0 .18rem; border-radius: 999px; }
+.named > span > button:last-child { flex: none; width: 1.75rem; padding: 0; justify-content: center; color: var(--dim); }
+.named > span > button:last-child:hover { color: var(--text); }
+.found { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; margin-top: .4rem; padding: .35rem; border-radius: .75rem; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 3%, transparent); max-height: 21rem; overflow-y: auto; }
+.found button { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .45rem .55rem; border-radius: .55rem; text-align: start; }
+.found button:hover, .found button:focus-visible { background: color-mix(in srgb, var(--text) 9%, transparent); outline: none; }
+.found h4 { padding: .5rem .55rem .2rem; font-size: .8rem; font-weight: 600; color: var(--dim); }
 .person .portrait { transition: box-shadow .18s, transform .18s; }
 .person:hover .portrait, .person:focus-visible .portrait { box-shadow: 0 0 0 3px var(--accent), 0 16px 26px -14px var(--shade); }
 .person:hover > span:nth-child(2) { color: var(--accent-text); }

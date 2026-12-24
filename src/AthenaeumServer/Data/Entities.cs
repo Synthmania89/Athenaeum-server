@@ -58,7 +58,11 @@ public class Series
     public string SearchText { get; set; } = "";
     public string? Summary { get; set; }
     public string? Authors { get; set; }
+    /// <summary>Who drew it: pencils, colours, illustrations. Somebody who wrote and drew is in both.</summary>
+    public string? Artists { get; set; }
     public string? Narrators { get; set; }
+    /// <summary>The music of its page: the path of a "theme.mp3" of its folder, or "own:name" for one that was sent. Null: none.</summary>
+    public string? Theme { get; set; }
     public string? Genres { get; set; }
     public string? Tags { get; set; }
     public string? Publisher { get; set; }
@@ -128,7 +132,12 @@ public class Item
     public string SearchText { get; set; } = "";
     public string? Summary { get; set; }
     public string? Authors { get; set; }
+    public string? Artists { get; set; }
     public string? Narrators { get; set; }
+    /// <summary>Podcast episodes: who is invited.</summary>
+    public string? Guests { get; set; }
+    /// <summary>As <see cref="Series.Theme"/>, when this book has its own.</summary>
+    public string? Theme { get; set; }
     public string? Genres { get; set; }
     public string? Publisher { get; set; }
     public string? Language { get; set; }
@@ -205,9 +214,9 @@ public class ItemLink
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
-public enum CreditRole { Author = 0, Narrator = 1 }
+public enum CreditRole { Author = 0, Narrator = 1, Artist = 2, Guest = 3 }
 
-/// <summary>An author or a narrator. Made from the names written on the books; what the sources know of them is looked for afterwards.</summary>
+/// <summary>An author, an artist, a narrator, a guest. Made from the names written on the books; what the sources know of them is looked for afterwards.</summary>
 public class Person
 {
     public int Id { get; set; }

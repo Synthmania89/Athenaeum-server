@@ -4,7 +4,10 @@ using System.Xml.Linq;
 namespace AthenaeumServer.Media;
 
 public record EpubInfo(string? Title, List<string> Authors, string? Summary, string? Publisher, string? Language, int? Year,
-    string? Isbn, List<string> Subjects, string? Series, double? SeriesIndex, string? CoverEntry, int SpineCount);
+    string? Isbn, List<string> Subjects, string? Series, double? SeriesIndex, string? CoverEntry, int SpineCount)
+{
+    public List<string> Artists { get; init; } = [];
+}
 
 /// <summary>Reads EPUB metadata and the cover straight from the OPF package document.</summary>
 public static class EpubService
@@ -94,7 +97,7 @@ public static class EpubService
         string? MetaName(string n) => metas.FirstOrDefault(m => (string?)m.Attribute("name") == n)?.Attribute("content")?.Value;
 
         var title = Dcv("title");
-        var authors = meta.Elements(Dc + "creator").Select(e => e.Value.Trim()).Where(v => v.Length > 0).Distinct().ToList();
+        var authors = Scanning.Opf.Authors(meta);
         var summary = Dcv("description");
         summary = Metadata.ProviderBase.Plain(summary);
         int? year = null;
@@ -136,7 +139,7 @@ public static class EpubService
         coverEntry ??= FirstPicture(zip, manifest, spine, baseDir);
 
         var spineCount = spine?.Elements().Count(e => e.Name.LocalName == "itemref") ?? 0;
-        return new EpubInfo(title, authors, summary, Dcv("publisher"), Dcv("language"), year, isbn, subjects, series, seriesIndex, coverEntry, spineCount);
+        return new EpubInfo(title, authors, summary, Dcv("publisher"), Dcv("language"), year, isbn, subjects, series, seriesIndex, coverEntry, spineCount) { Artists = Scanning.Opf.Artists(meta) };
     }
 
     private static readonly System.Text.RegularExpressions.Regex Picture = new(@"<(?:img|image)\b[^>]*?\b(?:src|href)\s*=\s*[""']([^""'#?]+\.(?:jpe?g|png|webp|gif))[""']", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);

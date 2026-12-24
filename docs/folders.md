@@ -127,7 +127,8 @@ Podcasts/
         └── 2026-09-03 - Back Again.mp3                 an episode of 3 September 2026
 ```
 
-The newest episode comes first. Without a date in the name, the date of the file is used. Files that are not in the folder of a
+The newest episode comes first. Without a date in the name, the date of the file is used. The number of the episode, or its title, is enough to find
+its own page in the feed of the show: `#12 - Maps That Lie.mp3`, `The Night Shelf 12.mp3`. Files that are not in the folder of a
 show are left out.
 
 ## What names mean
@@ -151,6 +152,8 @@ Capital letters do not matter. Folders whose name starts with a dot are left out
   too). Without one: the first page, the cover inside the EPUB, or the picture inside the audio file.
 - **Comics and manga**: `ComicInfo.xml` inside the archive.
 - **Audiobooks**: `metadata.json` or `metadata.opf` in the folder of the book, then the tags of the audio.
+- **Music for a page**: `theme.mp3` in the folder of a series, a show or an audiobook (`.ogg`, `.opus`, `.wav`, `.flac` and `.m4a` too). It is not
+  taken for a chapter or an episode.
 - **Chapters**: those inside the M4B or the podcast's MP3. Otherwise each file is a chapter.
 - Whatever is missing is looked for online, if you let it. What you correct by hand is never replaced.
 

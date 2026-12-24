@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Threading.Channels;
 using Athenaeum.Plugins;
 using AthenaeumServer.Data;
 using AthenaeumServer.Media;
@@ -6,6 +7,10 @@ using AthenaeumServer.Scanning;
 using Microsoft.EntityFrameworkCore;
 
 namespace AthenaeumServer.Metadata;
+
+public record PersonSource(string Provider, string? Url);
+/// <summary>Somebody found by name, with their numbers at each source.</summary>
+public record FoundPerson(string Name, string? Description, int? Born, int? Died, List<string> Portraits, int? Books, string? KnownFor, List<PersonSource> Sources, Dictionary<string, string> Ids);
 
 /// <summary>
 /// The catalogue behind the shelves: people, works and editions. The names written on the books make the people; a title and an author, or an
@@ -18,10 +23,35 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
     /// <summary>Ids of a whole work. The others belong to one edition: two of them can be the same book.</summary>
     private static readonly string[] WorkIds = ["wikidata", "openlibrary", "inventaire", "hardcover"];
     private readonly SemaphoreSlim _bell = new(0, 1);
+    /// <summary>One at a time writes who made a book: the background, or the request of somebody who just changed it.</summary>
+    private readonly SemaphoreSlim _pen = new(1, 1);
+    /// <summary>Series that have just changed, and people somebody looks at: before all the others. A source may take its time over a person, and the series do not wait for it.</summary>
+    private readonly Channel<int> _series = Channel.CreateUnbounded<int>(), _people = Channel.CreateUnbounded<int>();
     public string? Current { get; private set; }
     public void Nudge() { try { _bell.Release(); } catch (SemaphoreFullException) { } }
 
-    protected override async Task ExecuteAsync(CancellationToken ct)
+    protected override Task ExecuteAsync(CancellationToken ct)
+    {
+        meta.Changed += id => _series.Writer.TryWrite(id);
+        return Task.WhenAll(WalkAsync(ct), HurryAsync(_series, IndexNowAsync, ct), HurryAsync(_people, MeetNowAsync, ct), HurryAsync(_people, MeetNowAsync, ct));
+    }
+
+    private async Task HurryAsync(Channel<int> queue, Func<int, CancellationToken, Task> work, CancellationToken ct)
+    {
+        await foreach (var id in queue.Reader.ReadAllAsync(ct))
+            try { await work(id, ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning(ex, "Catalogue, {Id}", id); }
+    }
+
+    private async Task MeetNowAsync(int id, CancellationToken ct)
+    {
+        if (!settings.GetBool("people.search")) return;
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        if (await db.People.FindAsync([id], ct) is { CheckedAt: null } p) await LookAsync(db, p, ct, wait: false);
+    }
+
+    private async Task WalkAsync(CancellationToken ct)
     {
         await Task.Delay(TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("ATHENAEUM_CATALOG_DELAY") is { } d && int.TryParse(d, out var s) ? s : 15), ct);
         while (!ct.IsCancellationRequested)
@@ -46,27 +76,10 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
     public async Task<bool> IndexAsync(CancellationToken ct)
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
-        // Comics, manga: their authors are written on the series.
-        var series = await db.Series.Include(s => s.Library).Where(s => !s.Indexed).OrderBy(s => s.Id).Take(100).ToListAsync(ct);
-        foreach (var s in series)
-        {
-            s.Indexed = true;
-            if (MetadataService.PerItem(s.Library!.Kind)) { await db.Items.Where(i => i.SeriesId == s.Id && (i.Authors == null || i.Narrators == null)).ExecuteUpdateAsync(u => u.SetProperty(i => i.Indexed, false), ct); continue; }
-            await db.Credits.Where(c => c.SeriesId == s.Id).ExecuteDeleteAsync(ct);
-            if (s.Library.Kind != LibraryKind.Podcast) await CreditAsync(db, s.Id, null, s.Authors, s.Narrators, false, ct);
-        }
-        await db.SaveChangesAsync(ct);
-
-        var items = await db.Items.Include(i => i.Series).ThenInclude(s => s!.Library).Where(i => !i.Indexed).OrderBy(i => i.Id).Take(100).ToListAsync(ct);
-        foreach (var i in items)
-        {
-            i.Indexed = true;
-            if (!MetadataService.PerItem(i.Series!.Library!.Kind)) continue;
-            await db.Credits.Where(c => c.ItemId == i.Id).ExecuteDeleteAsync(ct);
-            await CreditAsync(db, i.SeriesId, i.Id, i.Authors ?? i.Series.Authors, i.Narrators ?? i.Series.Narrators, true, ct);
-            i.WorkId = await WorkOfAsync(db, i, ct);
-            await db.SaveChangesAsync(ct);
-        }
+        var series = await db.Series.Where(s => !s.Indexed).OrderBy(s => s.Id).Take(100).Select(s => s.Id).ToListAsync(ct);
+        foreach (var id in series) await IndexSeriesAsync(id, ct);
+        var items = await db.Items.Where(i => !i.Indexed).OrderBy(i => i.Id).Take(100).Select(i => i.Id).ToListAsync(ct);
+        foreach (var id in items) await IndexItemAsync(id, ct);
         if (series.Count + items.Count > 0) { await Background.Courtesy.GiveWayAsync(ct); return true; }
 
         // Nobody and nothing left behind by a book that is gone.
@@ -75,14 +88,87 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         return false;
     }
 
-    private static async Task CreditAsync(AppDb db, int seriesId, int? itemId, string? authors, string? narrators, bool reversed, CancellationToken ct)
+    /// <summary>The people of one series and of its books, at once: somebody has just said who they are and looks at the page.</summary>
+    public Task IndexNowAsync(int seriesId, CancellationToken ct) => IndexNowAsync(seriesId, ct, []);
+    public async Task IndexNowAsync(int seriesId, CancellationToken ct, IEnumerable<(string Name, Dictionary<string, string> Ids)> who)
     {
-        foreach (var (names, role) in new[] { (authors, CreditRole.Author), (narrators, CreditRole.Narrator) })
+        await IndexSeriesAsync(seriesId, ct);
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        foreach (var id in await db.Items.Where(i => i.SeriesId == seriesId && !i.Indexed).OrderBy(i => i.Id).Take(500).Select(i => i.Id).ToListAsync(ct)) await IndexItemAsync(id, ct);
+        foreach (var (name, ids) in who) await IsAsync(name, ids, ct);
+        foreach (var id in await db.People.Where(p => p.CheckedAt == null && db.Credits.Any(c => c.PersonId == p.Id && c.SeriesId == seriesId)).Take(12).Select(p => p.Id).ToListAsync(ct)) Meet(id);
+    }
+    /// <summary>Somebody is looking at a series whose names have not been read yet.</summary>
+    public void Read(int series) => _series.Writer.TryWrite(series);
+    public void Meet(int person) => _people.Writer.TryWrite(person);
+
+    private async Task IndexSeriesAsync(int id, CancellationToken ct)
+    {
+        await _pen.WaitAsync(ct);
+        try
+        {
+            await using var db = await dbf.CreateDbContextAsync(ct);
+            if (await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct) is not { } s) return;
+            s.Indexed = true;
+            await db.Credits.Where(c => c.SeriesId == s.Id && c.ItemId == null).ExecuteDeleteAsync(ct);
+            var byBook = MetadataService.PerItem(s.Library!.Kind);
+            if (!byBook)
+            {
+                // Comics, manga, podcasts: their people are written on the series, and on a volume or an episode only what it has of its own.
+                await CreditAsync(db, s.Id, null, [(s.Authors, CreditRole.Author), (s.Artists, CreditRole.Artist), (s.Narrators, CreditRole.Narrator)], false, ct);
+                if (s.Library.Kind != LibraryKind.Podcast) await db.Items.Where(i => i.SeriesId == s.Id && (i.Authors != null || i.Artists != null)).ExecuteUpdateAsync(u => u.SetProperty(i => i.Indexed, false), ct);
+            }
+            else
+            {
+                await db.Items.Where(i => i.SeriesId == s.Id && (i.Authors == null || i.Artists == null || i.Narrators == null)).ExecuteUpdateAsync(u => u.SetProperty(i => i.Indexed, false), ct);
+                // Written on the series by hand: they have a page too, even when no book names them.
+                var byHand = s.LockedFields.Split(',');
+                await CreditAsync(db, s.Id, null, [(byHand.Contains("authors") ? s.Authors : null, CreditRole.Author), (byHand.Contains("artists") ? s.Artists : null, CreditRole.Artist), (byHand.Contains("narrators") ? s.Narrators : null, CreditRole.Narrator)], true, ct,
+                    except: (await db.Credits.Where(c => c.SeriesId == s.Id).Join(db.People, c => c.PersonId, p => p.Id, (c, p) => new { p.Key, c.Role }).ToListAsync(ct)).Select(x => (x.Key, x.Role)).ToHashSet());
+            }
+            await db.SaveChangesAsync(ct);
+        }
+        finally { _pen.Release(); }
+    }
+
+    private async Task IndexItemAsync(int id, CancellationToken ct)
+    {
+        await _pen.WaitAsync(ct);
+        try
+        {
+            await using var db = await dbf.CreateDbContextAsync(ct);
+            if (await db.Items.Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct) is not { } i) return;
+            i.Indexed = true;
+            var s = i.Series!;
+            await db.Credits.Where(c => c.ItemId == i.Id).ExecuteDeleteAsync(ct);
+            if (MetadataService.PerItem(s.Library!.Kind))
+            {
+                // What the book does not say, its series may; unless somebody wrote that there is nobody.
+                var said = i.LockedFields.Split(',');
+                string? Of(string field, string? mine, string? theirs) => mine ?? (said.Contains(field) ? null : theirs);
+                await CreditAsync(db, i.SeriesId, i.Id, [(Of("authors", i.Authors, s.Authors), CreditRole.Author), (Of("artists", i.Artists, s.Artists), CreditRole.Artist), (Of("narrators", i.Narrators, s.Narrators), CreditRole.Narrator)], true, ct);
+                i.WorkId = await WorkOfAsync(db, i, ct);
+            }
+            else
+            {
+                // The same people as the series: once is enough.
+                string? Own(string? mine, string? theirs) => mine != null && !Names.Split(mine, false).Select(Names.KeyOf).ToHashSet().SetEquals(Names.Split(theirs, false).Select(Names.KeyOf)) ? mine : null;
+                await CreditAsync(db, i.SeriesId, i.Id, [(Own(i.Authors, s.Authors), CreditRole.Author), (Own(i.Artists, s.Artists), CreditRole.Artist), (i.Guests, CreditRole.Guest)], false, ct);
+            }
+            await db.SaveChangesAsync(ct);
+        }
+        finally { _pen.Release(); }
+    }
+
+    private static async Task CreditAsync(AppDb db, int seriesId, int? itemId, (string? Names, CreditRole Role)[] people, bool reversed, CancellationToken ct, HashSet<(string, CreditRole)>? except = null)
+    {
+        foreach (var (names, role) in people)
         {
             var n = 0;
             foreach (var name in Names.Split(names, reversed))
             {
                 var key = Names.KeyOf(name);
+                if (except?.Contains((key, role)) == true) continue;
                 var person = db.People.Local.FirstOrDefault(p => p.Key == key) ?? await db.People.FirstOrDefaultAsync(p => p.Key == key, ct);
                 if (person == null)
                 {
@@ -141,7 +227,8 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         await using var db = await dbf.CreateDbContextAsync(ct);
         var old = DateTime.UtcNow.AddDays(-90);
         var p = await db.People.Where(x => x.CheckedAt == null || (x.CheckedAt < old && (x.PortraitKey == null || x.Summary == null)))
-            .OrderBy(x => x.CheckedAt).ThenByDescending(x => db.Credits.Count(c => c.PersonId == x.Id)).FirstOrDefaultAsync(ct);
+            // The guests of podcasts are many, and most are looked at by nobody: after the others.
+            .OrderBy(x => x.CheckedAt != null).ThenBy(x => !db.Credits.Any(c => c.PersonId == x.Id && c.Role != CreditRole.Guest)).ThenBy(x => x.CheckedAt).ThenByDescending(x => db.Credits.Count(c => c.PersonId == x.Id)).FirstOrDefaultAsync(ct);
         if (p == null) return false;
         Current = p.Name;
         await LookAsync(db, p, ct);
@@ -159,18 +246,38 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         if (await db.People.FindAsync([id], ct) is not { } p) return false;
         if (forget) p.ProviderIds = "{}";
         MetadataContext.Fresh.Value = true;
-        await LookAsync(db, p, ct, again: true);
+        await LookAsync(db, p, ct, again: true, wait: false);
         return p.Summary != null || p.PortraitKey != null;
     }
 
-    private async Task LookAsync(AppDb db, Person p, CancellationToken ct, bool again = false)
+    private async Task LookAsync(AppDb db, Person p, CancellationToken ct, bool again = false, bool wait = true)
     {
-        var credits = await db.Credits.AsNoTracking().Where(c => c.PersonId == p.Id).OrderBy(c => c.Order).Take(200).ToListAsync(ct);
-        var role = credits.Count(c => c.Role == CreditRole.Narrator) > credits.Count(c => c.Role == CreditRole.Author) ? "narrator" : "author";
-        var itemIds = credits.Where(c => c.ItemId != null).Select(c => c.ItemId!.Value).Take(12).ToList();
+        if (!_looking.TryAdd(p.Id, 0)) return;
+        try { await LookNowAsync(db, p, ct, again); }
+        finally { _looking.TryRemove(p.Id, out _); }
+        if (_refused && wait) await Task.Delay(TimeSpan.FromSeconds(30), ct);
+    }
+
+    /// <summary>People who are being looked for: two requests for one person would ask everything twice.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> _looking = new();
+    private volatile bool _refused;
+
+    private async Task LookNowAsync(AppDb db, Person p, CancellationToken ct, bool again)
+    {
+        var asked = db.Entry(p).Property(x => x.ProviderIds).OriginalValue;
+        var credits = await db.Credits.AsNoTracking().Where(c => c.PersonId == p.Id).OrderBy(c => c.Role).ThenBy(c => c.Order).Take(200).ToListAsync(ct);
+        var itemIds = credits.Where(c => c.ItemId != null && c.Role != CreditRole.Guest).Select(c => c.ItemId!.Value).Take(12).ToList();
         var seriesIds = credits.Where(c => c.ItemId == null).Select(c => c.SeriesId).Take(12).ToList();
+        var shows = await db.Series.AsNoTracking().Where(s => seriesIds.Contains(s.Id)).Select(s => new { s.Name, s.Library!.Kind }).ToListAsync(ct);
+        var main = credits.GroupBy(c => c.Role).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+        // Somebody who wrote one book and was invited ten times is known by the book.
+        if (main == CreditRole.Guest && credits.Any(c => c.Role != CreditRole.Guest)) main = credits.First(c => c.Role != CreditRole.Guest).Role;
+        var role = main == CreditRole.Author && itemIds.Count == 0 && shows.Count > 0 && shows.All(s => s.Kind == LibraryKind.Podcast) ? "host" : main.ToString().ToLowerInvariant();
         var titles = (await db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id)).Select(i => i.Title ?? i.Series!.Name).ToListAsync(ct))
-            .Concat(await db.Series.AsNoTracking().Where(s => seriesIds.Contains(s.Id)).Select(s => s.Name).ToListAsync(ct)).Select(MetadataService.Bare).Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList();
+            .Concat(shows.Select(s => s.Name)).Select(MetadataService.Bare).Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList();
+        // What the notes say of a guest tells which of the people of that name it is.
+        var about = role is "guest" ? string.Join(' ', await db.Items.AsNoTracking().Where(i => i.Summary != null && db.Credits.Any(c => c.PersonId == p.Id && c.ItemId == i.Id)).Select(i => i.Summary!.Substring(0, Math.Min(500, i.Summary.Length))).Take(3).ToListAsync(ct))
+            : role is "host" ? string.Join(' ', await db.Series.AsNoTracking().Where(s => seriesIds.Contains(s.Id) && s.Summary != null).Select(s => s.Summary!).Take(2).ToListAsync(ct)) + " podcast host" : null;
         MetadataContext.Language.Value = null;
         var language = pluginSettings.Get(BuiltInMetadataPlugin.PluginId, "language") ?? "fr";
         var ids = MetadataService.ParseIds(p.ProviderIds);
@@ -180,14 +287,17 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         {
             try
             {
-                if (await people.FindPersonAsync(new PersonQuery(p.Name, role, titles, language, ids), ct) is not { } info) { waiting |= provider is ProviderBase { Paused: true }; continue; }
+                if (await people.FindPersonAsync(new PersonQuery(p.Name, role, titles, language, ids) { About = about }, ct) is not { } info) { waiting |= provider is ProviderBase { Paused: true }; continue; }
                 found.Add(info);
                 ids[info.Provider] = info.ExternalId;
                 foreach (var (k, v) in info.OtherIds) ids.TryAdd(k, v);
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { log.LogDebug(ex, "{Provider} on {Person}", provider.Key, p.Name); }
         }
-        var locked = p.LockedFields.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        // While the sources were answering, somebody said who it is, or sent a portrait: that stays.
+        var now = await db.People.AsNoTracking().Where(x => x.Id == p.Id).Select(x => new { x.ProviderIds, x.LockedFields }).FirstOrDefaultAsync(ct);
+        if (now == null || now.ProviderIds != asked) { db.Entry(p).State = EntityState.Detached; if (now != null) Meet(p.Id); return; }
+        var locked = now.LockedFields.Split(',', StringSplitOptions.RemoveEmptyEntries);
         if (found.Count > 0)
         {
             p.ProviderIds = JsonSerializer.Serialize(ids);
@@ -209,7 +319,70 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         // A source that was refusing to answer: this one comes back tomorrow, and the others wait a little.
         p.CheckedAt = waiting && found.Count == 0 ? DateTime.UtcNow.AddDays(-89) : DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
-        if (waiting) await Task.Delay(TimeSpan.FromSeconds(30), ct);
+        _refused = waiting;
+    }
+
+    /// <summary>People of that name at the sources: the same one at several sources is one answer.</summary>
+    public async Task<List<FoundPerson>> SearchAsync(string name, CancellationToken ct)
+    {
+        MetadataContext.Language.Value = null;
+        var asked = providers.Where(p => p.IsConfigured && meta.Allowed(p) && p is not ProviderBase { Paused: true }).OfType<IPersonSearch>().Select(async p =>
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(TimeSpan.FromSeconds(12));
+            try { return await p.SearchPeopleAsync(name, limit.Token); }
+            catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogDebug(ex, "People at {Provider}", ((IMetadataProvider)p).Key); return []; }
+        }).ToList();
+        // Somebody is typing: after four seconds, those who answered are enough.
+        var enough = Task.Delay(TimeSpan.FromSeconds(4), ct);
+        await Task.WhenAny(Task.WhenAll(asked), enough);
+        while (asked.Any(t => !t.IsCompleted) && !asked.Any(t => t.IsCompletedSuccessfully && t.Result.Count > 0)) await Task.WhenAny(asked.Where(t => !t.IsCompleted));
+        return Together(name, asked.Where(t => t.IsCompletedSuccessfully).SelectMany(t => t.Result));
+    }
+
+    internal static List<FoundPerson> Together(string name, IEnumerable<PersonCandidate> all)
+    {
+        static Dictionary<string, string> IdsOf(PersonCandidate c) { var d = new Dictionary<string, string>(c.OtherIds) { [c.Provider] = c.ExternalId }; return d; }
+        var groups = new List<List<PersonCandidate>>();
+        // Wikidata knows the numbers of the others: it goes first and gathers them.
+        foreach (var c in all.OrderBy(c => c.Provider switch { "wikidata" => 0, "openlibrary" => 1, _ => 2 }))
+        {
+            var ids = IdsOf(c); var key = Names.KeyOf(c.Name);
+            var home = groups.FirstOrDefault(g => g.Any(x => IdsOf(x).Any(i => ids.TryGetValue(i.Key, out var v) && v == i.Value)))
+                // The same name and the same year, or no year at one of the two; but two entries of one source are two people.
+                ?? groups.FirstOrDefault(g => g.All(x => x.Provider != c.Provider && Names.KeyOf(x.Name) == key && (x.Born == null || c.Born == null || x.Born == c.Born)) && !g.SelectMany(IdsOf).Any(i => ids.TryGetValue(i.Key, out var v) && v != i.Value));
+            if (home != null) home.Add(c); else groups.Add([c]);
+        }
+        var wanted = Names.KeyOf(name);
+        return groups.Select(g =>
+        {
+            var ids = new Dictionary<string, string>();
+            foreach (var (k, v) in g.SelectMany(IdsOf)) ids.TryAdd(k, v);
+            T? First<T>(Func<PersonCandidate, T?> of) => g.Select(of).FirstOrDefault(v => v is string t ? t.Length > 0 : v != null);
+            // The picture of Open Library is an address that may lead nowhere: last.
+            return new FoundPerson(g[0].Name, First(c => c.Description), First(c => c.Born), First(c => c.Died), g.Where(c => c.Portrait != null).OrderBy(c => c.Provider == "openlibrary" ? 1 : 0).Select(c => c.Portrait!).ToList(),
+                First(c => c.Books), First(c => c.KnownFor), g.Select(c => new PersonSource(c.Provider, c.Url)).DistinctBy(x => x.Provider).ToList(), ids);
+        }).OrderByDescending(p => (Names.KeyOf(p.Name) == wanted ? 4 : 0) + (p.Portraits.Count > 0 && p.Sources.Any(x => x.Provider != "openlibrary") ? 1 : 0) + Math.Min(2, p.Sources.Count - 1) + Math.Min(1, (p.Books ?? 0) / 20.0)).Take(18).ToList();
+    }
+
+    /// <summary>Who this person is, as somebody chose in the list: what was known of another one of the same name goes away.</summary>
+    public async Task<bool> IsAsync(string name, Dictionary<string, string> ids, CancellationToken ct, int? id = null)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        var key = Names.KeyOf(name);
+        var p = id != null ? await db.People.FindAsync([id.Value], ct) : await db.People.FirstOrDefaultAsync(x => x.Key == key, ct);
+        if (p == null) return false;
+        var known = MetadataService.ParseIds(p.ProviderIds);
+        // Already this one.
+        if (known.Count > 0 && ids.All(x => known.GetValueOrDefault(x.Key) == x.Value) && p.CheckedAt != null && (p.Summary != null || p.PortraitKey != null)) return true;
+        var locked = p.LockedFields.Split(',');
+        p.ProviderIds = JsonSerializer.Serialize(ids);
+        if (!locked.Contains("summary")) (p.Summary, p.SummaryCredit, p.SummaryUrl) = (null, null, null);
+        if (!locked.Contains("portrait")) (p.PortraitKey, p.PortraitBlurhash) = (null, null);
+        (p.Born, p.Died, p.CheckedAt) = (null, null, null);
+        await db.SaveChangesAsync(ct);
+        Meet(p.Id);
+        return true;
     }
 
     // ------------------------------------------------------------------ editions

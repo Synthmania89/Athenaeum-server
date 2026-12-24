@@ -116,7 +116,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (s?.Library == null) return [];
         UseLanguageOf(s.Library);
         var q = SeriesQuery(s, s.Library, input.Name) with { Year = input.Year ?? s.Year, Author = input.Author ?? FirstAuthor(s.Authors), Ids = input.Ids };
-        return await IdentifyAsync(Pick(s.Library, input.Provider), q, ct);
+        return Remember($"series:{id}", await IdentifyAsync(Pick(s.Library, input.Provider), q, ct));
     }
 
     public async Task<List<MetadataCandidate>> IdentifyItemAsync(int id, IdentifyInput input, CancellationToken ct)
@@ -125,13 +125,14 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (i?.Series?.Library == null) return [];
         UseLanguageOf(i.Series.Library);
+        if (i.Series.Library.Kind == LibraryKind.Podcast) return await IdentifyEpisodeAsync(i, input, ct);
         var q = ItemQuery(i, i.Series, i.Series.Library) with { Ids = input.Ids ?? new Dictionary<string, string>() };
         if (!string.IsNullOrWhiteSpace(input.Name)) q = q with { Title = input.Name.Trim() };
         if (input.Year != null) q = q with { Year = input.Year };
         if (input.Author != null) q = q with { Author = input.Author };
         if (input.Ids?.GetValueOrDefault("isbn") is { Length: > 0 } isbn) q = q with { Isbn = Isbn.Clean(isbn) ?? isbn };
         UseRecordingOf(i);
-        return await IdentifyAsync(Pick(i.Series.Library, input.Provider), q, ct);
+        return Remember($"item:{id}", await IdentifyAsync(Pick(i.Series.Library, input.Provider), q, ct));
     }
 
     private List<IMetadataProvider> Pick(Library lib, string? providerKey) => providerKey == null
@@ -166,7 +167,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { log.LogInformation("{Provider} too slow, skipped in Identify", p.Key); return []; }
         });
         found.AddRange((await Task.WhenAll(searches)).SelectMany(r => r));
-        return found.GroupBy(c => (c.Provider, c.ExternalId)).Select(g => g.First()).OrderByDescending(c => c.Score).ToList();
+        // Sources have several entries for one book, some of them nearly empty: between two that fit as well, the one that says who wrote it.
+        return found.GroupBy(c => (c.Provider, c.ExternalId)).Select(g => g.First()).OrderByDescending(c => c.Score)
+            .ThenByDescending(c => (string.IsNullOrWhiteSpace(c.Author) ? 0 : 4) + (c.CoverUrl == null ? 0 : 2) + (string.IsNullOrWhiteSpace(c.Description) ? 0 : 1)).ToList();
     }
 
     private static MetadataCandidate ToCandidate(IMetadataProvider p, MetadataResult r) => new(p.Key, r.ExternalId, r.Title ?? r.ExternalId, r.Year,
@@ -215,13 +218,15 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var s = await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (s?.Library == null) return false;
         UseLanguageOf(s.Library);
-        // A new identification replaces the old ids of that provider family.
+        // A new identification replaces the old ids of that provider family, and what came with them.
+        (s.Authors, s.Artists, s.Narrators) = WithoutOldNames(s.Authors, s.Artists, s.Narrators, s.Sources, s.LockedFields);
         s.ProviderIds = Also(also);
         s.Sources = "{}";
         await ApplyToSeries(db, s, r, fill: false, replaceImages: true, ct);
-        if (settings.GetBool("metadata.aggregate")) await AggregateSeries(db, s, p!, r, ct);
-        if (s.Library.Kind == LibraryKind.Podcast) await RefreshEpisodes(db, s, RefreshMode.ReplaceAll, ct);
+        if (Empty(s.Authors) && s.Library.Kind != LibraryKind.Podcast) s.Authors = Agreed(Votes([r.Title, s.Name, s.OriginalName], Remembered($"series:{id}")), 1);
         await SaveSeries(db, s, ct);
+        Later(s.Id, t => CompleteSeriesAsync(id, p!.Key, r, t));
+        if (s.Library.Kind == LibraryKind.Podcast) CompleteEpisodes(s.Id, RefreshMode.ReplaceAll);
         return true;
     }
 
@@ -239,17 +244,20 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var i = await db.Items.Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (i?.Series?.Library == null) return false;
         UseLanguageOf(i.Series.Library);
+        if (i.Series.Library.Kind == LibraryKind.Podcast) return await ChooseEpisodeAsync(db, i, providerKey, externalId, ct);
         UseRecordingOf(i);
         var p = providers.FirstOrDefault(x => x.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
         var r = p == null ? null : await SafeGet(p, externalId, ct);
         if (r == null) return false;
+        (i.Authors, i.Artists, i.Narrators) = WithoutOldNames(i.Authors, i.Artists, i.Narrators, i.Sources, i.LockedFields);
         i.ProviderIds = Also(also, ParseIds(i.ProviderIds).Where(kv => kv.Key == "isbn").ToDictionary());
         i.Sources = "{}";
         (i.Saga, i.SagaNumber) = Locks(i.LockedFields).Contains("saga") ? (i.Saga, i.SagaNumber) : (null, null);
         await ApplyToItem(db, i, r, fill: false, replaceImages: true, ct);
-        if (settings.GetBool("metadata.aggregate")) await AggregateItem(db, i, p!, r, ct);
+        if (Empty(i.Authors)) i.Authors = Agreed(Votes([r.Title, i.Title, i.Series.Name], Remembered($"item:{id}")), 1);
         await FollowItem(db, i, fill: false, ct);
         await db.SaveChangesAsync(ct);
+        Later(i.SeriesId, t => CompleteItemAsync(id, p!.Key, r, t));
         return true;
     }
 
@@ -267,8 +275,10 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             {
                 i.Series = s;
                 await MatchItem(db, i, s.Library, mode, replaceImages, ct);
+                // One by one: forty books take minutes, and the page shows those that are done.
+                await SaveAroundAsync(db, ct);
+                Changed?.Invoke(id);
             }
-            await db.SaveChangesAsync(ct);
             return true;
         }
         return await MatchSeries(db, s, s.Library, mode, replaceImages, ct);
@@ -281,8 +291,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (i?.Series?.Library == null) return false;
         UseLanguageOf(i.Series.Library);
         MetadataContext.Fresh.Value = mode == RefreshMode.ReplaceAll;
+        if (i.Series.Library.Kind == LibraryKind.Podcast) return await RefreshEpisodes(db, i.Series, mode, replaceImages, ct, id) > 0;
         var ok = await MatchItem(db, i, i.Series.Library, mode, replaceImages, ct);
-        await db.SaveChangesAsync(ct);
+        await SaveAroundAsync(db, ct);
         return ok;
     }
 
@@ -472,7 +483,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         lock (_lock) return new { current = _status.Running ? _status : null, pending = _pending.Keys.ToArray(), history = _history.ToList() };
     }
 
-    protected override async Task ExecuteAsync(CancellationToken ct)
+    protected override Task ExecuteAsync(CancellationToken ct) => Task.WhenAll(WalkLibrariesAsync(ct), WorkLaterAsync(ct), WorkLaterAsync(ct), WorkLaterAsync(ct), CatchUpOnceAsync(ct));
+
+    private async Task WalkLibrariesAsync(CancellationToken ct)
     {
         await foreach (var (id, mode, imgs) in _queue.Reader.ReadAllAsync(ct))
         {
@@ -505,7 +518,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                     || (i.MetadataFetchedAt != null && (i.MetadataCheckedAt == null || (i.MetadataCheckedAt < week && (i.Summary == null || i.Genres == null))))))
                 .OrderBy(i => i.SeriesId).ThenBy(i => i.SortKey).Select(i => i.Id).ToListAsync(ct)
             : await db.Series.Where(s => s.LibraryId == libraryId && (all || (s.MetadataFetchedAt == null && (s.MetadataCheckedAt == null || s.MetadataCheckedAt < retry))
-                    || (s.MetadataFetchedAt != null && (s.MetadataCheckedAt == null || (s.MetadataCheckedAt < week && (s.Summary == null || s.Genres == null))))))
+                    || (s.MetadataFetchedAt != null && (s.MetadataCheckedAt == null || (s.MetadataCheckedAt < week && (s.Summary == null || s.Genres == null))))
+                    // Episodes that came since, or that nobody has found.
+                    || (lib.Kind == LibraryKind.Podcast && s.MetadataFetchedAt != null && db.Items.Any(i => i.SeriesId == s.Id && i.MetadataFetchedAt == null && (i.MetadataCheckedAt == null || i.MetadataCheckedAt < week)))))
                 .OrderBy(s => s.SortName).Select(s => s.Id).ToListAsync(ct);
         if (ids.Count == 0) return;
 
@@ -576,8 +591,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
 
     // ================================================================== matching
 
-    private static bool Complete(Item i, Library lib) => i.Summary != null && i.Genres != null && i.Authors != null && i.Rating != null && (lib.Kind != LibraryKind.Audiobook || i.Narrators != null);
-    private static bool Complete(Series s) => s.Summary != null && s.Genres != null && s.Authors != null && s.Rating != null;
+    private static bool Complete(Item i, Library lib) => i.Summary != null && i.Genres != null && (i.Authors ?? i.Artists) != null && i.Rating != null && (lib.Kind != LibraryKind.Audiobook || i.Narrators != null);
+    private static bool Complete(Series s) => s.Summary != null && s.Genres != null && (s.Authors ?? s.Artists) != null && s.Rating != null;
     /// <summary>When something is missing and a source was refusing to answer, the entry comes back with the next pass and not in a week.</summary>
     private static DateTime Checked(bool complete, IEnumerable<IMetadataProvider> asked) =>
         complete || !asked.Any(p => p is ProviderBase { Paused: true }) ? DateTime.UtcNow : DateTime.UtcNow.AddDays(-400);
@@ -598,9 +613,10 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var fill = mode == RefreshMode.Missing && s.MetadataFetchedAt != null;
         await ApplyToSeries(db, s, h.Result, fill, replaceImages, ct);
         if (settings.GetBool("metadata.aggregate")) await AggregateSeries(db, s, h.Provider, h.Result, ct);
+        await NameAuthorAsync(s, lib, 2, ct);
         s.MetadataCheckedAt = Checked(Complete(s), order);
-        if (lib.Kind == LibraryKind.Podcast) await RefreshEpisodes(db, s, mode, ct);
         await SaveSeries(db, s, ct);
+        if (lib.Kind == LibraryKind.Podcast) await RefreshEpisodes(db, s, mode, replaceImages, ct);
         return true;
     }
 
@@ -621,6 +637,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         // Files with their own metadata (metadata.json, OPF, ComicInfo) keep it on the first match when the library prefers local metadata.
         var fill = mode == RefreshMode.Missing && (i.MetadataFetchedAt != null || (lib.UseLocalMetadata && i.Summary != null));
         await ApplyToItem(db, i, h.Result, fill, replaceImages, ct);
+        await NameAuthorAsync(i, lib, 2, ct);
         if (settings.GetBool("metadata.aggregate")) await AggregateItem(db, i, h.Provider, h.Result, ct);
         i.MetadataCheckedAt = Checked(Complete(i, lib), order);
         await FollowItem(db, i, fill, ct);
@@ -838,8 +855,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         // A summary that is not in the language of the library gives way to one that is.
         if (r.Summary != null && fill && Foreign(s.Summary, s.Sources, s.LockedFields, s.Library) && !TextLanguage.IsNot(r.Summary, LanguageOf(s.Library))) { s.Summary = r.Summary; origins.From("summary"); }
         else if (r.Summary != null && Can("summary", s.Summary)) s.Summary = r.Summary;
-        var people = r.Authors.Concat(r.Artists).ToList();
-        if (people.Count > 0 && Can("authors", s.Authors)) s.Authors = Join(people);
+        if (r.Authors.Count > 0 && (Can("authors", s.Authors) || Mixed("authors", s.Authors, r, locked))) { s.Authors = Join(r.Authors); origins.From("authors"); }
+        else if (r.Authors.Count == 0 && r.Artists.Count > 0 && !fill && !locked.Contains("authors") && Names.Split(s.Authors, false).All(n => r.Artists.Any(a => Names.KeyOf(a) == Names.KeyOf(n)))) s.Authors = null;
+        if (r.Artists.Count > 0 && Can("artists", s.Artists)) s.Artists = Join(r.Artists);
         if (r.Narrators.Count > 0 && Can("narrators", s.Narrators)) s.Narrators = Join(r.Narrators);
         if (r.Genres.Count > 0 && Can("genres", s.Genres)) s.Genres = Join(GenreNames.Clean(r.Genres).Take(8));
         if (r.Tags.Count > 0 && Can("tags", s.Tags)) s.Tags = Join(r.Tags.Take(12));
@@ -868,6 +886,14 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         s.MetadataFetchedAt = DateTime.UtcNow;
     }
 
+    /// <summary>Until 2.2 those who drew were written with the authors: an answer that knows who did what puts them in their place.</summary>
+    private static bool Mixed(string field, string? current, MetadataResult r, HashSet<string> locked)
+    {
+        if (locked.Contains(field) || r.Authors.Count == 0 || r.Artists.Count == 0) return false;
+        var here = Names.Split(current, false).Select(Names.KeyOf).ToHashSet();
+        return here.Count > r.Authors.Count && here.SetEquals(r.Authors.Concat(r.Artists).Select(Names.KeyOf));
+    }
+
     /// <summary>The wide picture of an answer that may be taken.</summary>
     private RemoteImage? Wide(MetadataResult r) => r.Images.FirstOrDefault(x => x.Kind is ImageKind.Backdrop or ImageKind.Banner && Allowed(x));
 
@@ -882,8 +908,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (r.Summary != null && fill && Foreign(i.Summary, i.Sources, i.LockedFields, i.Series?.Library) && !TextLanguage.IsNot(r.Summary, LanguageOf(i.Series?.Library))) { i.Summary = r.Summary; origins.From("summary"); }
         else if (r.Summary != null && Can("summary", i.Summary)) i.Summary = r.Summary;
         // Shops name the translator, the narrator and the preface along with the author: when the file already knows the author, a longer list is not better.
-        var names = r.Authors.Concat(r.Artists).ToList();
-        if (names.Count > 0 && !(SameAuthor(i.Authors, string.Join(' ', names)) == true && names.Count > i.Authors!.Split(',').Length) && Can("authors", i.Authors)) i.Authors = Join(names);
+        var names = r.Authors;
+        if (names.Count > 0 && !(SameAuthor(i.Authors, string.Join(' ', names)) == true && names.Count > i.Authors!.Split(',').Length) && (Can("authors", i.Authors) || Mixed("authors", i.Authors, r, locked))) { i.Authors = Join(names); origins.From("authors"); }
+        if (r.Artists.Count > 0 && Can("artists", i.Artists)) i.Artists = Join(r.Artists);
         if (r.Narrators.Count > 0 && Can("narrators", i.Narrators)) i.Narrators = Join(r.Narrators);
         if (r.Genres.Count > 0 && Can("genres", i.Genres)) i.Genres = Join(GenreNames.Clean(r.Genres).Take(6));
         if (r.Tags.Count > 0 && Can("tags", i.Tags)) i.Tags = Join(r.Tags.Take(12));
@@ -950,7 +977,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (Can("summary", s.Summary) && First(b => b.Summary) is { } summary) s.Summary = summary;
         if (Can("genres", s.Genres) && All(b => b.Genres, 8) is { } genres) s.Genres = genres;
         if (Can("tags", s.Tags) && All(b => b.Tags, 12) is { } tags) s.Tags = tags;
-        if (Can("authors", s.Authors) && All(b => b.Authors, 6) is { } authors) s.Authors = authors;
+        if (Can("authors", s.Authors) && (All(b => b.Authors, 6) is { } authors || count == 1)) s.Authors = All(b => b.Authors, 6);
+        if (Can("artists", s.Artists) && (All(b => b.Artists, 6) is not null || count == 1)) s.Artists = All(b => b.Artists, 6);
         if (Can("narrators", s.Narrators) && All(b => b.Narrators, 6) is { } narrators) s.Narrators = narrators;
         if (Can("publisher", s.Publisher) && First(b => b.Publisher) is { } publisher) s.Publisher = publisher;
         if (Can("language", s.Language) && First(b => b.Language) is { } language) s.Language = language;
@@ -968,39 +996,19 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         s.UpdatedAt = DateTime.UtcNow;
     }
 
-    /// <summary>Podcast episodes take their notes and dates from the show's RSS feed, matched by title.</summary>
-    private async Task RefreshEpisodes(AppDb db, Series s, RefreshMode mode, CancellationToken ct)
-    {
-        if (ParseIds(s.ProviderIds).GetValueOrDefault("rss") is not { } feed) return;
-        var episodes = await rss.EpisodesAsync(feed, ct);
-        if (episodes.Count == 0) return;
-        var byTitle = episodes.GroupBy(e => NameParser.Normalize(e.Title)).ToDictionary(g => g.Key, g => g.First());
-        foreach (var i in await db.Items.Where(x => x.SeriesId == s.Id).ToListAsync(ct))
-        {
-            var keys = new[] { i.Title, Path.GetFileNameWithoutExtension(i.FileName) }.Where(k => k != null).Select(k => NameParser.Normalize(k)).ToList();
-            var ep = keys.Select(k => byTitle.GetValueOrDefault(k)).FirstOrDefault(e => e != null)
-                ?? episodes.FirstOrDefault(e => keys.Any(k => k.Length > 6 && NameParser.Normalize(e.Title).Contains(k)));
-            if (ep == null) continue;
-            var fill = mode == RefreshMode.Missing && i.MetadataFetchedAt != null;
-            var locked = Locks(i.LockedFields);
-            if (ep.Summary != null && !locked.Contains("summary") && (!fill || i.Summary == null)) i.Summary = ep.Summary;
-            if (!locked.Contains("title") && (!fill || i.Title == null)) i.Title = ep.Title;
-            if (ep.PublishedAt != null) i.PublishedAt = ep.PublishedAt;
-            var ids = ParseIds(i.ProviderIds);
-            if (ep.Guid != null) ids["guid"] = ep.Guid;
-            i.ProviderIds = JsonSerializer.Serialize(ids);
-            i.MetadataFetchedAt = DateTime.UtcNow;
-        }
-    }
-
     private async Task SaveSeries(AppDb db, Series s, CancellationToken ct)
     {
+        Settle(s);
+        await SaveAroundAsync(db, ct);
+    }
+
+    private static void Settle(Series s)
+    {
         // Keep what the scanner put in the search text (item titles, umbrella folder) and add the new names and people.
-        var words = NameParser.Normalize($"{s.Name} {s.OriginalName} {s.Authors} {s.Narrators} {s.SearchText}").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var words = NameParser.Normalize($"{s.Name} {s.OriginalName} {s.Authors} {s.Artists} {s.Narrators} {s.SearchText}").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         s.SortName = NameParser.SortName(s.Name);
         s.SearchText = string.Join(' ', words.Distinct());
         s.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(ct);
     }
 
     // ================================================================== ids and links
@@ -1052,6 +1060,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     public static readonly Dictionary<string, (string Name, string? Url)> OtherSites = new()
     {
         ["isbn"] = ("ISBN", "https://openlibrary.org/isbn/{id}"),
+        ["episode"] = ("Page de l'épisode", "{id}"),
         ["mal"] = ("MyAnimeList", "https://myanimelist.net/manga/{id}"),
         ["mangaupdates"] = ("MangaUpdates", "https://www.mangaupdates.com/series/{id}"),
         ["goodreads"] = ("Goodreads", "https://www.goodreads.com/work/editions/{id}"),

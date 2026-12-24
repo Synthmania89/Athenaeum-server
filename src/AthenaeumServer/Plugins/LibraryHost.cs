@@ -107,7 +107,7 @@ public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQu
     {
         var asin = Ids(i.ProviderIds).GetValueOrDefault("audible");
         var s = i.Series!;
-        return new HostBook(i.Id, s.Id, i.LibraryId, (MediaKind)(int)s.Library!.Kind, i.Title ?? s.Name, s.Name, i.Number, i.Authors ?? s.Authors, i.Narrators ?? s.Narrators,
+        return new HostBook(i.Id, s.Id, i.LibraryId, (MediaKind)(int)s.Library!.Kind, i.Title ?? s.Name, s.Name, i.Number, i.Authors ?? s.Authors ?? i.Artists ?? s.Artists, i.Narrators ?? s.Narrators,
             i.Publisher ?? s.Publisher, i.Language ?? s.Language, i.Isbn, asin, i.Year ?? s.Year, i.Summary, i.Path) { Adult = s.Adult == true || s.Library.Adult };
     }
 }

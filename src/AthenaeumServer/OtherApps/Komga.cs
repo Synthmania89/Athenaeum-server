@@ -120,7 +120,7 @@ public static class Komga
         v1.MapGet("/genres", async (HttpContext ctx, Shelf shelf, CancellationToken ct) => Results.Ok(await Words(shelf, ctx.User.UserId(), s => s.Genres, ct)));
         v1.MapGet("/tags", async (HttpContext ctx, Shelf shelf, CancellationToken ct) => Results.Ok(await Words(shelf, ctx.User.UserId(), s => s.Tags, ct)));
         v1.MapGet("/publishers", async (HttpContext ctx, Shelf shelf, CancellationToken ct) => Results.Ok((await shelf.Series(ctx.User.UserId(), Kinds).Where(s => s.Publisher != null).Select(s => s.Publisher!).Distinct().ToListAsync(ct)).Order(StringComparer.OrdinalIgnoreCase)));
-        v1.MapGet("/authors", async (HttpContext ctx, Shelf shelf, CancellationToken ct) => Results.Ok((await Words(shelf, ctx.User.UserId(), s => s.Authors, ct)).Select(n => new { name = n, role = "writer" })));
+        v1.MapGet("/authors", async (HttpContext ctx, Shelf shelf, CancellationToken ct) => Results.Ok(((await Words(shelf, ctx.User.UserId(), s => s.Authors, ct)).Concat(await Words(shelf, ctx.User.UserId(), s => s.Artists, ct)).Distinct()).Select(n => new { name = n, role = "writer" })));
         // Collections and reading lists do not exist here.
         foreach (var path in new[] { "/collections", "/readlists" }) v1.MapGet(path, () => Results.Ok(Pages(Array.Empty<object>(), 0, 20, 0)));
     }
@@ -178,7 +178,7 @@ public static class Komga
             "genre" => (s, _) => Has(s.Genres, value),
             "tag" => (s, _) => Has(s.Tags, value),
             "publisher" => (s, _) => string.Equals(s.Publisher, value, StringComparison.OrdinalIgnoreCase),
-            "author" => (s, _) => Has(s.Authors, value),
+            "author" => (s, _) => Has(s.Authors, value) || Has(s.Artists, value),
             "collectionId" => (_, _) => false,
             _ => null,
         };
@@ -275,7 +275,7 @@ public static class Komga
     private static string Iso(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
     private static string[] List(string? s) => (s ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
     private static string Status(Series s) => s.Status switch { "ended" or "completed" => "ENDED", "hiatus" => "HIATUS", "cancelled" => "ABANDONED", _ => "ONGOING" };
-    private static object[] People(string? names) => List(names).Select(n => (object)new { name = n, role = "writer" }).ToArray();
+    private static object[] People(string? names, string? artists) => List(names).Select(n => (object)new { name = n, role = "writer" }).Concat(List(artists).Select(n => new { name = n, role = "penciller" })).ToArray();
 
     private static object View(Series s, (int Read, int Reading) state) => new
     {
@@ -288,7 +288,7 @@ public static class Komga
             ageRating = s.Adult == true ? 18 : (int?)null, ageRatingLock = false, language = s.Language is { Length: >= 2 and <= 5 } l ? l : "", languageLock = false, genres = List(s.Genres), genresLock = false, tags = List(s.Tags), tagsLock = false,
             totalBookCount = (int?)null, totalBookCountLock = false, sharingLabels = Array.Empty<string>(), sharingLabelsLock = false, links = Array.Empty<object>(), linksLock = false, alternateTitles = Array.Empty<object>(), alternateTitlesLock = false,
         },
-        booksMetadata = new { authors = People(s.Authors), tags = Array.Empty<string>(), releaseDate = s.Year is > 0 ? $"{s.Year:0000}-01-01" : null, summary = "", summaryNumber = "", created = Iso(s.AddedAt), lastModified = Iso(s.UpdatedAt) },
+        booksMetadata = new { authors = People(s.Authors, s.Artists), tags = Array.Empty<string>(), releaseDate = s.Year is > 0 ? $"{s.Year:0000}-01-01" : null, summary = "", summaryNumber = "", created = Iso(s.AddedAt), lastModified = Iso(s.UpdatedAt) },
     };
 
     private static object View(Item i, Series s, double number, Progress? p)
@@ -304,7 +304,7 @@ public static class Komga
             {
                 title = i.Title is { Length: > 0 } t && t != s.Name ? t : i.Number != null || i.NumberLabel != null ? kind + label : Path.GetFileNameWithoutExtension(i.FileName), titleLock = false, summary = i.Summary ?? "", summaryLock = false,
                 number = label, numberLock = false, numberSort = (float)number, numberSortLock = false, releaseDate = i.Year is > 0 ? $"{i.Year:0000}-01-01" : null, releaseDateLock = false,
-                authors = People(i.Authors ?? s.Authors), authorsLock = false, tags = List(i.Tags), tagsLock = false, isbn = i.Isbn ?? "", isbnLock = false, links = Array.Empty<object>(), linksLock = false, created = Iso(i.AddedAt), lastModified = Iso(i.UpdatedAt),
+                authors = People(i.Authors ?? s.Authors, i.Artists ?? s.Artists), authorsLock = false, tags = List(i.Tags), tagsLock = false, isbn = i.Isbn ?? "", isbnLock = false, links = Array.Empty<object>(), linksLock = false, created = Iso(i.AddedAt), lastModified = Iso(i.UpdatedAt),
             },
             readProgress = p == null || p.Percent <= 0 && !p.Finished ? null : new { page = p.Finished ? i.PageCount : p.Page + 1, completed = p.Finished, readDate = Iso(p.UpdatedAt), created = Iso(p.UpdatedAt), lastModified = Iso(p.UpdatedAt), deviceId = "", deviceName = "" },
             deleted = false, fileHash = "", oneshot = s.ItemCount == 1,

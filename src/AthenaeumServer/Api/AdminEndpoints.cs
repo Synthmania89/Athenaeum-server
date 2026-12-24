@@ -167,9 +167,9 @@ public static class AdminEndpoints
         // ---------------- metadata editing
         // Edited fields are locked automatically, so rescans and metadata refreshes keep them.
         // Send lockedFields to set the locks explicitly instead.
-        admin.MapPut("/series/{id:int}", async (int id, SeriesEditInput input, AppDb db, CancellationToken ct) =>
+        admin.MapPut("/series/{id:int}", async (int id, SeriesEditInput input, AppDb db, Metadata.CatalogService catalog, CancellationToken ct) =>
         {
-            var s = await db.Series.FindAsync([id], ct);
+            var s = await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null) return Results.NotFound();
             var locks = Locks(s.LockedFields);
             void Set<T>(string field, T? value, Func<T?> get, Action<T?> set)
@@ -181,8 +181,6 @@ public static class AdminEndpoints
             Set("name", input.Name?.Trim(), () => s.Name, v => { s.Name = v!; s.SortName = NameParser.SortName(v!); });
             Set("originalName", input.OriginalName, () => s.OriginalName ?? "", v => s.OriginalName = NullIfEmpty(v!));
             Set("summary", input.Summary, () => s.Summary ?? "", v => s.Summary = NullIfEmpty(v!));
-            Set("authors", input.Authors, () => s.Authors ?? "", v => s.Authors = NullIfEmpty(v!));
-            Set("narrators", input.Narrators, () => s.Narrators ?? "", v => s.Narrators = NullIfEmpty(v!));
             Set("genres", input.Genres, () => s.Genres ?? "", v => s.Genres = NullIfEmpty(v!));
             Set("tags", input.Tags, () => s.Tags ?? "", v => s.Tags = NullIfEmpty(v!));
             Set("publisher", input.Publisher, () => s.Publisher ?? "", v => s.Publisher = NullIfEmpty(v!));
@@ -194,14 +192,18 @@ public static class AdminEndpoints
             if (input.Origin != null) s.Origin = input.Origin is { Length: 2 } o ? o.ToLowerInvariant() : null;
             if (input.ReadingMode != null) s.ReadingMode = Media.Reading.Clean(input.ReadingMode);
             s.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
-            s.SearchText = string.Join(' ', NameParser.Normalize($"{s.Name} {s.OriginalName} {s.Authors} {s.Narrators} {s.SearchText}").Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct());
+            s.SearchText = string.Join(' ', NameParser.Normalize($"{s.Name} {s.OriginalName} {input.Authors ?? s.Authors} {input.Artists ?? s.Artists} {s.Narrators} {s.SearchText}").Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct());
+            var people = false;
+            foreach (var (field, value, now) in new[] { ("authors", input.Authors, s.Authors), ("artists", input.Artists, s.Artists), ("narrators", input.Narrators, s.Narrators) })
+                if (value != null && value != (now ?? "")) { await Metadata.MetadataService.WriteAsync(db, s, null, field, NullIfEmpty(value), ct); people = true; }
             await db.SaveChangesAsync(ct);
+            if (people) await catalog.IndexNowAsync(id, CancellationToken.None);
             return Results.NoContent();
         });
 
-        admin.MapPut("/items/{id:int}", async (int id, ItemEditInput input, AppDb db, IMemoryCache cache, CancellationToken ct) =>
+        admin.MapPut("/items/{id:int}", async (int id, ItemEditInput input, AppDb db, IMemoryCache cache, Metadata.CatalogService catalog, CancellationToken ct) =>
         {
-            var i = await db.Items.FindAsync([id], ct);
+            var i = await db.Items.Include(x => x.Series).ThenInclude(x => x!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (i == null) return Results.NotFound();
             var locks = Locks(i.LockedFields);
             void Set(string field, string? value, string? current, Action<string?> set)
@@ -212,8 +214,6 @@ public static class AdminEndpoints
             }
             Set("title", input.Title, i.Title, v => i.Title = v);
             Set("summary", input.Summary, i.Summary, v => i.Summary = v);
-            Set("authors", input.Authors, i.Authors, v => i.Authors = v);
-            Set("narrators", input.Narrators, i.Narrators, v => i.Narrators = v);
             Set("genres", input.Genres, i.Genres, v => i.Genres = v);
             Set("publisher", input.Publisher, i.Publisher, v => i.Publisher = v);
             Set("language", input.Language, i.Language, v => i.Language = v);
@@ -223,7 +223,11 @@ public static class AdminEndpoints
             if (input.Year != null && input.Year != (i.Year ?? 0)) { i.Year = input.Year == 0 ? null : input.Year; locks.Add("year"); }
             if (input.Number != null && input.Number != i.Number) { i.Number = input.Number < 0 ? null : input.Number; i.NumberKind = input.NumberKind ?? i.NumberKind; locks.Add("number"); }
             i.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
+            var people = false;
+            foreach (var (field, value, now) in new[] { ("authors", input.Authors, i.Authors), ("artists", input.Artists, i.Artists), ("narrators", input.Narrators, i.Narrators), ("guests", input.Guests, i.Guests) })
+                if (value != null && value != (now ?? "")) { await Metadata.MetadataService.WriteAsync(db, i.Series!, i, field, NullIfEmpty(value), ct); people = true; }
             await db.SaveChangesAsync(ct);
+            if (people) await catalog.IndexNowAsync(i.SeriesId, CancellationToken.None);
             cache.Remove($"item:{id}");
             return Results.NoContent();
         });

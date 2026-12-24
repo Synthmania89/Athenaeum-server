@@ -172,10 +172,50 @@ public interface IEditionProvider
     Task<IReadOnlyList<EditionInfo>> GetEditionsAsync(string externalId, CancellationToken ct);
 }
 
-/// <summary>Who to look for: a name, what they did ("author", "narrator"), and books they are known for, to tell two people of the same name apart (server 2.2).</summary>
-public record PersonQuery(string Name, string Role, IReadOnlyList<string> Titles, string? Language = null, IReadOnlyDictionary<string, string>? Ids = null);
+/// <summary>
+/// Who to look for: a name, what they did ("author", "narrator"; since server 2.3 also "artist", and "host" and "guest" of a podcast), and books they
+/// are known for, to tell two people of the same name apart (server 2.2).
+/// </summary>
+public record PersonQuery(string Name, string Role, IReadOnlyList<string> Titles, string? Language = null, IReadOnlyDictionary<string, string>? Ids = null)
+{
+    /// <summary>What the notes of an episode say of them: "Matt McCusker is a comedian, writer and actor" (server 2.3).</summary>
+    public string? About { get; init; }
+}
 
-/// <summary>An author or a narrator (server 2.2).</summary>
+/// <summary>One episode of a podcast to look for (server 2.3).</summary>
+public record EpisodeQuery(string Show, string Title)
+{
+    /// <summary>Address of the feed of the show, when it is known, and the ids of the show at the sources.</summary>
+    public string? Feed { get; init; }
+    public IReadOnlyDictionary<string, string> ShowIds { get; init; } = new Dictionary<string, string>();
+    public DateTime? PublishedAt { get; init; }
+    /// <summary>Seconds.</summary>
+    public double Duration { get; init; }
+}
+
+/// <summary>One episode of a podcast, as a source describes it (server 2.3).</summary>
+public record EpisodeResult(string Provider, string ExternalId, string Title)
+{
+    public string? Show { get; init; }
+    public string? Feed { get; init; }
+    public string? Guid { get; init; }
+    public string? Summary { get; init; }
+    public DateTime? PublishedAt { get; init; }
+    public double? Duration { get; init; }
+    /// <summary>Its own picture. Not that of the show.</summary>
+    public string? Image { get; init; }
+    public string? Url { get; init; }
+    public IReadOnlyList<string> Hosts { get; init; } = [];
+    public IReadOnlyList<string> Guests { get; init; } = [];
+}
+
+/// <summary>Optional: a source that knows single episodes of podcasts (server 2.3).</summary>
+public interface IEpisodeProvider
+{
+    Task<IReadOnlyList<EpisodeResult>> FindEpisodesAsync(EpisodeQuery query, CancellationToken ct);
+}
+
+/// <summary>An author, an artist, a narrator, a host or a guest (server 2.2).</summary>
 public record PersonInfo(string Provider, string ExternalId, string Name)
 {
     public string? Summary { get; init; }
@@ -193,6 +233,28 @@ public record PersonInfo(string Provider, string ExternalId, string Name)
 public interface IPersonProvider
 {
     Task<PersonInfo?> FindPersonAsync(PersonQuery query, CancellationToken ct);
+}
+
+/// <summary>Somebody a source knows under a name. The administrator chooses, so a source gives all those it has (server 2.3).</summary>
+public record PersonCandidate(string Provider, string ExternalId, string Name)
+{
+    /// <summary>A few words: "British author and illustrator".</summary>
+    public string? Description { get; init; }
+    public int? Born { get; init; }
+    public int? Died { get; init; }
+    /// <summary>Address of a small picture, shown in the list only.</summary>
+    public string? Portrait { get; init; }
+    public string? Url { get; init; }
+    /// <summary>How many books it has of them, and one they are known for.</summary>
+    public int? Books { get; init; }
+    public string? KnownFor { get; init; }
+    public IReadOnlyDictionary<string, string> OtherIds { get; init; } = new Dictionary<string, string>();
+}
+
+/// <summary>Optional: a source in which people can be searched for by name (server 2.3).</summary>
+public interface IPersonSearch
+{
+    Task<IReadOnlyList<PersonCandidate>> SearchPeopleAsync(string name, CancellationToken ct);
 }
 
 /// <summary>May a business use what the source gives? Ask: only with an agreement of the source. Unknown: it says nothing.</summary>
@@ -260,6 +322,9 @@ public record HostBook(int Id, int SeriesId, int LibraryId, MediaKind Kind, stri
 {
     /// <summary>18+ content (server 1.6.2). Do not show it to an account without checking its rights.</summary>
     public bool Adult { get; init; }
+    /// <summary>Who drew it, and the guests of a podcast episode (server 2.3).</summary>
+    public string? Artists { get; init; }
+    public string? Guests { get; init; }
 }
 
 public record HostBookPage(IReadOnlyList<HostBook> Books, int Total);

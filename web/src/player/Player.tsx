@@ -6,6 +6,7 @@ import { formatDuration, img, itemLabel, trackUrl, type ItemDetail } from '../ap
 import { useMe } from '../auth'
 import { LinkDialog, useCompanions, useReadAndListen } from '../components/ReadListen'
 import { freshItem, saveProgress } from '../progress'
+import { holdThemeSong, stopThemeSong } from '../themeSong'
 import { savePref } from '../userPrefs'
 import { t } from '../i18n'
 import { bindPlayer, emit, ext, useExt } from '../ext'
@@ -147,8 +148,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!a) return
     const onTime = () => { setPosition((tracks[track]?.offset ?? 0) + a.currentTime); sync() }
     const onMeta = () => { if (pendingSeek.current != null) { a.currentTime = pendingSeek.current; pendingSeek.current = null } a.playbackRate = rate }
-    const onPlay = () => setPlaying(true)
-    const onPause = () => { setPlaying(false); sync(true) }
+    // An audiobook, a podcast: the music of the page gives way, whatever started them.
+    const onPlay = () => { setPlaying(true); holdThemeSong('player', true) }
+    const onPause = () => { setPlaying(false); sync(true); holdThemeSong('player', false) }
     const onEnded = () => {
       if (track < tracks.length - 1) loadTrack(track + 1, 0, true)
       else { setPlaying(false); sync(true) }
@@ -194,6 +196,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const play = useCallback((next: ItemDetail, from?: number) => {
     const a = audio.current
     if (!a) return
+    // At the click, without waiting for the first sound.
+    stopThemeSong(220)
     if (item && item.card.id === next.card.id && from == null) { ensureGraph(); void graph.current?.ctx.resume(); void a.play(); return }
     sync(true)
     setItem(next)

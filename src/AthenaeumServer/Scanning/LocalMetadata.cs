@@ -9,6 +9,7 @@ public record LocalMeta
     public string? Title { get; init; }
     public string? Subtitle { get; init; }
     public List<string> Authors { get; init; } = [];
+    public List<string> Artists { get; init; } = [];
     public List<string> Narrators { get; init; } = [];
     public string? Series { get; init; }
     public double? SeriesIndex { get; init; }
@@ -87,7 +88,7 @@ public static class LocalMetadata
 
             return new LocalMeta
             {
-                Title = S("title"), Subtitle = S("subtitle"), Authors = L("authors"), Narrators = L("narrators"),
+                Title = S("title"), Subtitle = S("subtitle"), Authors = L("authors"), Artists = L("artists"), Narrators = L("narrators"),
                 Series = series, SeriesIndex = seq, Genres = L("genres"), Tags = L("tags"), Year = year,
                 Publisher = S("publisher"), Description = Metadata.ProviderBase.Plain(S("description")), Isbn = S("isbn"), Asin = S("asin"), Language = S("language"),
                 Chapters = chapters,
@@ -112,11 +113,35 @@ public static class LocalMetadata
             if (desc != null) desc = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(desc, "<[^>]+>", " ")).Trim();
             return new LocalMeta
             {
-                Title = D("title"), Authors = Ds("creator"), Description = desc, Publisher = D("publisher"), Language = D("language"),
+                Title = D("title"), Authors = Opf.Authors(meta), Artists = Opf.Artists(meta), Description = desc, Publisher = D("publisher"), Language = D("language"),
                 Year = year, Genres = Ds("subject"), Series = M("calibre:series"),
                 SeriesIndex = double.TryParse(M("calibre:series_index"), NumberStyles.Float, CultureInfo.InvariantCulture, out var si) ? si : null,
             };
         }
         catch { return null; }
     }
+}
+
+/// <summary>
+/// The people of a package document. "creator" and "contributor" may say what they did, with the codes of the Library of Congress: "ill" drew it,
+/// "nrt" reads it, "trl" translated it. In EPUB 2 it is an attribute, in EPUB 3 another element that points to the first.
+/// </summary>
+public static class Opf
+{
+    private static readonly string[] Writers = ["", "aut", "aqt", "cre", "edt", "com", "lyr", "aui"], Drawers = ["ill", "art", "clr", "cov", "pht", "drm", "penciller", "inker"];
+    private static List<(string Name, string Role)> People(XElement meta, string element)
+    {
+        var refined = meta.Elements().Where(e => e.Name.LocalName == "meta" && (string?)e.Attribute("property") == "role" && e.Attribute("refines") != null)
+            .GroupBy(e => ((string)e.Attribute("refines")!).TrimStart('#')).ToDictionary(g => g.Key, g => g.First().Value.Trim().ToLowerInvariant());
+        return meta.Elements().Where(e => e.Name.LocalName == element && e.Name.NamespaceName == "http://purl.org/dc/elements/1.1/" && e.Value.Trim().Length > 0)
+            .Select(e => (e.Value.Trim(), (e.Attributes().FirstOrDefault(a => a.Name.LocalName == "role")?.Value.Trim().ToLowerInvariant() ?? refined.GetValueOrDefault((string?)e.Attribute("id") ?? "-")) ?? "")).ToList();
+    }
+    public static List<string> Authors(XElement meta)
+    {
+        var all = People(meta, "creator");
+        var writers = all.Where(p => Writers.Contains(p.Role)).Select(p => p.Name).Distinct().ToList();
+        // Nobody wrote it: a picture book by its illustrator, or a role that nobody knows.
+        return writers.Count > 0 ? writers : all.Where(p => !Drawers.Contains(p.Role) && p.Role is not ("nrt" or "trl")).Select(p => p.Name).Distinct().ToList();
+    }
+    public static List<string> Artists(XElement meta) => People(meta, "creator").Concat(People(meta, "contributor")).Where(p => Drawers.Contains(p.Role)).Select(p => p.Name).Distinct().ToList();
 }

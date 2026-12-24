@@ -1,5 +1,46 @@
 # Changes
 
+## 2.3.0
+
+**The people behind your books**
+- **A face next to the title.** The author is now a badge at the top of the page, with their portrait: one tap opens their page. Portraits that are
+  found while you look at the page appear by themselves.
+- **Artists** have a place of their own: who drew the comic, who illustrated the book. They come from the sources, from `ComicInfo.xml` and from the
+  EPUB. Somebody who wrote and drew has one badge that says both.
+- **As many people as you want** on one book. **⋮ › Authors and artists**, or the **+** next to the badges: type a name, or choose it in the list of the
+  sources, with a portrait, dates and a known work. A name alone is fine, and *who it is* can be chosen later, like *Identify* for a book.
+- **A book found without its author gets one.** Some sources have several entries for a book, and some of those name nobody: the other entries with
+  the same title now say who wrote it, and an entry that names its author is offered first.
+- The badges are there at once after *Identify* or an edit. What you chose is saved at once too: the other sources complete it afterwards, even if
+  you close the page.
+
+**Podcasts: a page for each episode**
+- Each episode has **its own title, notes, date and picture**, from the feed of the show. The names of files are understood: with the name of the show
+  or without, `#1169`, `1169 -`, a date, underscores, or the code that a download adds.
+- An episode that the feed no longer lists is looked for in Apple Podcasts, and in Podcast Index if you gave it a key.
+- **Identify**, on an episode, finds that episode: by its name, its number or its guest.
+- **Hosts and guests** have badges and pages. Few feeds name the guests: Athenaeum reads them in the title and in the notes. It can miss some, and you
+  can add them by hand.
+
+**Music for the pages**
+- Put a `theme.mp3` (or `.ogg`, `.opus`, `.wav`, `.flac`, `.m4a`) in the folder of a series or of an audiobook, or send one with **⋮ › Add a theme
+  song**. It plays softly when the page opens.
+- It stops as soon as somebody reads or listens to something. A button on the page mutes it, and your profile has the switch and the volume.
+
+**Fixed**
+- Badges of authors could stay away for good when a book was identified while the server was reading the names.
+- *Identify* on an episode proposed shows, and copied the page of the show on the episode.
+- A book whose file had changed forgot its place in its series of books.
+
+**For plugins**
+- A source can be searched for people (`IPersonSearch`) and for episodes (`IEpisodeProvider`).
+
+**Good to know before you update**
+- Nothing to do: after the update, books that were found without an author and episodes that had the page of their show are repaired by
+  themselves, in the background.
+- Tried for real with eleven podcasts, among them one of 2,804 episodes, and with Open Library, Inventaire, Apple and the feeds. Wikidata and Podcast
+  Index were tested against stand-ins only.
+
 ## 2.2.0
 
 **Books and audiobooks get the page that films have**

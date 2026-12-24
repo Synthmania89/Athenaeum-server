@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { ExternalLink, Feather, ImageUp, ListFilter, Mic2, MoreVertical, Pencil, RefreshCw, Trash2, UserX } from 'lucide-react'
+import { Brush, ExternalLink, Feather, ImageUp, ListFilter, MessagesSquare, Mic2, MoreVertical, Pencil, RefreshCw, Trash2, UserSearch, UserX } from 'lucide-react'
 import { useDeferredValue, useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError, isSquare, type PersonCard, type PersonPage as PersonData, type Role } from '../api'
 import { useMe } from '../auth'
@@ -10,12 +10,16 @@ import { ItemPoster, SeriesPoster } from '../components/Cards'
 import { Owl } from '../components/Logo'
 import { Modal, Spinner, Toast } from '../components/Modal'
 import { PersonPoster, Portrait } from '../components/People'
+import { IdentifyPerson } from '../components/PeopleEditor'
 import { t } from '../i18n'
 import { img } from '../api'
 
-/** Everybody who wrote or reads the books that are here. */
+const TABS = { author: ['Auteurs', Feather], artist: ['Artistes', Brush], narrator: ['Narrateurs', Mic2], guest: ['Invités', MessagesSquare] } as const
+const DID: Record<Role, string> = { author: 'A écrit', artist: 'A dessiné', narrator: 'A lu', host: 'Anime', guest: 'Invité dans' }
+
+/** Everybody who made the books that are here. */
 export function PeoplePage() {
-  const [role, setRole] = useState<Role>(() => (sessionStorage.getItem('ath.people.role') === 'narrator' ? 'narrator' : 'author'))
+  const [role, setRole] = useState<Role>(() => { const r = sessionStorage.getItem('ath.people.role') as Role | null; return r && r in TABS ? r : 'author' })
   const [sort, setSort] = useState<'name' | 'books'>(() => (sessionStorage.getItem('ath.people.sort') === 'books' ? 'books' : 'name'))
   const [filter, setFilter] = useState('')
   const [many, setMany] = useState(120)
@@ -29,9 +33,9 @@ export function PeoplePage() {
   return (
     <div className="page max-w-[1900px]">
       <div className="mb-7 flex flex-wrap items-center gap-x-4 gap-y-4">
-        <h1 className="page-title me-auto">{t('Auteurs et narrateurs')}</h1>
+        <h1 className="page-title me-auto">{t('Auteurs, artistes et voix')}</h1>
         <div className="segments" role="tablist">
-          {([['author', t('Auteurs'), Feather], ['narrator', t('Narrateurs'), Mic2]] as const).map(([k, label, Icon]) => <button key={k} role="tab" aria-selected={role === k} onClick={() => setRole(k)}><Icon size={16} />{label}</button>)}
+          {(Object.entries(TABS) as [Role, (typeof TABS)[keyof typeof TABS]][]).map(([k, [label, Icon]]) => <button key={k} role="tab" aria-selected={role === k} onClick={() => setRole(k)}><Icon size={16} />{t(label)}</button>)}
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
           <div className="find min-w-0 flex-1 sm:w-56 sm:flex-none"><ListFilter size={16} /><input className="input" placeholder={t('Filtrer…')} aria-label={t('Filtrer…')} value={filter} onChange={e => setFilter(e.target.value)} /></div>
@@ -89,7 +93,7 @@ export function PersonPage() {
           const n = r.books.length + r.series.length
           return (
             <section key={r.role} className="mt-12">
-              <h2 className="sect-title mb-5">{r.role === 'narrator' ? t('A lu') : t('A écrit')}<small>{n}</small></h2>
+              <h2 className="sect-title mb-5">{t(DID[r.role])}<small>{n}</small></h2>
               <div className="flex flex-wrap gap-x-5 gap-y-7">
                 {r.series.map(s => <SeriesPoster key={`s${s.id}`} s={s} square={!!s.kind && isSquare(s.kind)} kind={s.kind ?? undefined} />)}
                 {r.books.map(b => <ItemPoster key={b.item.id} i={b.item} square={isSquare(b.kind)} kind={b.kind} seriesName={b.seriesName} />)}
@@ -108,9 +112,11 @@ function PersonMenu({ p }: { p: PersonData }) {
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [edit, setEdit] = useState(false)
+  const [who, setWho] = useState(false)
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const flash = (text: string, tone?: 'ok' | 'error') => { setToast({ text, tone }); setTimeout(() => setToast(null), 3500) }
-  const reload = () => { void qc.invalidateQueries({ queryKey: ['person', p.id] }); void qc.invalidateQueries({ queryKey: ['people'] }) }
+  // The badges on the pages of the books show the same face.
+  const reload = () => { for (const k of ['person', 'people', 'series', 'item']) void qc.invalidateQueries({ queryKey: [k] }) }
   const run = async (what: () => Promise<unknown>, done: string) => { setOpen(false); try { await what(); reload(); flash(done) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') } }
   const search = async (forget: boolean) => {
     setOpen(false); flash(t('Recherche…'))
@@ -125,15 +131,17 @@ function PersonMenu({ p }: { p: PersonData }) {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="glass absolute end-0 top-12 z-50 w-72 rounded-xl border border-line-dark p-2 text-start shadow-2xl fade-in">
+            {entry(<UserSearch size={17} />, t('Identifier'), () => { setOpen(false); setWho(true) })}
             {entry(<Pencil size={17} />, t('Modifier'), () => { setOpen(false); setEdit(true) })}
             <label className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-fg/10"><ImageUp size={17} />{t('Envoyer un portrait')}<input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) upload(f) }} /></label>
             {p.portrait && entry(<Trash2 size={17} />, t('Retirer le portrait'), () => void run(() => api.del(`api/admin/people/${p.id}/portrait`), t('Enregistré.')))}
             <div className="my-1 border-t border-line-dark" />
             {entry(<RefreshCw size={17} />, t('Chercher de nouveau'), () => void search(false))}
-            {entry(<UserX size={17} />, t('Ce n\'est pas la bonne personne'), () => void run(async () => { await api.put(`api/admin/people/${p.id}`, { summary: '', born: 0, died: 0, ids: {} }); if (p.portrait) await api.del(`api/admin/people/${p.id}/portrait`) }, t('Fiche vidée. Donnez son numéro Wikidata pour la remplir.')))}
+            {entry(<UserX size={17} />, t('Ce n\'est pas la bonne personne'), () => void run(async () => { await api.put(`api/admin/people/${p.id}`, { summary: '', born: 0, died: 0, ids: {} }); if (p.portrait) await api.del(`api/admin/people/${p.id}/portrait`) }, t('Fiche vidée. « Identifier » permet de choisir la bonne.')))}
           </div>
         </>
       )}
+      {who && <IdentifyPerson id={p.id} name={p.name} onClose={() => setWho(false)} onDone={found => { reload(); flash(found ? t('Fiche actualisée.') : t('Cette fiche n\'a ni photo ni biographie.'), found ? 'ok' : 'error') }} />}
       {edit && <PersonEdit p={p} onClose={() => setEdit(false)} onSaved={again => { setEdit(false); reload(); if (again) void search(false); else flash(t('Enregistré.')) }} />}
       {toast && <Toast text={toast.text} tone={toast.tone} />}
     </div>

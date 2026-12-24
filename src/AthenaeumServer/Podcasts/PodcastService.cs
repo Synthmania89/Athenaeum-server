@@ -251,6 +251,8 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
             foreach (var i in await db.Items.Where(i => i.SeriesId == series).OrderByDescending(i => i.PublishedAt).ToListAsync(ct)) i.SortKey = n++;
         }
         await db.SaveChangesAsync(ct);
+        // Their pictures and their guests are in the same feed.
+        foreach (var series in loose.Where(e => e.ItemId != null).Select(e => db.Items.Local.FirstOrDefault(i => i.Id == e.ItemId)?.SeriesId).OfType<int>().Distinct()) metadata.CompleteEpisodes(series);
         // The library may be reading the new files right now.
         return loose.Any(e => e.ItemId == null && e.Path != null && e.DownloadedAt > DateTime.UtcNow.AddMinutes(-10));
     }

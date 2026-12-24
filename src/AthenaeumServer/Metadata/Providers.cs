@@ -299,7 +299,7 @@ public class GoogleBooksProvider(IHttpClientFactory http, IPluginSettings settin
 // ============================================================================ Open Library (books, no key)
 
 public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<OpenLibraryProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1000)), IMetadataProvider, IMetadataImageProvider, IEditionProvider, IPersonProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(1000)), IMetadataProvider, IMetadataImageProvider, IEditionProvider, IPersonProvider, IPersonSearch
 {
     public string Key => "openlibrary";
     // One request a second, and the answers are kept: what they ask of programs that do not leave an address.
@@ -403,11 +403,27 @@ public class OpenLibraryProvider(IHttpClientFactory http, IPluginSettings settin
             };
         }).ToList();
 
+    public async Task<IReadOnlyList<PersonCandidate>> SearchPeopleAsync(string name, CancellationToken ct)
+    {
+        var doc = await GetJsonAsync($"{Services.OpenLibrary}/search/authors.json?limit=12&q={EscapeDataString(name)}", ct);
+        static int? Year(string? s) => s != null && System.Text.RegularExpressions.Regex.Match(s, @"\d{4}") is { Success: true } m ? int.Parse(m.Value) : null;
+        return doc == null ? [] : Arr(doc.RootElement, "docs").Where(d => Str(d, "key") != null && Str(d, "name") != null).Select(d =>
+        {
+            var id = Str(d, "key")!.Split('/')[^1];
+            return new PersonCandidate(Key, id, Str(d, "name")!)
+            {
+                Born = Year(Str(d, "birth_date")), Died = Year(Str(d, "death_date")), Books = Int(d, "work_count"), KnownFor = Str(d, "top_work"), Url = $"https://openlibrary.org/authors/{id}",
+                // Without a picture it answers 404, and the page shows the initials.
+                Portrait = $"{Services.OpenLibraryCovers}/a/olid/{id}-M.jpg?default=false",
+            };
+        }).OrderByDescending(p => p.Books ?? 0).ToList();
+    }
+
     /// <summary>Somebody by the books that are here: the title says which of the people of that name it is.</summary>
     public async Task<PersonInfo?> FindPersonAsync(PersonQuery q, CancellationToken ct)
     {
         var id = q.Ids?.GetValueOrDefault(Key);
-        if (id == null && q.Role != "narrator")
+        if (id == null && q.Role is not ("narrator" or "host" or "guest"))
             foreach (var title in q.Titles.Take(2))
             {
                 var found = await GetJsonAsync($"{Services.OpenLibrary}/search.json?title={EscapeDataString(title)}&author={EscapeDataString(q.Name)}&limit=5&fields=key,title,author_key,author_name", ct);
@@ -492,7 +508,7 @@ public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, 
 // ============================================================================ iTunes (books, audiobooks and podcasts, no key)
 
 public partial class ITunesProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<ITunesProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(3000)), IMetadataProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(3000)), IMetadataProvider, IEpisodeProvider
 {
     public string Key => "itunes";
     public override string Description => "Apple Books et Apple Podcasts : livres, livres audio et podcasts, avec résumés, notes et couvertures haute résolution. Sans clé.";
@@ -555,6 +571,30 @@ public partial class ITunesProvider(IHttpClientFactory http, IPluginSettings set
         };
     }
 
+    /// <summary>Single episodes, of any age: the directory is searched by the name of the show and that of the episode.</summary>
+    public async Task<IReadOnlyList<EpisodeResult>> FindEpisodesAsync(EpisodeQuery q, CancellationToken ct)
+    {
+        var words = $"{q.Show} {q.Title}".Trim();
+        var doc = await GetJsonAsync($"{Service}/search?term={EscapeDataString(words.Length > 150 ? words[..150] : words)}&media=podcast&entity=podcastEpisode&limit=25&country={Country}", ct);
+        // The shop of the country may not have the show.
+        if ((doc == null || !Arr(doc.RootElement, "results").Any()) && Country != "us") doc = await GetJsonAsync($"{Service}/search?term={EscapeDataString(words.Length > 150 ? words[..150] : words)}&media=podcast&entity=podcastEpisode&limit=25&country=us", ct);
+        if (doc == null) return [];
+        static string? Art(JsonElement r) => Str(r, "artworkUrl600") ?? Str(r, "artworkUrl160");
+        var all = Arr(doc.RootElement, "results").Where(r => Str(r, "trackId") != null).ToList();
+        // An episode without a picture has that of its show: the one several of them share.
+        var shared = all.GroupBy(r => (Str(r, "collectionId"), Art(r))).Where(g => g.Count() > 2).Select(g => g.Key.Item2).ToHashSet();
+        return all.Select(r =>
+        {
+            var art = Art(r) is { } own && !shared.Contains(own) ? own : null;
+            return new EpisodeResult(Key, Str(r, "trackId")!, Str(r, "trackName") ?? "?")
+            {
+                Show = Str(r, "collectionName"), Feed = Str(r, "feedUrl"), Guid = Str(r, "episodeGuid"), Summary = Podcasts.EpisodeText.WithoutAds(Plain(Str(r, "description") ?? Str(r, "shortDescription"))),
+                PublishedAt = DateTimeOffset.TryParse(Str(r, "releaseDate"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d.UtcDateTime : null,
+                Duration = Json.Number(Str(r, "trackTimeMillis")) is { } ms ? ms / 1000 : null, Image = art?.Replace("600x600bb", "1200x1200bb").Replace("160x160bb", "1200x1200bb"), Url = Str(r, "trackViewUrl"),
+            };
+        }).ToList();
+    }
+
     [System.Text.RegularExpressions.GeneratedRegex(@"[\s,:\-(]+(?:vol(?:ume)?\.?|tome|t\.?|book|livre|band|tomo|#|n°|issue|том)\s*(\d+|one|un|first)\b.*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex Volume();
 
@@ -563,14 +603,21 @@ public partial class ITunesProvider(IHttpClientFactory http, IPluginSettings set
 
 // ============================================================================ RSS feed (podcasts, no key)
 
-public record FeedEpisode(string Title, string? Guid, string? Summary, DateTime? PublishedAt, string? AudioUrl, string? ImageUrl, double? Duration);
+public record FeedEpisode(string Title, string? Guid, string? Summary, DateTime? PublishedAt, string? AudioUrl, string? ImageUrl, double? Duration)
+{
+    public string? Page { get; init; }
+    public List<string> Hosts { get; init; } = [];
+    public List<string> Guests { get; init; } = [];
+}
+/// <summary>A show and all its episodes, as the feed has them.</summary>
+public record FeedShow(string Title, string? Image, List<string> Hosts, List<FeedEpisode> Episodes);
 
 /// <summary>
 /// A podcast's own RSS feed: show description, author, categories, artwork, and every episode's
 /// notes and date. The external id is the feed URL (Apple's lookup gives it).
 /// </summary>
 public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<RssPodcastProvider> log)
-    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(500)), IMetadataProvider
+    : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(500)), IMetadataProvider, IEpisodeProvider
 {
     private static readonly System.Xml.Linq.XNamespace It = "http://www.itunes.com/dtds/podcast-1.0.dtd";
     public string Key => "rss";
@@ -600,7 +647,7 @@ public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings setting
             Provider = Key, ExternalId = feedUrl, Url = channel.Element("link")?.Value ?? feedUrl,
             Title = channel.Element("title")?.Value.Trim(),
             Summary = Plain(channel.Element(It + "summary")?.Value ?? channel.Element("description")?.Value),
-            Authors = channel.Element(It + "author")?.Value is { Length: > 0 } a ? [a.Trim()] : [],
+            Authors = Hosts(channel),
             Genres = channel.Descendants(It + "category").Select(c => c.Attribute("text")?.Value).Where(c => c != null).Select(c => c!).Distinct().Take(6).ToList(),
             Language = channel.Element("language")?.Value,
             Year = episodes.Select(e => Date(e.Element("pubDate")?.Value)).Where(d => d != null).Select(d => (int?)d!.Value.Year).DefaultIfEmpty(null).Min(),
@@ -627,19 +674,55 @@ public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings setting
             .Where(e => e.Banner || e.Ratio >= 1.5).OrderBy(e => e.Banner ? 0 : 1).Select(e => e.Url);
     }
 
-    public async Task<List<FeedEpisode>> EpisodesAsync(string feedUrl, CancellationToken ct)
+    /// <summary>The people of a show or of an episode (podcast:person, Podcasting 2.0). Without a role, they are hosts.</summary>
+    private static List<string> People(System.Xml.Linq.XElement e, bool guests) => e.Elements(Podcasting + "person")
+        .Where(p => (p.Attribute("group")?.Value.Trim().ToLowerInvariant() ?? "cast") == "cast" && (p.Attribute("role")?.Value.Trim().ToLowerInvariant() ?? "host") is var role && (guests ? role == "guest" : role is "host" or "co-host" or "guest host"))
+        .Select(p => p.Value.Trim()).Where(n => n.Length is > 1 and < 80).Distinct().Take(8).ToList();
+
+    private static List<string> Hosts(System.Xml.Linq.XElement channel) =>
+        People(channel, false) is { Count: > 0 } named ? named : channel.Element(It + "author")?.Value.Trim() is { Length: > 0 } a ? [a] : [];
+
+    /// <summary>The last download: a show of three thousand episodes is several megabytes, and a dialog asks for it more than once.</summary>
+    private sealed record Kept(string Url, DateTime At, FeedShow Show);
+    private volatile Kept? _last;
+
+    /// <summary>Everything the feed says. Null: it does not answer, or it is not a feed.</summary>
+    public async Task<FeedShow?> ShowAsync(string feedUrl, CancellationToken ct)
     {
+        if (_last is { } l && l.Url == feedUrl && l.At > DateTime.UtcNow.AddMinutes(-5)) return l.Show;
         var channel = await ChannelAsync(feedUrl, ct);
-        if (channel == null) return [];
-        return channel.Elements("item").Select(e => new FeedEpisode(
-            e.Element("title")?.Value.Trim() ?? "",
-            e.Element("guid")?.Value,
-            Plain(e.Element(It + "summary")?.Value ?? e.Element("description")?.Value),
+        if (channel == null) return null;
+        System.Xml.Linq.XNamespace content = "http://purl.org/rss/1.0/modules/content/";
+        var image = channel.Element(It + "image")?.Attribute("href")?.Value ?? channel.Element("image")?.Element("url")?.Value;
+        var show = new FeedShow(channel.Element("title")?.Value.Trim() ?? "", image, Hosts(channel), channel.Elements("item").Select(e => new FeedEpisode(
+            e.Element("title")?.Value.Trim() ?? e.Element(It + "title")?.Value.Trim() ?? "",
+            e.Element("guid")?.Value.Trim(),
+            // The notes are in one of these, and the others have the beginning of them.
+            Podcasts.EpisodeText.WithoutAds(new[] { e.Element(content + "encoded")?.Value, e.Element("description")?.Value, e.Element(It + "summary")?.Value }.Select(Plain).OfType<string>().OrderByDescending(x => Math.Min(x.Length, 8000)).FirstOrDefault()),
             Date(e.Element("pubDate")?.Value),
             e.Element("enclosure")?.Attribute("url")?.Value,
-            e.Element(It + "image")?.Attribute("href")?.Value,
-            Seconds(e.Element(It + "duration")?.Value))).ToList();
+            e.Element(It + "image")?.Attribute("href")?.Value is { } own && own != image ? own : null,
+            Seconds(e.Element(It + "duration")?.Value))
+            {
+                Page = e.Element("link")?.Value.Trim() is { } page && page.StartsWith("http") ? page : null, Hosts = People(e, false), Guests = People(e, true),
+            }).Where(e => e.Title.Length > 0).ToList());
+        _last = new(feedUrl, DateTime.UtcNow, show);
+        return show;
     }
+
+    /// <summary>The episodes of the feed that look like this one, the best first.</summary>
+    public async Task<IReadOnlyList<EpisodeResult>> FindEpisodesAsync(EpisodeQuery q, CancellationToken ct)
+    {
+        if (q.Feed == null || await ShowAsync(q.Feed, ct) is not { } show) return [];
+        var file = Podcasts.EpisodeText.Read(q.Title, q.Show);
+        return show.Episodes.Select(e => (E: e, Score: Podcasts.EpisodeText.Score(file, Podcasts.EpisodeText.Read(e.Title, q.Show), q.PublishedAt, e.PublishedAt, q.Duration, e.Duration)))
+            .Where(x => x.Score > .15).OrderByDescending(x => x.Score).ThenByDescending(x => x.E.PublishedAt).Take(24).Select(x => Of(x.E, show, q.Feed)).ToList();
+    }
+
+    public static EpisodeResult Of(FeedEpisode e, FeedShow show, string feed) => new("rss", e.Guid ?? e.AudioUrl ?? e.Title, e.Title)
+    {
+        Show = show.Title, Feed = feed, Guid = e.Guid, Summary = e.Summary, PublishedAt = e.PublishedAt, Duration = e.Duration, Image = e.ImageUrl, Url = e.Page, Hosts = e.Hosts, Guests = e.Guests,
+    };
 
     private async Task<System.Xml.Linq.XElement?> ChannelAsync(string url, CancellationToken ct)
     {

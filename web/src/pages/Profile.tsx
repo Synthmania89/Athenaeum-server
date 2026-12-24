@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Feather, Camera, Check, Images, Link2, Home as HomeIcon, KeyRound, Languages, Palette, TabletSmartphone, Type, User } from 'lucide-react'
+import { Feather, Camera, Check, Images, Link2, Home as HomeIcon, KeyRound, Languages, Palette, TabletSmartphone, Type, User, Music4 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { type AuthState, api, ApiError, type Home, img, isSquare } from '../api'
 import { applyCardSize, CARD_MAX, CARD_MIN, saveCardSize, useCardSize } from '../cardSize'
@@ -23,6 +23,7 @@ import { locale, t } from '../i18n'
 import { LogoPicker } from '../admin/Admin'
 import { savedLogo, type LogoStyle } from '../components/Logo'
 import { currentTheme, THEMES } from '../theme'
+import { setThemeSong, setThemeSongVolume, themeSongOn, themeSongVolume } from '../themeSong'
 
 /** "My profile": language, look, password. */
 export function ProfilePage() {
@@ -134,6 +135,8 @@ export function ProfilePage() {
               {spot !== 'off' && <SpotlightLibraries />}
             </Section>
 
+            <Section id="songs" icon={<Music4 size={19} />} title={t('Musique des pages')}><Songs /></Section>
+
             {accounts.length > 0 && (
               <Section id="accounts" icon={<Link2 size={19} />} title={t('Comptes liés')}>
                 <div className="divide-y divide-[var(--hair)]">
@@ -175,8 +178,22 @@ export function ProfilePage() {
 
 const SECTIONS = [
   { id: 'look', name: 'Thème', Icon: Palette }, { id: 'font', name: 'Police', Icon: Type }, { id: 'lang', name: 'Langue', Icon: Languages }, { id: 'cards', name: 'Taille des cartes', Icon: Images },
-  { id: 'logo', name: 'Logo', Icon: Feather }, { id: 'home', name: 'Accueil', Icon: HomeIcon }, { id: 'accounts', name: 'Comptes liés', Icon: Link2 }, { id: 'apps', name: 'Autres applications', Icon: TabletSmartphone }, { id: 'password', name: 'Mot de passe', Icon: KeyRound },
+  { id: 'logo', name: 'Logo', Icon: Feather }, { id: 'home', name: 'Accueil', Icon: HomeIcon }, { id: 'songs', name: 'Musique des pages', Icon: Music4 }, { id: 'accounts', name: 'Comptes liés', Icon: Link2 }, { id: 'apps', name: 'Autres applications', Icon: TabletSmartphone }, { id: 'password', name: 'Mot de passe', Icon: KeyRound },
 ]
+
+/** The theme of a series or of a book, when it has one. */
+function Songs() {
+  const [on, setOn] = useState(themeSongOn)
+  const [volume, setVolume] = useState(themeSongVolume)
+  return (
+    <div className="max-w-xl">
+      <label className="flex cursor-pointer items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--accent)]" checked={on} onChange={e => { setOn(e.target.checked); setThemeSong(e.target.checked) }} />
+        <span><b className="block font-semibold">{t('Jouer la musique de thème des pages')}</b><span className="block text-sm text-dim">{t('Quand une série ou un livre en a une. Elle s\'arrête dès que vous lisez ou écoutez quelque chose.')}</span></span></label>
+      <label className={`mt-5 block ${on ? '' : 'opacity-50'}`}><span className="label flex justify-between">{t('Volume')}<span className="tabular-nums">{volume} %</span></span>
+        <input type="range" min={5} max={100} step={5} disabled={!on} value={volume} onChange={e => { const v = Number(e.target.value); setVolume(v); setThemeSongVolume(v) }} className="w-full accent-[var(--accent)]" /></label>
+    </div>
+  )
+}
 
 /** The section under the header while the page scrolls. */
 function useSection(ids: string[]) {

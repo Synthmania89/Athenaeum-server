@@ -10,6 +10,7 @@ import { freshItem, useProgressSaver } from '../progress'
 import { savePref } from '../userPrefs'
 import { isRtl, t } from '../i18n'
 import { pageSoundOn, playPageTurn } from './pageSound'
+import { holdThemeSong } from '../themeSong'
 import { setReader } from '../ext'
 import { Owl } from '../components/Logo'
 import { offlineState } from '../offline'
@@ -71,6 +72,8 @@ export const typingOrDialog = (e: KeyboardEvent) =>
 export function ReaderPage() {
   const { id } = useParams({ strict: false }) as { id: string }
   const itemId = Number(id)
+  // Reading is quiet: the music of the page stops with the first look at the book, and none starts while it is open.
+  useEffect(() => { holdThemeSong('reader', true); return () => holdThemeSong('reader', false) }, [])
   // Always asked again when the reader opens: a copy kept in memory would open the book at an older place,
   // and the reader would then save that older place over the real one.
   const { data: item, error } = useQuery({ queryKey: ['read', itemId], queryFn: () => freshItem(itemId), gcTime: 0, staleTime: Infinity })

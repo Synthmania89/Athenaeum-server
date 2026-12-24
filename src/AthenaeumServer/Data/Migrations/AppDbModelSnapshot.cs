@@ -285,6 +285,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<string>("AgeRating")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Artists")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Authors")
                         .HasColumnType("TEXT");
 
@@ -311,6 +314,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Genres")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Guests")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("Indexed")
@@ -404,6 +410,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Tags")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Theme")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Title")
@@ -800,6 +809,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<string>("AgeRating")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Artists")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Authors")
                         .HasColumnType("TEXT");
 
@@ -914,6 +926,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Tags")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Theme")
                         .HasColumnType("TEXT");
 
                     b.Property<double>("TotalDuration")

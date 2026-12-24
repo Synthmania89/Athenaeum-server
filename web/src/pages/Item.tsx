@@ -11,7 +11,9 @@ import { playItem, usePlayer } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtSections } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
-import { NameLinks, PeopleRow } from '../components/People'
+import { Makers, PeopleRow, NameLinks } from '../components/People'
+import { PeopleDialog } from '../components/PeopleEditor'
+import { ThemeSong } from '../components/ThemeSong'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
 import type { DetailInfo } from '../ext'
 import { useInLibrary } from '../here'
@@ -31,6 +33,7 @@ export function ItemPage() {
   const together = useReadAndListen()
   const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => freshItem(Number(id)) })
   const [more, setMore] = useState(false)
+  const [people, setPeople] = useState(false)
   useInLibrary(d?.libraryId)
   const about = useAbout('item', d?.card.id)
   if (isLoading || !d) return <div className="pt-24"><Spinner /></div>
@@ -65,7 +68,6 @@ export function ItemPage() {
             <h1 className="mt-1.5 text-[1.8rem] font-extrabold leading-[1.12] tracking-[-.02em] sm:text-5xl">{itemLabel(i)}</h1>
             {d.saga && !sameName(d.saga, d.seriesName) && <div className="mt-1.5 text-dim">{d.sagaNumber != null ? t('{series}, livre {n}', { series: d.saga, n: d.sagaNumber }) : d.saga}</div>}
             <div className="facts mt-3.5 justify-center md:justify-start">
-              {d.authors && <span className="font-semibold text-fg"><NameLinks names={d.authors} people={about?.people} role="author" max={2} /></span>}
               {i.year && <span>{i.year}</span>}
               {d.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{d.rating.toFixed(1)}</span>}
               {d.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{d.ageRating}</span></span>}
@@ -74,6 +76,7 @@ export function ItemPage() {
               <span>{(d.size / 1048576).toFixed(d.size > 1073741824 ? 0 : 1)} {t('Mo')}</span>
               {pct > 0 && <span className="font-semibold text-accent">{i.progress?.finished ? t('Terminé') : `${Math.round(pct * 100)} %`}</span>}
             </div>
+            <Makers people={about?.people} names={[[d.kind === 'podcast' ? 'host' : 'author', d.authors], ['artist', d.artists], ['narrator', d.narrators], ['guest', d.guests]]} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {/* With a linked book, play and resume open it too; "audio only" stays one click away. */}
               {audio && d.companions.length > 0 && <button className="btn btn-primary" onClick={() => void together(i.id, d.companions[0].card.id)}><BookOpen size={18} />{pct > 0 && pct < 1 ? t('Reprendre avec le livre') : t('Écouter avec le livre')}</button>}
@@ -89,21 +92,24 @@ export function ItemPage() {
               </button>
               {d.prevId && <Link to="/item/$id" params={{ id: String(d.prevId) }} className="btn btn-ghost btn-icon" title={t('Précédent')}><ChevronLeft size={18} className="flip" /></Link>}
               {d.nextId && <Link to="/item/$id" params={{ id: String(d.nextId) }} className="btn btn-ghost btn-icon" title={t('Suivant')}><ChevronRight size={18} className="flip" /></Link>}
+              <ThemeSong url={d.theme} />
               <ExtActions detail={detail} />
               {me.isAdmin && <AdminMenu target={{ type: 'item', data: d }} />}
             </div>
           </div>
         </div>
 
+        {people && <PeopleDialog target={{ type: 'item', data: d }} onClose={() => setPeople(false)} onSaved={() => { for (const k of [['item', i.id], ['series', i.seriesId], ['person'], ['people'], ['home']]) void qc.invalidateQueries({ queryKey: k }) }} />}
+
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
             {d.genres && <div className="mb-5 flex flex-wrap gap-2">{d.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
-            {d.summary ? (
+            {d.summary && !(d.seriesSummary && d.kind === 'podcast') ? (
               <div>
                 <p className={`prose-summary ${more ? '' : 'line-clamp-4'}`}>{d.summary}</p>
                 {d.summary.length > 300 && <button className="mt-2 text-[.95rem] font-semibold text-accent hover:underline" onClick={() => setMore(v => !v)}>{more ? t('Moins') : t('Plus')}</button>}
               </div>
-            ) : <p className="text-dim">{t('Aucun résumé.')}</p>}
+            ) : <p className="text-dim">{d.kind === 'podcast' ? t('Cet épisode n\'a pas encore de fiche.') : t('Aucun résumé.')}{d.kind === 'podcast' && me.isAdmin && <> {t('« Identifier », dans le menu, la cherche sur le net.')}</>}</p>}
 
             {d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}
             {about && <PeopleRow people={about.people} />}
@@ -131,8 +137,9 @@ export function ItemPage() {
             <ExtSections detail={detail} />
           </div>
           <Details detail={detail} rows={[
-            [t('Auteurs'), d.authors], [t('Narrateurs'), d.narrators], [t('Éditeur'), d.publisher], [t('Langue'), languageName(d.language)], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
-            [t('Publié'), d.publishedAt ? new Date(d.publishedAt).toLocaleDateString(locale()) : null],
+            [d.kind === 'podcast' ? t('Animateurs') : t('Auteurs'), d.authors && <NameLinks names={d.authors} people={about?.people} role={d.kind === 'podcast' ? 'host' : 'author'} />], [t('Artistes'), d.artists && <NameLinks names={d.artists} people={about?.people} role="artist" />], [t('Narrateurs'), d.narrators && <NameLinks names={d.narrators} people={about?.people} role="narrator" />],
+            [t('Invités'), d.guests && <NameLinks names={d.guests} people={about?.people} role="guest" />], [t('Éditeur'), d.publisher], [t('Langue'), languageName(d.language)], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
+            [t('Publié'), d.publishedAt ? new Date(d.publishedAt).toLocaleDateString(locale(), d.publishedAt.includes('T00:00:00') ? { timeZone: 'UTC' } : undefined) : null],
             [t('Fichier'), me.isAdmin ? d.path : null],
           ]} links={d.links} foot={<CreditsButton about={about} />} />
         </div>

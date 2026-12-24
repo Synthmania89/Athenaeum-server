@@ -104,8 +104,8 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
   and how many to keep.
 - **Your own files too**: a folder of episodes is a show like any other.
 - **A page for each show**: cover, summary, genres, and its episodes, the newest first.
-- **Notes and dates of the episodes** come from the feed of the show. Shows are recognized through Apple Podcasts, Podcast
-  Index, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
+- **A page for each episode**, with its own title, notes, date and picture, and **its guests**. They come from the feed of the show, then from
+  Apple Podcasts and Podcast Index. Shows are recognized through these, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
 - **The same player as audiobooks**: chapters, speed, sleep timer, your place in every episode, the visualizer, and the lock
   screen of your phone.
 - With Enhanced, **skip the first seconds** of every episode, where the jingle and the ads live, and put bookmarks on the
@@ -156,7 +156,9 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 
 The kind of page that films have, for books and audiobooks:
 
-- **Who wrote it, who reads it**: authors and narrators have their own page, with a portrait, a few words, and all that you have of them.
+- **Who wrote it, who drew it, who reads it**: each of them has a face next to the title and a page of their own, with a few words and all that you
+  have of them. When a source forgot somebody, add them yourself.
+- **A theme song**, if you like: a `theme.mp3` in its folder plays softly on its page, and stops as soon as you read or listen.
 - **Its series**, every volume in its place, even when they are in different folders.
 - **The same book, another way**: the text, the recording and the translation find each other.
 - **Its other editions**, in print, as an ebook or read aloud, with publisher, year, language and ISBN.

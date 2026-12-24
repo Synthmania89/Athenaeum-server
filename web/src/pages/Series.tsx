@@ -9,7 +9,9 @@ import { useCardSize } from '../cardSize'
 import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
-import { NameLinks, PeopleRow } from '../components/People'
+import { Makers, PeopleRow, NameLinks } from '../components/People'
+import { PeopleDialog } from '../components/PeopleEditor'
+import { ThemeSong } from '../components/ThemeSong'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
 import type { DetailInfo } from '../ext'
 import { Img } from '../components/Img'
@@ -33,6 +35,7 @@ export function SeriesPage() {
   const together = useReadAndListen()
   const { data: s, isLoading } = useQuery({ queryKey: ['series', Number(id)], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
   const [more, setMore] = useState(false)
+  const [people, setPeople] = useState(false)
   useInLibrary(s?.libraryId)
   const about = useAbout('series', s?.id)
   if (isLoading || !s) return <div className="pt-24"><Spinner /></div>
@@ -73,15 +76,16 @@ export function SeriesPage() {
             <h1 className="mt-1.5 text-[2rem] font-extrabold leading-[1.1] tracking-[-.025em] sm:text-5xl lg:text-[3.4rem]">{s.name}</h1>
             {s.originalName && s.originalName !== s.name && <div className="mt-1.5 text-dim">{s.originalName}</div>}
             <div className="facts mt-3.5 justify-center md:justify-start">
-              {s.authors && <span className="font-semibold text-fg"><NameLinks names={s.authors} people={about?.people} role="author" max={2} /></span>}
               {s.origin && <span title={t('Se lit {way}', { way: t(WAYS[s.reading ?? 'ltr']) })} className="flex items-center gap-1.5 font-semibold text-accent"><WayIcon way={s.reading} />{t(TYPES[s.origin])}</span>}
               {s.year && <span>{s.year}</span>}
               {s.status && <span>{STATUS[s.status] ? t(STATUS[s.status]) : s.status}</span>}
               {s.rating != null && <span className="flex items-center gap-1"><Star size={15} className="fill-current text-accent" />{s.rating.toFixed(1)}</span>}
               <span>{s.itemCount} {s.itemCount === 1 ? unitOne : unit}</span>
               {audio ? s.totalDuration > 0 && <span>{formatHours(s.totalDuration)}</span> : s.totalPages > 0 && <span>{t('{n} pages', { n: s.totalPages.toLocaleString(locale()) })}</span>}
-              {s.ageRating && <span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{s.ageRating}</span>}
+              {s.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{s.ageRating}</span></span>}
             </div>
+            {/* The guests of a show are many: they are further down, and on their episodes. */}
+            <Makers people={about?.people.filter(p => p.role !== 'guest')} names={[[s.kind === 'podcast' ? 'host' : 'author', s.authors], ['artist', s.artists], ['narrator', s.narrators]]} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {cont && audio && paired.length > 0 && (
                 <button className="btn btn-primary" onClick={() => void together(cont.id, paired[0].card.id)}>
@@ -103,6 +107,7 @@ export function SeriesPage() {
               <button className="btn btn-ghost btn-icon" title={finishedAll ? t('Marquer non lu') : t('Marquer comme lu')} onClick={() => void markAll(!finishedAll)}>
                 {finishedAll ? <RotateCcw size={18} /> : <Check size={18} />}
               </button>
+              <ThemeSong url={s.theme} />
               <ExtActions detail={detail} />
               {me.isAdmin && <AdminMenu target={{ type: 'series', data: s }} />}
             </div>
@@ -114,6 +119,8 @@ export function SeriesPage() {
             )}
           </div>
         </div>
+
+        {people && <PeopleDialog target={{ type: 'series', data: s }} onClose={() => setPeople(false)} onSaved={() => { for (const k of [['series', s.id], ['series', s.id], ['person'], ['people'], ['home']]) void qc.invalidateQueries({ queryKey: k }) }} />}
 
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
@@ -135,7 +142,8 @@ export function SeriesPage() {
             {s.items.length < 2 && <ExtSections detail={detail} />}
           </div>
           <Details detail={detail} rows={[
-            [t('Auteurs'), s.authors], [t('Narrateurs'), s.narrators], [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
+            [s.kind === 'podcast' ? t('Animateurs') : t('Auteurs'), s.authors && <NameLinks names={s.authors} people={about?.people} role={s.kind === 'podcast' ? 'host' : 'author'} />], [t('Artistes'), s.artists && <NameLinks names={s.artists} people={about?.people} role="artist" />], [t('Narrateurs'), s.narrators && <NameLinks names={s.narrators} people={about?.people} role="narrator" />],
+            [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
           ]} links={s.links} foot={<CreditsButton about={about} />} />
         </div>
 
@@ -176,7 +184,7 @@ export function Wide({ backdrop, banner, poster, ...rest }: { backdrop: string |
   )
 }
 
-export function Details({ rows, links, detail, foot }: { rows: [string, string | null | undefined][]; links: { provider: string; name: string; url: string }[]; detail: DetailInfo; foot?: ReactNode }) {
+export function Details({ rows, links, detail, foot }: { rows: [string, ReactNode][]; links: { provider: string; name: string; url: string }[]; detail: DetailInfo; foot?: ReactNode }) {
   // Plugins add rows (file size, end time) and links (other sites, where to borrow or buy), grouped.
   const extra = useExtDetails(detail)
   const shown = rows.filter(([, v]) => v)
@@ -186,7 +194,7 @@ export function Details({ rows, links, detail, foot }: { rows: [string, string |
   if (shown.length === 0 && ownLinks.length === 0 && extra.rows.length === 0 && extra.links.length === 0) return null
   return (
     <div className="surface facts-panel h-fit">
-      {shown.map(([k, v]) => <div key={k} className={/[\\/].*[\\/]/.test(v ?? '') ? 'wide' : undefined}><h3>{k}</h3><div>{v}</div></div>)}
+      {shown.map(([k, v]) => <div key={k} className={typeof v === 'string' && /[\\/].*[\\/]/.test(v) ? 'wide' : undefined}><h3>{k}</h3><div>{v}</div></div>)}
       {extra.rows.map(r => (
         <div key={r.label} title={r.title}><h3><Svg html={r.icon} />{r.label}</h3><div>{r.value}</div></div>
       ))}
@@ -194,7 +202,7 @@ export function Details({ rows, links, detail, foot }: { rows: [string, string |
         <div className="wide">
           <h3>{t('Liens')}</h3>
           <div className="flex flex-wrap gap-1.5">
-            {ownLinks.map(l => <a key={l.provider} href={l.url} target="_blank" rel="noreferrer" className="chip"><ExternalLink size={12} />{l.name}</a>)}
+            {ownLinks.map(l => <a key={l.provider} href={l.url} target="_blank" rel="noreferrer" className="chip"><ExternalLink size={12} />{t(l.name)}</a>)}
           </div>
         </div>
       )}

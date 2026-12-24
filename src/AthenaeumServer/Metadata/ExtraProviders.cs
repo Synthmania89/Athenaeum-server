@@ -302,7 +302,7 @@ public partial class GcdProvider(IHttpClientFactory http, IPluginSettings settin
             var year = Int(s, "year_began");
             // Same name in many languages: prefer the library's language.
             var score = Score(q, title, year) + (Str(s, "language") == lang ? 0.05 : 0);
-            return id == null ? null : new MetadataCandidate(Key, id, title, year, Str(s, "language"), null, null, UrlFor(id), Math.Min(1, score));
+            return id == null ? null : new MetadataCandidate(Key, id, title, year, null, null, Str(s, "language") is { Length: > 0 } l ? $"[{l}]" : null, UrlFor(id), Math.Min(1, score));
         }).Where(c => c != null).Select(c => c!).OrderByDescending(c => c.Score).Take(10).ToList();
     }
 
@@ -403,6 +403,7 @@ public class HardcoverProvider(IHttpClientFactory http, IPluginSettings settings
             Provider = Key, ExternalId = id, Url = Str(b, "slug") is { } slug ? $"https://hardcover.app/books/{slug}" : null,
             Title = Str(b, "subtitle") is { Length: > 0 } sub ? $"{Str(b, "title")} : {sub}" : Str(b, "title"), Summary = Plain(Str(b, "description")?.Replace("\n", "<br>")),
             Authors = contributors.Where(c => Str(c, "contribution") is null or "Author").Select(c => Str(c, "author", "name")!).Where(n => n != null).Distinct().ToList(),
+            Artists = contributors.Where(c => Str(c, "contribution") is "Illustrator" or "Artist" or "Penciller" or "Colorist" or "Inker").Select(c => Str(c, "author", "name")!).Where(n => n != null).Distinct().Take(6).ToList(),
             Narrators = contributors.Where(c => Str(c, "contribution") == "Narrator").Select(c => Str(c, "author", "name")!).Where(n => n != null).Distinct().ToList(),
             Genres = genres, Year = Int(b, "release_year"),
             Rating = Json.Number(Str(b, "rating")) is { } r ? Math.Round(r * 2, 1) : null,

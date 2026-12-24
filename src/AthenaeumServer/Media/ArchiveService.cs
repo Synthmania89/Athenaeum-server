@@ -10,7 +10,10 @@ namespace AthenaeumServer.Media;
 public enum ArchiveType { Unknown, Zip, Rar, SevenZip }
 
 public record ComicInfo(string? Series, string? Title, string? Number, string? Volume, string? Summary, string? Writer,
-    string? Publisher, string? Genre, string? Tags, string? LanguageISO, int? Year, string? AgeRating, int? PageCount);
+    string? Publisher, string? Genre, string? Tags, string? LanguageISO, int? Year, string? AgeRating, int? PageCount)
+{
+    public string? Artists { get; init; }
+}
 
 /// <summary>
 /// Reads comic archives and image folders. ZIP pages are read straight from the archive, one entry
@@ -240,7 +243,12 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
             string? V(string n) => x.Elements().FirstOrDefault(e => e.Name.LocalName.Equals(n, StringComparison.OrdinalIgnoreCase))?.Value?.Trim() is { Length: > 0 } v ? v : null;
             int? I(string n) => int.TryParse(V(n), out var i) ? i : null;
             return new ComicInfo(V("Series"), V("Title"), V("Number"), V("Volume"), V("Summary"), V("Writer"), V("Publisher"),
-                V("Genre"), V("Tags"), V("LanguageISO"), I("Year"), V("AgeRating"), I("PageCount"));
+                V("Genre"), V("Tags"), V("LanguageISO"), I("Year"), V("AgeRating"), I("PageCount"))
+            {
+                // Letters and cover are not named: a volume would have ten artists.
+                Artists = string.Join(", ", new[] { V("Penciller"), V("Inker"), V("Colorist") }.OfType<string>().SelectMany(v => v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    .Distinct(StringComparer.OrdinalIgnoreCase).Take(6)) is { Length: > 0 } drawn ? drawn : V("CoverArtist"),
+            };
         }
         catch { return null; }
     }

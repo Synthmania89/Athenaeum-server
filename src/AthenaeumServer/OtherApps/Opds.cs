@@ -157,7 +157,7 @@ public static class Opds
             var p = progress.GetValueOrDefault(i.Id);
             var name = Title(i, s, alone);
             var e = new XElement(A + "entry", new XElement(A + "title", Clean(name)), new XElement(A + "id", $"urn:athenaeum:item-{i.Id}"), new XElement(A + "updated", Stamp(i.UpdatedAt)),
-                (i.Authors ?? s.Authors ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(6).Select(a => new XElement(A + "author", new XElement(A + "name", Clean(a)))),
+                $"{i.Authors ?? s.Authors},{i.Artists ?? s.Artists}".Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().Take(6).Select(a => new XElement(A + "author", new XElement(A + "name", Clean(a)))),
                 (i.Genres ?? s.Genres ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(g => new XElement(A + "category", new XAttribute("term", Clean(g)), new XAttribute("label", Clean(g)))),
                 (i.Language ?? s.Language) is { Length: > 0 } ? new XElement(Dc + "language", Clean(i.Language ?? s.Language!)) : null, (i.Publisher ?? s.Publisher) is { Length: > 0 } ? new XElement(Dc + "publisher", Clean(i.Publisher ?? s.Publisher!)) : null,
                 (i.Year ?? s.Year) is > 0 ? new XElement(Dc + "issued", (i.Year ?? s.Year).ToString()) : null, i.Isbn is { Length: > 0 } isbn ? new XElement(Dc + "identifier", $"urn:isbn:{Clean(isbn)}") : null,

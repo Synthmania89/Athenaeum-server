@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookImage, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, Trash2, MoreVertical, Sparkles } from 'lucide-react'
+import { BookImage, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, Trash2, MoreVertical, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, ApiError, isSquare, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
+import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
 import { FromBooks, type ArtKind } from './BookPictures'
 import { Modal, Spinner, Toast } from './Modal'
+import { namedOf, partName, partsOf, PeopleDialog, PeopleField, sameNames, savePeople, type Named, type Part } from './PeopleEditor'
+import { ThemeDialog } from './ThemeSong'
 import { t } from '../i18n'
 
 export type Target = { type: 'series'; data: SeriesDetail } | { type: 'item'; data: ItemDetail }
@@ -14,7 +16,7 @@ interface ProvidersInfo {
   extraIds: { key: string; label: string }[]
 }
 
-const base = (t: Target) => `api/admin/${t.type === 'series' ? 'series' : 'items'}/${t.type === 'series' ? t.data.id : t.data.card.id}`
+export const base = (t: Target) => `api/admin/${t.type === 'series' ? 'series' : 'items'}/${t.type === 'series' ? t.data.id : t.data.card.id}`
 const kindOf = (t: Target) => (t.type === 'series' ? t.data.kind : t.data.kind)
 const parseIds = (json: string): Record<string, string> => { try { return JSON.parse(json) ?? {} } catch { return {} } }
 
@@ -22,12 +24,13 @@ function useProviders() {
   return useQuery({ queryKey: ['admin', 'providers'], queryFn: () => api.get<ProvidersInfo>('api/admin/metadata/providers'), staleTime: 300_000 })
 }
 
-function useRefresh(t: Target) {
+export function useRefresh(t: Target) {
   const qc = useQueryClient()
   return () => {
     void qc.invalidateQueries({ queryKey: t.type === 'series' ? ['series', t.data.id] : ['item', t.data.card.id] })
     if (t.type === 'item') void qc.invalidateQueries({ queryKey: ['series', t.data.card.seriesId] })
     void qc.invalidateQueries({ queryKey: ['person'] })
+    void qc.invalidateQueries({ queryKey: ['people'] })
     void qc.invalidateQueries({ queryKey: ['home'] })
     void qc.invalidateQueries({ queryKey: ['series-list'] })
   }
@@ -36,7 +39,7 @@ function useRefresh(t: Target) {
 /** The "⋮" menu of a detail page: edit, identify, images, ids, refresh. */
 export function AdminMenu({ target }: { target: Target }) {
   const [open, setOpen] = useState(false)
-  const [dialog, setDialog] = useState<null | 'edit' | 'identify' | 'images' | 'ids'>(null)
+  const [dialog, setDialog] = useState<null | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const refreshQueries = useRefresh(target)
   const flash = (text: string, tone?: 'ok' | 'error') => { setToast({ text, tone }); setTimeout(() => setToast(null), 3500) }
@@ -45,8 +48,8 @@ export function AdminMenu({ target }: { target: Target }) {
     setOpen(false)
     flash(t('Actualisation en cours…'))
     try {
-      const r = await api.post<{ matched?: boolean } | undefined>(`${base(target)}/metadata/refresh?mode=${mode}&images=${images}`)
-      flash(r && r.matched === false ? t('Aucune correspondance sûre : utilisez « Identifier ».') : t('Métadonnées actualisées.'), r && r.matched === false ? 'error' : 'ok')
+      const r = await api.post<{ matched?: boolean; running?: boolean } | undefined>(`${base(target)}/metadata/refresh?mode=${mode}&images=${images}`)
+      flash(r?.running ? t('Les sources sont encore interrogées : la page se met à jour toute seule.') : r && r.matched === false ? t('Aucune correspondance sûre : utilisez « Identifier ».') : t('Métadonnées actualisées.'), r && r.matched === false ? 'error' : 'ok')
       refreshQueries()
     } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
   }
@@ -69,7 +72,9 @@ export function AdminMenu({ target }: { target: Target }) {
           <div className="glass absolute start-0 top-12 z-50 w-72 rounded-xl border border-line-dark p-2 shadow-2xl fade-in sm:left-auto sm:end-0">
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
             {entry(<Wand2 size={17} />, t('Identifier'), () => { setOpen(false); setDialog('identify') })}
+            {entry(<Users size={17} />, target.data.kind === 'podcast' ? t('Animateurs et invités') : target.data.kind === 'audiobook' ? t('Auteurs et narrateurs') : t('Auteurs et artistes'), () => { setOpen(false); setDialog('people') })}
             {entry(<ImageIcon size={17} />, t('Images'), () => { setOpen(false); setDialog('images') })}
+            {entry(<Music4 size={17} />, target.data.theme ? t('Thème musical') : t('Ajouter un thème musical'), () => { setOpen(false); setDialog('theme') })}
             {entry(<Tag size={17} />, t('Identifiants externes'), () => { setOpen(false); setDialog('ids') })}
             <div className="my-1 border-t border-line-dark" />
             <div className="label px-3 pt-1">{t('Actualiser les métadonnées')}</div>
@@ -83,6 +88,8 @@ export function AdminMenu({ target }: { target: Target }) {
       )}
       {dialog === 'edit' && <EditDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
       {dialog === 'identify' && <IdentifyDialog target={target} onClose={() => setDialog(null)} onApplied={() => { refreshQueries(); flash(t('Identifié.')) }} />}
+      {dialog === 'people' && <PeopleDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
+      {dialog === 'theme' && <ThemeDialog target={target} onClose={() => setDialog(null)} onSaved={text => { refreshQueries(); flash(text) }} />}
       {dialog === 'images' && <ImagesDialog target={target} onClose={() => setDialog(null)} onSet={() => { refreshQueries(); flash(t('Image appliquée.')) }} />}
       {dialog === 'ids' && <IdsDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Identifiants enregistrés.')) }} />}
       {toast && <Toast text={toast.text} tone={toast.tone} />}
@@ -93,12 +100,11 @@ export function AdminMenu({ target }: { target: Target }) {
 // ------------------------------------------------------------------ edit
 
 const SERIES_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
-  ['name', 'Nom', 'text'], ['originalName', 'Titre original', 'text'], ['summary', 'Résumé', 'area'], ['authors', 'Auteurs', 'text'],
-  ['narrators', 'Narrateurs', 'text'], ['genres', 'Genres', 'text'], ['tags', 'Étiquettes', 'text'], ['publisher', 'Éditeur', 'text'],
+  ['name', 'Nom', 'text'], ['originalName', 'Titre original', 'text'], ['summary', 'Résumé', 'area'], ['genres', 'Genres', 'text'], ['tags', 'Étiquettes', 'text'], ['publisher', 'Éditeur', 'text'],
   ['language', 'Langue', 'text'], ['year', 'Année', 'number'], ['status', 'Statut', 'text'], ['ageRating', 'Classification', 'text'],
 ]
 const ITEM_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
-  ['title', 'Titre', 'text'], ['number', 'Numéro', 'number'], ['summary', 'Résumé', 'area'], ['authors', 'Auteurs', 'text'], ['narrators', 'Narrateurs', 'text'],
+  ['title', 'Titre', 'text'], ['number', 'Numéro', 'number'], ['summary', 'Résumé', 'area'],
   ['genres', 'Genres', 'text'], ['publisher', 'Éditeur', 'text'], ['language', 'Langue', 'text'], ['isbn', 'ISBN', 'text'], ['year', 'Année', 'number'],
   ['saga', 'Série de livres', 'text'], ['sagaNumber', 'Place dans la série', 'number'],
 ]
@@ -111,6 +117,11 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
   const [locks, setLocks] = useState<Set<string>>(() => new Set((target.data.lockedFields ?? '').split(',').map(s => s.trim()).filter(Boolean)))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // People are not a line of text: each one is somebody, with a page.
+  const parts = partsOf(target.data.kind, target.type === 'item')
+  const known = useQueryClient().getQueryData<About>([target.type, target.type === 'series' ? target.data.id : target.data.card.id, 'about'])?.people
+  const [written] = useState(() => Object.fromEntries(parts.map(p => [p, namedOf(source[p] as string | null, p, known)])) as Partial<Record<Part, Named[]>>)
+  const [people, setPeople] = useState(written)
   const drawn = target.type === 'series' && (target.data.kind === 'manga' || target.data.kind === 'comic') ? target.data : null
   const COUNTRY = { manga: 'jp', manhwa: 'kr', manhua: 'cn' } as const
   const [origin, setOrigin] = useState<string>(drawn?.origin ? COUNTRY[drawn.origin] : '')
@@ -127,11 +138,25 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
     }
     if (drawn && origin !== (drawn.origin ? COUNTRY[drawn.origin] : '')) body.origin = origin
     if (drawn && way !== (drawn.readingMode ?? '')) body.readingMode = way
-    try { await api.put(base(target), body); onSaved(); onClose() }
+    try { await api.put(base(target), body); await savePeople(target, people, written); onSaved(); onClose() }
     catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) }
     finally { setBusy(false) }
   }
   const toggle = (k: string) => setLocks(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n })
+
+  const field = ([k, label, type]: (typeof fields)[number]) => (
+          <div key={k} className={type === 'area' ? 'sm:col-span-2' : ''}>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="label mb-0">{t(label)}</label>
+              {k !== 'sagaNumber' && <button onClick={() => toggle(k)} className={`text-xs ${locks.has(k) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(k) ? t('Verrouillé') : t('Libre')}>
+                {locks.has(k) ? <Lock size={14} /> : <LockOpen size={14} />}
+              </button>}
+            </div>
+            {type === 'area'
+              ? <textarea className="input" rows={7} value={values[k]} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />
+              : <input className="input" type={type === 'number' ? 'number' : 'text'} step="any" value={values[k]} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />}
+          </div>
+  )
 
   return (
     <Modal title={t('Modifier les métadonnées')} onClose={onClose} wide
@@ -150,19 +175,15 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        {fields.map(([k, label, type]) => (
-          <div key={k} className={type === 'area' ? 'sm:col-span-2' : ''}>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label className="label mb-0">{t(label)}</label>
-              {k !== 'sagaNumber' && <button onClick={() => toggle(k)} className={`text-xs ${locks.has(k) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(k) ? t('Verrouillé') : t('Libre')}>
-                {locks.has(k) ? <Lock size={14} /> : <LockOpen size={14} />}
-              </button>}
-            </div>
-            {type === 'area'
-              ? <textarea className="input" rows={7} value={values[k]} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />
-              : <input className="input" type={type === 'number' ? 'number' : 'text'} step="any" value={values[k]} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />}
+        {/* What it is called, who made it, then the rest. */}
+        {fields.slice(0, 2).map(field)}
+        {parts.map(p => (
+          <div key={p} className="sm:col-span-2">
+            <PeopleField label={partName(p, target.data.kind)} value={people[p] ?? []} onChange={v => { setPeople(n => ({ ...n, [p]: v })); if (!sameNames(v, written[p] ?? [])) setLocks(l => new Set(l).add(p)) }}
+              tool={<button onClick={() => toggle(p)} className={`text-xs ${locks.has(p) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(p) ? t('Verrouillé') : t('Libre')}>{locks.has(p) ? <Lock size={14} /> : <LockOpen size={14} />}</button>} />
           </div>
         ))}
+        {fields.slice(2).map(field)}
       </div>
       <div className="mt-4 flex items-center justify-between rounded-lg bg-well px-3 py-2 text-sm">
         <span>{t('Couverture')}</span>
@@ -218,13 +239,17 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
     catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')); setApplying(null) }
   }
   const pname = (k: string) => list.find(p => p.key === k)?.name ?? k
+  // An episode has its name already: the list is there when the dialog opens.
+  const episode = target.type === 'item' && kind === 'podcast'
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (episode) void search() }, [])
 
   return (
-    <Modal title={t('Identifier')} onClose={onClose} wide>
+    <Modal title={episode ? t('Identifier l\'épisode') : t('Identifier')} onClose={onClose} wide>
       <form onSubmit={e => { e.preventDefault(); void search() }} className="grid gap-3 sm:grid-cols-6">
         <div className="sm:col-span-3"><label className="label">{t('Nom')}</label><input className="input" value={name} onChange={e => setName(e.target.value)} /></div>
         <div className="sm:col-span-1"><label className="label">{t('Année')}</label><input className="input" inputMode="numeric" value={year} onChange={e => setYear(e.target.value)} /></div>
-        <div className="sm:col-span-2"><label className="label">{t('Auteur')}</label><input className="input" value={author} onChange={e => setAuthor(e.target.value)} /></div>
+        <div className={`sm:col-span-2 ${episode ? 'hidden' : ''}`}><label className="label">{t('Auteur')}</label><input className="input" value={author} onChange={e => setAuthor(e.target.value)} /></div>
         <div className="sm:col-span-2">
           <label className="label">{t('Fournisseur')}</label>
           <select className="input" value={provider} onChange={e => setProvider(e.target.value)}>
@@ -232,7 +257,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
             {list.map(p => <option key={p.key} value={p.key} disabled={!p.configured}>{p.name}{p.configured ? '' : ` ${t('(clé manquante)')}`}</option>)}
           </select>
         </div>
-        <details className="sm:col-span-4">
+        <details className={`sm:col-span-4 ${episode ? 'hidden' : ''}`}>
           <summary className="label mt-6 cursor-pointer select-none">{t('Identifiants connus (facultatif)')}</summary>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {idFields.map(f => (
@@ -250,7 +275,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {results.map(c => (
               <div key={`${c.provider}:${c.externalId}`} className="surface flex gap-3 rounded-xl p-3">
-                <div className="h-36 w-24 shrink-0 overflow-hidden rounded-md bg-well">
+                <div className={`${isSquare(kind) ? 'h-24' : 'h-36'} w-24 shrink-0 overflow-hidden rounded-md bg-well`}>
                   {c.coverUrl && <img src={c.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">

@@ -239,6 +239,7 @@ public class AudiobookDbProvider(IHttpClientFactory http, IPluginSettings settin
     {
         if (!IsConfigured || q.Name.Length < 3) return null;
         var id = q.Ids?.GetValueOrDefault(Key);
+        if (id == null && q.Role is "host" or "guest") return null;
         if (id == null)
         {
             var doc = await GetJsonAsync($"{Services.AudiobookDb}/search", ct, new StringContent(new JsonObject { ["q"] = q.Name, ["type"] = "people" }.ToJsonString(), System.Text.Encoding.UTF8, "application/json"), Auth());

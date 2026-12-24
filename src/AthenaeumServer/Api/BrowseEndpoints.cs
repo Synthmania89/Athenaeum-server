@@ -137,7 +137,7 @@ public static class BrowseEndpoints
                 s.BackdropKey, s.BackdropBlurhash, s.Rating, meta.LinksFor(s.ProviderIds), s.MetadataFetchedAt, items.Select(i => Map.Card(i, progress.GetValueOrDefault(i.Id))).ToList(), cont,
                 await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats)
             {
-                Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Banner = s.BannerKey, Poster = PosterOf(s, settings),
+                Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Artists = s.Artists, Theme = ThemeEndpoints.Url(s), Banner = s.BannerKey, Poster = PosterOf(s, settings),
                 Reading = Media.Reading.Drawn(s.Library.Kind) ? Media.Reading.ModeOf(s.Library.Kind, s.Origin, s.LongStrip, s.ReadingMode, s.Library.ReadingMode) : null,
             });
         });
@@ -160,7 +160,7 @@ public static class BrowseEndpoints
                 ImageVersion(i), i.ProviderIds, i.LockedFields, i.CoverLocked, meta.LinksFor(i.ProviderIds), i.MetadataFetchedAt, i.PublishedAt,
                 (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating)
             {
-                Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
+                Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = i.Artists, Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && i.Series.Summary != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
                 Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
             });
         });
@@ -304,7 +304,7 @@ public static class BrowseEndpoints
             var found = await mine.Take(count).Select(s => new SpotlightDto(s.Id, s.LibraryId, s.Name,
                 // Books carry their summary themselves: the first one that has one speaks for the series.
                 s.Summary ?? s.Items.Where(i => i.Summary != null).OrderBy(i => i.SortKey).Select(i => i.Summary).FirstOrDefault(),
-                s.Year, s.Genres, s.Rating, s.Authors, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))) ? s.CoverKey : null))).ToListAsync(ct);
+                s.Year, s.Genres, s.Rating, s.Authors ?? s.Artists, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))) ? s.CoverKey : null))).ToListAsync(ct);
             if (found.Count > 0) shelves.Add(new(found));
         }
         // One from each, in a new order at every round.

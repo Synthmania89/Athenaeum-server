@@ -35,6 +35,8 @@ public class AppOptions
     public string ThumbDir => System.IO.Path.Combine(MetadataRoot, "thumbs");
     public string PageCacheDir => System.IO.Path.Combine(CacheRoot, "pages");
     public string UploadDir => System.IO.Path.Combine(MetadataRoot, "uploads");
+    /// <summary>Music for the pages, sent by an administrator.</summary>
+    public string ThemeDir => System.IO.Path.Combine(MetadataRoot, "themes");
     public string LogDir => System.IO.Path.Combine(DataDir, "logs");
     public string PluginsDir => System.IO.Path.Combine(DataDir, "plugins");
     public string DbPath => System.IO.Path.Combine(DataDir, "athenaeum.db");

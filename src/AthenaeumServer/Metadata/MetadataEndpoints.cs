@@ -25,6 +25,10 @@ public static class MetadataEndpoints
 
     private static RefreshMode Mode(string? s) => Enum.TryParse<RefreshMode>(s, true, out var m) ? m : RefreshMode.Missing;
 
+    /// <summary>A proxy in front of the server hangs up after a minute or so: the answer comes before, and the work goes on.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(25);
+    private static IResult Refreshed(bool? matched) => matched switch { true => Results.NoContent(), false => Results.Ok(new { matched = false }), _ => Results.Ok(new { running = true }) };
+
     public static void MapMetadata(this IEndpointRouteBuilder app)
     {
         var admin = app.MapGroup("/api/admin").RequireAuthorization("admin");
@@ -102,10 +106,15 @@ public static class MetadataEndpoints
         var series = admin.MapGroup("/series/{id:int}");
         series.MapPost("/identify", async (int id, IdentifyInput input, MetadataService meta, CancellationToken ct) =>
             Results.Ok(await meta.FindSeriesAsync(id, input, ct)));
-        series.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CancellationToken ct) =>
-            await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, ct, input.Also) ? Results.NoContent() : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
+        // What was chosen is kept even when the page is closed before the end, and its people are on the page that is drawn next.
+        series.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CatalogService catalog) =>
+        {
+            if (!await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also)) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
+            await catalog.IndexNowAsync(id, CancellationToken.None);
+            return Results.NoContent();
+        });
         series.MapPost("/metadata/refresh", async (int id, MetadataService meta, CancellationToken ct, string? mode = null, bool images = false) =>
-            await meta.RefreshSeriesAsync(id, Mode(mode), images, ct) ? Results.NoContent() : Results.Ok(new { matched = false }));
+            Refreshed(await meta.RefreshAsync(false, id, Mode(mode), images, Patience, ct)));
         series.MapPut("/ids", async (int id, Dictionary<string, string?> ids, MetadataService meta, CancellationToken ct) =>
             await meta.SetSeriesIdsAsync(id, ids, ct) ? Results.NoContent() : Results.NotFound());
         series.MapGet("/images/remote", async (int id, MetadataService meta, CancellationToken ct, string? type = null) =>
@@ -122,10 +131,14 @@ public static class MetadataEndpoints
         var item = admin.MapGroup("/items/{id:int}");
         item.MapPost("/identify", async (int id, IdentifyInput input, MetadataService meta, CancellationToken ct) =>
             Results.Ok(await meta.FindItemAsync(id, input, ct)));
-        item.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CancellationToken ct) =>
-            await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, ct, input.Also) ? Results.NoContent() : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
+        item.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CatalogService catalog, AppDb db) =>
+        {
+            if (!await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also)) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
+            await catalog.IndexNowAsync(await db.Items.Where(i => i.Id == id).Select(i => i.SeriesId).FirstOrDefaultAsync(), CancellationToken.None);
+            return Results.NoContent();
+        });
         item.MapPost("/metadata/refresh", async (int id, MetadataService meta, CancellationToken ct, string? mode = null, bool images = false) =>
-            await meta.RefreshItemAsync(id, Mode(mode), images, ct) ? Results.NoContent() : Results.Ok(new { matched = false }));
+            Refreshed(await meta.RefreshAsync(true, id, Mode(mode), images, Patience, ct)));
         item.MapPut("/ids", async (int id, Dictionary<string, string?> ids, MetadataService meta, CancellationToken ct) =>
             await meta.SetItemIdsAsync(id, ids, ct) ? Results.NoContent() : Results.NotFound());
         item.MapGet("/images/remote", async (int id, MetadataService meta, CancellationToken ct) =>

@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AthenaeumServer.Metadata;
 
 public record PersonDto(int Id, string Name, string? Portrait, string? Blurhash, int Books);
-public record CreditedDto(int Id, string Name, string Role, string? Portrait, string? Blurhash);
+/// <summary>Searched: the sources have been asked who it is. Until then a portrait may still come.</summary>
+public record CreditedDto(int Id, string Name, string Role, string? Portrait, string? Blurhash, bool Searched = true);
 /// <summary>Where a picture comes from. Generated: the server drew it from the cover.</summary>
 public record PictureCreditDto(string Use, string Provider, string ProviderName, string? Author, string? License, string? LicenseUrl, string? Page, bool Generated);
 public record PersonInput(string? Name, string? Summary, int? Born, int? Died, Dictionary<string, string?>? Ids);
@@ -17,6 +18,8 @@ public record PersonInput(string? Name, string? Summary, int? Born, int? Died, D
 /// <summary>People, editions, series of books, and the credits of what is shown.</summary>
 public static class CatalogEndpoints
 {
+    private static readonly string[] Roles = ["author", "artist", "narrator", "host", "guest"];
+
     public static void MapCatalog(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").RequireAuthorization();
@@ -27,7 +30,7 @@ public static class CatalogEndpoints
         {
             var uid = ctx.User.UserId();
             var libs = users.AllowedLibraryIds(uid); var adult = users.SeesAdult(uid);
-            var wanted = role == "narrator" ? CreditRole.Narrator : CreditRole.Author;
+            var wanted = Enum.TryParse<CreditRole>(role, true, out var r) && Enum.IsDefined(r) ? r : CreditRole.Author;
             var mine = db.Credits.Where(c => c.Role == wanted && db.Series.Any(s => s.Id == c.SeriesId && libs.Contains(s.LibraryId) && (adult || s.Adult != true || s.Library!.Adult)));
             var people = db.People.AsNoTracking().Where(p => mine.Any(c => c.PersonId == p.Id));
             if (!string.IsNullOrWhiteSpace(q)) foreach (var w in Scanning.NameParser.Normalize(q).Split(' ', StringSplitOptions.RemoveEmptyEntries)) people = people.Where(p => p.SortName.Contains(w));
@@ -53,10 +56,15 @@ public static class CatalogEndpoints
             var items = await db.Items.AsNoTracking().Include(i => i.Series).Where(i => itemIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
             var progress = await db.Progress.AsNoTracking().Where(x => x.UserId == uid && itemIds.Contains(x.ItemId)).ToDictionaryAsync(x => x.ItemId, ct);
             var cards = (await BrowseEndpoints.Cards(db, uid, credits.Where(c => c.ItemId == null).Select(c => c.SeriesId).Distinct().Select(x => series[x]).ToList(), ct)).ToDictionary(c => c.Id);
-            var roles = credits.GroupBy(c => c.Role).OrderBy(g => g.Key).Select(g => new
+            // A volume of a series that is in the list already.
+            var whole = credits.Where(c => c.ItemId == null && !MetadataService.PerItem(series[c.SeriesId].Library!.Kind)).Select(c => (c.SeriesId, c.Role)).ToHashSet();
+            credits = credits.Where(c => c.ItemId == null || !whole.Contains((c.SeriesId, c.Role))).ToList();
+            // What podcasts call an author is who hosts them.
+            var roles = credits.GroupBy(c => c.Role == CreditRole.Author && series[c.SeriesId].Library!.Kind == LibraryKind.Podcast ? "host" : c.Role.ToString().ToLowerInvariant()).OrderBy(g => Array.IndexOf(Roles, g.Key)).Select(g => new
             {
-                role = g.Key.ToString().ToLowerInvariant(),
-                books = g.Where(c => c.ItemId != null && items.ContainsKey(c.ItemId.Value)).Select(c => items[c.ItemId!.Value]).DistinctBy(i => i.Id).OrderBy(i => i.Saga ?? i.Series!.SortName).ThenBy(i => i.SagaNumber).ThenBy(i => i.SortKey)
+                role = g.Key,
+                books = g.Where(c => c.ItemId != null && items.ContainsKey(c.ItemId.Value)).Select(c => items[c.ItemId!.Value]).DistinctBy(i => i.Id)
+                    .OrderBy(i => i.Saga ?? i.Series!.SortName).ThenBy(i => i.SagaNumber).ThenBy(i => i.SortKey).Take(200)
                     .Select(i => new ContinueDto(Map.Card(i, progress.GetValueOrDefault(i.Id)), i.Series!.Name, i.LibraryId, series[i.SeriesId].Library!.Kind)).ToList(),
                 series = g.Where(c => c.ItemId == null).Select(c => cards.GetValueOrDefault(c.SeriesId)).OfType<SeriesCardDto>().DistinctBy(c => c.Id).OrderBy(c => c.Name).ToList(),
             }).ToList();
@@ -107,18 +115,18 @@ public static class CatalogEndpoints
         });
 
         // ---------------- around a book: its people, its series of books, its other forms, and the credits
-        api.MapGet("/items/{id:int}/about", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CancellationToken ct) =>
+        api.MapGet("/items/{id:int}/about", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CatalogService catalog, SettingsService settings, CancellationToken ct) =>
         {
             var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (i == null || !users.CanOpen(ctx.User.UserId(), i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult)) return Results.NotFound();
-            return Results.Ok(await AboutAsync(db, users, meta, ctx.User.UserId(), i.Series, i, ct));
+            return Results.Ok(await AboutAsync(db, users, meta, catalog, settings, ctx.User.UserId(), i.Series, i, ct));
         });
-        api.MapGet("/series/{id:int}/about", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CancellationToken ct) =>
+        api.MapGet("/series/{id:int}/about", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, CatalogService catalog, SettingsService settings, CancellationToken ct) =>
         {
             var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null || !users.CanOpen(ctx.User.UserId(), s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
             var only = MetadataService.PerItem(s.Library!.Kind) && s.ItemCount == 1 ? await db.Items.AsNoTracking().FirstOrDefaultAsync(x => x.SeriesId == id, ct) : null;
-            return Results.Ok(await AboutAsync(db, users, meta, ctx.User.UserId(), s, only, ct));
+            return Results.Ok(await AboutAsync(db, users, meta, catalog, settings, ctx.User.UserId(), s, only, ct));
         });
         api.MapGet("/items/{id:int}/editions", async (int id, HttpContext ctx, UserService users, AppDb db, CatalogService catalog, MetadataService meta, CancellationToken ct) =>
         {
@@ -232,12 +240,22 @@ public static class CatalogEndpoints
         return list;
     }
 
-    private static async Task<object> AboutAsync(AppDb db, UserService users, MetadataService meta, int uid, Series s, Item? i, CancellationToken ct)
+    private static async Task<object> AboutAsync(AppDb db, UserService users, MetadataService meta, CatalogService catalog, SettingsService settings, int uid, Series s, Item? i, CancellationToken ct)
     {
         // ---- people: of the book, or of everything in the series
-        var credits = await db.Credits.AsNoTracking().Where(c => i != null ? c.ItemId == i.Id : c.SeriesId == s.Id).Join(db.People, c => c.PersonId, p => p.Id, (c, p) => new { c.Role, c.Order, p.Id, p.Name, p.PortraitKey, p.PortraitBlurhash }).ToListAsync(ct);
-        var people = credits.GroupBy(c => (c.Role, c.Id)).OrderBy(g => g.Key.Role).ThenByDescending(g => g.Count()).ThenBy(g => g.Min(c => c.Order)).Take(24)
-            .Select(g => new CreditedDto(g.Key.Id, g.First().Name, g.Key.Role.ToString().ToLowerInvariant(), g.First().PortraitKey, g.First().PortraitBlurhash)).ToList();
+        var kind = s.Library!.Kind;
+        var credits = await db.Credits.AsNoTracking().Where(c => c.SeriesId == s.Id && (i == null || c.ItemId == i.Id || c.ItemId == null)).Join(db.People, c => c.PersonId, p => p.Id, (c, p) => new { c.ItemId, c.Role, c.Order, p.Id, p.Name, p.PortraitKey, p.PortraitBlurhash, p.CheckedAt }).ToListAsync(ct);
+        // One book: its own people, and for a volume or an episode those of its series when it names nobody in that part.
+        if (i != null) credits = MetadataService.PerItem(kind) ? credits.Where(c => c.ItemId == i.Id).ToList() : credits.Where(c => c.ItemId == i.Id || !credits.Any(o => o.ItemId == i.Id && o.Role == c.Role)).ToList();
+        string RoleOf(CreditRole r) => r == CreditRole.Author && kind == LibraryKind.Podcast ? "host" : r.ToString().ToLowerInvariant();
+        var people = credits.GroupBy(c => (Role: RoleOf(c.Role), c.Id)).OrderBy(g => Array.IndexOf(Roles, g.Key.Role)).ThenByDescending(g => i == null ? g.Count() : 0).ThenBy(g => g.Min(c => c.Order)).Take(24)
+            .Select(g => new CreditedDto(g.Key.Id, g.First().Name, g.Key.Role, g.First().PortraitKey, g.First().PortraitBlurhash, g.First().CheckedAt != null)).ToList();
+        // Somebody looks at them now: before the others. The page asks again until everybody has been looked for.
+        var searching = settings.GetBool("people.search") && people.Any(p => !p.Searched);
+        if (searching) foreach (var p in people.Where(p => !p.Searched)) catalog.Meet(p.Id);
+        var unread = !s.Indexed || i?.Indexed == false;
+        if (unread) catalog.Read(s.Id);
+        var more = searching || unread || meta.Busy(s.Id);
 
         // ---- the series of books it belongs to, and the same book in its other forms
         var libs = users.AllowedLibraryIds(uid); var adult = users.SeesAdult(uid);
@@ -275,6 +293,6 @@ public static class CatalogEndpoints
             : x.Use == "backdrop" && s.BackdropSource is { } from && from != "chosen" ? new PictureCreditDto(x.Use, from, Name(from, meta), null, null, null, null, false)
             : new PictureCreditDto(x.Use, x.Use == "cover" && !(i?.CoverLocked ?? s.CoverLocked) ? "file" : "", "", null, null, null, null, false)).ToList();
         var texts = MetadataService.ParseIds(i?.Sources ?? s.Sources).Select(x => new { field = x.Key, provider = x.Value, providerName = Name(x.Value, meta) });
-        return new { people, saga, same, workId = i?.WorkId, pictures, texts, art = new { banner = s.BannerKey, poster = s.PosterKey } };
+        return new { people, more, saga, same, workId = i?.WorkId, pictures, texts, art = new { banner = s.BannerKey, poster = s.PosterKey } };
     }
 }

@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { BookOpen, ChevronDown, ExternalLink, Headphones, Info } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, formatHours, isSquare, itemLabel, type About, type ContinueEntry, type Edition, type PictureCredit } from '../api'
 import { getLang, t, tn } from '../i18n'
 import { ItemPoster } from './Cards'
@@ -11,7 +11,21 @@ import { Modal, Spinner } from './Modal'
 
 /** People, series of books, other forms and credits. Nothing is shown while it is on its way, or when the device is offline. */
 export function useAbout(type: 'series' | 'item', id: number | undefined) {
-  return useQuery({ queryKey: [type, id, 'about'], queryFn: () => api.get<About>(`api/${type === 'series' ? 'series' : 'items'}/${id}/about`), enabled: id != null, staleTime: 60_000, retry: false }).data
+  const qc = useQueryClient()
+  // While the server looks for the people and asks the other sources, the page asks it again: portraits come one after the other.
+  const asked = useRef(0)
+  useEffect(() => { asked.current = 0 }, [type, id])
+  const { data } = useQuery({
+    queryKey: [type, id, 'about'], queryFn: () => { asked.current++; return api.get<About>(`api/${type === 'series' ? 'series' : 'items'}/${id}/about`) }, enabled: id != null, retry: false,
+    staleTime: q => (q.state.data?.more ? 0 : 60_000), refetchInterval: q => (q.state.data?.more && asked.current < 40 ? (asked.current < 12 ? 2500 : 6000) : false),
+  })
+  // It is done: the summary, the title and the cover may have changed too.
+  const more = useRef(false)
+  useEffect(() => {
+    if (more.current && data && !data.more) void qc.invalidateQueries({ queryKey: [type, id], exact: true })
+    more.current = data?.more ?? false
+  }, [data, qc, type, id])
+  return data
 }
 
 /** "fr" in the language of the reader: "français". */
@@ -101,7 +115,7 @@ export function EditionsSection({ itemId, workId }: { itemId: number | undefined
 // ------------------------------------------------------------------ credits
 
 const USES: Record<string, string> = { cover: 'Couverture', backdrop: 'Fond', banner: 'Bandeau', poster: 'Affiche', portrait: 'Portrait' }
-const FIELDS: Record<string, string> = { summary: 'Résumé', authors: 'Auteurs', narrators: 'Narrateurs', genres: 'Genres', tags: 'Étiquettes', publisher: 'Éditeur', rating: 'Note', title: 'Titre', saga: 'Série', isbn: 'ISBN', language: 'Langue', year: 'Année', status: 'Statut', ageRating: 'Classification', originalName: 'Titre original' }
+const FIELDS: Record<string, string> = { summary: 'Résumé', authors: 'Auteurs', artists: 'Artistes', narrators: 'Narrateurs', guests: 'Invités', genres: 'Genres', tags: 'Étiquettes', publisher: 'Éditeur', rating: 'Note', title: 'Titre', saga: 'Série', isbn: 'ISBN', language: 'Langue', year: 'Année', status: 'Statut', ageRating: 'Classification', originalName: 'Titre original' }
 
 export function PictureCreditLine({ c }: { c: PictureCredit }) {
   if (c.generated) return <span>{t('Dessiné par Athenaeum à partir de la couverture. Ce n\'est pas une image de l\'éditeur.')}</span>

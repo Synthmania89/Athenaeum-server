@@ -15,7 +15,8 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/search?q=` | search: series, books and people |
 | `GET /api/items/{id}/about`, `GET /api/series/{id}/about` | its people, its series of books, the same book in other forms, and the credits of its pictures and texts (server 2.2) |
 | `GET /api/items/{id}/editions` | the editions that the sources know |
-| `GET /api/people?role=author\|narrator&sort=name\|books&q=&offset=&limit=`, `GET /api/people/{id}` | authors and narrators, and one of them with their books |
+| `GET /api/people?role=author\|artist\|narrator\|guest&sort=name\|books&q=&offset=&limit=`, `GET /api/people/{id}` | the people, and one of them with their books |
+| `GET /api/series/{id}/theme`, `GET /api/items/{id}/theme` | the music of the page. The address is in `theme`, in the series or the book |
 | `GET /api/sources` | the sources that this server asks, with their terms |
 | `GET /img/{key}/{width}` | a cover |
 | `GET /api/items/{id}/pages/{n}?w=` | a page of a comic |
@@ -39,11 +40,16 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Pictures | `GET …/images/remote`, `POST …/images/remote` `{url, kind, provider, author, license, licenseUrl, page}` |
 | A picture from a book | `GET /api/admin/items/{id}/pictures` lists what is inside, `POST …/images/book` `{itemId, page or path, kind, crop: [left, top, width, height]}` takes it. Without `page` or `path`: the cover of that book. `crop` goes from 0 to 1 |
 | Send a picture | `POST …/art/{cover\|backdrop\|banner\|poster}`, a form with `file`, and `author`, `license`, `licenseUrl`, `page` if you wish |
+| Who made it | `PUT …/people` `{authors: [{name, ids}], artists: […], narrators: […], guests: […]}`. A part that is not sent is left as it is. `ids` comes from the search below |
+| Authors that the title suggests | `GET …/people/suggest` |
+| Music of the page | `POST …/theme`, a form with `file`; `DELETE …/theme`, with `?folder=true` to take the one of the folder again |
 | Forget what came from the Internet | `DELETE …/metadata` |
 
 | People | |
 |---|---|
 | Correct | `PUT /api/admin/people/{id}` `{name, summary, born, died, ids: {wikidata, openlibrary}}` |
+| Search | `GET /api/admin/people/search?q=` : those who are here, and those the sources know |
+| Say who it is | `POST /api/admin/people/{id}/identify` `{name, ids}` |
 | Look again | `POST /api/admin/people/{id}/refresh` |
 | Portrait | `POST` (a form with `file`) or `DELETE /api/admin/people/{id}/portrait` |
 | Books held twice | `GET /api/admin/metadata/doubles` |
