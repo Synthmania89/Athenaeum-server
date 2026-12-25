@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '../i18n'
 
-export function Modal({ title, onClose, children, wide, footer }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
+export function Modal({ title, onClose, children, wide, head, footer }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; head?: ReactNode; footer?: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
@@ -19,8 +19,9 @@ export function Modal({ title, onClose, children, wide, footer }: { title: strin
           <h2 className="text-base font-bold">{title}</h2>
           <button className="btn btn-icon h-8 w-8 hover:bg-fg/10" onClick={onClose} aria-label={t('Fermer')}><X size={18} /></button>
         </div>
+        {head && <div className="border-b border-line-dark px-5 py-4">{head}</div>}
         <div className="flex-1 overflow-y-auto p-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line-dark px-5 py-3">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line-dark px-5 py-3">{footer}</div>}
       </div>
     </div>,
     document.body,

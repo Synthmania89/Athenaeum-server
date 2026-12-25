@@ -1,6 +1,6 @@
 # How to name and arrange your files
 
-Athenaeum reads the folders that you have, and changes nothing in them. If you can find your way around, it usually can too.
+Athenaeum reads the folders that you have, and never changes your files. What it knows of a book, it writes [next to it](#what-athenaeum-writes-there). If you can find your way around, it usually can too.
 These are the arrangements that it understands best.
 
 **Three rules cover almost everything**
@@ -14,7 +14,7 @@ Then **Scan** the library, from the dashboard. New files are found by themselves
 
 [Comics](#comics) &nbsp;|&nbsp; [Manga and manhwa](#manga-manhwa-and-manhua) &nbsp;|&nbsp; [Books](#books) &nbsp;|&nbsp;
 [Audiobooks](#audiobooks) &nbsp;|&nbsp; [Podcasts](#podcasts) &nbsp;|&nbsp; [What names mean](#what-names-mean) &nbsp;|&nbsp;
-[Covers and information](#covers-and-information) &nbsp;|&nbsp; [When something is in the wrong place](#when-something-is-in-the-wrong-place)
+[Covers and information](#covers-and-information) &nbsp;|&nbsp; [What Athenaeum writes there](#what-athenaeum-writes-there) &nbsp;|&nbsp; [When something is in the wrong place](#when-something-is-in-the-wrong-place)
 
 ## Comics
 
@@ -156,6 +156,30 @@ Capital letters do not matter. Folders whose name starts with a dot are left out
   taken for a chapter or an episode.
 - **Chapters**: those inside the M4B or the podcast's MP3. Otherwise each file is a chapter.
 - Whatever is missing is looked for online, if you let it. What you correct by hand is never replaced.
+
+## What Athenaeum writes there
+
+What was found, chosen or corrected is kept in the folders too, next to the books, and not only in the database of the server:
+
+```text
+Books/
+└── Robin Marsh/
+    ├── series.info                                     the series: summary, genres, its numbers at the sources
+    ├── series.cover.webp                               the cover that was chosen for it
+    ├── series.backdrop.webp                            and its wide picture (.banner and .poster too)
+    ├── The Long Tide.epub                              your book
+    ├── The Long Tide.info                              what is known of it
+    └── The Long Tide.cover.webp                        its cover, when it is not the one inside the file
+```
+
+- **An audiobook** has `book.info` in its folder. A book at the top of the library, or a folder of pictures, has its files beside it.
+- An `.info` file is plain text (JSON): title, saga, volume, summary, people, genres, rating, numbers at the sources, and what you locked.
+- **Add the library again**, on this server or on another one, and everything is there at once, without asking any source. Who read what is not in
+  these files: that stays on the server.
+- Only what is known besides the file is written. A cover that is inside the EPUB or the CBZ is there already.
+- Files of yours that have the same name are never replaced. When a book is moved or renamed, its files follow.
+- To turn it off, **Administration › Libraries › Edit › Keep information and pictures in the folders**. The same place erases what was written. In a
+  folder where the server may not write, everything works as before, with its database alone.
 
 ## When something is in the wrong place
 

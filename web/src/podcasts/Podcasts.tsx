@@ -13,7 +13,7 @@ import { locale, t, tn } from '../i18n'
 
 type Mode = 'nothing' | 'new' | 'everything'
 interface Feed { id: number; libraryId: number; title: string; author: string | null; summary: string | null; image: string | null; seriesId: number | null; mode: Mode; keep: number; checkedAt: string | null; url: string | null; folder: string | null; error: string | null; checking: boolean; total: number; waiting: number; downloaded: number; mine: number; failed: number }
-interface Episode { id: number; title: string; summary: string | null; publishedAt: string | null; duration: number | null; size: number; number: number | null; state: 'listed' | 'waiting' | 'downloaded' | 'failed' | 'removed'; itemId: number | null; mine: boolean; error: string | null; picture: boolean; page: string | null }
+interface Episode { id: number; title: string; summary: string | null; publishedAt: string | null; duration: number | null; size: number; number: number | null; state: 'listed' | 'waiting' | 'downloaded' | 'failed' | 'removed'; itemId: number | null; mine: boolean; error: string | null; picture: boolean; cover: string | null; page: string | null }
 type Now = { episodeId: number; done: number; total: number } | null
 interface FeedDetail { feed: Feed; now: Now; episodes: Episode[] }
 interface EpisodesPage { total: number; counts: { all: number; missing: number; here: number; waiting: number }; now: Now; items: Episode[] }
@@ -48,7 +48,7 @@ function EpisodeArt({ e, feed }: { e: Episode; feed: number }) {
   const [broken, setBroken] = useState(false)
   const shape = `shrink-0 rounded-lg shadow-lg ${wide ? 'aspect-video w-[4.5rem] sm:w-[7.75rem]' : 'aspect-square w-[4.5rem]'}`
   return <span className={`grid w-[4.5rem] shrink-0 place-items-center ${film ? 'sm:w-[7.75rem]' : ''}`}>{broken ? <span className={`grid place-items-center bg-accent-soft text-accent ${shape}`}><Mic size={28} /></span>
-    : <img src={img(e.picture ? `episode/${e.id}` : `feed/${feed}`, 400)} alt="" loading="lazy" decoding="async" className={`bg-well object-cover ${shape}`} onError={() => setBroken(true)} onLoad={x => { if (x.currentTarget.naturalWidth > x.currentTarget.naturalHeight * 1.3) { setWide(true); found() } }} />}</span>
+    : <img src={img(e.cover ? e.cover : e.picture ? `episode/${e.id}` : `feed/${feed}`, 400)} alt="" loading="lazy" decoding="async" className={`bg-well object-cover ${shape}`} onError={() => setBroken(true)} onLoad={x => { if (x.currentTarget.naturalWidth > x.currentTarget.naturalHeight * 1.3) { setWide(true); found() } }} />}</span>
 }
 
 /** "https://www.spreaker.com/show/1/episodes/feed" → "spreaker.com": two shows of nearly the same name are told apart by who publishes them. */
@@ -410,17 +410,18 @@ export function EpisodeFinder({ f, onClose }: { f: Feed; onClose: () => void }) 
   const size = [...picked.values()].reduce((a, b) => a + b, 0)
   const tab = (v: typeof show, label: string, n?: number) => <button type="button" aria-pressed={show === v} onClick={() => setShow(v)} className={`chip !h-9 !px-3.5 ${show === v ? 'chip-accent' : ''}`}>{label}{n != null && <span className="opacity-70">{n.toLocaleString(locale())}</span>}</button>
   return (
-    <Modal title={f.title} onClose={onClose} wide footer={<>
-      {free.length > 0 && <button className="btn btn-ghost me-auto" onClick={() => setPicked(m => free.every(e => m.has(e.id)) ? new Map() : new Map([...m, ...free.map(e => [e.id, e.size] as const)]))}>{free.every(e => picked.has(e.id)) ? t('Ne rien choisir') : tn('Choisir le {n} affiché', 'Choisir les {n} affichés', free.length)}</button>}
-      <button className="btn btn-primary" disabled={picked.size === 0} onClick={() => void ask([...picked.keys()], 'download')}><Download size={16} />{picked.size === 0 ? t('Télécharger') : `${tn('Télécharger {n} épisode', 'Télécharger {n} épisodes', picked.size)}${size > 0 ? ` (${size > 1.5e9 ? `${(size / 1073741824).toLocaleString(locale(), { maximumFractionDigits: 1 })} ${t('Go')}` : `${Math.round(size / 1048576)} ${t('Mo')}`})` : ''}`}</button>
-    </>}>
-      <div className="sticky -top-5 z-10 -mx-5 -mt-5 mb-4 space-y-3 border-b border-line-dark px-5 pb-4 pt-5" style={{ background: 'var(--drawer)' }}>
+    <Modal title={f.title} onClose={onClose} wide head={
+      <div className="space-y-3">
         <div className="find"><Search size={17} /><input autoFocus={!matchMedia('(pointer: coarse)').matches} className="input !h-11 !text-base" value={text} onChange={e => setText(e.target.value)} placeholder={t('Un invité, un sujet, un numéro…')} aria-label={t('Chercher un épisode')} /></div>
         <div className="flex flex-wrap items-center gap-2">
           {tab('missing', t('Pas encore téléchargés'), head?.counts.missing)}{tab('here', t('Déjà téléchargés'), head?.counts.here)}{tab('all', t('Tous'), head?.counts.all)}
           <select className="input ms-auto h-9 w-auto rounded-full text-sm" aria-label={t('Ordre')} value={order} onChange={e => setOrder(e.target.value as typeof order)}><option value="newest">{t('Les plus récents d\'abord')}</option><option value="oldest">{t('Les plus anciens d\'abord')}</option></select>
         </div>
       </div>
+    } footer={<>
+      {free.length > 0 && <button className="btn btn-ghost me-auto max-sm:grow" onClick={() => setPicked(m => free.every(e => m.has(e.id)) ? new Map() : new Map([...m, ...free.map(e => [e.id, e.size] as const)]))}>{free.every(e => picked.has(e.id)) ? t('Ne rien choisir') : tn('Choisir le {n} affiché', 'Choisir les {n} affichés', free.length)}</button>}
+      <button className="btn btn-primary max-sm:grow" disabled={picked.size === 0} onClick={() => void ask([...picked.keys()], 'download')}><Download size={16} />{picked.size === 0 ? t('Télécharger') : `${tn('Télécharger {n} épisode', 'Télécharger {n} épisodes', picked.size)}${size > 0 ? ` (${size > 1.5e9 ? `${(size / 1073741824).toLocaleString(locale(), { maximumFractionDigits: 1 })} ${t('Go')}` : `${Math.round(size / 1048576)} ${t('Mo')}`})` : ''}`}</button>
+    </>}>
       {!list.data ? list.error ? <p className="py-10 text-center text-red-300">{t('Erreur')}</p> : <Spinner /> : rows.length === 0 ? <p className="py-10 text-center text-dim">{q ? t('Aucun résultat.') : show === 'missing' ? t('Tous les épisodes du flux sont dans la bibliothèque.') : t('Aucun épisode téléchargé.')}</p> : (
         <EpisodeLines>{rows.map(e => <EpisodeLine key={e.id} e={e} feed={f.id} now={head?.now ?? null} admin ask={ask} pick={{ on: picked.has(e.id), toggle: () => toggle(e) }} />)}</EpisodeLines>
       )}

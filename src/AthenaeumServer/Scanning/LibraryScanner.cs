@@ -135,7 +135,6 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         var result = new ScanResult(lib.Id, lib.Name, started, Math.Round(sw.Elapsed.TotalSeconds, 1), candidates.Count, added, updated, gone.Count, unchanged, errors,
             offline.Count > 0 ? $"Dossiers hors ligne ignorés : {string.Join(", ", offline)}" : null);
         status.Finish(result);
-        if (added + updated + gone.Count > 0) Beside.RingAll();
         log.LogInformation("Scan {Library}: {Found} found, {Added} added, {Updated} updated, {Removed} removed, {Errors} errors in {Seconds}s",
             lib.Name, result.Found, added, updated, gone.Count, errors, result.Seconds);
         return result;

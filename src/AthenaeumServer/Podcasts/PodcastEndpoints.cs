@@ -126,7 +126,8 @@ public static class PodcastEndpoints
             var list = kept.OrderBy(x => x.Rank).Select(x => x.E.Id).ToList();
             var page = list.Skip(Math.Max(0, offset)).Take(Math.Clamp(limit, 1, 200)).ToList();
             var rows = (await db.PodcastEpisodes.AsNoTracking().Where(e => page.Contains(e.Id)).ToListAsync(ct)).ToDictionary(e => e.Id);
-            return Results.Ok(new { total = list.Count, counts, now = service.Now, items = page.Where(rows.ContainsKey).Select(i => Line(rows[i], ctx.User.IsAdmin())) });
+            var covers = await CoversAsync(db, rows.Values, ct);
+            return Results.Ok(new { total = list.Count, counts, now = service.Now, items = page.Where(rows.ContainsKey).Select(i => Line(rows[i], ctx.User.IsAdmin(), covers)) });
         });
 
         // Their pictures, at the size of a list. A feed gives three thousand pixels for each.
@@ -242,12 +243,23 @@ public static class PodcastEndpoints
         var rows = db.PodcastEpisodes.AsNoTracking().Where(e => e.FeedId == f.Id && (e.State != EpisodeState.Downloaded || e.ItemId == null)).OrderByDescending(e => e.PublishedAt).ThenByDescending(e => e.Id);
         var coming = await rows.Where(e => e.State == EpisodeState.Waiting || e.State == EpisodeState.Downloaded).Take(60).ToListAsync(ct);
         var rest = await rows.Where(e => e.State != EpisodeState.Waiting && e.State != EpisodeState.Downloaded).Take(8).ToListAsync(ct);
-        return Results.Ok(new { feed = View(f, await Counts(db, [f.Id], ct), service, admin, (await Mine(db, [f.Id], ct)).GetValueOrDefault(f.Id)), now = service.Now, episodes = coming.Concat(rest).OrderByDescending(e => e.PublishedAt).ThenByDescending(e => e.Id).Select(e => Line(e, admin)) });
+        var covers = await CoversAsync(db, coming.Concat(rest), ct);
+        return Results.Ok(new { feed = View(f, await Counts(db, [f.Id], ct), service, admin, (await Mine(db, [f.Id], ct)).GetValueOrDefault(f.Id)), now = service.Now, episodes = coming.Concat(rest).OrderByDescending(e => e.PublishedAt).ThenByDescending(e => e.Id).Select(e => Line(e, admin, covers)) });
     }
 
-    private static object Line(PodcastEpisode e, bool admin) => new
+    /// <summary>An episode that is here wears its own cover; the others, when the feed has no picture at all, that of the show in the library.</summary>
+    private static async Task<Func<PodcastEpisode, string?>> CoversAsync(AppDb db, IEnumerable<PodcastEpisode> episodes, CancellationToken ct)
     {
-        e.Id, e.Title, Summary = e.Summary is { Length: > 400 } s ? s[..400] : e.Summary, e.PublishedAt, e.Duration, e.Size, e.Number, e.State, e.ItemId, e.Mine, e.Page, picture = e.Image != null, Error = admin ? e.Error : null,
+        var here = episodes.Select(e => e.ItemId).OfType<int>().Distinct().ToList(); var from = episodes.Select(e => e.FeedId).Distinct().ToList();
+        var own = await db.Items.Where(i => here.Contains(i.Id) && i.CoverKey != null).ToDictionaryAsync(i => i.Id, i => i.CoverKey, ct);
+        var shows = await db.PodcastFeeds.Where(f => from.Contains(f.Id) && f.Image == null && f.SeriesId != null)
+            .Join(db.Series, f => f.SeriesId, s => s.Id, (f, s) => new { f.Id, s.CoverKey }).ToDictionaryAsync(x => x.Id, x => x.CoverKey, ct);
+        return e => (e.ItemId is { } i ? own.GetValueOrDefault(i) : null) ?? (e.Image == null ? shows.GetValueOrDefault(e.FeedId) : null);
+    }
+
+    private static object Line(PodcastEpisode e, bool admin, Func<PodcastEpisode, string?> cover) => new
+    {
+        e.Id, e.Title, Summary = e.Summary is { Length: > 400 } s ? s[..400] : e.Summary, e.PublishedAt, e.Duration, e.Size, e.Number, e.State, e.ItemId, e.Mine, e.Page, picture = e.Image != null, cover = cover(e), Error = admin ? e.Error : null,
     };
 
     /// <summary>How many of its files the subscription itself has downloaded.</summary>

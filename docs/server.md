@@ -6,6 +6,7 @@
 - [Behind a reverse proxy](#behind-a-reverse-proxy)
 - [Metadata sources](#metadata-sources)
 - [Speed](#speed)
+- [Deleting](#deleting)
 - [Podcast subscriptions](#podcast-subscriptions)
 - [Episodes of podcasts](#episodes-of-podcasts)
 - [Music for the pages](#music-for-the-pages)
@@ -97,7 +98,7 @@ so that they all speak of the same one. *Administration › Metadata › Fill in
 | Comics | ComicVine (key), Metron (account), Grand Comics Database, Wikidata |
 | Books | Open Library, Google Books (key), Hardcover (token), Inventaire, Wikidata, BookBrainz, Apple Books, Project Gutenberg, Internet Archive, ISBNdb (key), FantLab, TheBookDB (key) |
 | Audiobooks | AudioSilo, AudiobookDB (key), Open Library, Google Books (key), Hardcover (token), Apple Books, LibriVox, MusicBrainz, BookBrainz, Inventaire, Wikidata, Internet Archive, FantLab, Audible (10 regions), Audnexus, Libex |
-| Podcasts | Apple Podcasts, Podcast Index (key), Taddy (key), Listen Notes (key), Podchaser (key), fyyd, RSS |
+| Podcasts | Apple Podcasts, Podcast Index (key), Taddy (key), Listen Notes (key), Podchaser (key), fyyd, RSS; for the pictures of episodes, the site of the show and YouTube (free key, optional) |
 | Pictures only | Wikimedia Commons, [Athenaeum Community](../artwork/README.md), TVmaze, TMDB (key), fanart.tv (key), Openverse, Penguin Random House, RanobeDB, Deezer |
 
 **Wikidata** knows few summaries and many numbers: it gives a book its ids at Goodreads, LibraryThing, Open Library, Babelio, the BnF and
@@ -269,6 +270,13 @@ The carousel shows a volume or an episode with its own title and text when it is
 each library in turn what came out in the last twelve months, then the newest of the rest. Everybody chooses what it shows in **My profile**, and an
 administrator what new accounts see, and the libraries it may take from, in **Administration › Settings**.
 
+## Deleting
+
+**⋮ › Delete**, on the page of a book, of an episode or of a whole series, erases it from the server **with its files**. It is there for administrators
+only, and there is no recycle bin. The window shows first what will go: how many files, their size and where they are. Pictures, `.info` and `.nfo` files,
+playlists and the like go with the book. Anything else in the folder is named and stays, unless you ask for it to go too. Folders that are empty
+afterwards go; those of the library never do. A podcast that is deleted is unsubscribed from, unless you say otherwise.
+
 ## Podcast subscriptions
 
 In a library of podcasts, **Subscribe to a podcast**: search by name, or paste the address of an RSS feed. An OPML file from
@@ -279,6 +287,17 @@ another app brings all its subscriptions at once. For each show, choose:
 - **what to keep on the server**: everything, or the most recent ones. Older files are deleted, except those that somebody is
   listening to. Files that Athenaeum did not download are never touched.
 
+**Add episodes**, on the page of the show, opens everything that the podcast has ever made: search for a guest, a subject or a number, tick what you
+want, and download it all at once. What is in the library already says so.
+
+**A show that came another way** goes on with a subscription: **Link to a subscription**, on its page, looks for its feed by its name. The episodes that
+are in its folder are recognized, by title, number, day and length, and are not downloaded twice; the next ones arrive in the same folder. When the
+server follows that podcast already, in a folder of its own, the two become one.
+
+**Unsubscribe** is on the page of the show, in its ⋮ menu and in the settings of the subscription. The episodes stay, or go too if you ask. **Settings ›
+Choose another** makes the subscription follow another feed: the show has moved, or you had taken a copy of it for the real one. What was downloaded is
+found again in the new feed.
+
 The episodes go in the folder of the library, one folder for each show, so this library's folder must be writable by the server.
 Feeds are read every 2 hours; change it in **Administration › Settings**. With Docker, do not mount that folder with `:ro`.
 
@@ -288,6 +307,19 @@ A show that was identified, or subscribed to, has a feed, and the feed has a pag
 tied to its episode by its number, its title, its date and its length. When it does not find it, **⋮ › Identify** on the episode searches the feed and
 Apple Podcasts, by title, number or guest. [Podcast Index](https://podcastindex.org) keeps episodes that some feeds have dropped: its key is free,
 in **Administration › Metadata**.
+
+**Pictures.** Some feeds have one for each episode, others only that of the show. Athenaeum looks in this order, and stops at the first that has it:
+
+1. the feed: the tags of Apple, of Podcasting 2.0 and of Yahoo (`itunes:image`, `podcast:image`, `media:thumbnail`), then a picture in the notes;
+2. **the site of the show**, that the feed names: the list of its pages (the sitemap), its own news feeds, and the picture each page gives to whoever
+   shares it. What `robots.txt` closes stays closed;
+3. **the channel of the show on YouTube**, for podcasts that are filmed. Without a key, the last fifteen videos are known, and those that the notes lead
+   to. With one, the whole channel. The key is free: at [console.cloud.google.com](https://console.cloud.google.com/apis/library/youtube.googleapis.com),
+   enable *YouTube Data API v3*, make an API key, and paste it into **Administration › Metadata › Sources › YouTube**;
+4. the directories: Podchaser, Podcast Index, Taddy, Listen Notes and Apple Podcasts, for the episodes of the library.
+
+The site and the channel are found by themselves. When they are not, write them in **⋮ › External ids** of the show. An episode without a picture is
+looked for again: often in its first days, then once a month.
 
 Guests come from the feed when it names them. Otherwise they are read in the title and in the notes, for shows that receive people.
 

@@ -96,8 +96,9 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
         {
             try
             {
+                // A feed that has not been read again since an update may have them itself.
                 List<int> feeds;
-                await using (var db = await dbf.CreateDbContextAsync(ct)) feeds = await db.PodcastFeeds.Where(f => db.PodcastEpisodes.Any(e => e.FeedId == f.Id && e.Image == null)).OrderByDescending(f => f.CreatedAt).Select(f => f.Id).ToListAsync(ct);
+                await using (var db = await dbf.CreateDbContextAsync(ct)) feeds = await db.PodcastFeeds.Where(f => f.CheckedAt > new DateTime(2021, 1, 1) && db.PodcastEpisodes.Any(e => e.FeedId == f.Id && e.Image == null)).OrderByDescending(f => f.CreatedAt).Select(f => f.Id).ToListAsync(ct);
                 foreach (var id in feeds)
                     try { await metadata.DrawFeedAsync(id, ct); }
                     catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "Pictures of feed {Feed}", id); }
@@ -223,7 +224,7 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
         var (from, before) = (feed.Folder, feed.LibraryId);
         await db.PodcastEpisodes.Where(e => e.FeedId == feed.Id).LoadAsync(ct);
         var came = db.PodcastEpisodes.Local.Where(e => e.State == EpisodeState.Downloaded && e.Mine && e.Path != null).ToList();
-        var was = came.ToDictionary(e => e.Id, e => e.Path!);
+        var was = came.ToDictionary(e => e.Id, e => e.Path!); var items = came.Where(e => e.ItemId != null).ToDictionary(e => e.Id, e => e.ItemId!.Value); var old = feed.SeriesId;
         // Looked at as if they were not here, to see which of them the library has.
         foreach (var e in came) (e.State, e.Path, e.ItemId) = (EpisodeState.Listed, null, null);
         (feed.Folder, feed.LibraryId, feed.SeriesId) = (s.FolderPath, s.LibraryId, s.Id);
@@ -236,9 +237,11 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
             (e.State, e.Path, e.Mine) = (EpisodeState.Downloaded, path, true);
             if (!File.Exists(path) || string.Equals(Path.GetDirectoryName(path), feed.Folder, StringComparison.OrdinalIgnoreCase)) continue;
             var to = Path.Combine(feed.Folder, Path.GetFileName(path));
-            try { File.Move(path, to); e.Path = to; moved++; }
+            try { File.Move(path, to); e.Path = to; moved++; if (items.TryGetValue(e.Id, out var item)) await ForgetAsync(db, $"i{item}", ct); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Cannot move {Path}", path); }
         }
+        // Written again next to the files, where they are now.
+        if (old is { } empty && empty != seriesId && doubles == 0) await ForgetAsync(db, $"s{empty}", ct);
         await db.SaveChangesAsync(ct);
         string? left = null;
         try { if (Directory.Exists(from) && !string.Equals(from, feed.Folder, StringComparison.OrdinalIgnoreCase)) { if (Directory.EnumerateFileSystemEntries(from).Any()) left = from; else Directory.Delete(from); } }
@@ -254,9 +257,7 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
         if (await db.PodcastFeeds.AsNoTracking().FirstOrDefaultAsync(f => f.SeriesId == seriesId, ct) is not { } feed) return;
-        if (await db.Series.AsNoTracking().Where(s => s.Id == seriesId).Select(s => s.ProviderIds).FirstOrDefaultAsync(ct) is not { } ids) return;
-        if (MetadataService.ParseIds(ids).GetValueOrDefault("rss") != feed.Url) await metadata.ApplySeriesAsync(seriesId, "rss", feed.Url, ct);
-        else metadata.CompleteEpisodes(seriesId);
+        await metadata.FollowFeedAsync(seriesId, feed.Url, feed.Title, ct);
     }
 
     /// <summary>The server no longer follows a show. Its episodes stay, unless those that came from here are to go too.</summary>
@@ -268,7 +269,15 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
         foreach (var id in await db.PodcastEpisodes.Where(e => e.FeedId == feedId && e.State == EpisodeState.Waiting).Select(e => e.Id).ToListAsync(ct)) if (_stops.TryGetValue(id, out var s)) s.Cancel();
         if (files)
         {
-            foreach (var e in await db.PodcastEpisodes.Where(e => e.FeedId == feedId && e.State == EpisodeState.Downloaded && e.Mine).ToListAsync(ct)) { Delete(e); if (e.State == EpisodeState.Downloaded) left++; }
+            var gone = new HashSet<int>();
+            foreach (var e in await db.PodcastEpisodes.Where(e => e.FeedId == feedId && e.State == EpisodeState.Downloaded && e.Mine).ToListAsync(ct)) { var item = e.ItemId; await DeleteAsync(db, e, ct); if (e.State == EpisodeState.Downloaded) left++; else if (item != null) gone.Add(item.Value); }
+            // Nothing else in the show: its own page and its folder go too.
+            if (feed.SeriesId is { } show && !await db.Items.AnyAsync(i => i.SeriesId == show && !gone.Contains(i.Id), ct))
+            {
+                await ForgetAsync(db, $"s{show}", ct);
+                try { if (Directory.Exists(feed.Folder) && !Directory.EnumerateFileSystemEntries(feed.Folder).Any()) Directory.Delete(feed.Folder); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogInformation("{Folder} stays: {Message}", feed.Folder, ex.Message); }
+            }
             await db.SaveChangesAsync(ct);
             scans.Enqueue(feed.LibraryId, false);
         }
@@ -336,16 +345,25 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
         foreach (var e in mine)
         {
             if (e.ItemId != null && await db.Progress.AnyAsync(p => p.ItemId == e.ItemId && !p.Finished && p.Percent > 0, ct)) continue;
-            Delete(e);
+            await DeleteAsync(db, e, ct);
         }
         await db.SaveChangesAsync(ct);
     }
 
-    private void Delete(PodcastEpisode e)
+    private async Task DeleteAsync(AppDb db, PodcastEpisode e, CancellationToken ct)
     {
         try { if (e.Path != null && File.Exists(e.Path)) File.Delete(e.Path); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Cannot delete {Path}", e.Path); return; }
+        if (e.ItemId is { } item) await ForgetAsync(db, $"i{item}", ct);
         e.State = EpisodeState.Removed; e.Path = null; e.ItemId = null; e.Mine = false;
+    }
+
+    /// <summary>What was written next to an episode, or for a show, goes with it.</summary>
+    private static async Task ForgetAsync(AppDb db, string owner, CancellationToken ct)
+    {
+        if (await db.BesideNotes.FindAsync([owner], ct) is not { } note) return;
+        BesideService.Remove(note.Files.Split('\n'));
+        db.BesideNotes.Remove(note);
     }
 
     public async Task AskAsync(int feedId, int[] ids, string action, CancellationToken ct)
@@ -357,7 +375,7 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
             {
                 case "download" when e.State is EpisodeState.Listed or EpisodeState.Failed or EpisodeState.Removed: e.State = EpisodeState.Waiting; e.Tries = 0; e.Error = null; break;
                 case "cancel" when e.State == EpisodeState.Waiting: if (_stops.TryGetValue(e.Id, out var s)) s.Cancel(); else e.State = EpisodeState.Listed; break;
-                case "delete" when e.State == EpisodeState.Downloaded && e.Mine: Delete(e); scans.Enqueue(feed.LibraryId, false); break;
+                case "delete" when e.State == EpisodeState.Downloaded && e.Mine: await DeleteAsync(db, e, ct); scans.Enqueue(feed.LibraryId, false); break;
             }
         await db.SaveChangesAsync(ct);
         Wake();

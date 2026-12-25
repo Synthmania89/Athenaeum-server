@@ -67,7 +67,20 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Action | |
 |---|---|
 | Subscriptions | `GET /api/podcasts?library=`, `GET /api/podcasts/{id}` with the episodes of the feed |
+| Everything a feed has | `GET /api/podcasts/{id}/episodes?q=&show=all\|missing\|here\|waiting&order=newest\|oldest&offset=&limit=`, 200 at most at a time, with `counts` |
+| Pictures | `GET /img/episode/{id}/{width}`, `GET /img/feed/{id}/{width}`: 200 or 400 pixels wide |
 | Read the feed now | `POST /api/podcasts/{id}/check` |
+| Download, cancel or delete episodes | `POST /api/podcasts/{id}/episodes` `{ids, action}`, with `download`, `cancel` or `delete` |
+| Subscribe | `POST /api/podcasts` `{url, libraryId, mode, latest, keep}`, and `seriesId` for a show that is there already |
+| Move a subscription to a show of the library | `POST /api/podcasts/{id}/attach` `{seriesId}` |
+| Unsubscribe | `DELETE /api/podcasts/{id}`; `?files=true` erases the episodes that it downloaded |
+
+## Deleting
+
+| Action | |
+|---|---|
+| What would go | `GET /api/admin/items/{id}/files`, `GET /api/admin/series/{id}/files` |
+| Delete with the files | `DELETE /api/admin/items/{id}?expect=`, `DELETE /api/admin/series/{id}?expect=`. `expect` is the number of `files` of the answer above: 409 when it is not the same any more. `&others=true` also erases what else is in the folder, `&unsubscribe=false` keeps the subscription |
 
 ## Other apps
 

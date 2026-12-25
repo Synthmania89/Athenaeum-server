@@ -1,6 +1,40 @@
 # Changes
 
-## 2.6.1
+## 2.7.0
+
+**Podcasts: every episode has its picture**
+- Many shows give no picture for their episodes in their feed. Athenaeum now looks **on the site of the show**, then **on its YouTube channel**, and in the
+  directories. It finds the site and the channel by itself, reads them as search engines do, and respects their `robots.txt`.
+- YouTube works without a key for the last videos of a channel. With a free key (*Administration › Metadata › Sources › YouTube*), the whole channel is
+  known, which is what old episodes need.
+- In the feed itself, the pictures of Podcasting 2.0, those of `media:thumbnail`, and those in the notes are read too.
+- The list of what is not downloaded yet has pictures, made small by the server: a feed gives three thousand pixels for each.
+- Pictures of filmed episodes are wide, and shown whole.
+
+**Podcasts: search, link, unsubscribe**
+- **Add episodes**, on the page of a show: search everything it has ever made, by guest, subject or number, tick what you want and download it all at once.
+  What you already have says so.
+- **Link to a subscription**: a show that came another way goes on with its feed, in the same folder. The episodes that are there are recognized, and
+  are not downloaded again. If the server followed that podcast already in another folder, the two become one.
+- What you had written, chosen or rated on the page of the show stays when it is linked: only what is missing is added.
+- **Unsubscribe** has its own button, on the page and in the ⋮ menu. Keep the episodes, or erase those that came from the subscription.
+- **Another feed for the same show**: *Settings › Choose another*. What was downloaded is found again in the new one. The search shows who publishes each
+  feed and how many episodes it has: copies of well-known shows have nearly the same name.
+- A feed that arrives cut or damaged is asked again by another line, and tried again after twenty minutes instead of two hours.
+
+**What is known stays with your books**
+- Information, numbers at the sources and the pictures that were chosen are now written **in your folders, next to each book**: `The Long Tide.info`,
+  `The Long Tide.cover.webp`, `series.info`, `series.backdrop.webp`. Add the library again, on this server or another, and everything is there at once.
+- Your own files are never changed nor replaced. In a folder that is read-only, nothing is written and all works as before.
+- To turn it off for a library, or erase what was written: *Administration › Libraries › Edit*. [How it works](docs/folders.md#what-athenaeum-writes-there).
+
+**Delete from the page**
+- **⋮ › Delete**, for administrators: a book, an episode or a whole series goes **with its files**. The window shows what will go, names what else is in the
+  folder, and nothing is erased without a tick.
+
+**Also**
+- A PDF called `.cbr`, an EPUB that says it is written in XML 1.1, and an episode with a 🚨 in its title are read now, instead of being left out of the scan.
+- The ⋮ menu of a page stays on the screen when it is long.
 
 **Names of books, corrected**
 - The trilogy was said twice when the title inside the file holds it with a number: *Tawny Man Trilogy 01 - Fool's Errand* is now

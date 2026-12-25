@@ -102,12 +102,15 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
 - **Subscribe**, and new episodes arrive by themselves. Search a show by its name, paste the address of its feed, or bring all
   your subscriptions from another app with an OPML file. For each show: every episode, the latest ones, or only those you pick,
   and how many to keep.
-- **Your own files too**: a folder of episodes is a show like any other.
+- **Add older episodes when you like**: search everything a show has made, by guest, subject or number, tick what you want and download it. What you
+  already have says so.
+- **Your own files too**: a folder of episodes is a show like any other, and can go on with a subscription. Its episodes are recognized and are not
+  downloaded twice.
 - **A page for each show**: cover, summary, genres, rating, hosts and guests. Below, **its episodes in a list**: the picture on the side, then the
   title, the day, the rating, what it is about and who speaks, with their faces. One button plays it, right there. A long show has a filter, by title,
   guest or subject, and thousands of episodes come as you go down.
 - **A page for each episode**, with its own title, notes, date and picture, and **its guests**. They come from the feed of the show, then from
-  Apple Podcasts and Podcast Index. Shows are recognized through these, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
+  Apple Podcasts and Podcast Index. **When a feed has no pictures**, they are found on the site of the show, or on its YouTube channel. Shows are recognized through these, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
 - **The last episode in the carousel**: what is new on the home page is the episode itself, and not only the show.
 - **The same player as audiobooks**: chapters, speed, sleep timer, your place in every episode, the visualizer, and the lock
   screen of your phone.
@@ -117,6 +120,11 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
 <table><tr>
 <td width="73%"><img src="docs/images/episode.webp" alt="The page of one episode, with its picture, its notes, its host and its two guests"><br><sub>One episode has its own page</sub></td>
 <td width="27%"><img src="docs/images/episodes-phone.webp" alt="The same list of episodes on a phone"><br><sub>The list, on a phone</sub></td>
+</tr></table>
+
+<table><tr>
+<td width="76%"><img src="docs/images/find-episodes.webp" alt="All the episodes that a podcast has made: one is downloaded already, three are ticked, and a button downloads the three"><br><sub>Everything a show has made: tick what you want, what you have already says so</sub></td>
+<td width="24%"><img src="docs/images/find-episodes-phone.webp" alt="The same window on a phone"><br><sub>And on a phone</sub></td>
 </tr></table>
 
 ### Read and listen at the same time
@@ -148,7 +156,7 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 
 <img src="docs/images/library.webp" alt="A library of books, with badges on the covers">
 
-- **44 sources of covers, summaries and banners.** The open ones that people write together come first: Open Library, Wikidata,
+- **46 sources of covers, summaries and banners.** The open ones that people write together come first: Open Library, Wikidata,
   AudioSilo, BookBrainz, Inventaire, MusicBrainz, LibriVox, Project Gutenberg. Then Google Books, Hardcover, ComicVine, Metron,
   MangaDex, AniList, MyAnimeList, Apple Podcasts and others. A main source and fallbacks for each library, your own keys, and a
   button to test them. **You never need a paid one.**
@@ -156,6 +164,8 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 - **What one source does not have, the next ones fill in**: the summary from here, the genres from there, the rating from a third.
 - **Ratings for all of it**, podcasts included, looked for in the background.
 - What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags.
+- **What was found stays with your books.** Information, numbers and chosen pictures are written in your folders, next to each book. Add them to another
+  server, and everything is there at once. [How it works](docs/folders.md#what-athenaeum-writes-there)
 - Search that forgives accents and word order, and finds people too.
 
 ### Every book has its page
@@ -269,7 +279,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 
 | | Plugin | What it brings |
 |---|---|---|
-| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 44 sources of covers, summaries, genres, portraits and banners. |
+| <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 46 sources of covers, summaries, genres, portraits and banners. |
 | <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
@@ -328,8 +338,8 @@ docker run -d --name athenaeum --restart unless-stopped \
   ghcr.io/synthmania89/athenaeum-server:latest
 ```
 
-`/data` keeps your settings, accounts, covers and plugins. Mount your own folders under `/media`; read-only (`:ro`) is enough,
-except for the podcasts that you subscribe to.
+`/data` keeps your settings, accounts, covers and plugins. Mount your own folders under `/media`. Read-only (`:ro`) is enough to
+read and listen; without it, information and pictures are kept next to your books, podcasts are downloaded, and an administrator can delete.
 The image is for Intel, AMD and ARM 64-bit machines. More in [the install guide](docs/install.md#docker).
 
 </details>
@@ -441,6 +451,9 @@ Podcasts/
 Webtoons as folders of pictures, discs, seasons, specials, what each part of a name means, covers and metadata files:
 **[How to name and arrange your files](docs/folders.md)**.
 
+The server never changes your books. **⋮ › Delete**, for administrators, erases a book, an episode or a whole series with its files, and shows first what
+will go.
+
 ### 2. Make your libraries
 
 The assistant asks for them at the first start. Later: **Administration › Libraries › Add**. Choose a type, a name, and one or
@@ -490,7 +503,7 @@ What is not there yet, so that nothing takes you by surprise:
 - Mihon and KOReader were tested against what their own code asks for, not yet on every device. Tell us if yours frowns.
 - Most sources were tried for real. These were only tested against stand-ins that answer like them: Wikidata, Wikipedia and Wikimedia
   Commons (they refused our test machine, which shares its address with many others), and those that want a key: AudiobookDB, TheBookDB,
-  TMDB, fanart.tv, Podchaser. Openverse too, which had enough of our test machine. Tell us when a real one frowns.
+  TMDB, fanart.tv, Podchaser, and YouTube with its key. Openverse too, which had enough of our test machine. Tell us when a real one frowns.
 - The Discord plugin was tested against a stand-in that imitates Discord, and uses a way that Discord does not document. Tell us how it goes.
 - Requests was tested with a real Shelfarr. Readarr has only been tried against a stand-in that imitates it: tell us how
   yours behaves.

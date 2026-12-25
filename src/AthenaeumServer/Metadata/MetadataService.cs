@@ -236,6 +236,24 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
 
     // ================================================================== apply / refresh (manual)
 
+    /// <summary>A show is tied to the feed that it is subscribed to. When it was that show already, what its page says stays, and only what is missing is added.</summary>
+    public async Task FollowFeedAsync(int id, string feed, string? title, CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        if (await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct) is not { Library: not null } s) return;
+        static string Bare(string? url) => System.Text.RegularExpressions.Regex.Replace(url ?? "", "^https?://(www\\.)?", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).TrimEnd('/');
+        var known = ParseIds(s.ProviderIds).GetValueOrDefault("rss");
+        if (known == feed) { CompleteEpisodes(id); return; }
+        var same = known == null ? s.Custom || s.MetadataFetchedAt != null || title != null && new[] { s.Name, s.OriginalName }.Any(n => NameParser.Normalize(n ?? "") is { Length: > 0 } a && a == NameParser.Normalize(title)) : string.Equals(Bare(known), Bare(feed), StringComparison.OrdinalIgnoreCase);
+        if (!same || providers.FirstOrDefault(x => x.Key == "rss") is not { } p) { await ApplySeriesAsync(id, "rss", feed, ct); return; }
+        if (await SafeGet(p, feed, ct) is not { } r) return;
+        UseLanguageOf(s.Library);
+        var ids = ParseIds(s.ProviderIds); ids["rss"] = feed; s.ProviderIds = JsonSerializer.Serialize(ids);
+        await ApplyToSeries(db, s, r, fill: true, replaceImages: false, ct);
+        await SaveSeries(db, s, ct);
+        CompleteEpisodes(id);
+    }
+
     /// <summary>The admin picked an entry in "Identify": everything not locked is replaced, images included.</summary>
     public async Task<bool> ApplySeriesAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null, string? language = null)
     {
@@ -381,6 +399,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                 ParseIds(s.ProviderIds).TryGetValue("rss", out var feed) ? JsonSerializer.Serialize(new Dictionary<string, string> { ["rss"] = feed }) : "{}", ct);
         }
         await scanner.ReadAgainAsync(series, items, ct);
+        Beside.Ring([series]);
         if (look) Later(series, Speaking(async t => { if (only) await RefreshSagaAsync(series, t); else if (page) await RefreshSeriesAsync(series, RefreshMode.Missing, false, t); else await RefreshItemAsync(id, RefreshMode.Missing, false, t); }));
         return true;
     }
