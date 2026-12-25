@@ -70,10 +70,14 @@ public class UserService(IDbContextFactory<AppDb> dbf)
         try { return JsonSerializer.Deserialize<UserPreferences>(json ?? "{}", JsonOpts) ?? new(); } catch { return new(); }
     }
 
-    public async Task SavePreferencesAsync(int userId, UserPreferences prefs)
+    /// <summary>False: more than choices take. The database is not a place to keep files.</summary>
+    public async Task<bool> SavePreferencesAsync(int userId, UserPreferences prefs)
     {
+        var json = JsonSerializer.Serialize(prefs, JsonOpts);
+        if (json.Length > 1_000_000) return false;
         await using var db = await dbf.CreateDbContextAsync();
-        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.Preferences, JsonSerializer.Serialize(prefs, JsonOpts)));
+        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.Preferences, json));
+        return true;
     }
 
     /// <summary>Call after any change to libraries or access rules.</summary>
@@ -91,8 +95,10 @@ public class UserService(IDbContextFactory<AppDb> dbf)
     {
         using var db = dbf.CreateDbContext();
         var u = db.Users.AsNoTracking().FirstOrDefault(x => x.Id == id);
+        // An account of this server that is not there any more: a session or a key of it opens nothing.
+        if (u == null && id >= LocalAccountEndpoints.FirstLocalId) return new UserState(true, "user", null, null);
         return new UserState(u?.Disabled ?? false, u != null && (u.PasswordHash != null || u.RoleSetHere) ? u.Role : null, u?.Username, u?.AvatarUrl, u?.SeesAdult ?? false, u is { SeesAdult: true, AdultInBanner: true },
-            u is { PasswordHash: not null, SessionsFrom: { } from } ? new DateTimeOffset(DateTime.SpecifyKind(from, DateTimeKind.Utc)).ToUnixTimeSeconds() : null);
+            u is { PasswordHash: not null, SessionsFrom: { } from } ? new DateTimeOffset(DateTime.SpecifyKind(from, DateTimeKind.Utc)).ToUnixTimeSeconds() : null, u?.Role);
     });
 
     public static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -109,4 +115,4 @@ public class UserPreferences
     public Dictionary<string, JsonElement> Reader { get; set; } = [];
 }
 
-public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false, long? SessionsFrom = null);
+public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false, long? SessionsFrom = null, string? Role = null);

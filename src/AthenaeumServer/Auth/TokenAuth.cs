@@ -72,7 +72,8 @@ public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, IL
             if (owner == null) return AuthenticateResult.Fail("invalid api key");
             var st = users.State(owner.Value);
             if (st.Disabled) return AuthenticateResult.Fail("disabled");
-            return Success(owner.Value, st.Name ?? "api", st.LocalRole ?? "admin");
+            // With the rights that its owner has today, not those of the day it was made.
+            return Success(owner.Value, st.Name ?? "api", st.LocalRole ?? st.Role ?? "user");
         }
 
         string? raw = null;

@@ -162,6 +162,10 @@ try
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
         db.Database.Migrate();
         Upgrades.RunAsync(db).GetAwaiter().GetResult();
+        // Names, password hashes and the keys of the sources: not for the other accounts of the machine. (On Windows the installer closes the folder.)
+        if (!OperatingSystem.IsWindows())
+            foreach (var f in new[] { options.DbPath, options.DbPath + "-wal", options.DbPath + "-shm" }.Where(File.Exists))
+                try { File.SetUnixFileMode(f, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY; PRAGMA mmap_size=268435456;");
         if (!db.Libraries.Any() && options.SeedLibraries.Count > 0)
         {

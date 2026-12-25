@@ -12,7 +12,7 @@ pass = body + "." + base64url(HMAC-SHA256(body, key))
 ```
 
 Put it in the cookie `ath_token` (same domain), or send it as `Authorization: Bearer`. `uid` is the member's number on the
-website, below 1,000,000. `role` is `user` or `admin`. The account is made at the first visit.
+website, below 1,000,000 (higher numbers are for the accounts made in Athenaeum). `role` is `user` or `admin`. The account is made at the first visit.
 
 ## Athenaeum's own sign-in page
 

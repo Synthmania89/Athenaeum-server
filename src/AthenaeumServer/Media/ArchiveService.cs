@@ -24,6 +24,8 @@ public record ComicInfo(string? Series, string? Title, string? Number, string? V
 /// </summary>
 public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
 {
+    /// <summary>No page is that big: it is a file made to fill the memory.</summary>
+    private const long LargestPage = 250_000_000;
     public static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".avif", ".jxl" };
 
@@ -128,9 +130,9 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
         {
             using var zip = ZipFile.OpenRead(item.Path);
             var e = zip.GetEntry(entry);
-            if (e == null) return null;
+            if (e == null || e.Length > LargestPage) return null;
             using var s = e.Open();
-            using var ms = new MemoryStream((int)Math.Min(e.Length, int.MaxValue));
+            using var ms = new MemoryStream((int)e.Length);
             await s.CopyToAsync(ms, ct);
             return (ms.ToArray(), MimeFor(entry));
         }
@@ -156,7 +158,7 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
             {
                 using var zip = ZipFile.OpenRead(path);
                 var e = zip.GetEntry(entry);
-                if (e == null) return null;
+                if (e == null || e.Length > LargestPage) return null;
                 using var s = e.Open();
                 using var ms = new MemoryStream();
                 s.CopyTo(ms);
@@ -164,7 +166,7 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
             }
             using var archive = ArchiveFactory.OpenArchive(path);
             var hit = archive.Entries.FirstOrDefault(x => x.Key == entry);
-            if (hit == null) return null;
+            if (hit == null || hit.Size > LargestPage) return null;
             using var es = hit.OpenEntryStream();
             using var ms2 = new MemoryStream();
             es.CopyTo(ms2);

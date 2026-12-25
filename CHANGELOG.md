@@ -7,10 +7,16 @@ A security and technical update. We recommend it to everybody.
 **Fixed**
 - **Plugins**: a zip with a trap for a name could make the server delete its own data folder, when an administrator installed it. Names are
   checked now, a zip that unpacks to an enormous size is refused, and downloads are checked with SHA-256.
+- **Accounts**: deleting one left its sessions working for up to thirty days, and its API keys for good. Both stop at once. An API key has the
+  rights that its owner has today, no longer those of an administrator whatever happens, and the number of a deleted account is not given again.
+- **The data folder on Windows** could be written by any account of the computer, which could then run a program as the system. The installer closes
+  it to everybody but the system, the administrators and the person who installs. On Linux it was readable by all: not any more.
+- **Pictures and pages made to fill the memory** (a few kilobytes that say they are fifty thousand pixels wide) are refused.
 - **EPUB**: the reader came with an old XML library that had 15 known flaws. It is up to date.
 - **The log**: a title or a name with a line break in it could write a line of its own there, which looked like one of the server.
 - **Folders**: one with a `;` in its name works as a data folder and in the libraries, and an address that climbs out of a folder with `..` is refused.
-- **Enhanced and Requests**: the same care, in Enhanced 1.3.1 and Requests 1.1.1. Update them in *Administration › Plugins*.
+- **Enhanced**: the notes and reviews of a series could be read by somebody who may not open it. Fixed in Enhanced 1.3.1; Requests 1.1.1 has
+  the same care for the log. Update them in *Administration › Plugins*.
 
 **Changed**
 - **Changing a password signs the other devices out.** The one it was changed on goes on. The other accounts keep their sessions.
@@ -18,6 +24,8 @@ A security and technical update. We recommend it to everybody.
   The time of an answer no longer tells whether a name exists.
 - **Browser**: other websites cannot show Athenaeum in a frame, a file is never taken for something else than what it is, and links do not
   tell other sites which page you were on.
+- Guesses at the current password, when changing it, are counted as at the sign-in. Strangers are not told which system the server runs on.
+- The service on Linux may do less than before: only what the server needs.
 - **Reverse proxy**: what it says about a visitor is believed from this machine and from private networks only. A proxy with a public address
   goes in [`TrustedProxies`](docs/server.md#behind-a-reverse-proxy).
 

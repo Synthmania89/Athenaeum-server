@@ -88,7 +88,8 @@ public class EnhancedPlugin : IPlugin
         api.MapPost("/bookmarks", async (BookmarkInput input, HttpContext ctx, EnhancedStore store) =>
         {
             if (input.ItemId <= 0 || input.Type is not ("audio" or "page" or "epub")) return Results.BadRequest(new { error = "Signet invalide." });
-            return Results.Ok(await store.AddBookmark(Uid(ctx), input));
+            if (input.Cfi is { Length: > 2000 } || input.Kind is { Length: > 40 }) return Results.BadRequest(new { error = "Signet invalide." });
+            return await store.AddBookmark(Uid(ctx), input) is { } made ? Results.Ok(made) : Results.BadRequest(new { error = "Signet invalide." });
         });
         api.MapPut("/bookmarks/{id}", async (string id, LabelInput input, HttpContext ctx, EnhancedStore store) =>
             await store.RenameBookmark(Uid(ctx), id, input.Label) ? Results.NoContent() : Results.NotFound());
@@ -96,8 +97,9 @@ public class EnhancedPlugin : IPlugin
             await store.DeleteBookmark(Uid(ctx), id) ? Results.NoContent() : Results.NotFound());
 
         // ------------------------------------------------------------ reviews (shared by the server's users)
-        api.MapGet("/reviews/{seriesId:int}", async (int seriesId, HttpContext ctx, EnhancedStore store) =>
+        api.MapGet("/reviews/{seriesId:int}", async (int seriesId, HttpContext ctx, EnhancedStore store, IShelfHost shelf, CancellationToken ct) =>
         {
+            if (!await Opens(shelf, seriesId, ctx, ct)) return Results.NotFound();
             var all = await store.Reviews(seriesId);
             var uid = Uid(ctx);
             return Results.Ok(new
@@ -108,8 +110,9 @@ public class EnhancedPlugin : IPlugin
                 count = all.Count,
             });
         });
-        api.MapPut("/reviews/{seriesId:int}", async (int seriesId, ReviewInput input, HttpContext ctx, EnhancedStore store, IPluginSettings settings) =>
+        api.MapPut("/reviews/{seriesId:int}", async (int seriesId, ReviewInput input, HttpContext ctx, EnhancedStore store, IPluginSettings settings, IShelfHost shelf, CancellationToken ct) =>
         {
+            if (!await Opens(shelf, seriesId, ctx, ct)) return Results.NotFound();
             if (settings.Get(PluginId, "reviews.enabled") == "false") return Results.NotFound();
             if (input.Stars is < 0.5 or > 5) return Results.BadRequest(new { error = "Note de 0,5 à 5 étoiles." });
             var text = (input.Text ?? "").Trim();
@@ -130,6 +133,9 @@ public class EnhancedPlugin : IPlugin
             return Results.NoContent();
         });
     }
+
+    /// <summary>What is said of a series is for those who may open it.</summary>
+    private static async Task<bool> Opens(IShelfHost shelf, int series, HttpContext ctx, CancellationToken ct) => (await shelf.SeriesAsync([series], Uid(ctx), 0, ct)).Count > 0;
 
     private static int Uid(HttpContext ctx) => int.TryParse(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 }
@@ -174,9 +180,10 @@ public class EnhancedStore(IPluginStorage storage)
 
     public Task<List<Bookmark>> Bookmarks(int uid) => Locked(() => Read<List<Bookmark>>(BookmarkFile(uid)));
 
-    public Task<Bookmark> AddBookmark(int uid, BookmarkInput b) => Locked(async () =>
+    public Task<Bookmark?> AddBookmark(int uid, BookmarkInput b) => Locked<Bookmark?>(async () =>
     {
         var list = await Read<List<Bookmark>>(BookmarkFile(uid));
+        if (list.Count >= 10_000) return null;
         var item = new Bookmark(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(6)), b.ItemId, b.SeriesId, b.Type, b.Time, b.Page, b.Cfi, b.Percent,
             Trim(b.Label, 120), Trim(b.Title, 200), Trim(b.SeriesName, 200), b.Kind, DateTime.UtcNow);
         list.Add(item);

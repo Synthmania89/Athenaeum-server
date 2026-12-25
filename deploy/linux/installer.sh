@@ -272,6 +272,8 @@ chown -R "$SVC_USER:$SVC_USER" "$CONF_DIR"
 if [ "$(stat -c %U "$DATA_DIR")" != "$SVC_USER" ] || [ "$MODE" != update ]; then chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR"; fi
 for d in MetadataDir CacheDir; do v="$(cfg_get "$d")"; if [ -n "$v" ]; then mkdir -p "$v"; chown "$SVC_USER:$SVC_USER" "$v"; fi; done
 chmod 750 "$CONF_DIR"
+# The accounts, the key of the sessions and the keys of the sources are in there: not for everybody on this machine.
+chmod o-rwx "$DATA_DIR"
 
 # ------------------------------------------------------------------ firewall
 if [ "$MODE" != update ] && [ "$FIREWALL" = 1 ]; then

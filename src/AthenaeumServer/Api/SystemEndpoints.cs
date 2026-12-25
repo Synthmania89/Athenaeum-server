@@ -14,10 +14,10 @@ public static partial class SystemEndpoints
 
     public static void MapSystem(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/health", (ScanStatus scan) => Results.Ok(new
+        app.MapGet("/api/health", (ScanStatus scan, HttpContext ctx) => Results.Ok(new
         {
             name = "Athenaeum Server", version = Version, uptimeSeconds = (int)(DateTime.UtcNow - Started).TotalSeconds,
-            os = Environment.OSVersion.VersionString, scanning = scan.LibraryId != null,
+            os = ctx.User.IsAdmin() ? Environment.OSVersion.VersionString : null, scanning = scan.LibraryId != null,
         })).AllowAnonymous();
 
         // Development login: only when AllowDevLogin is true in appsettings.json.

@@ -49,3 +49,59 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: apps/android
+
+  installers:
+    name: Installers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Tools
+        timeout-minutes: 12
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          for i in 1 2 3; do sudo -E timeout 200 sh -c 'apt-get update -qq && apt-get install -y -q nsis msitools wixl gcc-mingw-w64-x86-64' && exit 0; sleep 10; done; exit 1
+      - run: npm ci
+        working-directory: web
+      - run: deploy/build-installers.sh
+      - run: deploy/build-plugins.sh "https://example.com"
+      - uses: actions/upload-artifact@v7
+        with: { name: installers, path: "dist/*setup.exe\ndist/*.run\ndist/*.deb\ndist/Athenaeum.Collections-*.zip", retention-days: 3, if-no-files-found: error }
+
+  # On real machines: a new install, and an update of the version that people have.
+  windows:
+    name: Windows, ${{ matrix.from }}
+    needs: installers
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix: { from: [new install, update] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: installers, path: dist }
+      - shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}', FROM: '${{ matrix.from }}' }
+        run: |
+          $new = (Get-ChildItem dist/AthenaeumServer-*setup.exe).FullName; $old = ''
+          if ($env:FROM -eq 'update') { gh release download --pattern 'AthenaeumServer-*setup.exe' --dir old; $old = (Get-ChildItem old/*.exe).FullName }
+          ./deploy/test/windows.ps1 -Setup $new -Before $old
+
+  linux:
+    name: Linux, ${{ matrix.from }}
+    needs: installers
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: { from: [new install, update] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: installers, path: dist }
+      - env: { GH_TOKEN: '${{ github.token }}', FROM: '${{ matrix.from }}' }
+        run: |
+          if [ "$FROM" = update ]; then gh release download --pattern '*linux-x64.run' --dir old; fi
+          sudo bash deploy/test/linux.sh dist/*.run "$PWD"/$(ls dist/*.deb) $(ls old/*.run 2> /dev/null)

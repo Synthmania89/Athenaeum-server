@@ -49,7 +49,8 @@ public static class LocalAccountEndpoints
     private static string? CssVersion(string css) => string.IsNullOrWhiteSpace(css) ? null
         : Convert.ToHexStringLower(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(css)))[..10];
 
-    private const int FirstLocalId = 1_000_001;
+    internal const int FirstLocalId = 1_000_001;
+    private const string LastId = "accounts.last";
 
     public static void MapLocalAccounts(this IEndpointRouteBuilder app)
     {
@@ -76,7 +77,7 @@ public static class LocalAccountEndpoints
             if (await db.Users.AnyAsync(u => u.PasswordHash != null || u.Role == "admin", ct)) return Results.Conflict(new { error = "Le serveur est déjà configuré." });
             var error = Validate(input.Username, input.Password);
             if (error != null) return Results.BadRequest(new { error });
-            var user = new User { Id = FirstLocalId, Username = input.Username.Trim(), Role = "admin", PasswordHash = Passwords.Hash(input.Password) };
+            var user = new User { Id = FirstLocalId, Username = input.Username.Trim(), Role = "admin", PasswordHash = Passwords.Hash(input.Password), SessionsFrom = DateTime.UtcNow };
             AccountCheck.Remember(user, input.Password);
             db.Users.Add(user);
             await db.SaveChangesAsync(ct);
@@ -111,17 +112,22 @@ public static class LocalAccountEndpoints
 
         // Local accounts management (portal users are managed in the portal).
         var admin = app.MapGroup("/api/admin/accounts").RequireAuthorization("admin");
-        admin.MapPost("/", async (NewUserInput input, AppDb db, CancellationToken ct) =>
+        admin.MapPost("/", async (NewUserInput input, AppDb db, SettingsService settings, UserService users, CancellationToken ct) =>
         {
             var error = Validate(input.Username, input.Password);
             if (error != null) return Results.BadRequest(new { error });
             var name = input.Username.Trim();
             if (await db.Users.AnyAsync(u => u.PasswordHash != null && u.Username.ToLower() == name.ToLower(), ct)) return Results.Conflict(new { error = "Ce nom existe déjà." });
-            var next = Math.Max(FirstLocalId, (await db.Users.Where(u => u.Id >= FirstLocalId).MaxAsync(u => (int?)u.Id, ct) ?? FirstLocalId - 1) + 1);
-            var user = new User { Id = next, Username = name, Role = input.Role == "admin" ? "admin" : "user", PasswordHash = Passwords.Hash(input.Password) };
+            // The number of an account that was deleted is not given again: what plugins and devices kept of it would go to somebody else.
+            var last = Math.Max(settings.GetInt(LastId), await db.Users.Where(u => u.Id >= FirstLocalId).MaxAsync(u => (int?)u.Id, ct) ?? FirstLocalId - 1);
+            last = Math.Max(last, await db.Progress.Where(p => p.UserId >= FirstLocalId).MaxAsync(p => (int?)p.UserId, ct) ?? 0);
+            var next = last + 1;
+            var user = new User { Id = next, Username = name, Role = input.Role == "admin" ? "admin" : "user", PasswordHash = Passwords.Hash(input.Password), SessionsFrom = DateTime.UtcNow };
             AccountCheck.Remember(user, input.Password);
             db.Users.Add(user);
             await db.SaveChangesAsync(ct);
+            settings.Save(new Dictionary<string, string> { [LastId] = next.ToString() });
+            users.Invalidate();
             return Results.Ok(new { user.Id });
         });
         admin.MapPut("/{id:int}/password", async (int id, PasswordInput input, HttpContext ctx, AppDb db, AccountCheck accounts, UserService users, TokenService tokens, CancellationToken ct) =>
@@ -137,16 +143,19 @@ public static class LocalAccountEndpoints
             if (id == ctx.User.UserId()) SignIn(ctx, tokens, user);
             return Results.NoContent();
         });
-        admin.MapDelete("/{id:int}", async (int id, HttpContext ctx, AppDb db, UserService users, CancellationToken ct) =>
+        admin.MapDelete("/{id:int}", async (int id, HttpContext ctx, AppDb db, UserService users, AccountCheck accounts, ApiKeyService keys, SettingsService settings, CancellationToken ct) =>
         {
             if (id == ctx.User.UserId()) return Results.BadRequest(new { error = "Impossible de supprimer son propre compte." });
             var user = await db.Users.FindAsync([id], ct);
             if (user?.PasswordHash == null) return Results.NotFound();
             await db.Progress.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
             await db.UserLibraryAccess.Where(a => a.UserId == id).ExecuteDeleteAsync(ct);
+            await db.KoreaderPlaces.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
+            await db.ApiKeys.Where(k => k.UserId == id).ExecuteDeleteAsync(ct);
             db.Users.Remove(user);
             await db.SaveChangesAsync(ct);
-            users.Invalidate();
+            if (id > settings.GetInt(LastId)) settings.Save(new Dictionary<string, string> { [LastId] = id.ToString() });
+            users.Invalidate(); accounts.Forget(); keys.Invalidate();
             return Results.NoContent();
         });
     }

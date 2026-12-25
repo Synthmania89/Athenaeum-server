@@ -27,7 +27,8 @@ public class ApiKeyService(IDbContextFactory<AppDb> dbf)
             await using var db = await dbf.CreateDbContextAsync();
             var row = await db.ApiKeys.AsNoTracking().FirstOrDefaultAsync(k => k.KeyHash == hash);
             hit = row == null ? null : (row.Id, row.UserId);
-            _cache[hash] = hit;
+            // Keys that were made up are not kept without end.
+            if (hit != null || _cache.Count < 2000) _cache[hash] = hit;
         }
         if (hit is not { } h) return null;
         if (!_used.TryGetValue(h.Id, out var last) || DateTime.UtcNow - last > TimeSpan.FromMinutes(5))
@@ -124,7 +125,7 @@ public static class AccountEndpoints
         {
             var user = await db.Users.FindAsync([ctx.User.UserId()], ct);
             if (user?.PasswordHash == null) return Results.BadRequest(new { error = "Ce compte se connecte par le portail." });
-            if (!Passwords.Verify(input.Current ?? "", user.PasswordHash)) return Results.BadRequest(new { error = "Mot de passe actuel incorrect." });
+            if (!await accounts.IsPasswordAsync(user, input.Current, ct)) return Results.BadRequest(new { error = "Mot de passe actuel incorrect." });
             if (input.Password.Length < 6) return Results.BadRequest(new { error = "6 caractères minimum." });
             user.PasswordHash = Passwords.Hash(input.Password);
             AccountCheck.Remember(user, input.Password); accounts.Forget();

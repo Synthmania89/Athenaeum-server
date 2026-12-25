@@ -49,7 +49,7 @@ public class Shelf(AppDb db, UserService users, PageService pages, ImageService 
 
     private static (byte[], string)? Redraw(byte[] source, int? width, SKEncodedImageFormat format, int quality)
     {
-        using var bmp = SKBitmap.Decode(source);
+        using var bmp = ImageService.Whole(source);
         if (bmp == null) return null;
         using var small = width is { } w && w < bmp.Width ? bmp.Resize(new SKImageInfo(w, Math.Max(1, bmp.Height * w / bmp.Width)), new SKSamplingOptions(SKCubicResampler.Mitchell)) : null;
         using var data = (small ?? bmp).Encode(format, quality);

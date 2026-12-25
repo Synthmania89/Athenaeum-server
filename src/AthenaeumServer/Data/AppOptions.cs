@@ -65,6 +65,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
 {
     public static readonly Dictionary<string, string> Defaults = new()
     {
+        // The highest number given to an account of this server.
+        ["accounts.last"] = "0",
         ["thumb.widths"] = "200,400,800",
         ["thumb.quality"] = "80",
         // Podcast feeds are read again after this many hours.

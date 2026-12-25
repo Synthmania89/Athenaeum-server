@@ -58,6 +58,16 @@ public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, User
         return new(null, "Identifiant ou mot de passe invalide.");
     }
 
+    /// <summary>Asked before a change: five mistakes lock this too.</summary>
+    public async Task<bool> IsPasswordAsync(User user, string? password, CancellationToken ct)
+    {
+        var key = $"own:{user.Id}";
+        if (Locked(key)) return false;
+        if (Passwords.Verify(password ?? "", user.PasswordHash)) { _failures.TryRemove(key, out _); return true; }
+        await Failed(key, ct);
+        return false;
+    }
+
     private static readonly CheckedAccount Lock = new(null, "Compte temporairement verrouillé (15 min).", 429);
     private bool Locked(string key) => _failures.TryGetValue(key.Length > 100 ? key[..100] : key, out var f) && f.Count >= 5 && f.Until > DateTime.UtcNow;
     private async Task Failed(string key, CancellationToken ct)

@@ -129,7 +129,7 @@ public class Pictures(ILibraryHost library, Store store, IHttpClientFactory http
     private const int Side = 640;
     private static byte[]? Square(byte[] data, string style)
     {
-        using var cover = SKBitmap.Decode(data);
+        using var cover = SKBitmap.Decode(data);   // a cover made by the server: never bigger than its widest
         if (cover == null || cover.Width < 2 || cover.Height < 2) return null;
         using var picture = SKImage.FromBitmap(cover);
         using var surface = SKSurface.Create(new SKImageInfo(Side, Side, SKColorType.Rgba8888, SKAlphaType.Premul));

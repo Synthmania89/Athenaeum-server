@@ -32,6 +32,7 @@ case "$1" in
     chown -R athenaeum:athenaeum "$CONF_DIR"
     chmod 750 "$CONF_DIR"
     if [ "$(stat -c %U "$DATA")" != athenaeum ]; then chown -R athenaeum:athenaeum "$DATA"; fi
+    chmod o-rwx "$DATA"
     if [ -d /run/systemd/system ]; then
       systemctl daemon-reload >/dev/null 2>&1 || true
       systemctl enable athenaeum >/dev/null 2>&1 || true

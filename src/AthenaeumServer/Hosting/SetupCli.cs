@@ -142,7 +142,13 @@ public static class SetupCli
         if (OperatingSystem.IsWindows())
         {
             code = CheckPort(port);
-            if (Get(o, "service").FirstOrDefault() != "skip") InstallService();
+            if (Get(o, "service").FirstOrDefault() != "skip")
+            {
+                ProtectProgram();
+                Protect(data);
+                Protect(Path.GetDirectoryName(ServerConfig.FilePath)!);
+                InstallService();
+            }
             // "keep": an update leaves the rule as it is (the port did not change).
             var fw = One(o, "firewall") ?? "localsubnet";
             if (fw != "keep") Firewall(fw, port, sources.Where(File.Exists).Select(PortFromFile).Append(port).Distinct());
@@ -226,6 +232,59 @@ public static class SetupCli
             return http.GetStringAsync($"http://127.0.0.1:{port}/api/health").Result.Contains("Athenaeum");
         }
         catch { return false; }
+    }
+
+    /// <summary>
+    /// The service works as the system itself and loads the plugins of its data folder: whoever can write there can do anything on this machine, and
+    /// the key of the sessions is there to read. Windows lets every account of the machine add files under ProgramData and on other drives. From now on:
+    /// the system, the administrators, and the person who installs.
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void Protect(string dir)
+    {
+        dir = Path.GetFullPath(dir).TrimEnd('\\');
+        if (dir.Length < 4 || dir.StartsWith(@"\\", StringComparison.Ordinal) || !Directory.Exists(dir)) return;
+        var plugins = Path.Combine(dir, "plugins");
+        // Books kept inside the data folder: others may well read them. Then only what matters is closed.
+        if (DataFolder.LibraryFolders(dir).Any(f => (Path.GetFullPath(f) + "\\").StartsWith(dir + "\\", StringComparison.OrdinalIgnoreCase)))
+        {
+            Directory.CreateDirectory(plugins);
+            Close(plugins, "(OI)(CI)");
+            foreach (var f in new[] { "token-secret.txt", "athenaeum.db" }.Select(n => Path.Combine(dir, n)).Where(File.Exists)) Close(f, "");
+            return;
+        }
+        Close(dir, "(OI)(CI)");
+        // What was put there before follows the folder too, whoever put it.
+        Exec("icacls.exe", $"\"{dir}\\*\" /reset /C /Q");
+        if (Directory.Exists(plugins))
+        {
+            Exec("icacls.exe", $"\"{plugins}\" /setowner *S-1-5-32-544 /T /C /Q");
+            Exec("icacls.exe", $"\"{plugins}\" /reset /T /C /Q");
+        }
+
+        static void Close(string path, string inherit)
+        {
+            using var me = System.Security.Principal.WindowsIdentity.GetCurrent();
+            // By number: their names change with the language of Windows. The system, the administrators.
+            var who = new List<string> { "S-1-5-18", "S-1-5-32-544" };
+            if (me.User is { } user && !who.Contains(user.Value)) who.Add(user.Value);
+            var (code, output) = Exec("icacls.exe", $"\"{path}\" /inheritance:r /grant:r {string.Join(' ', who.Select(s => $"*{s}:{inherit}F"))} /C /Q");
+            // Everyone, the signed-in accounts, the users of the machine, those at its keyboard.
+            Exec("icacls.exe", $"\"{path}\" /remove:g *S-1-1-0 *S-1-5-11 *S-1-5-32-545 *S-1-5-4 /C /Q");
+            if (code != 0) Err($"icacls {path} : {output.Trim()}");
+        }
+    }
+
+    /// <summary>Program Files is closed already. A program installed elsewhere can be read and started by everybody, and changed by administrators.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void ProtectProgram()
+    {
+        var dir = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd('\\');
+        var closed = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }.Select(Environment.GetFolderPath).Where(p => p.Length > 0);
+        if (dir.Length < 4 || dir.StartsWith(@"\\", StringComparison.Ordinal) || closed.Any(p => (dir + "\\").StartsWith(p + "\\", StringComparison.OrdinalIgnoreCase))) return;
+        var (code, output) = Exec("icacls.exe", $"\"{dir}\" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX /C /Q");
+        Exec("icacls.exe", $"\"{dir}\" /remove:g *S-1-1-0 *S-1-5-11 *S-1-5-4 /C /Q");
+        if (code != 0) Err($"icacls {dir} : {output.Trim()}");
     }
 
     private static void InstallService()
@@ -477,6 +536,25 @@ public static class DataFolder
                 hasDb ? new FileInfo(db).Length : 0, hasDb ? File.GetLastWriteTime(db) : null);
         }
         catch { return new(dir, false, false, false, 0, 0, 0, 0, null); }
+    }
+
+    /// <summary>The folders of the libraries of that data folder.</summary>
+    public static List<string> LibraryFolders(string dir)
+    {
+        var db = System.IO.Path.Combine(dir, "athenaeum.db");
+        var list = new List<string>();
+        if (!File.Exists(db)) return list;
+        try
+        {
+            using var c = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = db, Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+            c.Open();
+            using var q = c.CreateCommand();
+            q.CommandText = "SELECT Paths FROM Libraries";
+            using var r = q.ExecuteReader();
+            while (r.Read()) list.AddRange(r.GetString(0).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException) { /* locked or older layout */ }
+        return list;
     }
 
     private static int Count(Microsoft.Data.Sqlite.SqliteConnection c, string table)

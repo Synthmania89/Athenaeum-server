@@ -69,8 +69,7 @@ public static class BrowseEndpoints
 
         api.MapPut("/me/preferences", async (HttpContext ctx, UserService users, UserPreferences prefs) =>
         {
-            await users.SavePreferencesAsync(ctx.User.UserId(), prefs);
-            return Results.NoContent();
+            return await users.SavePreferencesAsync(ctx.User.UserId(), prefs) ? Results.NoContent() : Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         });
 
         // Libraries the user may open, with tile covers and counts.

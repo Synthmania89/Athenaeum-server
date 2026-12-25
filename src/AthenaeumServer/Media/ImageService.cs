@@ -109,6 +109,20 @@ public class ImageService(AppOptions options, SettingsService settings, ILogger<
         catch (Exception ex) { log.LogWarning(ex, "A picture could not be cut"); return null; }
     }
 
+    /// <summary>
+    /// A picture of a few kilobytes can say that it is fifty thousand pixels wide, and take ten gigabytes to draw. The tallest strips and the largest
+    /// photos are far under this.
+    /// </summary>
+    public static bool TooBig(SKCodec codec) => (long)codec.Info.Width * codec.Info.Height > 160_000_000;
+
+    /// <summary>The whole picture, or null when it is not one or is too big.</summary>
+    public static SKBitmap? Whole(byte[] source)
+    {
+        using var data = SKData.CreateCopy(source);
+        using var codec = SKCodec.Create(data);
+        return codec == null || TooBig(codec) ? null : SKBitmap.Decode(source);
+    }
+
     /// <summary>Width and height, read from the first bytes. Null: not a picture that can be drawn.</summary>
     public static (int Width, int Height)? SizeOf(Stream source)
     {
@@ -178,7 +192,7 @@ public class ImageService(AppOptions options, SettingsService settings, ILogger<
         using var ms = new MemoryStream(source, false);
         using var stream = new SKManagedStream(ms);
         using var codec = SKCodec.Create(stream);
-        if (codec == null) return null;
+        if (codec == null || TooBig(codec)) return null;
         var info = codec.Info;
         var scale = 1f;
         if (info.Width > targetWidth * 2) scale = Math.Max(targetWidth / (float)info.Width, 0.125f);
