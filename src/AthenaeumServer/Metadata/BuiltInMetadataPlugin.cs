@@ -12,8 +12,8 @@ public class BuiltInMetadataPlugin : IPlugin
 
     public Guid Id => PluginId;
     public string Name => "Métadonnées intégrées";
-    public string Description => "44 sources de résumés, genres, auteurs, couvertures et bannières, pour les livres, BD, mangas, livres audio et podcasts.";
-    public Version Version => new(1, 4, 0);
+    public string Description => "46 sources de résumés, genres, auteurs, couvertures et bannières, pour les livres, BD, mangas, livres audio et podcasts.";
+    public Version Version => new(1, 5, 0);
 
     public IReadOnlyList<PluginSetting> Settings =>
     [
@@ -42,6 +42,7 @@ public class BuiltInMetadataPlugin : IPlugin
         new("gutendex.url", "Gutendex : adresse du serveur", SettingType.Text, null, "Vide : gutendex.com."),
         new("tmdb.apiKey", "TMDB : clé API", SettingType.Password, null, "Gratuite : compte TMDB › Paramètres › API. La clé courte ou le jeton long."),
         new("fanarttv.apiKey", "fanart.tv : clé API", SettingType.Password, null, "Gratuite, avec un compte fanart.tv."),
+        new("youtube.apiKey", "YouTube : clé API", SettingType.Password, null, "Facultative et gratuite : Google Cloud › YouTube Data API v3. Avec elle, toute la chaîne d'un podcast est connue ; sans elle, les quinze dernières vidéos."),
         new("openverse.clientId", "Openverse : identifiant", SettingType.Text, null, "Facultatif : pour faire plus de recherches par jour."),
         new("openverse.clientSecret", "Openverse : secret", SettingType.Password, null),
     ];
@@ -98,6 +99,9 @@ public class BuiltInMetadataPlugin : IPlugin
         services.AddSingleton<IMetadataProvider, RanobeDbProvider>();
         services.AddSingleton<IMetadataProvider, DeezerProvider>();
         services.AddSingleton<RssPodcastProvider>();
+        services.AddSingleton<ShowSiteProvider>();
+        services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<ShowSiteProvider>());
+        services.AddSingleton<IMetadataProvider, YouTubeProvider>();
         services.AddSingleton<IMetadataProvider>(sp => sp.GetRequiredService<RssPodcastProvider>());
     }
 }

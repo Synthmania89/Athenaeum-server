@@ -34,7 +34,7 @@ public static class EpubService
             if (zip.GetEntry("META-INF/encryption.xml") is { } lockFile)
             {
                 using var s = lockFile.Open();
-                if (XDocument.Load(s).Descendants().Any(e => e.Name.LocalName == "CipherReference" && ((string?)e.Attribute("URI"))?.Split('?')[0] is { } uri && Path.GetExtension(uri).ToLowerInvariant() is ".xhtml" or ".html" or ".htm")) return "protected";
+                if (Xml.Load(s).Descendants().Any(e => e.Name.LocalName == "CipherReference" && ((string?)e.Attribute("URI"))?.Split('?')[0] is { } uri && Path.GetExtension(uri).ToLowerInvariant() is ".xhtml" or ".html" or ".htm")) return "protected";
             }
             return zip.Entries.Any(e => e.FullName.EndsWith(".opf", StringComparison.OrdinalIgnoreCase)) ? null : "damaged";
         }
@@ -64,7 +64,8 @@ public static class EpubService
             await using var s = entry.Open();
             using var ms = new MemoryStream((int)entry.Length);
             await s.CopyToAsync(ms, ct);
-            return (ms.ToArray(), Types.GetValueOrDefault(Path.GetExtension(entry.FullName), "application/octet-stream"));
+            var mime = Types.GetValueOrDefault(Path.GetExtension(entry.FullName), "application/octet-stream");
+            return (mime.Contains("xml") && !mime.StartsWith("image/") ? Xml.Usual(ms.ToArray()) : ms.ToArray(), mime);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException) { return null; }
     }
@@ -77,7 +78,7 @@ public static class EpubService
         string? opfPath;
         using (var cs = container.Open())
         {
-            var cx = XDocument.Load(cs);
+            var cx = Xml.Load(cs);
             opfPath = cx.Descendants().FirstOrDefault(e => e.Name.LocalName == "rootfile")?.Attribute("full-path")?.Value;
         }
         if (opfPath == null) return null;
@@ -85,7 +86,7 @@ public static class EpubService
         if (opfEntry == null) return null;
 
         XDocument opf;
-        using (var os = opfEntry.Open()) opf = XDocument.Load(os);
+        using (var os = opfEntry.Open()) opf = Xml.Load(os);
         var root = opf.Root!;
         var meta = root.Elements().FirstOrDefault(e => e.Name.LocalName == "metadata");
         var manifest = root.Elements().FirstOrDefault(e => e.Name.LocalName == "manifest");

@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Library, BookImage, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Library, BookImage, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles, BellOff, ListPlus, Rss, Settings2 } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
+import { FeedDialogs, useShowFeed } from '../podcasts/Podcasts'
 import { FromBooks, type ArtKind } from './BookPictures'
+import { DeleteDialog } from './DeleteDialog'
 import { Modal, Spinner, Toast } from './Modal'
 import { OnlinePictures } from './OnlinePictures'
 import { namedOf, partName, partsOf, PeopleDialog, PeopleField, sameNames, savePeople, type Named, type Part } from './PeopleEditor'
@@ -46,10 +48,25 @@ export function useRefresh(t: Target) {
 /** The "⋮" menu of a detail page: edit, identify, images, ids, refresh. */
 export function AdminMenu({ target }: { target: Target }) {
   const [open, setOpen] = useState(false)
-  const [dialog, setDialog] = useState<null | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
+  const [dialog, setDialog] = useState<null | 'delete' | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const refreshQueries = useRefresh(target)
+  // Under its button when there is room; otherwise it moves up, so that its last line is on the screen too.
+  const menu = useRef<HTMLDivElement>(null)
+  const [up, setUp] = useState(0)
+  useLayoutEffect(() => {
+    if (!open || !menu.current || innerWidth < 640) { setUp(0); return }
+    const fit = () => { const m = menu.current; if (!m) return; const r = m.parentElement!.getBoundingClientRect(); setUp(Math.max(0, Math.min(r.top + 48 + m.offsetHeight - innerHeight + 12, r.top + 48 - 84))) }
+    fit()
+    const o = new ResizeObserver(fit); o.observe(menu.current)
+    return () => o.disconnect()
+  }, [open])
   const flash = (text: string, tone?: 'ok' | 'error') => { setToast({ text, tone }); setTimeout(() => setToast(null), 3500) }
+
+  // A podcast has a subscription, or could have one.
+  const cast = target.type === 'series' && target.data.kind === 'podcast' ? target.data : null
+  const feed = useShowFeed(cast?.id ?? 0, cast != null && open)
+  const [about, setAbout] = useState<Parameters<typeof FeedDialogs>[0]['open']>(null)
 
   const refresh = async (mode: 'missing' | 'replaceAll', images: boolean) => {
     setOpen(false)
@@ -76,7 +93,7 @@ export function AdminMenu({ target }: { target: Target }) {
         <>
           <div className="fixed inset-0 z-40 max-sm:bg-black/50" onClick={() => setOpen(false)} />
           {/* On a phone, from edge to edge at the foot of the screen; elsewhere under its button. */}
-          <div className="glass fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+.75rem)] z-50 max-h-[75svh] overflow-y-auto rounded-xl border border-line-dark p-2 text-start shadow-2xl fade-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-12 sm:max-h-none sm:w-72">
+          <div ref={menu} style={up ? { marginTop: -up } : undefined} className="glass fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+.75rem)] z-50 max-h-[75svh] overflow-y-auto rounded-xl border border-line-dark p-2 text-start shadow-2xl fade-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-12 sm:max-h-[calc(100svh-6rem)] sm:w-72">
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
             {target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1 && entry(<Library size={17} />, t('Ranger par sagas'), () => { setOpen(false); setDialog('sagas') })}
             {entry(<Wand2 size={17} />, t('Identifier'), () => { setOpen(false); setDialog('identify') })}
@@ -84,13 +101,23 @@ export function AdminMenu({ target }: { target: Target }) {
             {entry(<ImageIcon size={17} />, t('Images'), () => { setOpen(false); setDialog('images') })}
             {entry(<Music4 size={17} />, target.data.theme ? t('Thème musical') : t('Ajouter un thème musical'), () => { setOpen(false); setDialog('theme') })}
             {entry(<Tag size={17} />, t('Identifiants externes'), () => { setOpen(false); setDialog('ids') })}
+            {cast && (feed.data || feed.error) && <>
+              <div className="my-1 border-t border-line-dark" />
+              <div className="label px-3 pt-1">{t('Abonnement')}</div>
+              {feed.data ? <>
+                {entry(<ListPlus size={17} />, t('Ajouter des épisodes'), () => { setOpen(false); setAbout('find') })}
+                {entry(<Settings2 size={17} />, t('Réglages'), () => { setOpen(false); setAbout('settings') })}
+                {entry(<BellOff size={17} />, t('Se désabonner'), () => { setOpen(false); setAbout('leave') })}
+              </> : entry(<Rss size={17} />, t('Relier à un abonnement'), () => { setOpen(false); setAbout('link') })}
+            </>}
             <div className="my-1 border-t border-line-dark" />
             <div className="label px-3 pt-1">{t('Actualiser les métadonnées')}</div>
             {entry(<RefreshCw size={17} />, t('Chercher les manquantes'), () => void refresh('missing', false))}
             {entry(<RefreshCw size={17} />, t('Tout remplacer'), () => void refresh('replaceAll', false))}
             {entry(<RefreshCw size={17} />, t('Tout remplacer + images'), () => void refresh('replaceAll', true))}
             <div className="my-1 border-t border-line-dark" />
-            {entry(<RotateCcw size={17} />, t('Repartir à zéro'), reset, true)}
+            {entry(<RotateCcw size={17} />, t('Repartir à zéro'), reset)}
+            {entry(<Trash2 size={17} />, target.type === 'series' ? t('Supprimer la série') : t('Supprimer'), () => { setOpen(false); setDialog('delete') }, true)}
           </div>
         </>
       )}
@@ -102,6 +129,8 @@ export function AdminMenu({ target }: { target: Target }) {
       {dialog === 'theme' && <ThemeDialog target={target} onClose={() => setDialog(null)} onSaved={text => { refreshQueries(); flash(text) }} />}
       {dialog === 'images' && <ImagesDialog target={target} onClose={() => setDialog(null)} onSet={() => { refreshQueries(); flash(t('Image appliquée.')) }} />}
       {dialog === 'ids' && <IdsDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Identifiants enregistrés.')) }} />}
+      {dialog === 'delete' && <DeleteDialog target={target} onClose={() => setDialog(null)} />}
+      {cast && <FeedDialogs open={about} setOpen={setAbout} feed={feed.data?.feed} series={{ id: cast.id, name: cast.name }} library={cast.libraryId} rss={parseIds(cast.providerIds).rss} say={flash} />}
       {toast && <Toast text={toast.text} tone={toast.tone} />}
     </div>
   )

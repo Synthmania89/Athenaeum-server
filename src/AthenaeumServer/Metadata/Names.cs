@@ -30,7 +30,7 @@ public static partial class Names
     public static string KeyOf(string name)
     {
         var b = new StringBuilder();
-        foreach (var c in name.Normalize(NormalizationForm.FormD))
+        foreach (var c in Scanning.NameParser.Whole(name).Normalize(NormalizationForm.FormD))
             if (char.IsLetterOrDigit(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) b.Append(char.ToLowerInvariant(c));
         return b.ToString().Normalize(NormalizationForm.FormC);
     }

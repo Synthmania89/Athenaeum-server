@@ -761,17 +761,24 @@ public partial class ITunesProvider(IHttpClientFactory http, IPluginSettings set
 public record FeedEpisode(string Title, string? Guid, string? Summary, DateTime? PublishedAt, string? AudioUrl, string? ImageUrl, double? Duration)
 {
     public string? Page { get; init; }
+    /// <summary>Its video, when the notes lead to one that no other episode leads to.</summary>
+    public string? Video { get; init; }
     public List<string> Hosts { get; init; } = [];
     public List<string> Guests { get; init; } = [];
 }
 /// <summary>A show and all its episodes, as the feed has them.</summary>
-public record FeedShow(string Title, string? Image, List<string> Hosts, List<FeedEpisode> Episodes);
+public record FeedShow(string Title, string? Image, List<string> Hosts, List<FeedEpisode> Episodes)
+{
+    public string? Site { get; init; }
+    /// <summary>Its channel on YouTube, when the feed leads to it under many episodes.</summary>
+    public string? Channel { get; init; }
+}
 
 /// <summary>
 /// A podcast's own RSS feed: show description, author, categories, artwork, and every episode's
 /// notes and date. The external id is the feed URL (Apple's lookup gives it).
 /// </summary>
-public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings settings, ILogger<RssPodcastProvider> log)
+public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings settings, Podcasts.FeedReader reader, ILogger<RssPodcastProvider> log)
     : ProviderBase(http, settings, log, TimeSpan.FromMilliseconds(500)), IMetadataProvider, IEpisodeProvider
 {
     private static readonly System.Xml.Linq.XNamespace It = "http://www.itunes.com/dtds/podcast-1.0.dtd";
@@ -849,18 +856,21 @@ public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings setting
         if (channel == null) return null;
         System.Xml.Linq.XNamespace content = "http://purl.org/rss/1.0/modules/content/";
         var image = channel.Element(It + "image")?.Attribute("href")?.Value ?? channel.Element("image")?.Element("url")?.Value;
-        var show = new FeedShow(channel.Element("title")?.Value.Trim() ?? "", image, Hosts(channel), channel.Elements("item").Select(e => new FeedEpisode(
+        var items = channel.Elements("item").ToList();
+        var pictures = Podcasts.FeedPictures.Choose(items.Select(Podcasts.FeedPictures.Read).ToList(), image);
+        var site = channel.Element("link")?.Value.Trim() is { } link && link.StartsWith("http") ? link : null;
+        var show = new FeedShow(channel.Element("title")?.Value.Trim() ?? "", image, Hosts(channel), items.Select((e, n) => new FeedEpisode(
             e.Element("title")?.Value.Trim() ?? e.Element(It + "title")?.Value.Trim() ?? "",
             e.Element("guid")?.Value.Trim(),
             // The notes are in one of these, and the others have the beginning of them.
             Podcasts.EpisodeText.WithoutAds(new[] { e.Element(content + "encoded")?.Value, e.Element("description")?.Value, e.Element(It + "summary")?.Value }.Select(Plain).OfType<string>().OrderByDescending(x => Math.Min(x.Length, 8000)).FirstOrDefault()),
             Date(e.Element("pubDate")?.Value),
             e.Element("enclosure")?.Attribute("url")?.Value,
-            e.Element(It + "image")?.Attribute("href")?.Value is { } own && own != image ? own : null,
+            pictures[n].Image,
             Seconds(e.Element(It + "duration")?.Value))
             {
-                Page = e.Element("link")?.Value.Trim() is { } page && page.StartsWith("http") ? page : null, Hosts = People(e, false), Guests = People(e, true),
-            }).Where(e => e.Title.Length > 0).ToList());
+                Page = e.Element("link")?.Value.Trim() is { } page && page.StartsWith("http") && page != site ? page : null, Video = pictures[n].Video, Hosts = People(e, false), Guests = People(e, true),
+            }).Where(e => e.Title.Length > 0).ToList()) { Site = site, Channel = YouTubeProvider.ChannelIn([channel.Element("description")?.Value ?? "", .. items.Select(e => $"{e.Element(content + "encoded")?.Value} {e.Element("description")?.Value}")]) };
         _last = new(feedUrl, DateTime.UtcNow, show);
         return show;
     }
@@ -881,10 +891,8 @@ public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings setting
 
     private async Task<System.Xml.Linq.XElement?> ChannelAsync(string url, CancellationToken ct)
     {
-        var xml = await GetTextAsync(url, ct);
-        if (xml == null) return null;
-        try { return System.Xml.Linq.XDocument.Parse(xml).Root?.Element("channel"); }
-        catch (System.Xml.XmlException ex) { log.LogDebug(ex, "Bad feed {Url}", url); return null; }
+        try { return (await reader.ChannelAsync(url, null, null, ct)).Channel; }
+        catch (Podcasts.FeedException ex) { log.LogInformation("Feed {Url}: {Message}", url, ex.Message); MetadataContext.Miss(); return null; }
     }
 
     private static DateTime? Date(string? s) => DateTimeOffset.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AllowWhiteSpaces, out var d)

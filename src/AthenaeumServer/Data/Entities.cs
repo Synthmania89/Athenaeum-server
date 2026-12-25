@@ -38,6 +38,10 @@ public class Library
     public string? CoverKey { get; set; }
     /// <summary>"rtl", "ltr" or "vertical" for every series of this library; null = worked out for each one (<see cref="Media.Reading"/>).</summary>
     public string? ReadingMode { get; set; }
+    /// <summary>What is known of its books, and the pictures that were chosen, are also written in its folders, next to them (<see cref="Scanning.Beside"/>).</summary>
+    public bool KeepBeside { get; set; } = true;
+    /// <summary>Why nothing can be written in its folders. Null: it can.</summary>
+    public string? BesideError { get; set; }
     public DateTime? LastScanAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -380,6 +384,8 @@ public class PodcastFeed
     public string? Author { get; set; }
     public string? Summary { get; set; }
     public string? Image { get; set; }
+    /// <summary>The site of the show, as the feed says.</summary>
+    public string? Site { get; set; }
     /// <summary>Folder of the show, inside a folder of the library.</summary>
     public string Folder { get; set; } = "";
     /// <summary>The show in the library, once a first episode has been scanned.</summary>
@@ -411,6 +417,14 @@ public class PodcastEpisode
     public double? Duration { get; set; }
     public long Size { get; set; }
     public int? Number { get; set; }
+    /// <summary>Its own picture. Null: it has none, and shows that of the show.</summary>
+    public string? Image { get; set; }
+    /// <summary>The source of the picture, when it is not the feed.</summary>
+    public string? ImageFrom { get; set; }
+    /// <summary>Last time the picture was looked for elsewhere than in the feed.</summary>
+    public DateTime? ImageCheckedAt { get; set; }
+    /// <summary>Its page on the site of the show.</summary>
+    public string? Page { get; set; }
     public EpisodeState State { get; set; }
     public string? Path { get; set; }
     /// <summary>The file came from this subscription (and not from the folder as it was before): only those are ever deleted.</summary>
@@ -440,6 +454,17 @@ public class FileDigest
     public string Digest { get; set; } = "";
     /// <summary>Signature of the file it was made from.</summary>
     public string Signature { get; set; } = "";
+}
+
+/// <summary>What the server has written in the folders for a series ("s12") or a book ("i345").</summary>
+public class BesideNote
+{
+    public string Owner { get; set; } = "";
+    /// <summary>Digest of what was written, to write only what changed.</summary>
+    public string Digest { get; set; } = "";
+    /// <summary>The files, one per line.</summary>
+    public string Files { get; set; } = "";
+    public DateTime At { get; set; } = DateTime.UtcNow;
 }
 
 public class Setting

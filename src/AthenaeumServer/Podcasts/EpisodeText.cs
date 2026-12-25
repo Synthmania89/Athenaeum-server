@@ -104,6 +104,44 @@ public static partial class EpisodeText
         return alike * .7;
     }
 
+    /// <summary>One episode on one side: the names it may go by, its day and its length in seconds.</summary>
+    public sealed record Side(Parts[] Names, DateTime? At, double Length, string? Id = null);
+
+    /// <summary>
+    /// Which episode each file is, when it is sure: the surest pairs first, and an episode has one file. Every pair would be millions for a long show, so
+    /// only those that share a number, a day, or a word that is not everywhere are compared. Among equals, the lowest <paramref name="rather"/>, then the nearest day.
+    /// </summary>
+    public static Dictionary<int, int> Pair(IReadOnlyList<Side> files, IReadOnlyList<Side> episodes, double sure, CancellationToken ct, Func<int, double>? rather = null)
+    {
+        static Dictionary<TKey, List<int>> Index<TKey>(IEnumerable<(TKey Key, int N)> all) where TKey : notnull => all.GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.Select(x => x.N).Distinct().ToList());
+        var few = Math.Max(12, episodes.Count / 12);
+        var words = Index(episodes.SelectMany((e, n) => e.Names.SelectMany(p => p.Words).Distinct().Select(w => (w, n)))).Where(x => x.Value.Count <= few).ToDictionary();
+        var wholes = Index(episodes.SelectMany((e, n) => e.Names.Where(p => p.Whole.Length > 0).Select(p => (p.Whole, n))));
+        var numbers = Index(episodes.SelectMany((e, n) => e.Names.Where(p => p.Number != null).Select(p => (p.Number!.Value, n))));
+        var days = Index(episodes.Select((e, n) => (e.At, n)).Where(x => x.At != null).Select(x => (x.At!.Value.Date, x.n)));
+        var ids = episodes.Select((e, n) => (e.Id, n)).Where(x => x.Id != null).GroupBy(x => x.Id!).ToDictionary(g => g.Key, g => g.First().n);
+        var pairs = new List<(double Score, int File, int Episode)>();
+        for (var f = 0; f < files.Count; f++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var file = files[f];
+            if (file.Id != null && ids.TryGetValue(file.Id, out var same)) { pairs.Add((2, f, same)); continue; }
+            var near = new HashSet<int>();
+            foreach (var p in file.Names)
+            {
+                near.UnionWith(wholes.GetValueOrDefault(p.Whole) ?? []);
+                if (p.Number is { } n) { near.UnionWith(numbers.GetValueOrDefault(n) ?? []); near.UnionWith(words.GetValueOrDefault(n.ToString()) ?? []); }
+                foreach (var w in p.Words) { near.UnionWith(words.GetValueOrDefault(w) ?? []); if (int.TryParse(w, out var k)) near.UnionWith(numbers.GetValueOrDefault(k) ?? []); }
+            }
+            if (file.At is { } day) foreach (var d in new[] { -1, 0, 1 }) near.UnionWith(days.GetValueOrDefault(day.Date.AddDays(d)) ?? []);
+            pairs.AddRange(near.Select(e => (Score: file.Names.SelectMany(a => episodes[e].Names.Select(b => Score(a, b, file.At, episodes[e].At, file.Length, episodes[e].Length))).DefaultIfEmpty(0).Max(), f, e)).Where(x => x.Score >= sure).OrderByDescending(x => x.Score).Take(4));
+        }
+        var found = new Dictionary<int, int>(); var taken = new HashSet<int>();
+        foreach (var (_, f, e) in pairs.OrderByDescending(x => x.Score).ThenBy(x => rather?.Invoke(x.Episode) ?? 0).ThenBy(x => Math.Abs(((files[x.File].At ?? default) - (episodes[x.Episode].At ?? default)).TotalHours)))
+            if (!found.ContainsKey(f) && !taken.Contains(e)) { found[f] = e; taken.Add(e); }
+        return found;
+    }
+
     /// <summary>What the host of the files adds under every episode.</summary>
     [GeneratedRegex(@"(?:\s*(?:Learn more about your ad choices\.?|Visit (?:podcastchoices|megaphone)\.\S+|Hosted on Acast\.[^\n]*|Hébergé par Acast\.[^\n]*|Hosted by Simplecast[^\n]*|See (?:Privacy Policy|omnystudio)[^\n]*|(?:Our )?Privacy Policy at https?://\S+(?:[^\n]*California Privacy Notice[^\n]*)?|Advertising Inquiries: \S+|Privacy & Opt-Out: \S+))+\s*$", RegexOptions.IgnoreCase)] private static partial Regex Fine();
     public static string? WithoutAds(string? notes) => notes == null ? null : Fine().Replace(notes, "").Trim() is { Length: > 1 } left ? left : null;

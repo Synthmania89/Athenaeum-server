@@ -101,7 +101,7 @@ public static class LocalMetadata
     {
         try
         {
-            var x = XDocument.Load(path);
+            var x = Media.Xml.Load(path);
             XNamespace dc = "http://purl.org/dc/elements/1.1/";
             var meta = x.Descendants().FirstOrDefault(e => e.Name.LocalName == "metadata");
             if (meta == null) return null;

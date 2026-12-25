@@ -24,7 +24,7 @@ public static class AdminEndpoints
             {
                 l.Id, l.Name, l.Kind, paths = l.Paths.Split('\n', StringSplitOptions.RemoveEmptyEntries), l.SortOrder, l.Visible, l.Adult,
                 l.Grouping, l.UseLocalMetadata, l.ImageFolders, l.FetchMetadata,
-                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.CoverKey, l.LastScanAt,
+                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.KeepBeside, l.BesideError, l.CoverKey, l.LastScanAt,
                 series = db.Series.Count(s => s.LibraryId == l.Id), items = db.Items.Count(i => i.LibraryId == l.Id),
             }).ToListAsync(ct));
 
@@ -48,6 +48,7 @@ public static class AdminEndpoints
             var missing = input.Paths.Where(p => !Directory.Exists(p)).ToList();
             if (missing.Count > 0) return Results.BadRequest(new { error = $"Dossier introuvable : {string.Join(", ", missing)}" });
             var kindChanged = lib.Kind != input.Kind;
+            var beside = lib.KeepBeside;
             var pathsChanged = !lib.PathList.OrderBy(x => x).SequenceEqual(input.Paths.OrderBy(x => x));
             lib.Name = input.Name.Trim();
             lib.Kind = input.Kind;
@@ -62,6 +63,7 @@ public static class AdminEndpoints
             }
             users.Invalidate();
             if (kindChanged || pathsChanged) queue.Enqueue(lib.Id, kindChanged);
+            if (lib.KeepBeside && !beside) Beside.RingAll();
             return Results.NoContent();
         });
 
@@ -73,6 +75,13 @@ public static class AdminEndpoints
             await db.SaveChangesAsync(ct);
             users.Invalidate();
             return Results.NoContent();
+        });
+
+        // What the server wrote next to the books of a library goes; the books and everything else stay.
+        admin.MapDelete("/libraries/{id:int}/beside", async (int id, AppDb db, BesideService beside, CancellationToken ct) =>
+        {
+            if (await db.Libraries.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id, ct) is not { } lib) return Results.NotFound();
+            return lib.KeepBeside ? Results.BadRequest(new { error = "Cette bibliothèque garde ses fiches dans ses dossiers." }) : Results.Ok(new { cleared = await beside.ClearAsync(id, CancellationToken.None) });
         });
 
         admin.MapDelete("/libraries/{id:int}", async (int id, AppDb db, UserService users, CancellationToken ct) =>
@@ -347,6 +356,7 @@ public static class AdminEndpoints
         if (input.FetchMetadata != null) lib.FetchMetadata = input.FetchMetadata.Value;
         // An empty list (or none) means "the defaults of this kind".
         if (input.MetadataProviders != null) lib.MetadataProviders = input.MetadataProviders.Count == 0 ? null : string.Join(',', input.MetadataProviders.Distinct());
+        if (input.KeepBeside != null) { if (input.KeepBeside == false) lib.BesideError = null; lib.KeepBeside = input.KeepBeside.Value; }
         if (input.ReadingMode != null) lib.ReadingMode = Media.Reading.Clean(input.ReadingMode);
         if (input.MetadataLanguage != null) lib.MetadataLanguage = string.IsNullOrWhiteSpace(input.MetadataLanguage) ? null : input.MetadataLanguage.Trim();
     }

@@ -114,6 +114,8 @@ try
     s.AddSingleton<BannerService>();
     s.AddHostedService(sp => sp.GetRequiredService<BannerService>());
     s.AddHostedService<ScanWorker>();
+    s.AddSingleton<BesideService>();
+    s.AddHostedService(sp => sp.GetRequiredService<BesideService>());
     s.AddSingleton<AthenaeumServer.Podcasts.FeedReader>();
     s.AddSingleton<AthenaeumServer.Podcasts.PodcastService>();
     s.AddHostedService(sp => sp.GetRequiredService<AthenaeumServer.Podcasts.PodcastService>());
@@ -203,7 +205,8 @@ try
     app.MapMetadata();
     app.MapCatalog();
     app.MapThemes();
-app.MapPeople();
+    app.MapDeletion();
+    app.MapPeople();
     app.MapBookPictures();
     AthenaeumServer.Podcasts.PodcastEndpoints.MapPodcasts(app);
     AthenaeumServer.OtherApps.Opds.MapOpds(app);

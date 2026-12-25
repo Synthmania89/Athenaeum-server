@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AthenaeumServer.Podcasts;
 
-public record SubscribeInput(string Url, int LibraryId, string? Root, FeedMode Mode, int Latest, int Keep);
+public record SubscribeInput(string Url, int LibraryId, string? Root, FeedMode Mode, int Latest, int Keep, int? SeriesId = null);
+public record AttachInput(int SeriesId);
 public record FeedInput(FeedMode Mode, int Keep, string? Url);
 public record EpisodesInput(int[] Ids, string Action);
 public record ShowFound(string Title, string? Author, string? Image, string Url, int Episodes, string? Genre, int? FeedId);
@@ -25,7 +26,8 @@ public static class PodcastEndpoints
             if (!users.AllowedLibraryIds(ctx.User.UserId()).Contains(library)) return Results.NotFound();
             var feeds = await db.PodcastFeeds.AsNoTracking().Where(f => f.LibraryId == library).OrderBy(f => f.Title).ToListAsync(ct);
             var counts = await Counts(db, feeds.Select(f => f.Id).ToList(), ct);
-            return Results.Ok(feeds.Select(f => View(f, counts, service, ctx.User.IsAdmin())));
+            var mine = await Mine(db, feeds.Select(f => f.Id).ToList(), ct);
+            return Results.Ok(feeds.Select(f => View(f, counts, service, ctx.User.IsAdmin(), mine.GetValueOrDefault(f.Id))));
         });
 
         // One subscription and what its feed announces: by its number, or by the show of the library.
@@ -65,12 +67,19 @@ public static class PodcastEndpoints
             var lib = await db.Libraries.AsNoTracking().FirstOrDefaultAsync(l => l.Id == input.LibraryId && l.Kind == LibraryKind.Podcast, ct);
             if (lib == null) return Results.BadRequest(new { error = "Choisissez une bibliothèque de podcasts." });
             if (Address(input.Url) is not { } url) return Results.BadRequest(new { error = "Cette adresse n'est pas celle d'un flux." });
-            if ((await db.PodcastFeeds.AsNoTracking().ToListAsync(ct)).FirstOrDefault(f => Same(f.Url, url)) is { } already) return Results.Ok(new { id = already.Id, already = true });
+            if ((await db.PodcastFeeds.AsNoTracking().ToListAsync(ct)).FirstOrDefault(f => Same(f.Url, url)) is { } already)
+            {
+                if (input.SeriesId is not { } wanted || wanted == already.SeriesId) return Results.Ok(new { id = already.Id, already = true });
+                var (trouble, moved, doubles, left) = await service.AttachAsync(already.Id, wanted, ct);
+                return trouble != null ? Results.BadRequest(new { error = trouble }) : Results.Ok(new { id = already.Id, already = true, moved, doubles, left });
+            }
             FeedData data;
             try { data = (await reader.ReadAsync(url, null, null, ct)).Feed!; } catch (FeedException ex) { return Results.BadRequest(new { error = ex.Message }); }
-            var (feed, error) = await Add(db, lib, url, data, input.Root, input.Mode, input.Keep, ct);
+            var (feed, error) = await Add(db, lib, url, data, input.Root, input.Mode, input.Keep, ct, input.SeriesId);
             if (feed == null) return Results.BadRequest(new { error });
-            await service.CheckAsync(feed.Id, true, ct, Math.Clamp(input.Latest, 0, 1000));
+            await service.CheckAsync(feed.Id, true, ct, Math.Clamp(input.Latest, 0, 1000), data);
+            // A show that was there before: its page and its episodes are now those of the feed.
+            if (feed.SeriesId is { } here) service.Name(here);
             return Results.Ok(new { id = feed.Id, already = false });
         });
 
@@ -91,8 +100,43 @@ public static class PodcastEndpoints
             return Results.NoContent();
         });
 
-        // The files stay in the library.
-        admin.MapDelete("/{id:int}", async (int id, AppDb db, CancellationToken ct) => await db.PodcastFeeds.Where(f => f.Id == id).ExecuteDeleteAsync(ct) > 0 ? Results.NoContent() : Results.NotFound());
+        // The files stay in the library, unless those that the subscription downloaded are to go too.
+        admin.MapDelete("/{id:int}", async (int id, PodcastService service, CancellationToken ct, bool files = false) => await service.LeaveAsync(id, files, ct) is { Found: true } r ? Results.Ok(new { left = r.Left }) : Results.NotFound());
+
+        // A show that came another way goes on with this subscription.
+        admin.MapPost("/{id:int}/attach", async (int id, AttachInput input, PodcastService service, CancellationToken ct) =>
+        {
+            var (error, moved, doubles, left) = await service.AttachAsync(id, input.SeriesId, ct);
+            return error != null ? Results.BadRequest(new { error }) : Results.Ok(new { id, moved, doubles, left });
+        });
+
+        // Everything the feed announces, a page at a time: what is here, what is not, and what is said in the titles and the notes.
+        api.MapGet("/{id:int}/episodes", async (int id, HttpContext ctx, UserService users, AppDb db, PodcastService service, CancellationToken ct, string? q = null, string? show = null, string? order = null, int offset = 0, int limit = 40) =>
+        {
+            var f = await db.PodcastFeeds.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (f == null || !users.AllowedLibraryIds(ctx.User.UserId()).Contains(f.LibraryId)) return Results.NotFound();
+            var all = await db.PodcastEpisodes.AsNoTracking().Where(e => e.FeedId == id).OrderByDescending(e => e.PublishedAt).ThenByDescending(e => e.Id).Select(e => new { e.Id, e.Title, e.Number, e.State, Notes = q == null || q == "" ? null : e.Summary }).ToListAsync(ct);
+            // "ryan", "#367", "navy seal 2023": every word, in the title first.
+            var words = NameParser.Normalize(q).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var hits = all.Select(e => (E: e, Rank: words.Length == 0 ? 0 : NameParser.Normalize($"{e.Title} {e.Number}") is var title && words.All(w => title.Contains(w)) ? 0 : e.Notes != null && NameParser.Normalize(e.Notes) is var notes && words.All(w => title.Contains(w) || notes.Contains(w)) ? 1 : 2)).Where(x => x.Rank < 2).ToList();
+            static bool Here(EpisodeState s) => s == EpisodeState.Downloaded;
+            var counts = new { all = hits.Count, missing = hits.Count(x => !Here(x.E.State)), here = hits.Count(x => Here(x.E.State)), waiting = hits.Count(x => x.E.State == EpisodeState.Waiting) };
+            var kept = hits.Where(x => show switch { "missing" => !Here(x.E.State), "here" => Here(x.E.State), "waiting" => x.E.State == EpisodeState.Waiting, _ => true });
+            if (order == "oldest") kept = kept.Reverse();
+            var list = kept.OrderBy(x => x.Rank).Select(x => x.E.Id).ToList();
+            var page = list.Skip(Math.Max(0, offset)).Take(Math.Clamp(limit, 1, 200)).ToList();
+            var rows = (await db.PodcastEpisodes.AsNoTracking().Where(e => page.Contains(e.Id)).ToListAsync(ct)).ToDictionary(e => e.Id);
+            return Results.Ok(new { total = list.Count, counts, now = service.Now, items = page.Where(rows.ContainsKey).Select(i => Line(rows[i], ctx.User.IsAdmin())) });
+        });
+
+        // Their pictures, at the size of a list. A feed gives three thousand pixels for each.
+        app.MapGet("/img/episode/{id:int}/{w:int}", async (int id, int w, HttpContext ctx, UserService users, AppDb db, PodcastService service, CancellationToken ct) =>
+        {
+            var e = await db.PodcastEpisodes.AsNoTracking().Where(e => e.Id == id).Select(e => new { e.Image, e.FeedId }).FirstOrDefaultAsync(ct);
+            return e == null ? Results.NotFound() : await PictureOf(await db.PodcastFeeds.AsNoTracking().FirstOrDefaultAsync(f => f.Id == e.FeedId, ct), e.Image, w, ctx, users, service, ct);
+        }).RequireAuthorization();
+        app.MapGet("/img/feed/{id:int}/{w:int}", async (int id, int w, HttpContext ctx, UserService users, AppDb db, PodcastService service, CancellationToken ct) =>
+            await PictureOf(await db.PodcastFeeds.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id, ct), null, w, ctx, users, service, ct)).RequireAuthorization();
 
         admin.MapPost("/{id:int}/check", async (int id, PodcastService service, CancellationToken ct) => { await service.CheckAsync(id, true, ct); return Results.NoContent(); });
 
@@ -139,7 +183,32 @@ public static class PodcastEndpoints
         });
     }
 
-    private static async Task<(PodcastFeed? Feed, string? Error)> Add(AppDb db, Library lib, string url, FeedData data, string? root, FeedMode mode, int keep, CancellationToken ct)
+    private static async Task<IResult> PictureOf(PodcastFeed? f, string? own, int w, HttpContext ctx, UserService users, PodcastService service, CancellationToken ct)
+    {
+        if (f == null || !users.AllowedLibraryIds(ctx.User.UserId()).Contains(f.LibraryId)) return Results.NotFound();
+        w = w <= 200 ? 200 : 400;
+        var path = own == null ? null : await service.PictureAsync(own, f.Url, w, ct);
+        if (path == null && f.Image != null) path = await service.PictureAsync(f.Image, f.Url, w, ct);
+        if (path == null) return Results.NotFound();
+        // A day: the picture of an episode may change, its address here does not.
+        ctx.Response.Headers.CacheControl = "private, max-age=86400";
+        return Results.File(path, "image/webp");
+    }
+
+    public static async Task<bool> CanWriteAsync(string folder, CancellationToken ct)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var probe = Path.Combine(folder, ".athenaeum-write-test");
+            await File.WriteAllTextAsync(probe, "", ct);
+            File.Delete(probe);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static async Task<(PodcastFeed? Feed, string? Error)> Add(AppDb db, Library lib, string url, FeedData data, string? root, FeedMode mode, int keep, CancellationToken ct, int? series = null)
     {
         var folders = lib.PathList.ToList();
         var parent = folders.FirstOrDefault(p => p == root) ?? folders.FirstOrDefault();
@@ -147,17 +216,19 @@ public static class PodcastEndpoints
         // The show may already be there: under this very feed, or in a folder of the same name.
         var shows = await db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).Select(s => new { s.Id, s.FolderPath, s.Name, s.ProviderIds }).ToListAsync(ct);
         var name = NameParser.Normalize(data.Title);
-        var there = shows.FirstOrDefault(s => Metadata.MetadataService.ParseIds(s.ProviderIds).GetValueOrDefault("rss") is { } r && Same(r, url)) ?? shows.FirstOrDefault(s => NameParser.Normalize(s.Name) == name);
-        var folder = there?.FolderPath ?? Path.Combine(parent, FeedReader.FileName(data.Title, 100));
-        try
+        // Said by an administrator, or found.
+        if (series != null && shows.All(s => s.Id != series)) return (null, "Podcast introuvable.");
+        var there = series != null ? shows.First(s => s.Id == series) : shows.FirstOrDefault(s => Metadata.MetadataService.ParseIds(s.ProviderIds).GetValueOrDefault("rss") is { } r && Same(r, url)) ?? shows.FirstOrDefault(s => NameParser.Normalize(s.Name) == name);
+        if (there != null && await db.PodcastFeeds.AnyAsync(f => f.SeriesId == there.Id, ct))
         {
-            Directory.CreateDirectory(folder);
-            var probe = Path.Combine(folder, ".athenaeum-write-test");
-            await File.WriteAllTextAsync(probe, "", ct);
-            File.Delete(probe);
+            if (series != null) return (null, "Ce podcast suit déjà un autre abonnement.");
+            // Another show of the same name: a folder of its own.
+            there = null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return (null, "Le serveur n'a pas le droit d'écrire dans ce dossier."); }
-        var feed = new PodcastFeed { LibraryId = lib.Id, Url = url, Title = data.Title, Author = data.Author, Summary = data.Summary, Image = data.Image, Folder = folder, SeriesId = there?.Id, Mode = mode, Keep = Math.Clamp(keep, 0, 10000) };
+        var folder = there?.FolderPath ?? Path.Combine(parent, FeedReader.FileName(data.Title, 100));
+        if (there == null) for (var n = 2; await db.PodcastFeeds.AnyAsync(f => f.Folder == folder, ct); n++) folder = Path.Combine(parent, $"{FeedReader.FileName(data.Title, 100)} ({n})");
+        if (!await CanWriteAsync(folder, ct)) return (null, "Le serveur n'a pas le droit d'écrire dans ce dossier.");
+        var feed = new PodcastFeed { LibraryId = lib.Id, Url = url, Title = data.Title, Author = data.Author, Summary = data.Summary, Image = data.Image, Site = data.Site, Folder = folder, SeriesId = there?.Id, Mode = mode, Keep = Math.Clamp(keep, 0, 10000) };
         db.PodcastFeeds.Add(feed);
         await db.SaveChangesAsync(ct);
         return (feed, null);
@@ -167,22 +238,33 @@ public static class PodcastEndpoints
     {
         if (f == null || !users.AllowedLibraryIds(ctx.User.UserId()).Contains(f.LibraryId)) return Results.NotFound();
         var admin = ctx.User.IsAdmin();
-        var episodes = await db.PodcastEpisodes.AsNoTracking().Where(e => e.FeedId == f.Id).OrderByDescending(e => e.PublishedAt).ThenByDescending(e => e.Id)
-            .Select(e => new { e.Id, e.Title, Summary = e.Summary == null ? null : e.Summary.Substring(0, Math.Min(400, e.Summary.Length)), e.PublishedAt, e.Duration, e.Size, e.Number, e.State, e.ItemId, e.Mine, Error = admin ? e.Error : null }).ToListAsync(ct);
-        return Results.Ok(new { feed = View(f, await Counts(db, [f.Id], ct), service, admin), now = service.Now, episodes });
+        // What is coming, and the latest that are not here. The rest is asked for a page at a time.
+        var rows = db.PodcastEpisodes.AsNoTracking().Where(e => e.FeedId == f.Id && (e.State != EpisodeState.Downloaded || e.ItemId == null)).OrderByDescending(e => e.PublishedAt).ThenByDescending(e => e.Id);
+        var coming = await rows.Where(e => e.State == EpisodeState.Waiting || e.State == EpisodeState.Downloaded).Take(60).ToListAsync(ct);
+        var rest = await rows.Where(e => e.State != EpisodeState.Waiting && e.State != EpisodeState.Downloaded).Take(8).ToListAsync(ct);
+        return Results.Ok(new { feed = View(f, await Counts(db, [f.Id], ct), service, admin, (await Mine(db, [f.Id], ct)).GetValueOrDefault(f.Id)), now = service.Now, episodes = coming.Concat(rest).OrderByDescending(e => e.PublishedAt).ThenByDescending(e => e.Id).Select(e => Line(e, admin)) });
     }
+
+    private static object Line(PodcastEpisode e, bool admin) => new
+    {
+        e.Id, e.Title, Summary = e.Summary is { Length: > 400 } s ? s[..400] : e.Summary, e.PublishedAt, e.Duration, e.Size, e.Number, e.State, e.ItemId, e.Mine, e.Page, picture = e.Image != null, Error = admin ? e.Error : null,
+    };
+
+    /// <summary>How many of its files the subscription itself has downloaded.</summary>
+    private static async Task<Dictionary<int, int>> Mine(AppDb db, List<int> ids, CancellationToken ct) =>
+        await db.PodcastEpisodes.Where(e => ids.Contains(e.FeedId) && e.State == EpisodeState.Downloaded && e.Mine).GroupBy(e => e.FeedId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
 
     private static async Task<Dictionary<int, Dictionary<EpisodeState, int>>> Counts(AppDb db, List<int> ids, CancellationToken ct) =>
         (await db.PodcastEpisodes.Where(e => ids.Contains(e.FeedId)).GroupBy(e => new { e.FeedId, e.State }).Select(g => new { g.Key.FeedId, g.Key.State, N = g.Count() }).ToListAsync(ct))
             .GroupBy(x => x.FeedId).ToDictionary(g => g.Key, g => g.ToDictionary(x => x.State, x => x.N));
 
-    private static object View(PodcastFeed f, Dictionary<int, Dictionary<EpisodeState, int>> counts, PodcastService service, bool admin)
+    private static object View(PodcastFeed f, Dictionary<int, Dictionary<EpisodeState, int>> counts, PodcastService service, bool admin, int mine)
     {
         var c = counts.GetValueOrDefault(f.Id) ?? [];
         return new
         {
             f.Id, f.LibraryId, f.Title, f.Author, f.Summary, f.Image, f.SeriesId, f.Mode, f.Keep, f.CheckedAt, url = admin ? f.Url : null, folder = admin ? f.Folder : null, error = admin ? f.Error : null,
-            checking = service.Checking(f.Id), total = c.Values.Sum(), waiting = c.GetValueOrDefault(EpisodeState.Waiting), downloaded = c.GetValueOrDefault(EpisodeState.Downloaded), failed = c.GetValueOrDefault(EpisodeState.Failed),
+            checking = service.Checking(f.Id), total = c.Values.Sum(), waiting = c.GetValueOrDefault(EpisodeState.Waiting), downloaded = c.GetValueOrDefault(EpisodeState.Downloaded), mine, failed = c.GetValueOrDefault(EpisodeState.Failed),
         };
     }
 

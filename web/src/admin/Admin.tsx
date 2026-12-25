@@ -99,6 +99,7 @@ export function AdminDashboard() {
                   <div className="min-w-0 flex-[1_1_13rem]">
                     <div className="flex flex-wrap items-center gap-2 text-[1.05rem] font-semibold"><Link to="/library/$id" params={{ id: String(l.id) }} className="hover:text-accent">{l.name}</Link>{!l.visible && <span className="chip h-6 text-xs">{t('masquée')}</span>}{l.adult && <span className="chip h-6 text-xs">{t('adulte')}</span>}</div>
                     <div className="text-sm text-dim" title={last ? `${last.seconds.toFixed(1)} s, +${last.added} ~${last.updated} -${last.removed}` : undefined}>{t('scan {when}', { when: ago(l.lastScanAt) })}{last && last.errors > 0 && <span className="text-red-300">, {t('erreurs : {n}', { n: last.errors })}</span>}</div>
+                    {l.besideError && <div className="text-sm text-red-300">{t('Fiches et images dans les dossiers :')} {t(l.besideError)}</div>}
                   </div>
                   <dl className="flex gap-6 text-sm"><Count n={l.series} what={t('séries')} /><Count n={l.items} what={t('éléments')} /></dl>
                   <div className="flex flex-wrap gap-2 max-sm:w-full">

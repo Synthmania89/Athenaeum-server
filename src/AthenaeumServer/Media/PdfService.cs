@@ -40,6 +40,18 @@ public class PdfService(ILogger<PdfService> log)
         finally { Interlocked.Decrement(ref _readers); }
     }
 
+    /// <summary>By its first bytes, whatever its name is.</summary>
+    public static bool IsPdf(string path)
+    {
+        try
+        {
+            using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1);
+            Span<byte> b = stackalloc byte[5];
+            return f.ReadAtLeast(b, 5, false) == 5 && b.SequenceEqual("%PDF-"u8);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     public int PageCount(string path)
     {
         WaitLast();

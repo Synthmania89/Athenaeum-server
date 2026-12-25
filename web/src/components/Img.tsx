@@ -42,6 +42,8 @@ interface Props {
  */
 export function Img({ k, hash, width, alt = '', className = '', eager, fit = 'cover', title }: Props) {
   const [loaded, setLoaded] = useState(false)
+  // The picture of a filmed episode, in the square of a podcast: whole, with its own colours above and below.
+  const [wide, setWide] = useState(false)
   const placeholder = useMemo(() => blurUrl(hash), [hash])
   return (
     <div className={`relative overflow-hidden ${className}`} style={placeholder ? { backgroundImage: `url(${placeholder})`, backgroundSize: 'cover' } : undefined}>
@@ -53,8 +55,12 @@ export function Img({ k, hash, width, alt = '', className = '', eager, fit = 'co
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          onLoad={() => setLoaded(true)}
-          className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${fit === 'cover' ? 'object-cover' : 'object-contain'} ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          onLoad={e => {
+            const { naturalWidth: w, naturalHeight: h, clientWidth: cw, clientHeight: ch } = e.currentTarget
+            setWide(h > 0 && ch > 0 && w / h > 1.3 && cw / ch > .9 && cw / ch < 1.15)
+            setLoaded(true)
+          }}
+          className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${fit === 'cover' && !wide ? 'object-cover' : 'object-contain'} ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
     </div>

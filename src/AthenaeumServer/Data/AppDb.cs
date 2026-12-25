@@ -23,6 +23,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<PodcastEpisode> PodcastEpisodes => Set<PodcastEpisode>();
     public DbSet<KoreaderPlace> KoreaderPlaces => Set<KoreaderPlace>();
     public DbSet<FileDigest> FileDigests => Set<FileDigest>();
+    public DbSet<BesideNote> BesideNotes => Set<BesideNote>();
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
@@ -30,8 +31,17 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     /// Every write of a series, whoever makes it (scan, provider, administrator), settles whether it is for adults; and new names, on a series or
     /// on a book, send it back to the index of people and works.
     /// </summary>
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) { KeepByHand(); MarkAdult(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); }
-    public override int SaveChanges(bool acceptAllChangesOnSuccess) { KeepByHand(); MarkAdult(); return base.SaveChanges(acceptAllChangesOnSuccess); }
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) { KeepByHand(); MarkAdult(); var said = Said(); var n = await base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); Beside.Ring(said()); return n; }
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) { KeepByHand(); MarkAdult(); var said = Said(); var n = base.SaveChanges(acceptAllChangesOnSuccess); Beside.Ring(said()); return n; }
+
+    /// <summary>The series where what is written next to the books is not true any more.</summary>
+    private Func<List<int>> Said()
+    {
+        var items = ChangeTracker.Entries<Item>().Where(e => e.State == EntityState.Added || (e.State == EntityState.Modified && (e.Property(x => x.Path).IsModified || OfItem.Any(p => e.Property(p).IsModified)))).Select(e => e.Entity).ToList();
+        var series = ChangeTracker.Entries<Series>().Where(e => e.State == EntityState.Added || (e.State == EntityState.Modified && (e.Property(x => x.FolderPath).IsModified || OfSeries.Any(p => e.Property(p).IsModified)))).Select(e => e.Entity).ToList();
+        // A new one gets its number when it is saved.
+        return () => [.. items.Select(i => i.SeriesId).Concat(series.Select(s => s.Id)).Where(id => id > 0).Distinct()];
+    }
 
     /// <summary>The server settles what an older version left: nobody changed anything yet.</summary>
     internal bool Settling { get; set; }
@@ -253,6 +263,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.HasIndex(x => x.Digest);
             e.HasOne<Item>().WithOne().HasForeignKey<FileDigest>(x => x.ItemId).OnDelete(DeleteBehavior.Cascade);
         });
+        b.Entity<BesideNote>(e => e.HasKey(x => x.Owner));
         b.Entity<Setting>(e => e.HasKey(x => x.Key));
         b.Entity<ApiKey>(e => e.HasIndex(x => x.KeyHash).IsUnique());
     }

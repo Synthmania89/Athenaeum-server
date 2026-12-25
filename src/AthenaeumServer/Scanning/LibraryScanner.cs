@@ -20,6 +20,8 @@ public class ItemData
     public List<AudioChapter> Chapters { get; } = [];
     public string? MetaSeries { get; set; }
     public double? MetaSeriesIndex { get; set; }
+    /// <summary>What was written next to it, for a book that is new here.</summary>
+    public (BesideInfo Info, string Folder)? Kept { get; set; }
 }
 
 /// <summary>
@@ -100,7 +102,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 {
                     // Somebody is reading: their pages come from the same disk.
                     await Background.Courtesy.GiveWayAsync(stop);
-                    try { results.Add(Read(c, lib)); }
+                    try { results.Add(Read(c, lib, !existing.ContainsKey(c.Path))); }
                     catch (Exception ex)
                     {
                         Interlocked.Increment(ref errors);
@@ -133,6 +135,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         var result = new ScanResult(lib.Id, lib.Name, started, Math.Round(sw.Elapsed.TotalSeconds, 1), candidates.Count, added, updated, gone.Count, unchanged, errors,
             offline.Count > 0 ? $"Dossiers hors ligne ignorés : {string.Join(", ", offline)}" : null);
         status.Finish(result);
+        if (added + updated + gone.Count > 0) Beside.RingAll();
         log.LogInformation("Scan {Library}: {Found} found, {Added} added, {Updated} updated, {Removed} removed, {Errors} errors in {Seconds}s",
             lib.Name, result.Found, added, updated, gone.Count, errors, result.Seconds);
         return result;
@@ -170,10 +173,10 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 if (there.TryGetValue(g.Key, out var c)) { moved.Add((g.First().W, c)); rows.Remove(g.First().W); fresh.Remove(c); }
         }
         // The same file under the same name somewhere else; then under another name.
-        Same(w => $"{w.Format}|{w.Signature}|{Path.GetFileName(w.Path)}", c => $"{c.Format}|{c.Signature}|{Path.GetFileName(c.Path)}");
-        Same(w => $"{w.Format}|{w.Signature}", c => $"{c.Format}|{c.Signature}");
+        Same(w => $"{As(w.Path, w.Format)}|{w.Signature}|{Path.GetFileName(w.Path)}", c => $"{c.Format}|{c.Signature}|{Path.GetFileName(c.Path)}");
+        Same(w => $"{As(w.Path, w.Format)}|{w.Signature}", c => $"{c.Format}|{c.Signature}");
         // Another file in its place: packed again, or a better copy.
-        Same(w => w.LibraryId == lib.Id ? $"{w.Format}|{Stem(w.Path, w.Format, true)}" : null, c => $"{c.Format}|{Stem(c.Path, c.Format, true)}");
+        Same(w => w.LibraryId == lib.Id ? $"{As(w.Path, w.Format)}|{Stem(w.Path, w.Format, true)}" : null, c => $"{c.Format}|{Stem(c.Path, c.Format, true)}");
         if (lib.Kind != LibraryKind.Podcast)
         {
             var names2 = candidates.GroupBy(c => c.GroupKey).ToDictionary(g => g.Key, g => g.First().SeriesName);
@@ -183,7 +186,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 var p = NameParser.ParseItem(Stem(path, format, false), name, lib.Kind);
                 return p.Number != null || p.NumberLabel != null ? $"{format}|{group}|{p.NumberKind}|{p.Number}|{p.NumberLabel}" : p.Title is { Length: > 3 } t ? $"{format}|{group}|{NameParser.Normalize(t)}" : null;
             }
-            Same(w => w.LibraryId == lib.Id ? Volume(w.GroupKey, w.Path, w.Format) : null, c => Volume(c.GroupKey, c.Path, c.Format));
+            Same(w => w.LibraryId == lib.Id ? Volume(w.GroupKey, w.Path, As(w.Path, w.Format)) : null, c => Volume(c.GroupKey, c.Path, c.Format));
         }
         if (moved.Count == 0) return;
 
@@ -210,6 +213,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         }
         log.LogInformation("Scan {Library}: {Count} books were renamed or moved", lib.Name, moved.Count);
     }
+
+    /// <summary>What its name says it is: a candidate has not been opened yet.</summary>
+    private static ItemFormat As(string path, ItemFormat format) => format == ItemFormat.Pdf && !Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? ItemFormat.Archive : format;
 
     /// <summary>A book as it was before the scan.</summary>
     private sealed record Was(int Id, int LibraryId, int SeriesId, string Path, ItemFormat Format, string Signature, string GroupKey);
@@ -262,7 +268,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             // A folder of loose images is one book (the whole Hentai library is like this).
             if (books.Count == 0 && lib.ImageFolders && !PathEquals(dir, root) && !IsUnderIgnoredFolder(root, dir))
             {
-                var imgs = files.Where(ArchiveService.IsImageName).Select(f => new FileInfo(f)).ToList();
+                var imgs = files.Where(f => ArchiveService.IsImageName(f) && !Beside.IsPicture(f)).Select(f => new FileInfo(f)).ToList();
                 if (imgs.Count >= 10)
                 {
                     var parent = Path.GetDirectoryName(dir)!;
@@ -333,7 +339,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             var bookDir = isFile ? Path.GetDirectoryName(bookPath)! : bookPath;
             var infos = files.Select(f => new FileInfo(f)).ToList();
             var extra = isFile ? 0 : Directory.EnumerateFiles(bookDir)
-                .Where(f => !AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)))
+                .Where(f => !AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Beside.Is(f))
                 .Select(f => File.GetLastWriteTimeUtc(f).Ticks).DefaultIfEmpty(0).Max();
             var sig = $"{infos.Count}:{infos.Sum(i => i.Length)}:{infos.Max(i => i.LastWriteTimeUtc.Ticks)}:{extra}";
 
@@ -368,7 +374,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
 
     // ---------------------------------------------------------------- reading
 
-    private ItemData Read(Candidate c, Library lib)
+    private ItemData Read(Candidate c, Library lib, bool fresh = false)
     {
         var d = new ItemData { C = c };
         var it = d.Item;
@@ -396,7 +402,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         if (parsed.Narrator != null) it.Narrators = parsed.Narrator;
 
         byte[]? cover = null;
-        switch (c.Format)
+        // A PDF that somebody called ".cbr" is still a PDF.
+        if (c.Format == ItemFormat.Archive && PdfService.IsPdf(c.Path)) it.Format = ItemFormat.Pdf;
+        switch (it.Format)
         {
             case ItemFormat.Archive:
             {
@@ -458,6 +466,13 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             var key = ImageService.KeyFor($"{c.Path}|{c.Signature}|cover");
             var thumb = images.Generate(cover, key);
             if (thumb != null) { it.CoverKey = thumb.Key; it.CoverBlurhash = thumb.Blurhash; it.CoverAspect = thumb.Aspect; }
+        }
+
+        // What a server knew of it, this one or another: nothing to look for again.
+        if (fresh && lib.UseLocalMetadata && Beside.ForItem(c, lib.Kind) is { } kept)
+        {
+            Beside.Fill(it, kept.Info, Beside.Take(kept.Info, kept.Folder, "cover", images));
+            d.Kept = kept;
         }
 
         it.SearchText = NameParser.Normalize($"{it.Title} {it.FileName} {it.Authors} {it.Artists} {it.Narrators}");
@@ -587,6 +602,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 d.Item.Series = new Series { GroupKey = "meta:" + NameParser.Normalize(d.MetaSeries), Name = d.MetaSeries!.Trim(), FolderPath = d.C.SeriesFolder };
 
         var series = await db.Series.Where(s => s.LibraryId == lib.Id).ToDictionaryAsync(s => s.GroupKey, ct);
+        var credits = new List<(string Key, string Kind, BesidePicture Picture)>();
+        // The day it came to the collection, not that of this server.
+        static DateTime Earlier(DateTime? was) => was is { } day && day < DateTime.UtcNow && day.Year > 1990 ? DateTime.SpecifyKind(day, DateTimeKind.Utc) : DateTime.UtcNow;
         Series SeriesFor(ItemData d)
         {
             var key = d.Item.Series?.GroupKey ?? d.C.GroupKey;
@@ -598,6 +616,16 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                     LibraryId = lib.Id, GroupKey = key, Name = name, SortName = NameParser.SortName(name), FolderPath = d.C.SeriesFolder,
                     AddedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
                 };
+                if (lib.UseLocalMetadata && Beside.ForSeries(key, d.C, lib.Kind) is { } kept)
+                {
+                    Beside.Fill(s, kept.Info, kind =>
+                    {
+                        var t = Beside.Take(kept.Info, kept.Folder, kind, images);
+                        if (t != null) credits.Add((t.Key, kind, kept.Info.Pictures![kind]));
+                        return t;
+                    });
+                    s.AddedAt = Earlier(kept.Info.Added);
+                }
                 db.Series.Add(s);
                 series[key] = s;
             }
@@ -620,7 +648,8 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             {
                 target = src;
                 if (lib.Kind is LibraryKind.Book or LibraryKind.Audiobook) Titles.Tidy(target);
-                target.AddedAt = DateTime.UtcNow;
+                target.AddedAt = Earlier(d.Kept?.Info.Added);
+                if (d.Kept != null && target.CoverLocked) credits.Add((target.CoverKey!, "cover", d.Kept.Value.Info.Pictures!["cover"]));
                 target.Series = s;
                 target.Tracks = d.Tracks;
                 target.Chapters = d.Chapters;
@@ -647,6 +676,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             db.ChangeTracker.DetectChanges();
             if (++n % 250 == 0) await db.SaveChangesAsync(ct);
         }
+        foreach (var (key, kind, p) in credits.DistinctBy(c => c.Key))
+            if (p.Provider != null && !await db.Artworks.AnyAsync(a => a.Key == key, ct))
+                db.Artworks.Add(new Artwork { Key = key, Kind = Beside.KindOf(kind), Provider = p.Provider, Url = p.Url, Page = p.Page, Author = p.Author, License = p.License, LicenseUrl = p.LicenseUrl });
         db.ChangeTracker.DetectChanges();
         await db.SaveChangesAsync(ct);
         return (added, updated);
@@ -769,7 +801,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
     private static string? FindFolderImage(string folder, bool anyImage)
     {
         if (!Directory.Exists(folder)) return null;
-        var imgs = Directory.EnumerateFiles(folder).Where(ArchiveService.IsImageName).ToList();
+        var imgs = Directory.EnumerateFiles(folder).Where(f => ArchiveService.IsImageName(f) && !Beside.IsPicture(f)).ToList();
         var named = imgs.FirstOrDefault(f => SeriesCoverNames.Contains(Path.GetFileNameWithoutExtension(f).ToLowerInvariant()));
         if (named != null) return named;
         if (!anyImage) return null;

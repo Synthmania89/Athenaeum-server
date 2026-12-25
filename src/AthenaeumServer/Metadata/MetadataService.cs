@@ -594,7 +594,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             : await db.Series.Where(s => s.LibraryId == libraryId && (all || (s.MetadataFetchedAt == null && (s.MetadataCheckedAt == null || s.MetadataCheckedAt < retry))
                     || (s.MetadataFetchedAt != null && (s.MetadataCheckedAt == null || (s.MetadataCheckedAt < week && (s.Summary == null || s.Genres == null))))
                     // Episodes that came since, or that nobody has found.
-                    || (lib.Kind == LibraryKind.Podcast && s.MetadataFetchedAt != null && db.Items.Any(i => i.SeriesId == s.Id && i.MetadataFetchedAt == null && (i.MetadataCheckedAt == null || i.MetadataCheckedAt < week)))))
+                    || (lib.Kind == LibraryKind.Podcast && s.MetadataFetchedAt != null && db.Items.Any(i => i.SeriesId == s.Id && i.MetadataFetchedAt == null && (i.MetadataCheckedAt == null || i.MetadataCheckedAt < week)))
+                    // Episodes that still wear the picture of their show: its site may have theirs by now.
+                    || (lib.Kind == LibraryKind.Podcast && s.MetadataFetchedAt != null && s.MetadataCheckedAt < week && db.Items.Any(i => i.SeriesId == s.Id && (i.CoverKey == null || i.CoverBlurhash == s.CoverBlurhash)))))
                 .OrderBy(s => s.SortName).Select(s => s.Id).ToListAsync(ct);
         // Series of several books have a page of their own.
         var sagas = !PerItem(lib.Kind) ? [] : await db.Series.Where(s => s.LibraryId == libraryId && s.ItemCount > 1 && (all || s.MetadataCheckedAt == null || (s.ProviderIds == "{}" && s.MetadataCheckedAt < retry))).OrderBy(s => s.SortName).Select(s => s.Id).ToListAsync(ct);

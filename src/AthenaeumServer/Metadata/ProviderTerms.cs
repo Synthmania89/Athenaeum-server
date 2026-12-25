@@ -115,6 +115,8 @@ public static class ProviderTerms
         ["penguin"] = new() { Data = Silent, Pictures = Publishers, Business = BusinessUse.Unknown, Site = "https://www.penguinrandomhouse.com", Url = "https://developer.penguinrandomhouse.com/docs/read/enhanced_prh_api/concepts/Images", Note = "Les couvertures de l'éditeur, à l'adresse qu'il documente." },
         ["ranobedb"] = new() { Data = "ODbL 1.0", Pictures = Publishers, Business = BusinessUse.No, Site = "https://ranobedb.org", Url = "https://ranobedb.org/api/docs/v0", Note = "Base ouverte des light novels, pour un usage non commercial." },
         ["deezer"] = new() { Data = "Conditions de Deezer", Pictures = Publishers, Business = BusinessUse.No, Site = "https://www.deezer.com", Url = "https://developers.deezer.com/termsofuse", Note = "Pour un usage personnel. Aucun son n'est pris, seulement la pochette." },
+        ["showsite"] = new() { Data = Silent, Pictures = "Les droits restent à l'émission", Business = BusinessUse.Unknown, Note = "Lu comme le font les moteurs de recherche : la liste des pages et l'image de chacune, dans les limites de robots.txt." },
+        ["youtube"] = new() { Data = "Conditions de YouTube", Pictures = "Les droits restent à l'émission", Credit = "YouTube", Business = BusinessUse.Ask, Site = "https://www.youtube.com", Url = "https://developers.google.com/youtube/terms/api-services-terms-of-service", Note = "Les images des vidéos de l'émission. Le lien vers la vidéo est gardé." },
         ["community"] = new()
         {
             Data = "CC0", Pictures = Each, FreePictures = true, Business = BusinessUse.Yes, Site = "https://github.com/Synthmania89/athenaeum-server/tree/main/artwork", Url = "https://github.com/Synthmania89/athenaeum-server/blob/main/artwork/README.md",

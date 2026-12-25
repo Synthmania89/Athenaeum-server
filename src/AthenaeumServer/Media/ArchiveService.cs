@@ -240,7 +240,7 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
     {
         try
         {
-            var x = XDocument.Load(s).Root;
+            var x = Xml.Load(s).Root;
             if (x == null) return null;
             string? V(string n) => x.Elements().FirstOrDefault(e => e.Name.LocalName.Equals(n, StringComparison.OrdinalIgnoreCase))?.Value?.Trim() is { Length: > 0 } v ? v : null;
             int? I(string n) => int.TryParse(V(n), out var i) ? i : null;

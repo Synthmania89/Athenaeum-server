@@ -303,11 +303,16 @@ button.chip:hover, a.chip:hover { background: color-mix(in srgb, var(--text) 15%
 .episode + .episode { border-top: 1px solid var(--hair); }
 .episode:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
 .episode-card { align-self: start; }
+/* A show that is filmed: its pictures are wide. The few that are not stand in the middle of the same column. */
+.episodes-film .episode { grid-template-columns: 13rem minmax(0, 1fr) auto; }
+.episodes-film .episode:not(.episode-wide) .episode-card { width: 7.3rem; justify-self: center; }
 .episode-play { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 999px; color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); border: 1px solid var(--hair-strong); transition: background .15s, color .15s; }
 .episode-play:hover, .episode-play:focus-visible { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 @media (max-width: 640px) {
-  .episode { grid-template-columns: 6.25rem minmax(0, 1fr); gap: .95rem; padding: .95rem; }
+  .episode, .episodes-film .episode { grid-template-columns: 6.25rem minmax(0, 1fr); gap: .95rem; padding: .95rem; }
+  .episodes-film .episode:not(.episode-wide) .episode-card { width: 6.25rem; }
   .episode-play { position: absolute; top: 4.85rem; inset-inline-start: 4.85rem; width: 2.5rem; height: 2.5rem; background: var(--accent); border-color: transparent; color: var(--on-accent); box-shadow: 0 6px 14px -6px var(--shade); }
+  .episode-wide .episode-play { top: 2.1rem; }
 }
 
 .fade-in { animation: fade .25s ease both; }

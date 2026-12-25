@@ -254,11 +254,23 @@ public static partial class NameParser
         return LeadingOrder().IsMatch(Prepare(folderName)) && ns.StartsWith(nf);
     }
 
+    /// <summary>Without the halves of characters: a tag that was cut in the middle of a picture (🚨) leaves one, and nothing can be done with it.</summary>
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(s))]
+    public static string? Whole(string? s)
+    {
+        if (s == null || !s.Any(char.IsSurrogate)) return s;
+        var sb = new StringBuilder(s.Length);
+        for (var i = 0; i < s.Length; i++)
+            if (!char.IsSurrogate(s[i])) sb.Append(s[i]);
+            else if (char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) sb.Append(s[i]).Append(s[++i]);
+        return sb.ToString();
+    }
+
     /// <summary>Lowercase, accents removed, punctuation collapsed. Used for keys and search.</summary>
     public static string Normalize(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return "";
-        var d = s.Normalize(NormalizationForm.FormD);
+        var d = Whole(s).Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(d.Length);
         foreach (var ch in d)
             if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark) sb.Append(char.ToLowerInvariant(ch));

@@ -104,9 +104,14 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
             {
                 var w = new FileSystemWatcher(path) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.LastWrite, InternalBufferSize = 64 * 1024 };
                 var id = lib.Id;
-                void Changed(object? _, FileSystemEventArgs e) => _debounce.AddOrUpdate(id,
-                    _ => new Timer(_ => queue.Enqueue(id, false), null, Soon(id), Timeout.InfiniteTimeSpan),
-                    (_, t) => { t.Change(Soon(id), Timeout.InfiniteTimeSpan); return t; });
+                void Changed(object? _, FileSystemEventArgs e)
+                {
+                    // What the server writes there itself is no news.
+                    if (Beside.Is(e.FullPath)) return;
+                    _debounce.AddOrUpdate(id,
+                        _ => new Timer(_ => queue.Enqueue(id, false), null, Soon(id), Timeout.InfiniteTimeSpan),
+                        (_, t) => { t.Change(Soon(id), Timeout.InfiniteTimeSpan); return t; });
+                }
                 w.Created += Changed; w.Deleted += Changed; w.Changed += Changed; w.Renamed += Changed;
                 w.EnableRaisingEvents = true;
                 _watchers.Add(w);

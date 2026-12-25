@@ -8,11 +8,11 @@ import { LANGUAGES, t } from '../i18n'
 import { ProviderOrderList, useProviders } from './Sources'
 import { FolderPicker, KINDS, Toggle, type AdminLibrary } from './ui'
 
-export type LibraryDraft = Omit<AdminLibrary, 'id' | 'series' | 'items' | 'coverKey' | 'lastScanAt' | 'sortOrder'> & { id?: number }
+export type LibraryDraft = Omit<AdminLibrary, 'id' | 'series' | 'items' | 'coverKey' | 'lastScanAt' | 'sortOrder' | 'besideError'> & { id?: number }
 
 export const emptyLib = (kind: LibraryKind = 'comic'): LibraryDraft => ({
   name: '', kind, paths: [], visible: true, adult: false, grouping: 'folder', useLocalMetadata: true, imageFolders: true, fetchMetadata: true,
-  metadataProviders: null, metadataLanguage: null, readingMode: null,
+  metadataProviders: null, metadataLanguage: null, readingMode: null, keepBeside: true,
 })
 
 /** What each content type reads, shown under the type picker. */
@@ -39,6 +39,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
   const [error, setError] = useState<string | null>(null)
   const [browse, setBrowse] = useState(false)
   const [manual, setManual] = useState('')
+  const [clear, setClear] = useState(false)
   const prov = useProviders()
   const set = <K extends keyof LibraryDraft>(k: K, value: LibraryDraft[K]) => setV(o => ({ ...o, [k]: value }))
   const pickKind = (k: LibraryKind) => setV(o => ({
@@ -51,8 +52,9 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
   const save = useMutation({
     mutationFn: () => {
       const body = { name: v.name.trim(), kind: v.kind, paths: v.paths, visible: v.visible, adult: v.adult, grouping: v.grouping, useLocalMetadata: v.useLocalMetadata, imageFolders: v.imageFolders, fetchMetadata: v.fetchMetadata,
-        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '', readingMode: v.readingMode ?? '' }
-      return v.id ? api.put(`api/admin/libraries/${v.id}`, body) : api.post('api/admin/libraries', body)
+        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '', readingMode: v.readingMode ?? '', keepBeside: v.keepBeside }
+      if (!v.id) return api.post('api/admin/libraries', body)
+      return api.put(`api/admin/libraries/${v.id}`, body).then(() => clear && !v.keepBeside ? api.del(`api/admin/libraries/${v.id}/beside`) : undefined)
     },
     onSuccess: () => { onSaved(v.id ? t('Bibliothèque enregistrée.') : t('Bibliothèque créée, scan lancé.')); onClose() },
     onError: e => setError(e instanceof ApiError ? e.message : t('Erreur')),
@@ -104,6 +106,8 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
           <div className="mb-1 text-sm font-semibold">{t('Options')}</div>
           <Toggle checked={v.useLocalMetadata} onChange={x => set('useLocalMetadata', x)} label={t('Lire les métadonnées des fichiers')}
             help={visual ? t('ComicInfo.xml et OPF ; prioritaires sur le premier rapprochement.') : t('Balises des fichiers audio et metadata.json.')} />
+          <Toggle checked={v.keepBeside} onChange={x => set('keepBeside', x)} label={t('Garder les fiches et les images dans les dossiers')} help={t('Un fichier .info et les images choisies, à côté de chaque livre. Une bibliothèque ajoutée de nouveau, ici ou sur un autre serveur, retrouve tout.')} />
+          {!isNew && lib.keepBeside && !v.keepBeside && <div className="ps-14"><Toggle checked={clear} onChange={setClear} label={t('Effacer ce qui y est déjà')} help={t('Seulement les fichiers écrits par le serveur. Vos livres et vos images restent.')} /></div>}
           {(v.kind === 'book' || v.kind === 'audiobook') && <Toggle checked={v.grouping === 'embeddedMetadata'} onChange={x => set('grouping', x ? 'embeddedMetadata' : 'folder')} label={t('Regrouper par série des métadonnées')} help={t('La série écrite dans l\'OPF plutôt que le dossier.')} />}
           {visual && <Toggle checked={v.imageFolders} onChange={x => set('imageFolders', x)} label={t('Dossiers d\'images = un livre')} help={t('Un dossier d\'au moins 10 images devient un tome.')} />}
           {(v.kind === 'manga' || v.kind === 'comic') && (

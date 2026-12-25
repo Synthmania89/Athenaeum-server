@@ -71,7 +71,7 @@ public static partial class MediaEndpoints
         {
             var item = await Lookup(id, db, cache, ct);
             if (item == null || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult) || !File.Exists(item.Path)) return Results.NotFound();
-            var mime = Path.GetExtension(item.Path).ToLowerInvariant() switch
+            var mime = item.Format == ItemFormat.Pdf ? "application/pdf" : Path.GetExtension(item.Path).ToLowerInvariant() switch
             {
                 ".epub" => "application/epub+zip",
                 ".pdf" => "application/pdf",

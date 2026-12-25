@@ -48,11 +48,14 @@ export function EpisodeList({ s, title, onPlay }: { s: SeriesDetail; title: stri
           </select>
         </>}
       </div>
-      {rows.length === 0 ? <p className="text-dim">{t('Aucun résultat.')}</p> : <ul className="episodes surface">{rows.map(e => <EpisodeRow key={e.item.id} e={e} s={s} onPlay={onPlay} />)}</ul>}
+      {rows.length === 0 ? <p className="text-dim">{t('Aucun résultat.')}</p> : <ul className={`episodes surface ${rows.filter(e => filmed(e.item)).length * 2 > rows.length ? 'episodes-film' : ''}`}>{rows.map(e => <EpisodeRow key={e.item.id} e={e} s={s} onPlay={onPlay} />)}</ul>}
       <div ref={end} aria-hidden />
     </section>
   )
 }
+
+/** Its picture is that of a video: wider than high. */
+const filmed = (i: ItemCard) => i.cover != null && i.aspect > 1.3
 
 function EpisodeRow({ e, s, onPlay }: { e: Episode; s: SeriesDetail; onPlay: (i: ItemCard) => void }) {
   useExt()
@@ -66,9 +69,9 @@ function EpisodeRow({ e, s, onPlay }: { e: Episode; s: SeriesDetail; onPlay: (i:
   const invited = e.people.some(p => p.role === 'guest')
   const date = e.publishedAt ? new Date(e.publishedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric', ...(e.publishedAt.includes('T00:00:00') ? { timeZone: 'UTC' } : {}) }) : i.year
   return (
-    <li className="episode">
+    <li className={`episode ${filmed(i) ? 'episode-wide' : ''}`}>
       <Link {...to} className="card episode-card" tabIndex={-1}>
-        <div className="card-img aspect-square">
+        <div className={`card-img ${filmed(i) ? 'aspect-video' : 'aspect-square'}`}>
           <Img k={i.cover ?? s.cover} hash={i.blurhash ?? s.blurhash} width={400} title={name} className="h-full w-full" />
           <CardBadges info={info} />
           <CardActions info={info} />

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Athenaeum.Plugins;
 using AthenaeumServer.Data;
+using AthenaeumServer.Media;
 using AthenaeumServer.Podcasts;
 using AthenaeumServer.Scanning;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,9 @@ public partial class MetadataService
     private async Task<string?> FeedOfAsync(Series s, CancellationToken ct)
     {
         var ids = ParseIds(s.ProviderIds);
+        // The one the server follows, whatever the page of the show says.
+        await using (var db = await dbf.CreateDbContextAsync(ct))
+            if (await db.PodcastFeeds.AsNoTracking().Where(f => f.SeriesId == s.Id).Select(f => f.Url).FirstOrDefaultAsync(ct) is { } followed) return followed;
         if (ids.GetValueOrDefault("rss") is { } feed) return feed;
         foreach (var key in new[] { "itunes", "podcastindex", "fyyd", "taddy" })
             if (ids.GetValueOrDefault(key) is { } id && providers.FirstOrDefault(p => p.Key == key && p.IsConfigured && Allowed(p)) is { } p && await SafeGet(p, id, ct) is { } r && r.OtherIds.GetValueOrDefault("rss") is { } found)
@@ -71,17 +75,22 @@ public partial class MetadataService
                 if (i.Sources is "{}" or "" && EpisodeText.Read(known.Title, s.Name) is var p && NamesOf(i, s, true).All(n => EpisodeText.Score(EpisodeText.Read(n, s.Name), p, i.PublishedAt, known.PublishedAt, i.Duration, known.Duration) < .3)) { mistaken.Add(i.Id); continue; }
                 if (taken.Add(known)) found[i.Id] = RssPodcastProvider.Of(known, show, feed!);
             }
-            var parts = show.Episodes.Select(e => (E: e, P: EpisodeText.Read(e.Title, s.Name))).ToList();
             // The surest pairs first: an episode has one file.
-            var pairs = new List<(double Score, Item Item, FeedEpisode Episode)>();
-            foreach (var i in items.Where(i => !found.ContainsKey(i.Id)))
-            {
-                ct.ThrowIfCancellationRequested();
-                var names = NamesOf(i, s, mistaken.Contains(i.Id)).Select(n => EpisodeText.Read(n, s.Name)).ToList();
-                pairs.AddRange(parts.Select(p => (Score: names.Select(n => EpisodeText.Score(n, p.P, i.PublishedAt, p.E.PublishedAt, i.Duration, p.E.Duration)).DefaultIfEmpty(0).Max(), i, p.E)).Where(x => x.Score >= SureEpisode).OrderByDescending(x => x.Score).Take(3));
-            }
-            foreach (var (_, i, e) in pairs.OrderByDescending(x => x.Score).ThenBy(x => Math.Abs(((x.Item.PublishedAt ?? default) - (x.Episode.PublishedAt ?? default)).TotalHours)))
-                if (!found.ContainsKey(i.Id) && taken.Add(e)) found[i.Id] = RssPodcastProvider.Of(e, show, feed!);
+            var files = items.Where(i => !found.ContainsKey(i.Id)).ToList(); var free = show.Episodes.Where(e => !taken.Contains(e)).ToList();
+            foreach (var (f, e) in EpisodeText.Pair(files.Select(i => new EpisodeText.Side(NamesOf(i, s, mistaken.Contains(i.Id)).Select(n => EpisodeText.Read(n, s.Name)).ToArray(), i.PublishedAt, i.Duration)).ToList(),
+                free.Select(e => new EpisodeText.Side([EpisodeText.Read(e.Title, s.Name)], e.PublishedAt, e.Duration ?? 0)).ToList(), SureEpisode, ct)) found[files[f].Id] = RssPodcastProvider.Of(free[e], show, feed!);
+        }
+
+        // A picture that the feed does not have: what the subscription found already, then the site of the show and its channel.
+        var drawn = new Dictionary<int, Drawn>();
+        var bare = items.Where(i => (!found.TryGetValue(i.Id, out var e) || e.Image == null) && !Locks(i.LockedFields).Contains("cover") && (images || i.CoverKey == null || common.Contains(i.CoverBlurhash ?? ""))).ToList();
+        if (bare.Count > 0)
+        {
+            foreach (var some in bare.Select(i => i.Id).Chunk(500))
+                foreach (var x in await db.PodcastEpisodes.AsNoTracking().Where(x => x.ItemId != null && some.Contains(x.ItemId.Value) && x.Image != null && x.ImageFrom != null).Select(x => new { x.ItemId, x.Image, x.ImageFrom, x.Page }).ToListAsync(ct))
+                    drawn[x.ItemId!.Value] = new(x.ImageFrom!, x.Image!, x.Page);
+            foreach (var (id, d) in await PicturesOfAsync(s.Name, feed, ParseIds(s.ProviderIds), bare.Where(i => !drawn.ContainsKey(i.Id)).Select(i => found.GetValueOrDefault(i.Id) is { } e
+                ? new Undrawn(i.Id, e.Title, e.PublishedAt, i.Duration, e.Guid) : new Undrawn(i.Id, NamesOf(i, s).FirstOrDefault() ?? i.Title ?? i.FileName, i.PublishedAt, i.Duration, null)).ToList(), ct)) drawn[id] = d;
         }
 
         int done = 0, asked = 0;
@@ -93,13 +102,22 @@ public partial class MetadataService
                 asked++;
                 e = await AskEpisodeAsync(i, s, feed, ct);
             }
+            // Known, but without a picture anywhere so far: the directories may have it.
+            else if (e is { Image: null } && !drawn.ContainsKey(i.Id) && bare.Contains(i) && (only != null || asked < AskedPerPass))
+            {
+                asked++;
+                var here = EpisodeText.Read(e.Title, s.Name);
+                if ((await FindEpisodesAsync(Query(i, s, feed, e.Title) with { PublishedAt = e.PublishedAt, Duration = e.Duration ?? i.Duration }, ct, others: true)).Where(x => x.Image != null && x.Image != show?.Image && SameShow(x, s, feed))
+                    .Select(x => (E: x, Score: EpisodeText.Score(here, EpisodeText.Read(x.Title, s.Name), e.PublishedAt, x.PublishedAt, i.Duration, x.Duration))).Where(x => x.Score >= SureEpisode).OrderByDescending(x => x.Score).Select(x => x.E).FirstOrDefault() is { } with) drawn[i.Id] = new(with.Provider, with.Image!, with.Url);
+            }
             // The feed could not be read this time: again with the next pass, and not in a week.
             i.MetadataCheckedAt = e == null && feed != null && show == null ? DateTime.UtcNow.AddDays(-400) : DateTime.UtcNow;
             if (e != null)
             {
-                await ApplyEpisodeAsync(db, i, s, e, mode == RefreshMode.Missing && ParseIds(i.ProviderIds).ContainsKey("guid") && !mistaken.Contains(i.Id), images, common, guests, ct);
+                await ApplyEpisodeAsync(db, i, s, e, mode == RefreshMode.Missing && ParseIds(i.ProviderIds).ContainsKey("guid") && !mistaken.Contains(i.Id), images, common, guests, ct, drawn.GetValueOrDefault(i.Id));
                 done++;
             }
+            else if (drawn.TryGetValue(i.Id, out var alone)) { await DrawAsync(db, i, alone, $"item:{i.Id}", common, ct); done++; }
             // One by one when there are pictures to download, so that the page fills up.
             if (done % 10 == 0 || only != null) { await SaveAroundAsync(db, ct); if (done > 0 && done % 50 == 0) Changed?.Invoke(s.Id); }
         }
@@ -125,10 +143,10 @@ public partial class MetadataService
     private static EpisodeQuery Query(Item i, Series s, string? feed, string title) => new(s.Name, EpisodeText.Bare(title, s.Name)) { Feed = feed, ShowIds = ParseIds(s.ProviderIds), PublishedAt = i.PublishedAt, Duration = i.Duration };
     private static bool SameShow(EpisodeResult e, Series s, string? feed) => (feed != null && e.Feed == feed) || (e.Show != null && ProviderBase.TitleScore(e.Show, s.Name) >= .85);
 
-    /// <summary>Every source that knows episodes, together.</summary>
-    private async Task<List<EpisodeResult>> FindEpisodesAsync(EpisodeQuery q, CancellationToken ct, string? provider = null)
+    /// <summary>Every source that knows episodes, together; <paramref name="others"/>: without the feed, the site and the channel of the show, that were looked at already.</summary>
+    private async Task<List<EpisodeResult>> FindEpisodesAsync(EpisodeQuery q, CancellationToken ct, string? provider = null, bool others = false)
     {
-        var all = await Task.WhenAll(providers.Where(p => p.IsConfigured && Allowed(p) && (provider == null || p.Key == provider)).OfType<IEpisodeProvider>().Select(async p =>
+        var all = await Task.WhenAll(providers.Where(p => p.IsConfigured && Allowed(p) && (provider == null || p.Key == provider) && !(others && (p is RssPodcastProvider or IEpisodeCatalogue))).OfType<IEpisodeProvider>().Select(async p =>
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(TimeSpan.FromSeconds(25));
@@ -138,7 +156,7 @@ public partial class MetadataService
         return all.SelectMany(x => x).ToList();
     }
 
-    private async Task ApplyEpisodeAsync(AppDb db, Item i, Series s, EpisodeResult e, bool fill, bool images, HashSet<string> common, Func<string, string?, List<string>> guests, CancellationToken ct)
+    private async Task ApplyEpisodeAsync(AppDb db, Item i, Series s, EpisodeResult e, bool fill, bool images, HashSet<string> common, Func<string, string?, List<string>> guests, CancellationToken ct, Drawn? drawn = null)
     {
         var locked = Locks(i.LockedFields);
         var origins = new Origins(i.Sources, e.Provider);
@@ -154,12 +172,8 @@ public partial class MetadataService
         if (invited.Count > 0 && Can("guests", i.Guests)) i.Guests = Join(invited);
         // Said for this episode, and not only what is said of the show.
         if (e.Hosts.Count > 0 && !Names.Split(s.Authors, false).Select(Names.KeyOf).ToHashSet().SetEquals(e.Hosts.Select(Names.KeyOf)) && Can("authors", i.Authors)) i.Authors = Join(e.Hosts);
-        if (e.Image != null && !locked.Contains("cover") && (images || i.CoverKey == null || (!i.CoverLocked && !fill) || common.Contains(i.CoverBlurhash ?? "")))
-            if (await DownloadAsync(Smaller(e.Image), $"episode:{e.Guid ?? e.ExternalId}", null, ct) is { } t && !common.Contains(t.Blurhash ?? "-"))
-            {
-                await CreditAsync(db, t.Key, e.Provider, new RemoteImage(e.Image) { Page = e.Url }, ct);
-                (i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.CoverLocked) = (t.Key, t.Blurhash, t.Aspect, true);
-            }
+        if ((e.Image != null ? new Drawn(e.Provider, e.Image, e.Url) : drawn) is { } picture && !locked.Contains("cover") && (images || i.CoverKey == null || (!i.CoverLocked && !fill) || common.Contains(i.CoverBlurhash ?? "")))
+            await DrawAsync(db, i, picture, $"episode:{e.Guid ?? e.ExternalId}", common, ct);
         var ids = ParseIds(i.ProviderIds);
         // Numbers of the show, from when "Identify" knew nothing smaller.
         foreach (var k in new[] { "rss", "itunes", "podcastindex", "fyyd", "taddy", "listennotes", "podchaser" }) ids.Remove(k);
@@ -171,8 +185,20 @@ public partial class MetadataService
         i.MetadataFetchedAt = DateTime.UtcNow;
     }
 
+    /// <summary>Takes a picture for an episode, unless it is the one of the show.</summary>
+    private async Task<bool> DrawAsync(AppDb db, Item i, Drawn picture, string identity, HashSet<string> common, CancellationToken ct)
+    {
+        ThumbResult? t = null;
+        // A video that is not in high definition has no large picture: the next size then.
+        for (var url = Smaller(picture.Url); url != null && t == null; url = YouTubeProvider.Smaller(url)) t = await DownloadAsync(url, identity, null, ct);
+        if (t == null || common.Contains(t.Blurhash ?? "-")) return false;
+        await CreditAsync(db, t.Key, picture.Provider, new RemoteImage(picture.Url) { Page = picture.Page }, ct);
+        (i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.CoverLocked) = (t.Key, t.Blurhash, t.Aspect, true);
+        return true;
+    }
+
     /// <summary>Some feeds give the address of a server that makes the picture of the size it is asked for: three thousand pixels is a lot for a cover.</summary>
-    private static string Smaller(string url, int size = 1200) => Regex.Replace(url, @"(?<=[?&]max-[wh]=)\d{4,}", size.ToString());
+    public static string Smaller(string url, int size = 1200) => Regex.Replace(url, @"(?<=[?&]max-[wh]=)\d{4,}", size.ToString());
 
     /// <summary>Newest first, as in the scanner: the dates may have changed.</summary>
     private static async Task SortEpisodesAsync(AppDb db, int series, CancellationToken ct)
@@ -199,8 +225,10 @@ public partial class MetadataService
         foreach (var old in _shown.Where(x => x.Value.At < DateTime.UtcNow.AddMinutes(-30)).Select(x => x.Key).ToList()) _shown.TryRemove(old, out _);
         var guests = EpisodeText.GuestsOf(s.Name, Names.Split(s.Authors, false), all.Where(e => SameShow(e, s, feed)).Select(e => (e.Title, e.Summary)));
         var list = new List<MetadataCandidate>();
-        // The same episode at two sources: once, with a picture when one of them has it.
-        foreach (var g in all.OrderBy(e => e.Provider switch { "rss" => 0, "podcastindex" => 1, _ => 2 }).GroupBy(e => e.Guid is { Length: > 5 } id ? id : $"{e.Provider}:{e.ExternalId}"))
+        // The same episode at two sources: once, with a picture when one of them has it. The site of the show and its channel know little more than that.
+        var known = all.Where(e => e.Provider is not ("showsite" or "youtube")).GroupBy(e => EpisodeText.Read(e.Title, s.Name).Whole).ToDictionary(g => g.Key, g => g.First());
+        static string Same(EpisodeResult e) => e.Guid is { Length: > 5 } id ? id : $"{e.Provider}:{e.ExternalId}";
+        foreach (var g in all.OrderBy(e => e.Provider switch { "rss" => 0, "podcastindex" => 1, "showsite" => 3, "youtube" => 4, _ => 2 }).GroupBy(e => e.Provider is "showsite" or "youtube" && known.TryGetValue(EpisodeText.Read(e.Title, s.Name).Whole, out var twin) ? Same(twin) : Same(e)))
         {
             var e = g.First() with { Image = g.Select(x => x.Image).FirstOrDefault(x => x != null), Url = g.Select(x => x.Url).FirstOrDefault(x => x != null), Summary = g.Select(x => x.Summary).OfType<string>().OrderByDescending(x => x.Length).FirstOrDefault() };
             _shown[$"{e.Provider}:{e.ExternalId}"] = (DateTime.UtcNow, e);

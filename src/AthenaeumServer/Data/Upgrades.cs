@@ -140,6 +140,14 @@ public static partial class Upgrades
             db.Settings.Add(new Setting { Key = "upgrade.titles", Value = "2.6.0" });
             await db.SaveChangesAsync();
         }
+        // 2.7: the feeds are read whole once more, for the picture and the page of each episode; and the shows whose episodes all wear the same picture are looked at again.
+        if (await db.Settings.FindAsync("upgrade.episodePictures") == null)
+        {
+            await db.PodcastFeeds.ExecuteUpdateAsync(u => u.SetProperty(f => f.ETag, (string?)null).SetProperty(f => f.Modified, (DateTimeOffset?)null).SetProperty(f => f.CheckedAt, f => f.CheckedAt == null ? null : new DateTime(2020, 1, 1)));
+            await db.Series.Where(s => s.Library!.Kind == LibraryKind.Podcast && s.MetadataFetchedAt != null && db.Items.Any(i => i.SeriesId == s.Id && (i.CoverKey == null || i.CoverBlurhash == s.CoverBlurhash))).ExecuteUpdateAsync(u => u.SetProperty(s => s.MetadataCheckedAt, (DateTime?)null));
+            db.Settings.Add(new Setting { Key = "upgrade.episodePictures", Value = "2.7.0" });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

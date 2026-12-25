@@ -8,7 +8,11 @@ using System.Xml.Linq;
 
 namespace AthenaeumServer.Podcasts;
 
-public record FeedItem(string Guid, string Title, string? Summary, DateTime? PublishedAt, string AudioUrl, string? Mime, long Size, double? Duration, string? Image, int? Number, int? Season);
+public record FeedItem(string Guid, string Title, string? Summary, DateTime? PublishedAt, string AudioUrl, string? Mime, long Size, double? Duration, string? Image, int? Number, int? Season)
+{
+    /// <summary>Its page on the site of the show.</summary>
+    public string? Page { get; init; }
+}
 public record FeedData(string Title, string? Author, string? Summary, string? Image, string? Site, bool Explicit, List<FeedItem> Items);
 /// <summary>What the address answered: the feed, or "nothing new since last time".</summary>
 public record FeedAnswer(FeedData? Feed, string? ETag, DateTimeOffset? Modified);
@@ -25,16 +29,17 @@ public partial class FeedReader
     /// The address of a feed is typed by an administrator: it may be on the home network. What a feed itself points to (episodes, pictures)
     /// may not, unless the feed is there too: a feed from the internet has no business with the devices of the house.
     /// </summary>
-    private static HttpClient Client(bool home)
+    private static HttpClient Client(bool home, bool packed = true)
     {
         var handler = new SocketsHttpHandler
         {
-            AutomaticDecompression = DecompressionMethods.All, MaxAutomaticRedirections = 12, PooledConnectionLifetime = TimeSpan.FromMinutes(10), ConnectTimeout = TimeSpan.FromSeconds(20),
+            AutomaticDecompression = packed ? DecompressionMethods.All : DecompressionMethods.None, MaxAutomaticRedirections = 12, PooledConnectionLifetime = TimeSpan.FromMinutes(10), ConnectTimeout = TimeSpan.FromSeconds(20),
         };
         if (!home) handler.ConnectCallback = async (ctx, ct) =>
         {
             var found = await Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, ct);
-            var allowed = found.Where(a => !IsHome(a)).ToArray();
+            // Behind a proxy it is the proxy that is called, and it may well be on the home network: then the address that is asked for is looked at.
+            var allowed = IsProxy(ctx.DnsEndPoint) && !Home(ctx.InitialRequestMessage) ? found : found.Where(a => !IsHome(a)).ToArray();
             if (allowed.Length == 0) throw new HttpRequestException($"{ctx.DnsEndPoint.Host} is an address of the local network");
             var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
             try { await socket.ConnectAsync(allowed, ctx.DnsEndPoint.Port, ct); return new NetworkStream(socket, true); }
@@ -44,6 +49,16 @@ public partial class FeedReader
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"AthenaeumServer/{Plugins.PluginManager.ServerVersion} (podcasts; +https://github.com/Synthmania89/athenaeum-server)");
         return client;
     }
+
+    /// <summary>What a proxy is asked for is a device of the house. A tunnel is asked for to the proxy itself, and says where it leads in "Host".</summary>
+    private static bool Home(HttpRequestMessage asked)
+    {
+        var host = asked.Headers.Host is { Length: > 0 } h ? Regex.Replace(h, @":\d+$", "") : asked.RequestUri?.Host ?? "";
+        host = host.Trim('[', ']');
+        return host.Length == 0 || host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) || (IPAddress.TryParse(host, out var ip) ? IsHome(ip) : !host.Contains('.'));
+    }
+
+    private static bool IsProxy(DnsEndPoint at) => new[] { "http://example.com", "https://example.com" }.Select(x => HttpClient.DefaultProxy.GetProxy(new Uri(x))).Any(p => p != null && p.Port == at.Port && p.Host.Trim('[', ']').Equals(at.Host, StringComparison.OrdinalIgnoreCase));
 
     public static bool IsHome(IPAddress a)
     {
@@ -61,45 +76,67 @@ public partial class FeedReader
 
     public async Task<FeedAnswer> ReadAsync(string url, string? etag, DateTimeOffset? modified, CancellationToken ct)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) throw new FeedException("Cette adresse n'est pas celle d'un flux.");
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(TimeSpan.FromSeconds(60));
-        using var req = new HttpRequestMessage(HttpMethod.Get, u);
-        req.Headers.TryAddWithoutValidation("Accept", "application/rss+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5");
-        if (etag != null) req.Headers.TryAddWithoutValidation("If-None-Match", etag);
-        if (modified != null) req.Headers.IfModifiedSince = modified;
-        try
-        {
-            using var res = await _open.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
-            if (res.StatusCode == HttpStatusCode.NotModified) return new(null, etag, modified);
-            if (!res.IsSuccessStatusCode) throw new FeedException(res.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone ? "Ce flux n'existe plus à cette adresse." : "Le site du flux répond par une erreur.");
-            await using var body = await res.Content.ReadAsStreamAsync(limit.Token);
-            using var copy = new MemoryStream();
-            var buffer = new byte[81920]; int n;
-            while ((n = await body.ReadAsync(buffer, limit.Token)) > 0)
-            {
-                copy.Write(buffer, 0, n);
-                if (copy.Length > 80_000_000) throw new FeedException("Ce flux est trop gros.");
-            }
-            copy.Position = 0;
-            return new(Parse(copy), res.Headers.ETag?.ToString(), res.Content.Headers.LastModified);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new FeedException("Le site du flux ne répond pas."); }
-        catch (HttpRequestException) { throw new FeedException("Le site du flux ne répond pas."); }
+        var (channel, tag, since) = await ChannelAsync(url, etag, modified, ct);
+        return new(channel == null ? null : Parse(channel), tag, since);
     }
 
-    public static FeedData Parse(Stream xml)
+    /// <summary>
+    /// The feed itself. Null: nothing new since last time. Big hosts keep copies in many places, and one of them may be cut or damaged while the others are
+    /// whole: it is asked again, and once without being packed, before anybody is told that there is no feed there.
+    /// </summary>
+    public async Task<(XElement? Channel, string? ETag, DateTimeOffset? Modified)> ChannelAsync(string url, string? etag, DateTimeOffset? modified, CancellationToken ct)
     {
-        XElement? channel;
-        try
-        {
-            // The reader finds the encoding by itself (XML declaration or BOM).
-            using var r = XmlReader.Create(xml, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null, CheckCharacters = false });
-            channel = XDocument.Load(r).Root?.Element("channel");
-        }
-        catch (XmlException) { throw new FeedException("Cette adresse ne donne pas un flux de podcast."); }
-        if (channel == null) throw new FeedException("Cette adresse ne donne pas un flux de podcast.");
-        var items = new List<FeedItem>();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) throw new FeedException("Cette adresse n'est pas celle d'un flux.");
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(90));
+        for (var attempt = 0; ; attempt++)
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, u);
+                req.Headers.TryAddWithoutValidation("Accept", "application/rss+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5");
+                if (etag != null) req.Headers.TryAddWithoutValidation("If-None-Match", etag);
+                if (modified != null) req.Headers.IfModifiedSince = modified;
+                // By another line each time: the first one leads to the same copy.
+                using var again = attempt == 0 ? null : Client(true, attempt % 2 == 0);
+                using var res = await (again ?? _open).SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+                if (res.StatusCode == HttpStatusCode.NotModified) return (null, etag, modified);
+                if (!res.IsSuccessStatusCode)
+                {
+                    if ((int)res.StatusCode >= 500 && attempt < 2) { await Task.Delay(TimeSpan.FromSeconds(2), limit.Token); continue; }
+                    throw new FeedException(res.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone ? "Ce flux n'existe plus à cette adresse." : "Le site du flux répond par une erreur.");
+                }
+                await using var body = await res.Content.ReadAsStreamAsync(limit.Token);
+                using var copy = new MemoryStream();
+                var buffer = new byte[81920]; int n;
+                while ((n = await body.ReadAsync(buffer, limit.Token)) > 0)
+                {
+                    copy.Write(buffer, 0, n);
+                    if (copy.Length > 80_000_000) throw new FeedException("Ce flux est trop gros.");
+                }
+                copy.Position = 0;
+                return (Channel(copy), res.Headers.ETag?.ToString(), res.Content.Headers.LastModified);
+            }
+            catch (Exception ex) when (attempt < 4 && !limit.IsCancellationRequested && ex is InvalidDataException or XmlException or HttpIOException or HttpRequestException && !Page(ex)) { await Task.Delay(TimeSpan.FromMilliseconds(400 * (attempt + 1)), limit.Token); }
+            catch (Exception ex) when (ex is XmlException or InvalidDataException) { throw new FeedException("Cette adresse ne donne pas un flux de podcast."); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new FeedException("Le site du flux ne répond pas."); }
+            catch (Exception ex) when (ex is HttpRequestException or IOException) { throw new FeedException("Le site du flux ne répond pas."); }
+    }
+
+    /// <summary>It fails at the very beginning: a web page, and not a feed that was cut.</summary>
+    private static bool Page(Exception ex) => ex is XmlException { LineNumber: <= 60, LinePosition: < 4000 } x && !x.Message.Contains("Unexpected end of file", StringComparison.OrdinalIgnoreCase);
+
+    private static XElement Channel(Stream xml)
+    {
+        // The reader finds the encoding by itself (XML declaration or BOM).
+        using var r = XmlReader.Create(xml, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null, CheckCharacters = false });
+        return XDocument.Load(r).Root?.Element("channel") ?? throw new FeedException("Cette adresse ne donne pas un flux de podcast.");
+    }
+
+    public static FeedData Parse(XElement channel)
+    {
+        var cover = channel.Element(It + "image")?.Attribute("href")?.Value ?? channel.Element("image")?.Element("url")?.Value;
+        var site = Text(channel.Element("link")?.Value);
+        var items = new List<FeedItem>(); var said = new List<FeedPictures.Said>();
         foreach (var e in channel.Elements("item"))
         {
             var sound = e.Elements("enclosure").FirstOrDefault(x => (x.Attribute("type")?.Value ?? "audio").StartsWith("audio", StringComparison.OrdinalIgnoreCase)) ?? e.Element("enclosure");
@@ -108,13 +145,17 @@ public partial class FeedReader
             if (string.IsNullOrEmpty(url) || type?.StartsWith("video", StringComparison.OrdinalIgnoreCase) == true || !Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) continue;
             var title = Text(e.Element("title")?.Value) ?? Text(e.Element(It + "title")?.Value) ?? "?";
             var guid = e.Element("guid")?.Value.Trim();
+            var page = Text(e.Element("link")?.Value);
+            said.Add(FeedPictures.Read(e));
             _ = long.TryParse(sound!.Attribute("length")?.Value, out var size);
             items.Add(new FeedItem(string.IsNullOrEmpty(guid) ? url : guid, title, Plain(e.Element(XName.Get("encoded", "http://purl.org/rss/1.0/modules/content/"))?.Value ?? e.Element("description")?.Value ?? e.Element(It + "summary")?.Value),
-                Date(e.Element("pubDate")?.Value), url, type, size > 1000 ? size : 0, Seconds(e.Element(It + "duration")?.Value), e.Element(It + "image")?.Attribute("href")?.Value,
-                Int(e.Element(It + "episode")?.Value), Int(e.Element(It + "season")?.Value)));
+                Date(e.Element("pubDate")?.Value), url, type, size > 1000 ? size : 0, Seconds(e.Element(It + "duration")?.Value), null,
+                Int(e.Element(It + "episode")?.Value), Int(e.Element(It + "season")?.Value)) { Page = page != null && page != site && page.StartsWith("http") ? page : null });
         }
+        var pictures = FeedPictures.Choose(said, cover);
+        for (var n = 0; n < items.Count; n++) if (pictures[n].Image is { } own) items[n] = items[n] with { Image = own };
         return new(Text(channel.Element("title")?.Value) ?? "?", Text(channel.Element(It + "author")?.Value), Plain(channel.Element("description")?.Value ?? channel.Element(It + "summary")?.Value),
-            channel.Element(It + "image")?.Attribute("href")?.Value ?? channel.Element("image")?.Element("url")?.Value, Text(channel.Element("link")?.Value),
+            cover, site,
             channel.Element(It + "explicit")?.Value.Trim().ToLowerInvariant() is "yes" or "true", items.DistinctBy(x => x.Guid).ToList());
     }
 
@@ -160,6 +201,28 @@ public partial class FeedReader
         finally { try { if (File.Exists(part)) File.Delete(part); } catch (IOException) { /* next time */ } }
     }
 
+    /// <summary>What a feed leads to, read whole: a page of the site of the show, a picture. Null: nothing there, or more than <paramref name="max"/> bytes.</summary>
+    public async Task<(byte[] Data, string Mime, Uri At)?> FetchAsync(string url, string? feedUrl, int max, CancellationToken ct, string accept = "*/*")
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) return null;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(40));
+        try
+        {
+            var client = feedUrl != null && await OnHomeNetwork(feedUrl, limit.Token) ? _open : _guarded;
+            using var req = new HttpRequestMessage(HttpMethod.Get, u);
+            req.Headers.TryAddWithoutValidation("Accept", accept);
+            using var res = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            if (!res.IsSuccessStatusCode || res.Content.Headers.ContentLength > max) return null;
+            await using var body = await res.Content.ReadAsStreamAsync(limit.Token);
+            using var copy = new MemoryStream();
+            var buffer = new byte[81920]; int n;
+            while ((n = await body.ReadAsync(buffer, limit.Token)) > 0) { copy.Write(buffer, 0, n); if (copy.Length > max) return null; }
+            return (copy.ToArray(), res.Content.Headers.ContentType?.MediaType ?? "", res.RequestMessage?.RequestUri ?? u);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is OperationCanceledException or HttpRequestException or IOException) { return null; }
+    }
+
     private static string Extension(string mime, string path)
     {
         var own = Path.GetExtension(path).ToLowerInvariant();
@@ -172,7 +235,7 @@ public partial class FeedReader
     {
         s = Bad().Replace(s, m => m.Value is ":" or "/" or "\\" or "|" ? " - " : "");
         s = Spaces().Replace(s, " ").Trim(' ', '.', '-');
-        if (s.Length > max) s = s[..max].TrimEnd(' ', '.', '-');
+        if (s.Length > max) s = Scanning.NameParser.Whole(s[..max]).TrimEnd(' ', '.', '-');
         if (s.Length == 0) s = "Podcast";
         return Reserved().IsMatch(s) ? "_" + s : s;
     }

@@ -23,7 +23,7 @@ import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
 import { playItem, usePlayer } from '../player/Player'
-import { FeedSection } from '../podcasts/Podcasts'
+import { FeedButton, FeedSection } from '../podcasts/Podcasts'
 import { locale, t } from '../i18n'
 import { KeepSeries } from './Kept'
 
@@ -109,6 +109,7 @@ export function SeriesPage() {
                 </button>
               )}
               {cont && !audio && paired.length > 0 && <button className="btn btn-ghost" onClick={() => void together(paired[0].card.id, cont.id)}><Headphones size={18} />{t('Lire et écouter')}</button>}
+              {s.kind === 'podcast' && me.isAdmin && <FeedButton seriesId={s.id} name={s.name} library={s.libraryId} rss={ids(s.providerIds).rss} />}
               <KeepSeries s={s} />
               <button className="btn btn-ghost btn-icon" title={finishedAll ? t('Marquer non lu') : t('Marquer comme lu')} onClick={() => void markAll(!finishedAll)}>
                 {finishedAll ? <RotateCcw size={18} /> : <Check size={18} />}
@@ -151,7 +152,7 @@ export function SeriesPage() {
         {s.kind === 'podcast' ? s.items.length > 0 && <EpisodeList key={s.id} s={s} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} onPlay={open} />
           : <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} only={s.items.length === 1} />}
         {s.kind !== 'podcast' && specials.length > 0 && <ItemSection title={t('Hors-série')} items={specials} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
-        {s.kind === 'podcast' && <FeedSection seriesId={s.id} library={s.libraryId} rss={ids(s.providerIds).rss} />}
+        {s.kind === 'podcast' && <FeedSection seriesId={s.id} name={s.name} />}
         {s.items.length > 1 && (s.kind === 'book' || s.kind === 'audiobook') && s.providerIds !== '{}' && <VolumesSection seriesId={s.id} />}
         {/* The volumes first, then what plugins add (reviews, bookmarks). */}
         {s.items.length > 1 && <ExtSections detail={detail} />}

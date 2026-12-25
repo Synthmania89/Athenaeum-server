@@ -161,6 +161,27 @@ namespace AthenaeumServer.Data.Migrations
                     b.ToTable("AudioTracks");
                 });
 
+            modelBuilder.Entity("AthenaeumServer.Data.BesideNote", b =>
+                {
+                    b.Property<string>("Owner")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Files")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Owner");
+
+                    b.ToTable("BesideNotes");
+                });
+
             modelBuilder.Entity("AthenaeumServer.Data.Credit", b =>
                 {
                     b.Property<int>("Id")
@@ -508,6 +529,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<bool>("Adult")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("BesideError")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CoverKey")
                         .HasColumnType("TEXT");
 
@@ -521,6 +545,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("ImageFolders")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("KeepBeside")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Kind")
@@ -647,6 +674,15 @@ namespace AthenaeumServer.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Image")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ImageCheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageFrom")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("ItemId")
                         .HasColumnType("INTEGER");
 
@@ -655,6 +691,9 @@ namespace AthenaeumServer.Data.Migrations
 
                     b.Property<int?>("Number")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Page")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Path")
                         .HasColumnType("TEXT");
@@ -732,6 +771,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("Since")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Site")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Summary")

@@ -60,7 +60,7 @@ const fill = (text: string, vars?: Record<string, string | number | null | undef
 export const t = (text: string, vars?: Record<string, string | number | null | undefined>) => fill(table[text] ?? text, vars)
 
 /** Plural helper: tn('{n} série', '{n} séries', n). In French, 0 is singular. */
-export const tn = (one: string, many: string, n: number) => t((current === 'fr' ? n < 2 : n === 1) ? one : many, { n })
+export const tn = (one: string, many: string, n: number, more?: Record<string, string | number>) => t((current === 'fr' ? n < 2 : n === 1) ? one : many, { ...more, n })
 
 /** A message of the server, which may hold a value: "Dossier introuvable : D:\Livres" goes by "Dossier introuvable : {x}". */
 let patterns: { of: Table; list: [RegExp, string][] } | null = null

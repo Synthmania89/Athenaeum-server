@@ -193,5 +193,5 @@ public class AudioProbe(AppOptions options, ILogger<AudioProbe> log)
         }
     }
 
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : Scanning.NameParser.Whole(s).Trim() is { Length: > 0 } t ? t : null;
 }
