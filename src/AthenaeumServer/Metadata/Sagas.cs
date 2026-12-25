@@ -53,7 +53,7 @@ public partial class MetadataService
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(TimeSpan.FromSeconds(20));
             try { return await p.Series.SearchSeriesAsync(q, limit.Token); }
-            catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogDebug(ex, "Series of books at {Provider}", p.Provider.Key); return []; }
+            catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogDebug(ex, "Series of books at {Provider}", p.Provider.Key); MetadataContext.Miss(); return []; }
         }));
         return all.SelectMany(x => x).DistinctBy(c => (c.Provider, c.ExternalId)).OrderByDescending(c => c.Score).ThenByDescending(c => (c.Description == null ? 0 : 2) + (c.CoverUrl == null ? 0 : 1)).Take(40).ToList();
     }
@@ -245,7 +245,13 @@ public partial class MetadataService
         var missed = MetadataContext.Missed.Value = new(false);
         foreach (var (key, value) in ParseIds(s.ProviderIds)) if (await GetSagaAsync(key, value, ct) is { } r) { if (first == null) first = r; else more.Add(r); }
         // The source that knows it did not answer, or an administrator has the last word: it does not become another series.
-        if (first == null && (missed.Value || (ByHand.Stays(s) && s.MetadataFetchedAt != null))) return false;
+        if (first == null && missed.Value)
+        {
+            // Not today: the next pass asks again.
+            if (s.MetadataFetchedAt == null || !ByHand.Stays(s)) s.MetadataCheckedAt = null;
+            return false;
+        }
+        if (first == null && ByHand.Stays(s) && s.MetadataFetchedAt != null) return false;
         var searched = first == null;
         if (first == null)
         {
@@ -261,7 +267,11 @@ public partial class MetadataService
                 if (first == null) first = r; else more.Add(r);
             }
         }
-        if (first == null) return false;
+        if (first == null)
+        {
+            if (missed.Value) s.MetadataCheckedAt = null;
+            return false;
+        }
         if (searched && s.ProviderIds != "{}") Forget(s);
         await WriteSagaAsync(db, s, first, more, replace, images, ct);
         return true;

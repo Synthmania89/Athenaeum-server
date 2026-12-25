@@ -14,6 +14,7 @@
 
 **Also**
 - *Dune Chronicles [07] - Hunters of Dune* is called *Hunters of Dune*, seventh of its saga. *Chapterhouse: Dune* keeps its whole title.
+- When a source had no time to answer, the page of a saga stayed without its text for good. It is asked for again.
 - The address of a series that is not there any more leads to its books, or says so, instead of waiting for ever.
 
 ## 2.7.0
