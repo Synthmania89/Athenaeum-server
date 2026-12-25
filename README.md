@@ -28,12 +28,20 @@
 
 <table>
 <tr>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-46.webp" width="100" alt="46"><br><br>metadata<br>sources<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-98.webp" width="100" alt="98"><br><br>themes,<br>light and dark<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-37.webp" width="100" alt="37"><br><br>holidays<br>with their decor<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-26.webp" width="100" alt="26"><br><br>owl<br>portraits<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-9.webp" width="100" alt="9"><br><br>interface<br>languages<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-6.webp" width="100" alt="6"><br><br>official<br>plugins<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-46.webp" width="96" alt="46"><br><br>metadata<br>sources<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-20.webp" width="96" alt="20"><br><br>file types,<br>print and audio<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-200.webp" width="96" alt="200+"><br><br>API<br>endpoints<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-98.webp" width="96" alt="98"><br><br>themes,<br>light and dark<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-9.webp" width="96" alt="9"><br><br>interface<br>languages<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-6.webp" width="96" alt="6"><br><br>official<br>plugins<br><br></td>
+</tr>
+<tr>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-600k.webp" width="96" alt="600K"><br><br>hashing rounds<br>per password<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-90.webp" width="96" alt="90"><br><br>days of security<br>history<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-5.webp" width="96" alt="5"><br><br>ways to install,<br>Docker included<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-2.webp" width="96" alt="2"><br><br>architectures,<br>x64 and ARM64<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-3.webp" width="96" alt="3"><br><br>apps: Android,<br>Windows, Linux<br><br></td>
+<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-0.webp" width="96" alt="0"><br><br>databases<br>to set up<br><br></td>
 </tr>
 <tr>
 <td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-library.webp" width="120" alt=""><br><br><b>One library for everything</b><br><br>Six kinds of media behind one address, with one account for each person. One place to search, read and listen.<br><br></td>
@@ -41,9 +49,14 @@
 <td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-metadata.webp" width="120" alt=""><br><br><b>Metadata, taken care of</b><br><br>Covers, summaries, genres, authors and the order of a series are filled in for you. What you edit by hand is never overwritten.<br><br></td>
 </tr>
 <tr>
+<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-speed.webp" width="120" alt=""><br><br><b>Fast, near or far</b><br><br>Pages are drawn at the size of your screen, cached, and prepared ahead. An EPUB arrives chapter by chapter, and scans step aside while someone reads.<br><br></td>
+<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-secure.webp" width="120" alt=""><br><br><b>Secure by design</b><br><br>Salted PBKDF2 passwords, a lock after five mistakes, sessions that end when a password changes, and security alerts for the administrator.<br><br></td>
+<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-setup.webp" width="120" alt=""><br><br><b>At home in your setup</b><br><br>A Windows service, a Linux package or a container. Works behind a reverse proxy, under its own path, and with single sign-on.<br><br></td>
+</tr>
+<tr>
 <td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-look.webp" width="120" alt=""><br><br><b>A refined interface</b><br><br>Light and dark themes, banners made for each title, badges on the covers, and a home page that you arrange.<br><br></td>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-access.webp" width="120" alt=""><br><br><b>Accounts and access</b><br><br>Rights for each library, 18+ content only for those allowed to see it, security alerts, and a live view of who is reading.<br><br></td>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-open.webp" width="120" alt=""><br><br><b>Open and extensible</b><br><br>Free software under the GPL-3.0, on your own hardware, with a catalogue of plugins and a documented API to write yours.<br><br></td>
+<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-access.webp" width="120" alt=""><br><br><b>Made to be shared</b><br><br>Rights for each library, 18+ content only for those allowed to see it, sign-in with a code or a QR code, and a live view of who is reading.<br><br></td>
+<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-open.webp" width="120" alt=""><br><br><b>Open and extensible</b><br><br>Free software under the GPL-3.0. A documented REST API with keys, plugins in C# and JavaScript, and OPDS for other readers.<br><br></td>
 </tr>
 </table>
 
