@@ -30,7 +30,7 @@
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-virtual": "^3.15.4",
     "blurhash": "^2.0.5",
-    "epubjs": "^0.3.93",
+    "epubjs": "^0.4.2",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
