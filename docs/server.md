@@ -94,6 +94,8 @@ A website that already has members can sign them in to Athenaeum without a secon
 
 ## Accounts and security
 
+<img src="images/security.webp" alt="The accounts, with the security of one of them and a new password that the server suggests">
+
 *Administration › Users* shows what happened to the accounts in the last ninety days: wrong passwords, locked accounts, devices that signed in,
 passwords and rights that changed. Five wrong passwords lock an account for fifteen minutes. **Unlock** opens it at once, and **Password** gives a
 new one to somebody who lost theirs. The password of a member of another website is changed on that website.

@@ -51,6 +51,13 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 
 ## What it does
 
+| | |
+|---|---|
+| **Read and listen** | [Books and comics](#read), [manga, manhwa and manhua](#manga-manhwa-and-manhua), [audiobooks](#listen), [podcasts](#podcasts), [both at the same time](#read-and-listen-at-the-same-time), [without a connection](#without-a-connection), [in your favourite reader](#in-your-favourite-reader) |
+| **Find and arrange** | [Search and filters](#find), [the page of a book](#every-book-has-its-page), [trilogies and sagas](#every-trilogy-in-its-place), [collections](#collections-whatever-belongs-together), [covers](#the-cover-you-want-from-where-you-want), [banners](#a-banner-for-everything) |
+| **Together** | [An account for each person](#share), [quick sign-in](#quick-sign-in-no-password-to-type), [who is here](#who-is-here), [a bell for what is new](#a-bell-for-what-is-new), [accounts that are looked after](#accounts-that-are-looked-after) |
+| **Yours** | [Nine languages](#in-your-language), [98 themes, fonts and badges](#make-it-yours), [plugins](#plugins) |
+
 ### Read
 
 <img src="docs/images/comic.webp" alt="The comic reader, with two pages side by side">
@@ -253,6 +260,9 @@ Do you draw? [Give your banner to everybody](artwork/README.md): every Athenaeum
 
 <p align="center"><img src="docs/images/owls.webp" width="800" alt="Sixteen of the owls to choose from: a wizard, a pirate, a bookworm, a unicorn, a dinosaur, an astronaut"></p>
 
+**26 owls to be your picture**, each in 10 plumages and on 10 backgrounds. There is a wizard, a pirate, a bookworm and a rock
+star, and eleven for kids: a unicorn, a dinosaur, an astronaut, a robot, one still in its egg.
+
 #### Quick sign-in: no password to type
 
 <img src="docs/images/quick.webp" alt="Quick sign-in: the code of an account, and a phone that asks for it">
@@ -267,8 +277,38 @@ It works the other way round too: the new device shows six digits, and you type 
 A code works **once**, for a few minutes, and wrong guesses are blocked. It opens *your* account, so keep it to yourself. The
 administrator can turn all this off in **Administration › Settings**.
 
-**26 owls to be your picture**, each in 10 plumages and on 10 backgrounds. There is a wizard, a pirate, a bookworm and a rock
-star, and eleven for kids: a unicorn, a dinosaur, an astronaut, a robot, one still in its egg.
+### Who is here
+
+<img src="docs/images/who-live.webp" alt="The home page with the list of the people who are connected: Leo listens to The Call of the Wild, Nora has a personal reading behind stained glass, and Maya is looking around. The same list on a phone">
+
+A button at the top shows how many people are connected. Click it to see **who reads or listens to what**, on which device, and how far they
+are. It comes with the [Enhanced](plugins/Athenaeum.Enhanced) plugin, and those who read in KOReader or Mihon count too.
+
+- **What is personal stays personal.** What you may not open, 18+ or a closed library, is only *personal reading*, *personal listening* or
+  *personal podcast*. No title, no cover, not even why: a pane of stained glass stands in its place.
+- **Each person chooses what the others see**: what they read, only that they are here, or nothing at all.
+- **Nothing is written down.** There is no history of who read what.
+
+### A bell for what is new
+
+<img src="docs/images/bell.webp" alt="The page of a manhwa that is followed, with the bell open: a new episode, three new chapters and a new book, and an alert for the administrator. The same bell on a phone">
+
+**Follow** a series, a manga or a podcast from its page. When a new volume, chapter or episode arrives, the bell tells you, with the link to open it.
+It is in the [Enhanced](plugins/Athenaeum.Enhanced) plugin too.
+
+- **One line for what came together**: three chapters on the same evening are one alert, not three.
+- **It knows what you are in the middle of**, and offers to follow it.
+- **For administrators**, the same bell rings when somebody tries to get into an account, and when a new version of the server or of a plugin is out.
+
+### Accounts that are looked after
+
+<img src="docs/images/security.webp" alt="The accounts, with the security of one of them: locked after five mistakes, four wrong passwords, the devices that signed in. In front, a new password that the server suggests">
+
+- **Security alerts** for each account: wrong passwords, accounts that were locked, devices that signed in, and who changed a password or a right.
+- **Somebody lost their password?** Give them a new one: the server can suggest one that is easy to read out. The account is unlocked at once, and
+  its old sessions end.
+- **Five mistakes lock an account** for fifteen minutes, and changing a password signs the other devices out.
+- What people type is never kept: neither the passwords, nor the names that do not exist. [How it works](docs/server.md#accounts-and-security).
 
 ### In your language
 
@@ -285,13 +325,6 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 <img src="docs/images/themes.webp" alt="The same library in nine of the fifteen themes">
 
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
-- With Enhanced, **who is here**: a button at the top with the number of people who are connected, and what each one reads or listens to. What
-  somebody may not open, 18+ for example, is only *personal reading*. Each person chooses what the others see.
-- With Enhanced, **a bell**: follow a series, a manga or a podcast, and it tells you about its new volumes, chapters and episodes.
-  Administrators find their alerts there too.
-
-<img src="docs/images/who-is-here.webp" alt="Two windows: the people who are connected with what they read or listen to, one of them kept private behind stained glass, and the alerts with a new episode, three new chapters and a new book">
-
 - With Enhanced, **83 more themes**: soft ones in a light and a dark version, light, dark, vivid, and of several colours.
 - With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
 - Covers **as large or as small as you want**, with a slider in your profile.
@@ -320,13 +353,47 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | <img src="plugins/Athenaeum.Seasons/logo.webp" width="84" alt=""> | **[Seasons](plugins/Athenaeum.Seasons)**<br>`Athenaeum.Seasons-….zip` | Snow that settles on the covers at Christmas, pumpkins, lanterns, petals, confetti: thirty-seven holidays from around the world. No sound, nothing in the readers. Each person picks theirs, and the days around them. |
 | <img src="plugins/Athenaeum.BookOfTheDay/logo.webp" width="84" alt=""> | **[Book of the Day](plugins/Athenaeum.BookOfTheDay)**<br>`Athenaeum.BookOfTheDay-….zip` | One book from your shelves, picked each day. Also the example to start your own plugin from. |
 
+### Enhanced
+
+<img src="docs/images/who-is-here.webp" alt="Two windows: the people who are connected with what they read or listen to, one of them kept private behind stained glass, and the alerts with a new episode, three new chapters and a new book">
+
+The one that adds the most: [who is here](#who-is-here), [the bell](#a-bell-for-what-is-new), 83 themes and [badges in stained glass](#make-it-yours),
+keyboard shortcuts, bookmarks, reviews, a Random button and a sleep timer. [Everything it does](plugins/Athenaeum.Enhanced).
+
+### Collections
+
+<img src="docs/images/collection-rules.webp" alt="A collection that fills itself: the words voyage, moon and earth, from 1850 on, and what they find in the libraries">
+
+Give it a few words, and it fills itself with what you have, and with what you add later. [See a collection](#collections-whatever-belongs-together),
+or [everything it does](plugins/Athenaeum.Collections).
+
+### Requests
+
 <img src="docs/images/requests.webp" alt="The Requests page, with three books to ask for">
 
+A book is missing? Anybody can ask for it, the administrator says yes, and the person is told when it arrives. [Everything it does](plugins/Athenaeum.Requests).
+
+### Discord
+
 <img src="docs/images/discord.webp" alt="The Discord page: the styles of the card, and the card as friends see it">
+
+Your friends see what you read, with its cover, in the style that you choose. Whole series can stay hidden. [Everything it does](plugins/Athenaeum.Discord).
+
+### Seasons
 
 <img src="docs/images/seasons.webp" alt="The home page at Christmas: snow on the covers and the boxes, a string of lights under the bar, an owl and its tree in the corner">
 
 <img src="docs/images/seasons-feasts.webp" alt="Halloween, Easter, Lunar New Year, Day of the Dead, Tanabata and Diwali, each with its garland, its owl and what gathers on the covers">
+
+Thirty-seven holidays, each at its time of the year. [Everything it does](plugins/Athenaeum.Seasons).
+
+### Book of the Day
+
+<img src="docs/images/book-of-the-day.webp" alt="The Book of the Day: The Midnight Owl, with its cover, its summary and a button to open it">
+
+A new idea every morning, from your own shelves. [How it is made](plugins/Athenaeum.BookOfTheDay).
+
+### Add them, and keep them up to date
 
 **Our repository of plugins** is already in every server. This is its link, should you need it:
 
@@ -342,7 +409,9 @@ their GitHub project, or of a `.zip`.
 **Keep them up to date.** Each plugin has an id and a version. The server compares them with the releases of this project, and
 puts an **Update** button on the card when a newer one is out, with what is new. Your settings stay.
 
-**Write your own:** [Make your own plugin](docs/plugins.md) takes you from an empty folder to a plugin in the catalog, with a
+### Write your own
+
+[Make your own plugin](docs/plugins.md) takes you from an empty folder to a plugin in the catalog, with a
 complete example and its source code.
 
 ## Install the server
@@ -506,7 +575,8 @@ Is your server for a business? Say so under **Rights and pictures**: it then ask
 
 <img src="docs/images/admin-users.webp" alt="The accounts: security alerts at the top, then each person with their libraries and the 18+ switch">
 
-**Administration › Users › Local account.** Then switch on the libraries that each person may open.
+**Administration › Users › Local account.** Then switch on the libraries that each person may open. The same page shows the
+[security alerts](#accounts-that-are-looked-after), unlocks an account, and gives a new password to somebody who lost theirs.
 
 ### 5. Read and listen
 
