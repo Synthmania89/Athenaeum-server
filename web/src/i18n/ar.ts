@@ -1358,7 +1358,6 @@ const ar: Record<string, string> = {
   'Sa place dans la saga.': 'موضعه في السلسلة.',
   'Le sien, sans le nom de la saga.': 'عنوانه وحده دون اسم السلسلة.',
   'Ranger par sagas': 'الترتيب حسب السلاسل',
-  'Cochez les livres d\'une même trilogie, donnez-lui son nom : ils sont numérotés dans l\'ordre où ils sont ici. Puis passez à la suivante.': 'علّموا كتب الثلاثية الواحدة وسمّوها: تُرقَّم بالترتيب الذي هي عليه هنا. ثم انتقلوا إلى التالية.',
   'À partir du tome': 'بدءًا من المجلد',
   'Ranger {n} livre': 'ترتيب الكتب: {n}',
   'Ranger {n} livres': 'ترتيب الكتب: {n}',
@@ -1366,5 +1365,6 @@ const ar: Record<string, string> = {
   '{n} livre choisi': 'الكتب المختارة: {n}',
   '{n} livres choisis': 'الكتب المختارة: {n}',
   'Tous': 'الكل',
+  'Cochez les livres d\'une même trilogie dans l\'ordre où ils se lisent, et donnez-lui son nom : ils sont numérotés à mesure. Puis passez à la suivante.': 'علّموا كتب الثلاثية الواحدة بترتيب قراءتها وسمّوها: تُرقَّم تباعًا. ثم انتقلوا إلى التالية.',
 }
 export default ar

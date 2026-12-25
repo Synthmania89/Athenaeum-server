@@ -1349,7 +1349,6 @@ const en: Record<string, string> = {
   'Sa place dans la saga.': 'Its place in the saga.',
   'Le sien, sans le nom de la saga.': 'Its own, without the name of the saga.',
   'Ranger par sagas': 'Sort into sagas',
-  'Cochez les livres d\'une même trilogie, donnez-lui son nom : ils sont numérotés dans l\'ordre où ils sont ici. Puis passez à la suivante.': 'Tick the books of one trilogy and give it its name: they are numbered in the order they are in here. Then go on with the next one.',
   'À partir du tome': 'From volume',
   'Ranger {n} livre': 'Sort {n} book',
   'Ranger {n} livres': 'Sort {n} books',
@@ -1357,5 +1356,6 @@ const en: Record<string, string> = {
   '{n} livre choisi': '{n} book chosen',
   '{n} livres choisis': '{n} books chosen',
   'Tous': 'All',
+  'Cochez les livres d\'une même trilogie dans l\'ordre où ils se lisent, et donnez-lui son nom : ils sont numérotés à mesure. Puis passez à la suivante.': 'Tick the books of one trilogy in the order they are read, and give it its name: they are numbered as you go. Then go on with the next one.',
 }
 export default en

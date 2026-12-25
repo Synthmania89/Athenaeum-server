@@ -180,7 +180,8 @@ The kind of page that films have, for books and audiobooks:
 - **A book is called by its trilogy, its volume and its title**: *Extraordinary Voyages Volume.12 The Mysterious Island*. You decide which of the three
   is read first.
 - **The sources know most sagas.** For the others, choose one in the list, or type a new name.
-- **A folder with three trilogies?** Tick the books of one, name it, and they are numbered. Then the next one.
+- **A folder with three trilogies?** Tick the books of one in the order they are read, name it, and they are numbered. Then
+  the next one.
 - The end of a volume leads to the next, even when it is in another folder.
 - **What you change is yours.** No scan and no source touches it again, even when you rename or move the file.
 

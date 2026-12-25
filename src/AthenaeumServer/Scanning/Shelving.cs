@@ -16,16 +16,21 @@ public static class Shelving
         if (kind == LibraryKind.Podcast) return all.OrderByDescending(i => i.PublishedAt).ThenBy(i => i.FileName, NaturalComparer.Instance).ToList();
         var plain = all.Where(i => !i.IsSpecial).ToList();
         var sagas = plain.Select(Saga).Where(s => s != null).Distinct().Count();
-        // Files without a number, of one saga that has a place for each of them.
-        var one = all.Count > 1 && sagas == 1 && all.All(i => i.Number == null && i.SagaNumber != null && i.Saga != null);
+        List<Item> Then(IEnumerable<Item> first) => [.. first, .. all.Where(i => i.IsSpecial).OrderBy(i => i.Number ?? double.MaxValue).ThenBy(i => i.FileName, NaturalComparer.Instance)];
+        // All of one saga that has a place for each of them: the volumes that are written under them are the ones they follow.
+        if (plain.Count > 1 && sagas == 1 && plain.All(i => i.Saga != null && i.SagaNumber != null))
+            return Then(plain.OrderBy(i => i.SagaNumber).ThenBy(i => i.Number ?? double.MaxValue).ThenBy(i => i.FileName, NaturalComparer.Instance));
         var mixed = sagas > 1 || (sagas == 1 && plain.Any(i => i.Saga == null));
-        var unclear = plain.Any(i => i.Number == null) || plain.GroupBy(i => i.Number).Any(g => g.Count() > 1);
+        // The numbers of the files say less than the sagas do: some have none, two have the same, or a trilogy would be read out of order.
+        var unclear = plain.Any(i => i.Number == null) || plain.GroupBy(i => i.Number).Any(g => g.Count() > 1)
+            || plain.Where(i => i.SagaNumber != null).GroupBy(Saga).Any(g => g.Key != null && g.OrderBy(i => i.Number).Select(i => i.SagaNumber!.Value).Aggregate((Ok: true, Last: double.MinValue), (x, n) => (x.Ok && n >= x.Last, n)) is { Ok: false });
         if (kind is LibraryKind.Book or LibraryKind.Audiobook && mixed && unclear && plain.Where(i => i.Saga != null).All(i => Place(i) != null))
-            return plain.GroupBy(i => Saga(i) ?? $"\n{i.Id}|{i.Path}").OrderBy(g => g.Min(i => i.Year) ?? int.MaxValue).ThenBy(g => g.Key, StringComparer.Ordinal)
-                .SelectMany(g => g.OrderBy(i => Place(i) ?? double.MaxValue).ThenBy(i => i.Year ?? int.MaxValue).ThenBy(i => i.FileName, NaturalComparer.Instance))
-                .Concat(all.Where(i => i.IsSpecial).OrderBy(i => i.Number ?? double.MaxValue).ThenBy(i => i.FileName, NaturalComparer.Instance)).ToList();
+            // Without a year, the sagas come first, then the books that belong to none.
+            return Then(plain.GroupBy(i => Saga(i) ?? $"\n{i.Id}|{i.Path}").OrderBy(g => g.Min(i => i.Year) ?? int.MaxValue).ThenBy(g => Saga(g.First()) == null ? 1 : 0)
+                .ThenBy(g => g.Min(i => i.Number) ?? double.MaxValue).ThenBy(g => g.Select(i => i.FileName).Order(NaturalComparer.Instance).First(), NaturalComparer.Instance)
+                .SelectMany(g => g.OrderBy(i => Place(i) ?? double.MaxValue).ThenBy(i => i.Year ?? int.MaxValue).ThenBy(i => i.FileName, NaturalComparer.Instance)));
         return all.OrderBy(i => i.IsSpecial)
-            .ThenBy(i => i.Number ?? (one ? i.SagaNumber : null) ?? (kind == LibraryKind.Audiobook ? i.Year ?? double.MaxValue : double.MaxValue))
+            .ThenBy(i => i.Number ?? (kind == LibraryKind.Audiobook ? i.Year ?? double.MaxValue : double.MaxValue))
             .ThenBy(i => i.FileName, NaturalComparer.Instance).ToList();
     }
 

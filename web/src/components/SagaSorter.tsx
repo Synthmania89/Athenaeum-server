@@ -9,25 +9,26 @@ import { Modal, Spinner } from './Modal'
 import { SagaField } from './SagaField'
 import { Title } from './Title'
 
-/** A folder that holds several trilogies: choose the books of one, give it its name, and they are numbered in the order they are in. Then the next one. */
+/** A folder that holds several trilogies: tick the books of one in the order they are read, give it its name, and they are numbered. Then the next one. */
 export function SagaSorter({ id, onClose, onSaved }: { id: number; onClose: () => void; onSaved: () => void }) {
   const qc = useQueryClient()
   const { data: s } = useQuery({ queryKey: ['series', id], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
-  /** In the order they were chosen in: it is only used for the last one, when the shift key takes everything in between. */
+  /** In the order they are read: that is how they are numbered, wherever they are in the list. */
   const [picked, setPicked] = useState<number[]>([])
   const [saga, setSaga] = useState('')
   const [from, setFrom] = useState('1')
   const [done, setDone] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   if (!s) return <Modal title={t('Ranger par sagas')} onClose={onClose} wide><Spinner /></Modal>
-  const books = s.items.filter(i => !i.isSpecial), chosen = books.filter(b => picked.includes(b.id))
+  const books = s.items.filter(i => !i.isSpecial), chosen = picked.flatMap(x => books.filter(b => b.id === x))
   const start = from.trim() === '' || Number.isNaN(Number(from)) ? null : Number(from), name = saga.trim()
   const placeOf = (bookId: number) => { const n = chosen.findIndex(b => b.id === bookId); return n < 0 || start == null ? null : start + n }
   const toggle = (bookId: number, range: boolean) => setPicked(p => {
     const last = p.at(-1)
     if (range && last != null) {
-      const [a, b] = [books.findIndex(x => x.id === last), books.findIndex(x => x.id === bookId)].sort((x, y) => x - y)
-      return [...new Set([...p, ...books.slice(a, b + 1).map(x => x.id)])]
+      const a = books.findIndex(x => x.id === last), b = books.findIndex(x => x.id === bookId)
+      const between = books.slice(Math.min(a, b), Math.max(a, b) + 1).map(x => x.id)
+      return [...new Set([...p, ...(a <= b ? between : between.reverse())])]
     }
     return p.includes(bookId) ? p.filter(x => x !== bookId) : [...p, bookId]
   })
@@ -43,7 +44,7 @@ export function SagaSorter({ id, onClose, onSaved }: { id: number; onClose: () =
   return (
     <Modal title={t('Ranger par sagas')} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Fermer')}</button>
       <button className="btn btn-primary" disabled={chosen.length === 0 || done != null || (name === '' && !empties)} onClick={() => void save()}>{done != null ? `${done} / ${chosen.length}` : empties ? t('Retirer la saga') : tn('Ranger {n} livre', 'Ranger {n} livres', chosen.length)}</button></>}>
-      <p className="mb-4 text-sm text-dim">{t('Cochez les livres d\'une même trilogie, donnez-lui son nom : ils sont numérotés dans l\'ordre où ils sont ici. Puis passez à la suivante.')}</p>
+      <p className="mb-4 text-sm text-dim">{t('Cochez les livres d\'une même trilogie dans l\'ordre où ils se lisent, et donnez-lui son nom : ils sont numérotés à mesure. Puis passez à la suivante.')}</p>
       <div className="mb-5 grid gap-4 rounded-xl bg-well p-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
         <SagaField kind={s.kind} value={saga} onChange={setSaga} authors={s.authors} />
         <div><label className="label" htmlFor="ss-from">{t('À partir du tome')}</label><input id="ss-from" className="input" type="number" step="any" min="0" value={from} onChange={e => setFrom(e.target.value)} /></div>

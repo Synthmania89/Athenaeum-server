@@ -1358,7 +1358,6 @@ const pt: Record<string, string> = {
   'Sa place dans la saga.': 'O lugar na saga.',
   'Le sien, sans le nom de la saga.': 'O dele, sem o nome da saga.',
   'Ranger par sagas': 'Organizar por sagas',
-  'Cochez les livres d\'une même trilogie, donnez-lui son nom : ils sont numérotés dans l\'ordre où ils sont ici. Puis passez à la suivante.': 'Marque os livros de uma mesma trilogia e dê um nome a ela: eles são numerados na ordem em que estão aqui. Depois passe à próxima.',
   'À partir du tome': 'A partir do volume',
   'Ranger {n} livre': 'Organizar {n} livro',
   'Ranger {n} livres': 'Organizar {n} livros',
@@ -1366,5 +1365,6 @@ const pt: Record<string, string> = {
   '{n} livre choisi': '{n} livro escolhido',
   '{n} livres choisis': '{n} livros escolhidos',
   'Tous': 'Todos',
+  'Cochez les livres d\'une même trilogie dans l\'ordre où ils se lisent, et donnez-lui son nom : ils sont numérotés à mesure. Puis passez à la suivante.': 'Marque os livros de uma mesma trilogia na ordem em que se leem e dê um nome a ela: eles são numerados conforme você marca. Depois passe à próxima.',
 }
 export default pt

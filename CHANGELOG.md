@@ -8,7 +8,8 @@
 - **Another order?** *Administration › Metadata › Behaviour* chooses what is read first, second and third, with a preview.
 - **⋮ › Edit metadata begins with the saga or trilogy**: choose one that is on the server already in the list, or type a new name. The volume and the
   title are next to it, and the window shows how the book will be called.
-- **⋮ › Sort into sagas**, on the page of a series, does a whole folder at once: tick the books of a trilogy, give it its name, and they are numbered.
+- **⋮ › Sort into sagas**, on the page of a series, does a whole folder at once: tick the books of a trilogy in
+  the order they are read, give it its name, and they are numbered.
 - The sources fill in the saga by themselves, with one spelling for all its books. When a source names both a trilogy and the world it takes place in, a
   folder that is called after the world gets the trilogies.
 - A folder with several trilogies shows them one after the other, each from its volume 1. When each volume has a folder of its own, the end of one leads

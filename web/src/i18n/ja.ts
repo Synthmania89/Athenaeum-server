@@ -1358,7 +1358,6 @@ const ja: Record<string, string> = {
   'Sa place dans la saga.': 'シリーズでの巻数。',
   'Le sien, sans le nom de la saga.': 'シリーズ名を除いた作品名。',
   'Ranger par sagas': 'シリーズ別に整理',
-  'Cochez les livres d\'une même trilogie, donnez-lui son nom : ils sont numérotés dans l\'ordre où ils sont ici. Puis passez à la suivante.': '同じ三部作の本にチェックを入れて名前を付けると、ここでの並び順に番号が付きます。終わったら次の三部作へ。',
   'À partir du tome': '開始巻',
   'Ranger {n} livre': '{n} 冊を整理',
   'Ranger {n} livres': '{n} 冊を整理',
@@ -1366,5 +1365,6 @@ const ja: Record<string, string> = {
   '{n} livre choisi': '{n} 冊を選択',
   '{n} livres choisis': '{n} 冊を選択',
   'Tous': 'すべて',
+  'Cochez les livres d\'une même trilogie dans l\'ordre où ils se lisent, et donnez-lui son nom : ils sont numérotés à mesure. Puis passez à la suivante.': '同じ三部作の本を読む順にチェックして名前を付けると、その順に番号が付きます。終わったら次の三部作へ。',
 }
 export default ja

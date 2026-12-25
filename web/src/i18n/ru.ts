@@ -1358,7 +1358,6 @@ const ru: Record<string, string> = {
   'Sa place dans la saga.': 'Место в саге.',
   'Le sien, sans le nom de la saga.': 'Собственное, без названия саги.',
   'Ranger par sagas': 'Разложить по сагам',
-  'Cochez les livres d\'une même trilogie, donnez-lui son nom : ils sont numérotés dans l\'ordre où ils sont ici. Puis passez à la suivante.': 'Отметьте книги одной трилогии и дайте ей название: они нумеруются в том порядке, в каком стоят здесь. Затем переходите к следующей.',
   'À partir du tome': 'Начиная с тома',
   'Ranger {n} livre': 'Разложить книгу: {n}',
   'Ranger {n} livres': 'Разложить книги: {n}',
@@ -1366,5 +1365,6 @@ const ru: Record<string, string> = {
   '{n} livre choisi': 'Выбрано книг: {n}',
   '{n} livres choisis': 'Выбрано книг: {n}',
   'Tous': 'Все',
+  'Cochez les livres d\'une même trilogie dans l\'ordre où ils se lisent, et donnez-lui son nom : ils sont numérotés à mesure. Puis passez à la suivante.': 'Отмечайте книги одной трилогии в том порядке, в каком они читаются, и дайте ей название: они нумеруются по ходу. Затем переходите к следующей.',
 }
 export default ru

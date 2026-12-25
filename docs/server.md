@@ -190,8 +190,8 @@ of a trilogy stand next to each other on the shelf.
 
 - **⋮ › Edit metadata** begins with these three fields. The saga is chosen in the list of those that are on the server, or typed. Text and recordings
   share their sagas; comics and manga have theirs.
-- **⋮ › Sort into sagas**, on the page of a series, is for a folder that holds several trilogies: tick the books of one, name it, and they are numbered
-  in the order they are in. With Shift, everything between two books is ticked.
+- **⋮ › Sort into sagas**, on the page of a series, is for a folder that holds several trilogies: tick the books of one in the order they are
+  read, name it, and they are numbered. With Shift, everything between two books is ticked.
 - The sources fill it in by themselves, and so do the `calibre:series` of an EPUB and the `series` of a `metadata.json`. A title that begins with its
   trilogy, *The Farseer Trilogy: Royal Assassin*, is taken apart.
 - Without a saga, the name of the folder is used when its books are numbered. A comic or a manga is called by its series.
