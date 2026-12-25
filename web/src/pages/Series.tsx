@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw, PencilLine } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { api, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
@@ -17,6 +17,8 @@ import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
 import type { DetailInfo } from '../ext'
+import { titleParts } from '../titles'
+import { Title } from '../components/Title'
 import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
@@ -49,6 +51,8 @@ export function SeriesPage() {
   const main = s.items.filter(i => !i.isSpecial)
   const specials = s.items.filter(i => i.isSpecial)
   const cont = s.items.find(i => i.id === s.continueItemId) ?? main[0] ?? s.items[0]
+  // A book of a trilogy that is alone in its folder is called as on its own page.
+  const book = s.items.length === 1 && s.items[0].saga && s.kind !== 'podcast' ? { ...s.items[0], title: s.items[0].title ?? s.name } : null
   const finishedAll = s.items.length > 0 && s.items.every(i => i.progress?.finished)
   const paired = cont ? s.companions[cont.id] ?? [] : []
   const started = s.items.some(i => (i.progress?.percent ?? 0) > 0)
@@ -76,7 +80,7 @@ export function SeriesPage() {
           </div>
           <div className="min-w-0 flex-1 pb-1 text-center md:text-start">
             <Link to="/library/$id" params={{ id: String(s.libraryId) }} className="text-[.95rem] font-semibold text-accent hover:underline">{s.libraryName}</Link>
-            <h1 className="mt-1.5 text-[2rem] font-extrabold leading-[1.1] tracking-[-.025em] sm:text-5xl lg:text-[3.4rem]">{s.name}</h1>
+            <h1 className="mt-1.5 text-[2rem] font-extrabold leading-[1.1] tracking-[-.025em] sm:text-5xl lg:text-[3.4rem]">{book ? <Title parts={titleParts(book, { series: s.name, kind: s.kind, alone: true })} /> : s.name}</h1>
             {s.originalName && s.originalName !== s.name && <div className="mt-1.5 text-dim">{s.originalName}</div>}
             <div className="facts mt-3.5 justify-center md:justify-start">
               {s.origin && <span title={t('Se lit {way}', { way: t(WAYS[s.reading ?? 'ltr']) })} className="flex items-center gap-1.5 font-semibold text-accent"><WayIcon way={s.reading} />{t(TYPES[s.origin])}</span>}
@@ -86,6 +90,7 @@ export function SeriesPage() {
               <span>{s.itemCount} {s.itemCount === 1 ? unitOne : unit}</span>
               {audio ? s.totalDuration > 0 && <span>{formatHours(s.totalDuration)}</span> : s.totalPages > 0 && <span>{t('{n} pages', { n: s.totalPages.toLocaleString(locale()) })}</span>}
               {s.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{s.ageRating}</span></span>}
+              {s.custom && <span title={t('Modifiée à la main : les scans et les recherches automatiques n\'y touchent pas.')} className="flex items-center gap-1.5 text-accent"><PencilLine size={14} />{t('Personnalisée')}</span>}
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {cont && audio && paired.length > 0 && (
@@ -144,7 +149,7 @@ export function SeriesPage() {
         </div>
 
         {s.kind === 'podcast' ? s.items.length > 0 && <EpisodeList key={s.id} s={s} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} onPlay={open} />
-          : <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
+          : <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} only={s.items.length === 1} />}
         {s.kind !== 'podcast' && specials.length > 0 && <ItemSection title={t('Hors-série')} items={specials} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
         {s.kind === 'podcast' && <FeedSection seriesId={s.id} library={s.libraryId} rss={ids(s.providerIds).rss} />}
         {s.items.length > 1 && (s.kind === 'book' || s.kind === 'audiobook') && s.providerIds !== '{}' && <VolumesSection seriesId={s.id} />}
@@ -217,14 +222,15 @@ export function Details({ rows, links, detail, foot }: { rows: [string, ReactNod
   )
 }
 
-function ItemSection({ title, items, square, kind, seriesName, seriesCover }: { title: string; items: ItemCard[]; square: boolean; kind: SeriesDetail['kind']; seriesName: string; seriesCover: string | null }) {
+function ItemSection({ title, items, square, kind, seriesName, seriesCover, only }: { only?: boolean; title: string; items: ItemCard[]; square: boolean; kind: SeriesDetail['kind']; seriesName: string; seriesCover: string | null }) {
   const scale = useCardSize()
+  const alone = items.length === 1 && !!only
   if (items.length === 0) return null
   return (
     <section className="mt-12">
       <h2 className="sect-title mb-5">{title}<small>{items.length}</small></h2>
       <div className="grid gap-x-5 gap-y-7" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${(square ? 168 : 144) * scale}px), 1fr))` }}>
-        {items.map(i => <div key={i.id} className="[&>*]:w-full"><ItemPoster i={i} square={square} kind={kind} seriesName={seriesName} seriesCover={seriesCover} /></div>)}
+        {items.map(i => <div key={i.id} className="[&>*]:w-full"><ItemPoster i={i} square={square} kind={kind} seriesName={seriesName} seriesCover={seriesCover} here alone={alone} /></div>)}
       </div>
     </section>
   )

@@ -81,6 +81,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             existing = await db.Items.Where(i => i.LibraryId == lib.Id).Select(i => new { i.Path, i.Id, i.Signature })
                 .ToDictionaryAsync(i => i.Path, i => (i.Id, i.Signature), StringComparer.OrdinalIgnoreCase, ct);
 
+        var online = roots.Where(Directory.Exists).ToList();
+        await FollowMovedAsync(lib, candidates, existing, online, ct);
+
         var toRead = candidates.Where(c => force || !existing.TryGetValue(c.Path, out var e) || e.Signature != c.Signature).ToList();
         var unchanged = candidates.Count - toRead.Count;
 
@@ -117,8 +120,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
 
         // 5. Remove what disappeared (only under roots that are online)
         var present = new HashSet<string>(candidates.Select(c => c.Path), StringComparer.OrdinalIgnoreCase);
-        var onlineRoots = roots.Where(Directory.Exists).ToList();
-        var gone = existing.Where(e => !present.Contains(e.Key) && onlineRoots.Any(r => e.Key.StartsWith(r, StringComparison.OrdinalIgnoreCase)))
+        var gone = existing.Where(e => !present.Contains(e.Key) && online.Any(r => e.Key.StartsWith(r, StringComparison.OrdinalIgnoreCase)))
             .Select(e => e.Value.Id).ToList();
         status.SetPhase("finalizing");
         await using (var db = await dbf.CreateDbContextAsync(ct))
@@ -136,11 +138,114 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         return result;
     }
 
+    /// <summary>
+    /// A file that was renamed or moved is the same book: it keeps its page, what was written on it, and where everybody is in it. The file itself says so
+    /// (same size, same date); failing that, the same place with another extension or the same volume in the same folder. A folder that was renamed is still the same series.
+    /// </summary>
+    private async Task FollowMovedAsync(Library lib, List<Candidate> candidates, Dictionary<string, (int Id, string Signature)> existing, List<string> online, CancellationToken ct)
+    {
+        var at = new HashSet<string>(candidates.Select(c => c.Path), StringComparer.Ordinal);
+        var names = existing.Keys.ToDictionary(k => k, StringComparer.OrdinalIgnoreCase);
+        // On Linux, "dune.epub" is not "Dune.epub".
+        var fresh = candidates.Where(c => !names.TryGetValue(c.Path, out var same) || (same != c.Path && !at.Contains(same))).ToList();
+        if (fresh.Count == 0) return;
+
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        var rows = new List<Was>();
+        var lost = existing.Where(e => !at.Contains(e.Key) && online.Any(r => e.Key.StartsWith(r, StringComparison.OrdinalIgnoreCase))).Select(e => e.Value.Id).ToList();
+        foreach (var ids in lost.Chunk(500))
+            rows.AddRange(await db.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(i => new Was(i.Id, i.LibraryId, i.SeriesId, i.Path, i.Format, i.Signature, i.Series!.GroupKey)).ToListAsync(ct));
+        // From one library to another.
+        var there = (await db.Libraries.AsNoTracking().Where(l => l.Id != lib.Id).ToListAsync(ct)).ToDictionary(l => l.Id, l => l.PathList.Where(Directory.Exists).ToList());
+        foreach (var signs in fresh.Select(c => c.Signature).Distinct().Chunk(500))
+            rows.AddRange((await db.Items.AsNoTracking().Where(i => i.LibraryId != lib.Id && signs.Contains(i.Signature)).Select(i => new Was(i.Id, i.LibraryId, i.SeriesId, i.Path, i.Format, i.Signature, i.Series!.GroupKey)).ToListAsync(ct))
+                .Where(w => there.GetValueOrDefault(w.LibraryId)?.Any(r => w.Path.StartsWith(r, StringComparison.OrdinalIgnoreCase)) == true && !File.Exists(w.Path) && !Directory.Exists(w.Path)));
+        if (rows.Count == 0) return;
+
+        var moved = new List<(Was From, Candidate To)>();
+        void Same(Func<Was, string?> from, Func<Candidate, string?> to)
+        {
+            var there = fresh.Select(c => (C: c, Key: to(c))).Where(x => x.Key != null).GroupBy(x => x.Key!).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First().C);
+            foreach (var g in rows.Select(w => (W: w, Key: from(w))).Where(x => x.Key != null).GroupBy(x => x.Key!).Where(g => g.Count() == 1).ToList())
+                if (there.TryGetValue(g.Key, out var c)) { moved.Add((g.First().W, c)); rows.Remove(g.First().W); fresh.Remove(c); }
+        }
+        // The same file under the same name somewhere else; then under another name.
+        Same(w => $"{w.Format}|{w.Signature}|{Path.GetFileName(w.Path)}", c => $"{c.Format}|{c.Signature}|{Path.GetFileName(c.Path)}");
+        Same(w => $"{w.Format}|{w.Signature}", c => $"{c.Format}|{c.Signature}");
+        // Another file in its place: packed again, or a better copy.
+        Same(w => w.LibraryId == lib.Id ? $"{w.Format}|{Stem(w.Path, w.Format, true)}" : null, c => $"{c.Format}|{Stem(c.Path, c.Format, true)}");
+        if (lib.Kind != LibraryKind.Podcast)
+        {
+            var names2 = candidates.GroupBy(c => c.GroupKey).ToDictionary(g => g.Key, g => g.First().SeriesName);
+            string? Volume(string group, string path, ItemFormat format)
+            {
+                if (!names2.TryGetValue(group, out var name) || !group.StartsWith("dir:")) return null;
+                var p = NameParser.ParseItem(Stem(path, format, false), name, lib.Kind);
+                return p.Number != null || p.NumberLabel != null ? $"{format}|{group}|{p.NumberKind}|{p.Number}|{p.NumberLabel}" : p.Title is { Length: > 3 } t ? $"{format}|{group}|{NameParser.Normalize(t)}" : null;
+            }
+            Same(w => w.LibraryId == lib.Id ? Volume(w.GroupKey, w.Path, w.Format) : null, c => Volume(c.GroupKey, c.Path, c.Format));
+        }
+        if (moved.Count == 0) return;
+
+        foreach (var (from, to) in moved)
+        {
+            await db.Items.Where(i => i.Id == from.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.Path, to.Path).SetProperty(i => i.LibraryId, lib.Id), ct);
+            existing.Remove(from.Path);
+            // Read again: its number and its tracks may have changed with its name.
+            existing[to.Path] = (from.Id, "");
+        }
+        // Everything that was in a folder is in another one: it is the folder that has another name.
+        foreach (var g in moved.GroupBy(m => m.From.SeriesId))
+        {
+            var to = g.Select(m => m.To).DistinctBy(c => c.GroupKey).ToList();
+            var s = await db.Series.AsNoTracking().FirstOrDefaultAsync(x => x.Id == g.Key, ct);
+            if (s == null || to.Count != 1 || (to[0].GroupKey == s.GroupKey && s.LibraryId == lib.Id) || s.GroupKey.StartsWith("meta:") || lib.Grouping == GroupingMode.EmbeddedMetadata) continue;
+            var mine = g.Select(m => m.From.Id).ToHashSet();
+            if ((await db.Items.AsNoTracking().Where(i => i.SeriesId == s.Id).Select(i => new { i.Id, i.Path }).ToListAsync(ct)).Any(i => !mine.Contains(i.Id) && (File.Exists(i.Path) || Directory.Exists(i.Path)))) continue;
+            if (await db.Series.AnyAsync(x => x.LibraryId == lib.Id && x.GroupKey == to[0].GroupKey, ct)) continue;
+            // The name of the folder, as long as nobody and no source has given a better one.
+            var name = s.Custom || s.MetadataFetchedAt != null || Data.ByHand.Locks(s.LockedFields).Contains("name") ? s.Name : to[0].SeriesName;
+            await db.Series.Where(x => x.Id == s.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.LibraryId, lib.Id).SetProperty(x => x.GroupKey, to[0].GroupKey).SetProperty(x => x.FolderPath, to[0].SeriesFolder)
+                .SetProperty(x => x.Name, name).SetProperty(x => x.SortName, NameParser.SortName(name)), ct);
+        }
+        log.LogInformation("Scan {Library}: {Count} books were renamed or moved", lib.Name, moved.Count);
+    }
+
+    /// <summary>A book as it was before the scan.</summary>
+    private sealed record Was(int Id, int LibraryId, int SeriesId, string Path, ItemFormat Format, string Signature, string GroupKey);
+
+    private static string Stem(string path, ItemFormat format, bool folder)
+    {
+        var name = Path.GetFileName(path);
+        if (format != ItemFormat.ImageFolder && Path.GetExtension(name) is var e && (BookExtensions.Contains(e) || AudioProbe.AudioExtensions.Contains(e))) name = Path.GetFileNameWithoutExtension(name);
+        return folder ? $"{Path.GetDirectoryName(path)}|{name}".ToLowerInvariant() : name;
+    }
+
+    /// <summary>These books of a series are read again from their files, as if they had just come, and what its page takes from them is gathered again: after somebody asked to forget everything.</summary>
+    public async Task ReadAgainAsync(int series, IReadOnlyCollection<int> ids, CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        if (await db.Series.AsNoTracking().Include(s => s.Library).FirstOrDefaultAsync(s => s.Id == series, ct) is not { Library: { } lib }) return;
+        var books = await db.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(i => i.Path).ToListAsync(ct);
+        var paths = books.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var found = new Dictionary<string, Candidate>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in lib.PathList.Where(Directory.Exists))
+        foreach (var dir in books.Where(b => b.StartsWith(root, StringComparison.OrdinalIgnoreCase)).Select(b => Directory.Exists(b) ? b : Path.GetDirectoryName(b)!).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var c in lib.Kind switch { LibraryKind.Audiobook => DiscoverAudiobooks(root, lib, dir), LibraryKind.Podcast => DiscoverPodcasts(root, lib, dir), _ => DiscoverBooks(root, lib, dir) })
+                if (paths.Contains(c.Path)) found[c.Path] = c;
+        var data = new List<ItemData>();
+        foreach (var c in found.Values)
+            try { data.Add(Read(c, lib)); }
+            catch (Exception ex) { log.LogWarning(ex, "Failed to read {Path}", c.Path); }
+        if (data.Count > 0) await WriteAsync(lib, data, [], ct);
+        await RefreshSeriesAsync(db, lib, ct, [series]);
+    }
+
     // ---------------------------------------------------------------- discovery
 
-    private IEnumerable<Candidate> DiscoverBooks(string root, Library lib)
+    private IEnumerable<Candidate> DiscoverBooks(string root, Library lib, string? only = null)
     {
-        foreach (var dir in WalkDirectories(root))
+        foreach (var dir in only != null ? [only] : WalkDirectories(root))
         {
             string[] files;
             try { files = Directory.GetFiles(dir); } catch { continue; }
@@ -199,11 +304,11 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         return ("dir:" + Rel(root, folder), NameParser.CleanSeriesName(Path.GetFileName(folder)), folder, null);
     }
 
-    private IEnumerable<Candidate> DiscoverAudiobooks(string root, Library lib)
+    private IEnumerable<Candidate> DiscoverAudiobooks(string root, Library lib, string? only = null)
     {
         // Group audio files by book folder; "CD1"/"Disc 2" sub-folders merge into their parent.
         var books = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var dir in WalkDirectories(root))
+        foreach (var dir in only == null ? WalkDirectories(root) : PathEquals(only, root) ? [root] : WalkDirectories(only))
         {
             List<string> audioFiles;
             try { audioFiles = Directory.EnumerateFiles(dir).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f)).ToList(); }
@@ -247,10 +352,11 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         }
     }
 
-    private IEnumerable<Candidate> DiscoverPodcasts(string root, Library lib)
+    private IEnumerable<Candidate> DiscoverPodcasts(string root, Library lib, string? only = null)
     {
         foreach (var show in SafeDirs(root))
         {
+            if (only != null && !PathEquals(only, show) && !only.StartsWith(show + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
             var showName = NameParser.CleanSeriesName(Path.GetFileName(show));
             foreach (var f in Directory.EnumerateFiles(show, "*", SearchOption.AllDirectories).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f)))
             {
@@ -511,6 +617,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             if (!existing.TryGetValue(d.C.Path, out var target))
             {
                 target = src;
+                if (lib.Kind is LibraryKind.Book or LibraryKind.Audiobook) Titles.Tidy(target);
                 target.AddedAt = DateTime.UtcNow;
                 target.Series = s;
                 target.Tracks = d.Tracks;
@@ -524,6 +631,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 src.AddedAt = target.AddedAt;
                 src.SeriesId = target.SeriesId;
                 KeepCuratedFields(target, src);
+                if (lib.Kind is LibraryKind.Book or LibraryKind.Audiobook) Titles.Tidy(src);
                 db.Entry(target).CurrentValues.SetValues(src);
                 target.Series = s;
                 target.UpdatedAt = DateTime.UtcNow;
@@ -543,22 +651,21 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
     }
 
     /// <summary>Recomputes counts, ordering, covers and searchable text for every series of the library.</summary>
-    private async Task RefreshSeriesAsync(AppDb db, Library lib, CancellationToken ct)
+    private async Task RefreshSeriesAsync(AppDb db, Library lib, CancellationToken ct, IReadOnlyCollection<int>? only = null)
     {
+        // A book that went to another folder took its readers along.
+        await db.Progress.Where(p => db.Items.Any(i => i.Id == p.ItemId && i.LibraryId == lib.Id && i.SeriesId != p.SeriesId))
+            .ExecuteUpdateAsync(u => u.SetProperty(p => p.SeriesId, p => db.Items.Where(i => i.Id == p.ItemId).Select(i => i.SeriesId).First()), ct);
+        await db.Credits.Where(c => c.ItemId != null && db.Items.Any(i => i.Id == c.ItemId && i.LibraryId == lib.Id && i.SeriesId != c.SeriesId))
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.SeriesId, c => db.Items.Where(i => i.Id == c.ItemId).Select(i => i.SeriesId).First()), ct);
         await db.Series.Where(s => s.LibraryId == lib.Id && !db.Items.Any(i => i.SeriesId == s.Id)).ExecuteDeleteAsync(ct);
 
-        var all = await db.Series.Where(s => s.LibraryId == lib.Id).Include(s => s.Items).ToListAsync(ct);
+        var all = await db.Series.Where(s => s.LibraryId == lib.Id && (only == null || only.Contains(s.Id))).Include(s => s.Items).ToListAsync(ct);
         var themes = new Themes.Finder(lib.PathList);
+        var order = Titles.Order(settings.Get(Titles.Setting));
         foreach (var s in all)
         {
-            // Files without a number, of one saga that has a place for each of them.
-            var saga = s.Items.Count > 1 && s.Items.All(i => i.Number == null && i.SagaNumber != null && i.Saga != null) && s.Items.Select(i => Metadata.MetadataService.SagaKey(i.Saga)).Distinct().Count() == 1;
-            var ordered = s.Items
-                .OrderBy(i => i.IsSpecial)
-                .ThenBy(i => i.Number ?? (saga ? i.SagaNumber : null) ?? (lib.Kind is LibraryKind.Audiobook or LibraryKind.Podcast ? i.Year ?? double.MaxValue : double.MaxValue))
-                .ThenBy(i => i.FileName, NaturalComparer.Instance)
-                .ToList();
-            if (lib.Kind == LibraryKind.Podcast) ordered = s.Items.OrderByDescending(i => i.PublishedAt).ThenBy(i => i.FileName, NaturalComparer.Instance).ToList();
+            var ordered = Shelving.Order(s.Items, lib.Kind);
             for (var k = 0; k < ordered.Count; k++) ordered[k].SortKey = k;
 
             var locked = s.LockedFields.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -581,10 +688,13 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             // The summary of the only volume, or the one that every volume repeats, is that of the series.
             if (!locked.Contains("summary") && !online && (ordered.Count == 1 || ordered.Select(i => i.Summary).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Count() == 1))
                 s.Summary = lead.Summary ?? ordered.FirstOrDefault(i => !string.IsNullOrWhiteSpace(i.Summary))?.Summary;
-            s.SortName = NameParser.SortName(s.Name);
+            s.SortName = Titles.Sort(s, ordered.Count == 1 ? ordered[0] : null, lib.Kind, order);
             var parent = Path.GetDirectoryName(s.FolderPath);
             var umbrella = parent != null && !lib.PathList.Any(r => PathEquals(r, parent)) && !lib.PathList.Any(r => PathEquals(r, s.FolderPath)) ? Path.GetFileName(parent) : "";
-            s.SearchText = NameParser.Normalize($"{s.Name} {s.OriginalName} {umbrella} {s.Authors} {s.Artists} {s.Narrators} {string.Join(' ', ordered.Select(i => i.Title))}");
+            s.SearchText = NameParser.Normalize($"{s.Name} {s.OriginalName} {umbrella} {s.Authors} {s.Artists} {s.Narrators} {string.Join(' ', ordered.Select(i => $"{i.Title} {i.Saga}"))}");
+
+            if (lib.Kind != LibraryKind.Podcast)
+                foreach (var i in ordered) i.SearchText = NameParser.Normalize($"{i.Title} {i.Saga} {i.FileName} {i.Authors} {i.Artists} {i.Narrators}");
 
             // Music for the page: "theme.mp3" in the folder of the series, or in that of one book.
             if (!locked.Contains("theme") && !Themes.Sent(s.Theme)) s.Theme = themes.In(s.FolderPath);
@@ -632,6 +742,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         src.Authors = Pick("authors", src.Authors, target.Authors);
         src.Artists = Pick("artists", src.Artists, target.Artists);
         src.Narrators = Pick("narrators", src.Narrators, target.Narrators);
+        src.Custom = target.Custom;
         if (target.Saga != null || locked.Contains("saga")) (src.Saga, src.SagaNumber) = (target.Saga, target.SagaNumber);
         (src.Guests, src.Theme, src.WorkId, src.Sources) = (target.Guests, target.Theme, target.WorkId, target.Sources);
         src.Genres = Pick("genres", src.Genres, target.Genres);
@@ -640,7 +751,8 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         src.Isbn = Pick("isbn", src.Isbn, target.Isbn);
         src.Year = Pick("year", src.Year, target.Year);
         src.Tags = target.Tags; src.AgeRating = target.AgeRating; src.Rating = target.Rating;
-        if (locked.Contains("number")) { src.Number = target.Number; src.NumberKind = target.NumberKind; src.NumberLabel = target.NumberLabel; }
+        // The place a saga gave to a file that says nothing of it.
+        if (locked.Contains("number") || (src.Number == null && src.NumberLabel == null && target.Saga != null)) { src.Number = target.Number; src.NumberKind = target.NumberKind; src.NumberLabel = target.NumberLabel; }
         if (target.CoverLocked) { src.CoverKey = target.CoverKey; src.CoverBlurhash = target.CoverBlurhash; src.CoverAspect = target.CoverAspect; }
         var ids = Metadata.MetadataService.ParseIds(target.ProviderIds);
         foreach (var (k, v) in Metadata.MetadataService.ParseIds(src.ProviderIds)) ids.TryAdd(k, v);

@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router'
 import type { CSSProperties } from 'react'
 import { BookOpen, Check, Headphones, Play } from 'lucide-react'
 import { formatHours, itemLabel, type ContinueEntry, type ItemCard, type LibraryKind, type SeriesCard } from '../api'
+import { seriesLabel, seriesParts, shelfName, titleParts } from '../titles'
+import { Title } from './Title'
 import { posterWidth, useCardSize } from '../cardSize'
 import { blurUrl, Img } from './Img'
 import { t, tn } from '../i18n'
@@ -79,10 +81,11 @@ export function SeriesPoster({ s, square, kind, context = 'library' }: { s: Seri
   const sq = square ?? (kind === 'audiobook' || kind === 'podcast')
   const info = seriesInfo(kind && !s.kind ? { ...s, kind } : s, context)
   const builtIn = !ext.hideBuiltInBadges()
+  const name = seriesLabel(s)
   return (
     <Link to="/series/$id" params={{ id: String(s.id) }} className={`card group block ${cardWidth(sq)}`}>
       <div className={`card-img ${binding(sq, info.kind)}`} style={{ aspectRatio: sq ? '1' : '2 / 3' }}>
-        <Img k={s.cover} hash={s.blurhash} width={px} alt={s.name} title={s.name} className="h-full w-full" />
+        <Img k={s.cover} hash={s.blurhash} width={px} alt={name} title={s.only?.title ?? s.name} className="h-full w-full" />
         <CardBadges info={info} />
         <CardActions info={info} />
         {builtIn && s.itemCount > 1 && (
@@ -96,31 +99,33 @@ export function SeriesPoster({ s, square, kind, context = 'library' }: { s: Seri
         )}
       </div>
       <div className="mt-2.5 px-0.5">
-        <div className="truncate text-[.94rem] font-semibold leading-snug text-fg" title={s.name}>{s.name}</div>
+        <div className={`${s.only ? 'line-clamp-3' : 'truncate'} text-[.94rem] font-semibold leading-snug text-fg`} title={name}><Title parts={seriesParts(s)} /></div>
         <div className="flex gap-2 text-[.82rem] text-dim"><span className="truncate">{s.authors?.split(',')[0] || (s.year ? '' : '\u00a0')}</span>{s.year && <span className="shrink-0 opacity-75">{s.year}</span>}</div>
       </div>
     </Link>
   )
 }
 
-/** `under`: said under the title, in the place of the length. */
-export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover, under }: { i: ItemCard; square: boolean; onOpen?: () => void; kind?: LibraryKind; seriesName?: string; seriesCover?: string | null; under?: string | null }) {
+/** `under`: said under the title, in the place of the length. `here`: on the page of its series; `alone`: the only book of its series. */
+export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover, under, here, alone }: { i: ItemCard; square: boolean; onOpen?: () => void; kind?: LibraryKind; seriesName?: string; seriesCover?: string | null; under?: string | null; here?: boolean; alone?: boolean }) {
   useExt()
   const px = posterWidth(useCardSize())
   const pct = i.progress?.finished ? 1 : i.progress?.percent ?? 0
   const info = itemInfo(i, 'series', kind, seriesName)
   const builtIn = !ext.hideBuiltInBadges()
+  const parts = titleParts(i, { series: seriesName, kind, here, alone })
+  const name = parts.map(p => p.before + p.text).join('')
   const body = (
     <>
       <div className={`card-img ${binding(square, kind)}`} style={{ aspectRatio: square ? '1' : `${Math.min(Math.max(i.aspect || 0.7, 0.5), 1)}` }}>
-        <Img k={i.cover ?? (kind === 'podcast' ? seriesCover : null)} hash={i.blurhash} width={px} title={i.title || seriesName || itemLabel(i)} className="h-full w-full" />
+        <Img k={i.cover ?? (kind === 'podcast' ? seriesCover : null)} hash={i.blurhash} width={px} title={i.title || seriesName || name} className="h-full w-full" />
         <CardBadges info={info} />
         <CardActions info={info} />
         {builtIn && i.progress?.finished && <span className="absolute start-1.5 top-1.5 z-[2] grid h-6 w-6 place-items-center rounded-full bg-accent text-on-accent shadow"><Check size={14} strokeWidth={3} /></span>}
         {pct > 0 && pct < 1 && <div className="progress-track absolute inset-x-0 bottom-0"><div className="progress-bar" style={{ width: `${pct * 100}%` }} /></div>}
       </div>
       <div className="mt-2.5 px-0.5">
-        <div className="line-clamp-2 text-[.94rem] font-semibold leading-snug text-fg">{itemLabel(i)}</div>
+        <div className={`${parts.length > 2 ? 'line-clamp-3' : 'line-clamp-2'} text-[.94rem] font-semibold leading-snug text-fg`} title={name}><Title parts={parts} /></div>
         <div className="truncate text-[.82rem] text-dim">{under ? under : i.format === 'audio' ? formatHours(i.duration) : i.pageCount ? tn('{n} page', '{n} pages', i.pageCount) : i.format.toUpperCase()}</div>
       </div>
     </>
@@ -138,7 +143,7 @@ export function ContinueCard({ c, context = 'continue' }: { c: ContinueEntry; co
   const pct = c.item.progress?.percent ?? 0
   const audio = c.item.format === 'audio'
   const left = audio ? t('{time} restantes', { time: formatHours(Math.max(0, c.item.duration - (c.item.progress?.position ?? 0))) }) : `${Math.round(pct * 100)} %`
-  const name = itemLabel(c.item)
+  const name = itemLabel(c.item, { series: c.seriesName, kind: c.kind, alone: c.alone })
   const wash = blurUrl(c.item.blurhash)
   return (
     <Link to="/item/$id" params={{ id: String(c.item.id) }} className="card group block poster-wide">
@@ -149,7 +154,7 @@ export function ContinueCard({ c, context = 'continue' }: { c: ContinueEntry; co
         </div>
         <div className="flex min-w-0 flex-1 flex-col py-0.5 pe-1">
           <div className="resume-title line-clamp-2 text-[1.02rem] font-bold leading-snug">{name}</div>
-          {c.seriesName !== name && <div className="mt-0.5 truncate text-[.84rem] text-white/75">{c.seriesName}</div>}
+          {!name.includes(shelfName(c.seriesName, c.kind)) && !(c.alone && c.item.saga) && <div className="mt-0.5 truncate text-[.84rem] text-white/75">{c.seriesName}</div>}
           <div className="mt-auto flex items-end justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="mb-1.5 flex items-center gap-1.5 truncate text-[.82rem] font-medium text-white/85">{audio ? <Headphones size={14} /> : <BookOpen size={14} />}{left}</div>

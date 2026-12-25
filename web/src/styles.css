@@ -75,6 +75,7 @@ h1 { color: var(--title); }
 /* A text in English keeps its full stop at its end in a page that goes from right to left. */
 [dir=rtl] :is(.prose-summary, .prose, h1, .line-clamp-2, .line-clamp-3, .line-clamp-4) { unicode-bidi: plaintext; }
 [dir=rtl] :is(h1, .line-clamp-2) { text-align: right; }
+@media (max-width: 767px) { [dir=rtl] .text-center h1 { text-align: center; } }
 :root:lang(ar) * { letter-spacing: normal !important; }
 :root:lang(ar) :is(h1, h2, h3) { line-height: 1.45; }
 /* Japanese breaks between phrases, not in the middle of a word. */
@@ -195,6 +196,8 @@ img { user-select: none; -webkit-user-drag: none; }
 .page { margin-inline: auto; padding: var(--page-top) 1rem 3.5rem; }
 @media (min-width: 640px) { .page { padding-inline: 2rem; } }
 .page-title { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.5rem); font-weight: 750; line-height: 1.12; letter-spacing: -.02em; }
+/* The saga and the volume, before or after the title of a book: said, but not as loud. */
+.title-around { font-weight: 600; color: color-mix(in oklab, currentColor 74%, transparent); }
 .sect-title { font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
 .sect-title small { font-size: .95rem; font-weight: 500; color: var(--dim); margin-inline-start: .35rem; }
 
@@ -440,7 +443,7 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 .named > span > button:last-child:hover { color: var(--text); }
 .found { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; margin-top: .4rem; padding: .35rem; border-radius: .75rem; border: 1px solid var(--hair); background: color-mix(in srgb, var(--text) 3%, transparent); max-height: 21rem; overflow-y: auto; }
 .found button { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .45rem .55rem; border-radius: .55rem; text-align: start; }
-.found button:hover, .found button:focus-visible { background: color-mix(in srgb, var(--text) 9%, transparent); outline: none; }
+.found button:hover, .found button:focus-visible, .found button.on { background: color-mix(in srgb, var(--text) 9%, transparent); outline: none; }
 .found h4 { padding: .5rem .55rem .2rem; font-size: .8rem; font-weight: 600; color: var(--dim); }
 .person .portrait { transition: box-shadow .18s, transform .18s; }
 .person:hover .portrait, .person:focus-visible .portrait { box-shadow: 0 0 0 3px var(--accent), 0 16px 26px -14px var(--shade); }

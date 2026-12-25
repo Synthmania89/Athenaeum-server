@@ -79,6 +79,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["home.sections"] = "continue,upNext,recentlyAdded,recentlyUpdated",
         ["ui.customCss"] = "",
         ["plugins.repositories"] = """[{"name":"Athenaeum","url":"https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json"}]""",
+        // How books are called: the series of books, the volume, the title, in the order they are read.
+        [Titles.Setting] = Titles.Default,
         ["site.name"] = "Athenaeum",
         // Optional external portal (single sign-on): shown as a button on the login page when set.
         ["auth.portalUrl"] = "",

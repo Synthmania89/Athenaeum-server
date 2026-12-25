@@ -1,5 +1,36 @@
 # Changes
 
+## 2.6.0
+
+**A book is called by its trilogy, its volume and its title**
+- *The Farseer Trilogy Volume.1 Assassin's Apprentice*, and no longer *Volume 1 · …*: on the page of the book, on the shelves, on the home page, in the
+  readers, in the player and in the reading apps. For books, audiobooks, comics and manga.
+- **Another order?** *Administration › Metadata › Behaviour* chooses what is read first, second and third, with a preview.
+- **⋮ › Edit metadata begins with the saga or trilogy**: choose one that is on the server already in the list, or type a new name. The volume and the
+  title are next to it, and the window shows how the book will be called.
+- **⋮ › Sort into sagas**, on the page of a series, does a whole folder at once: tick the books of a trilogy, give it its name, and they are numbered.
+- The sources fill in the saga by themselves, with one spelling for all its books. When a source names both a trilogy and the world it takes place in, a
+  folder that is called after the world gets the trilogies.
+- A folder with several trilogies shows them one after the other, each from its volume 1. When each volume has a folder of its own, the end of one leads
+  to the next, and *Up next* on the home page offers it.
+- **Titles that hold the trilogy are put in order when the server is updated**: *The Farseer Trilogy: Royal Assassin* becomes *Royal Assassin*, in
+  *The Farseer Trilogy*. Books that are alone in their folder are sorted next to the others of their trilogy.
+
+**What you change is yours, for good**
+- As soon as you change a book or a series by hand, or choose which one it is, it is **customized**, and its page says so to administrators. From then on,
+  no scan, no search for missing metadata and no *Replace all* of a library changes its texts, its numbers at the sources, its pictures or its place in a
+  saga. Only what is blank may still be filled, unless you emptied it.
+- It changes when you ask for it on its own page: **Identify**, **Replace all**, or the new **Start again**, which forgets everything, reads the file
+  again and identifies the book again. *Edit metadata* also has a switch to hand it back to the server.
+- What you had locked before this version is customized from the start.
+- **A file that you rename or move is still the same book**, with its page and the place where everybody left it. So is a series whose folder has a new
+  name, a book that goes to another library, and a volume that you replace by a better copy.
+- A source that does not answer no longer makes a book become another one: its numbers stay, and it is asked again later.
+
+**Also**
+- On a phone, the ⋮ menu of a book opened partly outside the screen.
+- *Edit metadata* of a book has its tags and its age rating.
+
 ## 2.5.0
 
 **You choose where a picture comes from**

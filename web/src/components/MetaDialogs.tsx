@@ -1,12 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookImage, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, Trash2, MoreVertical, Sparkles } from 'lucide-react'
+import { Library, BookImage, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
 import { FromBooks, type ArtKind } from './BookPictures'
 import { Modal, Spinner, Toast } from './Modal'
 import { OnlinePictures } from './OnlinePictures'
 import { namedOf, partName, partsOf, PeopleDialog, PeopleField, sameNames, savePeople, type Named, type Part } from './PeopleEditor'
+import { SagaField } from './SagaField'
+import { SagaSorter } from './SagaSorter'
 import { ThemeDialog } from './ThemeSong'
+import { Title } from './Title'
+import { titleParts } from '../titles'
+import { Toggle } from '../admin/ui'
 import { LANGUAGES, t } from '../i18n'
 
 export type Target = { type: 'series'; data: SeriesDetail } | { type: 'item'; data: ItemDetail }
@@ -41,7 +46,7 @@ export function useRefresh(t: Target) {
 /** The "⋮" menu of a detail page: edit, identify, images, ids, refresh. */
 export function AdminMenu({ target }: { target: Target }) {
   const [open, setOpen] = useState(false)
-  const [dialog, setDialog] = useState<null | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
+  const [dialog, setDialog] = useState<null | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const refreshQueries = useRefresh(target)
   const flash = (text: string, tone?: 'ok' | 'error') => { setToast({ text, tone }); setTimeout(() => setToast(null), 3500) }
@@ -55,10 +60,9 @@ export function AdminMenu({ target }: { target: Target }) {
       refreshQueries()
     } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
   }
-  const reset = async () => {
+  const reset = () => {
     setOpen(false)
-    if (!confirm(t('Oublier les données en ligne (résumé, ids, couverture choisie) ? Le prochain scan reprendra celles des fichiers.'))) return
-    await api.del(`${base(target)}/metadata`); refreshQueries(); flash(t('Données en ligne oubliées.'))
+    setDialog('reset')
   }
 
   const entry = (icon: ReactNode, label: string, onClick: () => void, danger?: boolean) => (
@@ -70,9 +74,11 @@ export function AdminMenu({ target }: { target: Target }) {
       <button className="btn btn-ghost btn-icon" onClick={() => setOpen(v => !v)} title={t('Plus')}><MoreVertical size={20} /></button>
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="glass absolute start-0 top-12 z-50 w-72 rounded-xl border border-line-dark p-2 shadow-2xl fade-in sm:left-auto sm:end-0">
+          <div className="fixed inset-0 z-40 max-sm:bg-black/50" onClick={() => setOpen(false)} />
+          {/* On a phone, from edge to edge at the foot of the screen; elsewhere under its button. */}
+          <div className="glass fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+.75rem)] z-50 max-h-[75svh] overflow-y-auto rounded-xl border border-line-dark p-2 text-start shadow-2xl fade-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-12 sm:max-h-none sm:w-72">
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
+            {target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1 && entry(<Library size={17} />, t('Ranger par sagas'), () => { setOpen(false); setDialog('sagas') })}
             {entry(<Wand2 size={17} />, t('Identifier'), () => { setOpen(false); setDialog('identify') })}
             {entry(<Users size={17} />, target.data.kind === 'podcast' ? t('Animateurs et invités') : target.data.kind === 'audiobook' ? t('Auteurs et narrateurs') : t('Auteurs et artistes'), () => { setOpen(false); setDialog('people') })}
             {entry(<ImageIcon size={17} />, t('Images'), () => { setOpen(false); setDialog('images') })}
@@ -84,11 +90,13 @@ export function AdminMenu({ target }: { target: Target }) {
             {entry(<RefreshCw size={17} />, t('Tout remplacer'), () => void refresh('replaceAll', false))}
             {entry(<RefreshCw size={17} />, t('Tout remplacer + images'), () => void refresh('replaceAll', true))}
             <div className="my-1 border-t border-line-dark" />
-            {entry(<Trash2 size={17} />, t('Oublier les données en ligne'), () => void reset(), true)}
+            {entry(<RotateCcw size={17} />, t('Repartir à zéro'), reset, true)}
           </div>
         </>
       )}
       {dialog === 'edit' && <EditDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
+      {dialog === 'sagas' && target.type === 'series' && <SagaSorter id={target.data.id} onClose={() => setDialog(null)} onSaved={refreshQueries} />}
+      {dialog === 'reset' && <ResetDialog target={target} onClose={() => setDialog(null)} onDone={() => { refreshQueries(); flash(t('Les fichiers sont relus et les sources interrogées de nouveau.')) }} />}
       {dialog === 'identify' && <IdentifyDialog target={target} onClose={() => setDialog(null)} onApplied={() => { refreshQueries(); flash(t('Identifié.')) }} />}
       {dialog === 'people' && <PeopleDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
       {dialog === 'theme' && <ThemeDialog target={target} onClose={() => setDialog(null)} onSaved={text => { refreshQueries(); flash(text) }} />}
@@ -96,6 +104,26 @@ export function AdminMenu({ target }: { target: Target }) {
       {dialog === 'ids' && <IdsDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Identifiants enregistrés.')) }} />}
       {toast && <Toast text={toast.text} tone={toast.tone} />}
     </div>
+  )
+}
+
+/** Everything that was found, chosen and written is forgotten: only asked for here, never done by a scan. */
+function ResetDialog({ target, onClose, onDone }: { target: Target; onClose: () => void; onDone: () => void }) {
+  const several = target.type === 'series' && target.data.items.length > 1
+  const [books, setBooks] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const run = async () => {
+    setBusy(true); setError(null)
+    try { await api.del(`${base(target)}/metadata?books=${books}`); onDone(); onClose() } catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')); setBusy(false) }
+  }
+  return (
+    <Modal title={t('Repartir à zéro')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-primary" disabled={busy} onClick={() => void run()}>{t('Repartir à zéro')}</button></>}>
+      <p>{t('Ce que vous avez écrit, la saga, les identifiants et les images choisies sont oubliés. Le fichier est relu, puis la fiche est identifiée de nouveau.')}</p>
+      <p className="mt-3 text-dim">{t('Les lectures en cours sont gardées.')}</p>
+      {several && <div className="mt-4"><Toggle checked={books} onChange={setBooks} label={t('Ses livres aussi')} help={t('Sinon, seule la page de la série repart à zéro.')} /></div>}
+      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+    </Modal>
   )
 }
 
@@ -107,24 +135,47 @@ const SERIES_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
   ['rating', 'Note (sur 10)', 'number'],
 ]
 const ITEM_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
-  ['title', 'Titre', 'text'], ['number', 'Numéro', 'number'], ['summary', 'Résumé', 'area'],
-  ['genres', 'Genres', 'text'], ['publisher', 'Éditeur', 'text'], ['language', 'Langue', 'text'], ['isbn', 'ISBN', 'text'], ['year', 'Année', 'number'],
-  ['saga', 'Série de livres', 'text'], ['sagaNumber', 'Place dans la série', 'number'], ['rating', 'Note (sur 10)', 'number'],
+  ['title', 'Titre', 'text'], ['summary', 'Résumé', 'area'],
+  ['genres', 'Genres', 'text'], ['tags', 'Étiquettes', 'text'], ['publisher', 'Éditeur', 'text'], ['language', 'Langue', 'text'], ['isbn', 'ISBN', 'text'], ['year', 'Année', 'number'],
+  ['ageRating', 'Classification', 'text'], ['rating', 'Note (sur 10)', 'number'],
 ]
+const text = (v: unknown) => (v == null ? '' : String(v))
 
-function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () => void; onSaved: () => void }) {
-  const fields = target.type === 'series' ? SERIES_FIELDS : ITEM_FIELDS
+
+/** A book that is alone in its folder has one page: its own, with its trilogy, its volume and its title. */
+function EditDialog(p: { target: Target; onClose: () => void; onSaved: () => void }) {
+  const only = p.target.type === 'series' && (p.target.data.kind === 'book' || p.target.data.kind === 'audiobook') && p.target.data.items.length === 1 ? p.target.data.items[0].id : null
+  const item = useQuery({ queryKey: ['item', only, 'edit'], queryFn: () => api.get<ItemDetail>(`api/items/${only}`), enabled: only != null, gcTime: 0 })
+  if (only == null) return <EditForm {...p} />
+  return item.data ? <EditForm {...p} target={{ type: 'item', data: item.data }} /> : <Modal title={t('Modifier les métadonnées')} onClose={p.onClose} wide>{item.isError ? <p className="py-10 text-center text-dim">{t('Erreur')}</p> : <Spinner />}</Modal>
+}
+
+function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () => void; onSaved: () => void }) {
+  const kind = target.data.kind
+  const fields = target.type === 'series' ? SERIES_FIELDS : kind === 'podcast' ? ITEM_FIELDS.filter(([k]) => k !== 'isbn') : ITEM_FIELDS
+  // Its place among the books: of the page that is open, or of the only book of the series that is.
+  const card = target.type === 'item' ? target.data.card : target.data.items.length === 1 ? target.data.items[0] : null
+  const alone = target.type === 'series' || target.data.alone
+  const seriesName = target.type === 'item' ? target.data.seriesName : target.data.name
+  const placed = card && kind !== 'podcast' ? card : null
+  const wasSaga = placed?.saga ?? '', wasVolume = text(placed && placed.saga && placed.sagaNumber != null ? placed.sagaNumber : placed?.number)
+  const [saga, setSaga] = useState(wasSaga)
+  const [volume, setVolume] = useState(wasVolume)
+  const [rank, setRank] = useState(text(placed?.number))
+  const custom = target.data.custom
+  const [keep, setKeep] = useState(custom)
   const source: Record<string, unknown> = target.type === 'series' ? (target.data as unknown as Record<string, unknown>)
-    : { ...(target.data as unknown as Record<string, unknown>), title: target.data.card.title, number: target.data.card.number, year: target.data.card.year,
+    : { ...(target.data as unknown as Record<string, unknown>), title: target.data.card.title ?? (alone ? seriesName : null), year: target.data.card.year,
         // The text of the show is not that of the episode.
         ...(target.data.seriesSummary && target.data.kind === 'podcast' ? { summary: null } : {}) }
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(([k]) => [k, source[k] == null ? '' : String(source[k])])))
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(([k]) => [k, text(source[k])])))
   const [locks, setLocks] = useState<Set<string>>(() => new Set((target.data.lockedFields ?? '').split(',').map(s => s.trim()).filter(Boolean)))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // People are not a line of text: each one is somebody, with a page.
   const parts = partsOf(target.data.kind, target.type === 'item')
-  const known = useQueryClient().getQueryData<About>([target.type, target.type === 'series' ? target.data.id : target.data.card.id, 'about'])?.people
+  const qc = useQueryClient()
+  const known = qc.getQueryData<About>([target.type, target.type === 'series' ? target.data.id : target.data.card.id, 'about'])?.people
   const [written] = useState(() => Object.fromEntries(parts.map(p => [p, namedOf(source[p] as string | null, p, known)])) as Partial<Record<Part, Named[]>>)
   const [people, setPeople] = useState(written)
   const drawn = target.type === 'series' && (target.data.kind === 'manga' || target.data.kind === 'comic') ? target.data : null
@@ -136,26 +187,53 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
     setBusy(true); setError(null)
     const body: Record<string, unknown> = { lockedFields: [...locks] }
     for (const [k, , type] of fields) {
-      const original = source[k] == null ? '' : String(source[k])
+      const original = text(source[k])
       if (values[k] === original) continue
-      body[k] = type === 'number' ? (values[k] === '' ? (k === 'number' || k === 'sagaNumber' ? -1 : 0) : Number(values[k])) : values[k]
-      locks.add(k === 'sagaNumber' ? 'saga' : k); body.lockedFields = [...locks]
+      body[k] = type === 'number' ? (values[k] === '' ? 0 : Number(values[k])) : values[k]
+      locks.add(k); body.lockedFields = [...locks]
     }
     if (drawn && origin !== (drawn.origin ? COUNTRY[drawn.origin] : '')) body.origin = origin
     if (drawn && way !== (drawn.readingMode ?? '')) body.readingMode = way
-    try { await api.put(base(target), body); await savePeople(target, people, written); onSaved(); onClose() }
+    // The volume is the place in the trilogy when there is one, and the place in the folder when there is none.
+    const place: Record<string, unknown> = {}, name = saga.trim(), digits = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? -1 : Number(v))
+    if (placed) {
+      if (name !== wasSaga) place.saga = name
+      if (name === '' ? placed.sagaNumber != null : volume !== text(placed.sagaNumber)) place.sagaNumber = name === '' ? -1 : digits(volume)
+      const number = name !== '' ? rank : alone || rank === text(placed.number) ? volume : rank
+      if (number !== text(placed.number)) { place.number = digits(number); if (placed.numberKind === 'none') place.numberKind = 'volume' }
+      if ('saga' in place || 'sagaNumber' in place) locks.add('saga')
+      if ('number' in place) locks.add('number')
+    }
+    if (custom && !keep) body.custom = false
+    if (target.type === 'item') Object.assign(body, place, { lockedFields: [...locks] })
+    try {
+      await api.put(base(target), body)
+      if (target.type === 'series' && card && Object.keys(place).length > 0) await api.put(`api/admin/items/${card.id}`, place)
+      await savePeople(target, people, written); void qc.invalidateQueries({ queryKey: ['admin', 'sagas'] }); onSaved(); onClose()
+    }
     catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) }
     finally { setBusy(false) }
   }
   const toggle = (k: string) => setLocks(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n })
 
+  const padlock = (k: string) => (
+    <button type="button" onClick={() => toggle(k)} className={`text-xs ${locks.has(k) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(k) ? t('Verrouillé') : t('Libre')} aria-label={locks.has(k) ? t('Verrouillé') : t('Libre')}>
+      {locks.has(k) ? <Lock size={14} /> : <LockOpen size={14} />}
+    </button>
+  )
+  // The name is at the top, with the trilogy and the volume.
+  const rest = placed ? fields.filter(([k]) => k !== 'title' && k !== 'name') : fields
+  // As it will be written on its page.
+  const own = target.type === 'series' ? null : values.title.trim() || null
+  const shown = Number.isNaN(Number(volume)) || volume.trim() === '' ? null : Number(volume)
+  const preview = placed ? titleParts({ ...placed, title: own, saga: saga.trim() || null, sagaNumber: saga.trim() ? shown : null, number: saga.trim() ? null : shown, numberLabel: saga.trim() || volume !== wasVolume ? null : placed.numberLabel, numberKind: placed.numberKind === 'none' ? 'volume' : placed.numberKind },
+    { series: target.type === 'series' ? values.name : seriesName, kind, alone }) : []
+
   const field = ([k, label, type]: (typeof fields)[number]) => (
           <div key={k} className={type === 'area' ? 'sm:col-span-2' : ''}>
             <div className="mb-1.5 flex items-center justify-between">
               <label className="label mb-0">{t(label)}</label>
-              {k !== 'sagaNumber' && <button onClick={() => toggle(k)} className={`text-xs ${locks.has(k) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(k) ? t('Verrouillé') : t('Libre')}>
-                {locks.has(k) ? <Lock size={14} /> : <LockOpen size={14} />}
-              </button>}
+              {padlock(k)}
             </div>
             {type === 'area'
               ? <textarea className="input" rows={7} value={values[k]} onChange={e => setValues(v => ({ ...v, [k]: e.target.value }))} />
@@ -166,7 +244,24 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
   return (
     <Modal title={t('Modifier les métadonnées')} onClose={onClose} wide
       footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{t('Enregistrer')}</button></>}>
-      <p className="mb-4 text-sm text-dim">{t('Un champ modifié est verrouillé : ni le scan ni les fournisseurs ne le changeront. Le cadenas se retire à la main.')}</p>
+      <p className="mb-4 text-sm text-dim">{t('Dès que vous enregistrez, la fiche est personnalisée : les scans et les recherches automatiques ne la changent plus.')}</p>
+      {placed && (
+        <div className="mb-5 rounded-xl bg-well p-4">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+            <SagaField kind={kind} value={saga} onChange={v => { setSaga(v); setLocks(l => new Set(l).add('saga')) }} authors={target.data.authors} tool={padlock('saga')}
+              hint={kind === 'comic' || kind === 'manga' ? t('Aucune : le nom de la série') : undefined} />
+            <div>
+              <label className="label" htmlFor="ed-volume">{placed.numberKind === 'chapter' && saga.trim() === '' ? t('Chapitre') : placed.numberKind === 'issue' && saga.trim() === '' ? t('Numéro') : t('Tome')}</label>
+              <input id="ed-volume" className="input" type="number" step="any" min="0" value={volume} onChange={e => setVolume(e.target.value)} />
+            </div>
+          </div>
+          <div className="mt-4">
+            <div className="mb-1.5 flex items-center justify-between"><label className="label mb-0" htmlFor="ed-title">{t('Titre')}</label>{padlock(target.type === 'series' ? 'name' : 'title')}</div>
+            <input id="ed-title" className="input" value={values[target.type === 'series' ? 'name' : 'title']} onChange={e => setValues(v => ({ ...v, [target.type === 'series' ? 'name' : 'title']: e.target.value }))} />
+          </div>
+          <p className="mt-4 text-[.95rem]"><span className="me-2 text-dim">{t('S\'affichera :')}</span><b className="font-semibold"><Title parts={preview} /></b></p>
+        </div>
+      )}
       {drawn && (
         <div className="mb-5 grid gap-4 rounded-xl bg-well p-4 sm:grid-cols-2">
           <div><label className="label" htmlFor="ed-type">{t('Type')}</label>
@@ -181,19 +276,26 @@ function EditDialog({ target, onClose, onSaved }: { target: Target; onClose: () 
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         {/* What it is called, who made it, then the rest. */}
-        {fields.slice(0, 2).map(field)}
+        {rest.slice(0, 1).map(field)}
         {parts.map(p => (
           <div key={p} className="sm:col-span-2">
             <PeopleField label={partName(p, target.data.kind)} value={people[p] ?? []} onChange={v => { setPeople(n => ({ ...n, [p]: v })); if (!sameNames(v, written[p] ?? [])) setLocks(l => new Set(l).add(p)) }}
               tool={<button onClick={() => toggle(p)} className={`text-xs ${locks.has(p) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(p) ? t('Verrouillé') : t('Libre')}>{locks.has(p) ? <Lock size={14} /> : <LockOpen size={14} />}</button>} />
           </div>
         ))}
-        {fields.slice(2).map(field)}
+        {rest.slice(1).map(field)}
+        {placed && !alone && saga.trim() !== '' && (
+          <div>
+            <div className="mb-1.5 flex items-center justify-between"><label className="label mb-0" htmlFor="ed-rank">{t('Place dans « {name} »', { name: seriesName })}</label>{padlock('number')}</div>
+            <input id="ed-rank" className="input" type="number" step="any" min="0" value={rank} onChange={e => setRank(e.target.value)} />
+          </div>
+        )}
       </div>
       <div className="mt-4 flex items-center justify-between rounded-lg bg-well px-3 py-2 text-sm">
         <span>{t('Couverture')}</span>
         <button onClick={() => toggle('cover')} className={locks.has('cover') ? 'text-accent' : 'text-muted'}>{locks.has('cover') ? <Lock size={15} /> : <LockOpen size={15} />}</button>
       </div>
+      {custom && <div className="mt-4"><Toggle checked={keep} onChange={setKeep} label={t('Fiche personnalisée')} help={t('Ce qui est écrit, les identifiants et les images restent tels quels. Sans cela, la fiche suit de nouveau les sources, sauf les champs au cadenas fermé.')} /></div>}
       {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
     </Modal>
   )

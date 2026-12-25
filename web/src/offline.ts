@@ -41,7 +41,7 @@ export function keep(item: ItemDetail) {
   if (i.format === 'epub') files.push({ url: fileUrl(i.id), size: item.size })
   else if (i.format === 'audio') for (const tr of item.tracks) files.push({ url: trackUrl(i.id, tr.index), size: tr.size })
   else for (let n = 0; n < i.pageCount; n++) files.push({ url: pageUrl(i.id, n, item.version, PAGE_WIDTH), size: Math.round(Math.min(item.size / Math.max(1, i.pageCount), PAGE_WIDTH ? 450_000 : Infinity)) })
-  native.send('save', { id: keptId(i.id), version: item.version, info: { title: i.title && i.title !== item.seriesName ? `${item.seriesName} · ${itemLabel(i)}` : item.seriesName, item }, files })
+  native.send('save', { id: keptId(i.id), version: item.version, info: { title: item.kind === 'podcast' ? `${item.seriesName} · ${itemLabel(i, { kind: 'podcast' })}` : itemLabel(i, { series: item.seriesName, kind: item.kind, alone: item.alone }), item }, files })
 }
 
 /** Several books of a series: the ones already here are left alone. */

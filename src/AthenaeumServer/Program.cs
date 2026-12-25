@@ -188,6 +188,8 @@ try
     });
     app.UseAuthentication();
     app.UseAuthorization();
+    // Who writes: a request of an administrator about one book, or anything else. The database keeps the two apart.
+    app.Use(async (ctx, next) => { AthenaeumServer.Data.ByHand.Now = AthenaeumServer.Data.ByHand.Of(ctx.Request.Method, ctx.Request.Path); await next(); });
 
     app.MapSystem();
     app.MapSystemAdmin();

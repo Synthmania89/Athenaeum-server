@@ -3,13 +3,14 @@ using Microsoft.EntityFrameworkCore;
 namespace AthenaeumServer.Data;
 
 /// <summary>Things to settle once in a database written by an older version, after the migrations.</summary>
-public static class Upgrades
+public static partial class Upgrades
 {
     /// <summary>There until the metadata service has gone over what an older version left incomplete.</summary>
     public const string MetadataTodo = "upgrade.people.todo";
 
     public static async Task RunAsync(AppDb db)
     {
+        db.Settling = true;
         // 1.6.1: which series are 18+.
         var left = await db.Series.Where(s => s.Adult == null).ToListAsync();
         foreach (var s in left) s.Adult = AdultContent.Is(s.AgeRating, s.Genres, s.Tags);
@@ -123,5 +124,63 @@ public static class Upgrades
         // 1.6.2: a podcast has episodes, not volumes.
         await db.Items.Where(i => i.NumberKind != NumberKind.None && i.NumberKind != NumberKind.Episode && db.Libraries.Any(l => l.Id == i.LibraryId && l.Kind == LibraryKind.Podcast))
             .ExecuteUpdateAsync(u => u.SetProperty(i => i.NumberKind, NumberKind.Episode));
+        // 2.6: a book has a place of its own for the name of its trilogy, and what was changed by hand is left alone from now on.
+        if (await db.Settings.FindAsync("upgrade.titles") == null)
+        {
+            foreach (var changed in await SagasOfTitlesAsync(db))
+            {
+                var shelf = await db.Items.Where(i => i.SeriesId == changed).ToListAsync();
+                Scanning.Shelving.Number(shelf, LibraryKind.Book);
+                await db.SaveChangesAsync();
+                db.ChangeTracker.Clear();
+            }
+            await db.Items.Where(i => i.LockedFields != "").ExecuteUpdateAsync(u => u.SetProperty(i => i.Custom, true));
+            await db.Series.Where(s => s.LockedFields != "").ExecuteUpdateAsync(u => u.SetProperty(s => s.Custom, true));
+            await Titles.SortAsync(db, Titles.Order(null), null, CancellationToken.None);
+            db.Settings.Add(new Setting { Key = "upgrade.titles", Value = "2.6.0" });
+            await db.SaveChangesAsync();
+        }
     }
+
+    /// <summary>
+    /// "The Farseer Trilogy: Assassin's Apprentice": until 2.5 the trilogy could only be written in the title. It goes to its place when it is one without a
+    /// doubt: it says so itself, other books say they belong to it, or several numbered books of the same author begin with it.
+    /// </summary>
+    private static async Task<HashSet<int>> SagasOfTitlesAsync(AppDb db)
+    {
+        var changed = new HashSet<int>();
+        var books = await db.Items.AsNoTracking().Where(i => i.Title != null && (i.Series!.Library!.Kind == LibraryKind.Book || i.Series.Library.Kind == LibraryKind.Audiobook))
+            .Select(i => new { i.Id, i.SeriesId, i.Title, i.Number, i.Saga, i.SagaNumber, i.LockedFields, Authors = i.Authors ?? i.Series!.Authors, Folder = i.Series!.Name }).ToListAsync();
+        static string Key(string? s) => Metadata.MetadataService.SagaKey(s);
+        static string Who(string? authors) => Scanning.NameParser.Normalize((authors ?? "").Split(',')[0]);
+        var said = books.Where(b => b.Saga != null).Select(b => (Key(b.Saga), Who(b.Authors))).ToHashSet();
+        var cut = books.Select(b => (B: b, At: b.Title!.IndexOf(": ", StringComparison.Ordinal))).Where(x => x.At > 2 && x.At + 3 < x.B.Title!.Length)
+            .Select(x => (x.B, Saga: x.B.Title![..x.At].Trim(), Own: x.B.Title[(x.At + 2)..].Trim(), Who: Who(x.B.Authors))).Where(x => Key(x.Saga).Length > 1).ToList();
+        foreach (var g in cut.GroupBy(x => (Key: Key(x.Saga), x.Who)))
+        {
+            var named = g.Any(x => EndsAsSaga().IsMatch(x.Saga)) || said.Contains(g.Key);
+            var several = g.Where(x => (x.B.SagaNumber ?? x.B.Number) != null).Select(x => Scanning.NameParser.Normalize(x.Own)).Distinct().Count() > 1;
+            if (!named && !several) continue;
+            foreach (var folder in g.GroupBy(x => x.B.SeriesId))
+            {
+                // Numbered all along the folder: 4, 5 and 6 are the first three of the second trilogy, when 1, 2 and 3 are there too.
+                var numbers = folder.Select(x => x.B.Number).OfType<double>().ToList();
+                var before = numbers.Count > 0 && numbers.Min() > 1 && books.Any(b => b.SeriesId == folder.Key && b.Number == numbers.Min() - 1 && !folder.Any(x => x.B.Id == b.Id)) ? numbers.Min() - 1 : 0;
+                foreach (var x in folder)
+                {
+                    var same = x.B.Saga != null && Key(x.B.Saga) == g.Key.Key;
+                    if (!same && x.B.Saga != null && (Key(x.B.Saga) != Key(x.B.Folder) || ByHand.Locks(x.B.LockedFields).Contains("saga"))) continue;
+                    var number = same && x.B.SagaNumber != null ? x.B.SagaNumber : x.B.Number - before;
+                    await db.Items.Where(i => i.Id == x.B.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.Title, x.Own).SetProperty(i => i.Saga, same ? x.B.Saga : x.Saga).SetProperty(i => i.SagaNumber, number));
+                    changed.Add(x.B.SeriesId);
+                    // The page of a book that is alone had the same name.
+                    await db.Series.Where(s => s.Id == x.B.SeriesId && s.ItemCount == 1 && s.Name == x.B.Title).ExecuteUpdateAsync(u => u.SetProperty(s => s.Name, x.Own));
+                }
+            }
+        }
+        return changed;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(trilog\w*|duolog\w*|dilog\w*|tetralog\w*|quadrilog\w*|pentalog\w*|quartet|quintet|cycle|chronicles|chroniques|saga|series)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    internal static partial System.Text.RegularExpressions.Regex EndsAsSaga();
 }

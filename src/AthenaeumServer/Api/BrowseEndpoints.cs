@@ -151,7 +151,7 @@ public static class BrowseEndpoints
                 s.BackdropKey, s.BackdropBlurhash, s.Rating, meta.LinksFor(s.ProviderIds, saga: items.Count > 1 && s.Library!.Kind is LibraryKind.Book or LibraryKind.Audiobook), s.MetadataFetchedAt, items.Select(i => Map.Card(i, progress.GetValueOrDefault(i.Id))).ToList(), cont,
                 await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats)
             {
-                Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Artists = s.Artists, Theme = ThemeEndpoints.Url(s), Banner = s.BannerKey, Poster = PosterOf(s, settings),
+                Custom = ctx.User.IsAdmin() && s.Custom, Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Artists = s.Artists, Theme = ThemeEndpoints.Url(s), Banner = s.BannerKey, Poster = PosterOf(s, settings),
                 Reading = Media.Reading.Drawn(s.Library.Kind) ? Media.Reading.ModeOf(s.Library.Kind, s.Origin, s.LongStrip, s.ReadingMode, s.Library.ReadingMode) : null,
             });
         });
@@ -192,16 +192,17 @@ public static class BrowseEndpoints
             var p = await db.Progress.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == uid && x.ItemId == id, ct);
             var siblings = await db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId).OrderBy(x => x.SortKey).Select(x => x.Id).ToListAsync(ct);
             var pos = siblings.IndexOf(i.Id);
+            var beside = siblings.Count > 1 ? (Prev: pos > 0 ? siblings[pos - 1] : null, Next: pos >= 0 && pos < siblings.Count - 1 ? siblings[pos + 1] : (int?)null) : await InSagaAsync(db, i, users.AllowedLibraryIds(uid), users.SeesAdult(uid), ct);
             return Results.Ok(new ItemDetailDto(Map.Card(i, p), i.LibraryId, i.Series!.Library!.Kind, i.Series.Name, i.Series.CoverKey,
                 ByHand.Summary(i, i.Series), i.Authors, i.Narrators, i.Genres, i.Publisher, i.Language, i.Isbn, i.Size,
                 ctx.User.IsAdmin() ? i.Path : Path.GetFileName(i.Path),
                 i.Tracks.OrderBy(t => t.Index).Select(t => new TrackDto(t.Index, t.Title, t.Duration, t.Offset, t.Mime, t.Size)).ToList(),
                 i.Chapters.OrderBy(c => c.Index).Select(c => new ChapterDto(c.Index, c.Title, c.Start, c.End)).ToList(),
-                pos > 0 ? siblings[pos - 1] : null, pos >= 0 && pos < siblings.Count - 1 ? siblings[pos + 1] : null,
+                beside.Prev, beside.Next,
                 ImageVersion(i), i.ProviderIds, i.LockedFields, i.CoverLocked, meta.LinksFor(i.ProviderIds), i.MetadataFetchedAt, i.PublishedAt,
                 (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating)
             {
-                Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = i.Artists, Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && ByHand.Summary(i, i.Series) != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
+                Custom = ctx.User.IsAdmin() && i.Custom, Alone = siblings.Count == 1, Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = i.Artists, Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && ByHand.Summary(i, i.Series) != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
                 Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
             });
         });
@@ -224,8 +225,15 @@ public static class BrowseEndpoints
             foreach (var f in finished)
             {
                 if (!seenSeries.Add(f.SeriesId)) continue;
-                var cur = await db.Items.AsNoTracking().Where(i => i.Id == f.ItemId).Select(i => new { i.SortKey }).FirstOrDefaultAsync(ct);
+                var cur = await db.Items.AsNoTracking().Include(i => i.Series).FirstOrDefaultAsync(i => i.Id == f.ItemId, ct);
                 if (cur == null) continue;
+                // The next volume of its trilogy, wherever it is, for a book that is alone in its folder.
+                if (cur.Series!.ItemCount == 1)
+                {
+                    if ((await InSagaAsync(db, cur, libs, adult, ct)).Next is { } after && !recent.Any(p => p.ItemId == after)) upNextIds.Add(after);
+                    if (upNextIds.Count >= size) break;
+                    continue;
+                }
                 var next = await db.Items.AsNoTracking().Where(i => i.SeriesId == f.SeriesId && i.SortKey > cur.SortKey)
                     .Where(i => !db.Progress.Any(p => p.UserId == uid && p.ItemId == i.Id && p.Finished))
                     .OrderBy(i => i.SortKey).Select(i => i.Id).FirstOrDefaultAsync(ct);
@@ -237,7 +245,7 @@ public static class BrowseEndpoints
             var items = await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library)
                 .Where(i => wanted.Contains(i.Id) && libs.Contains(i.LibraryId)).For(adult).ToDictionaryAsync(i => i.Id, ct);
             var progress = recent.ToDictionary(p => p.ItemId);
-            ContinueDto C(int id) => new(Map.Card(items[id], progress.GetValueOrDefault(id)), items[id].Series!.Name, items[id].LibraryId, items[id].Series!.Library!.Kind);
+            ContinueDto C(int id) => new(Map.Card(items[id], progress.GetValueOrDefault(id)), items[id].Series!.Name, items[id].LibraryId, items[id].Series!.Library!.Kind) { Alone = items[id].Series!.ItemCount == 1 };
 
             var rows = new List<object>();
             foreach (var lib in users.Libraries().Where(l => libs.Contains(l.Id)))
@@ -272,6 +280,12 @@ public static class BrowseEndpoints
             };
             var preferBanner = settings.GetBool("home.spotlightRequireBanner") && source != "continue";
             var spot = source is "recent" or "updated" ? await NewestSpotlight(db, q, source == "updated", pool, count, settings.GetBool("posters.cover"), ct) : source == "off" ? [] : await Spotlight(q, source, pool, count, preferBanner, settings.GetBool("posters.cover"), ct);
+            var single = spot.Where(s => s.ItemCount == 1 && s.Only == null && s.Kind != LibraryKind.Podcast).Select(s => s.Id).ToList();
+            if (single.Count > 0)
+            {
+                var called = (await db.Items.AsNoTracking().Where(i => single.Contains(i.SeriesId) && i.Saga != null).ToListAsync(ct)).GroupBy(i => i.SeriesId).ToDictionary(g => g.Key, g => Map.Title(g.First()));
+                spot = spot.Select(s => called.TryGetValue(s.Id, out var only) ? s with { Only = only } : s).ToList();
+            }
             if (source == "continue") spot = spot.OrderBy(s => readingSeries.IndexOf(s.Id)).ToList();
 
             return Results.Ok(new
@@ -315,6 +329,18 @@ public static class BrowseEndpoints
     private static string ImageServiceKey(string s) => Media.ImageService.KeyFor(s)[..8];
 
     /// <summary>Wider than this, a cover is not a poster: those of audiobooks are square.</summary>
+    /// <summary>The volumes before and after a book in its trilogy: a text after a text, a recording after a recording, by the same author.</summary>
+    private static async Task<(int? Prev, int? Next)> InSagaAsync(AppDb db, Item i, IReadOnlyCollection<int> libs, bool adult, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(i.Saga) || i.SagaNumber is not { } place) return default;
+        var audio = i.Format == ItemFormat.Audio;
+        var others = (await db.Items.AsNoTracking().Include(x => x.Series).Where(x => x.Saga == i.Saga && x.SagaNumber != null && x.Id != i.Id && (x.Format == ItemFormat.Audio) == audio && libs.Contains(x.LibraryId)).For(adult).ToListAsync(ct))
+            .Where(x => Metadata.MetadataService.SameAuthor(x.Authors ?? x.Series!.Authors, i.Authors ?? i.Series?.Authors) != false).ToList();
+        // Two copies of the same volume: the one of the same library.
+        int? Nearest(IEnumerable<Item> side) => side.OrderBy(x => Math.Abs(x.SagaNumber!.Value - place)).ThenBy(x => x.LibraryId == i.LibraryId ? 0 : 1).ThenBy(x => x.Id).FirstOrDefault()?.Id;
+        return (Nearest(others.Where(x => x.SagaNumber < place)), Nearest(others.Where(x => x.SagaNumber > place)));
+    }
+
     private const float TallCover = .85f;
     /// <summary>The tall picture for a phone. When no source has one, the cover of the book can take its place, rather than a drawing.</summary>
     private static string? PosterOf(Series s, SettingsService settings) => s.PosterKey ?? (settings.GetBool("posters.cover") && s.CoverAspect < TallCover && (s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true) ? s.CoverKey : null);
@@ -325,7 +351,10 @@ public static class BrowseEndpoints
         /// <summary>The book or the episode this is about, when it is not the whole series; the texts and the cover are then its own.</summary>
         public ItemCardDto? Item { get; init; }
         public DateTime? PublishedAt { get; init; }
+        public TitleDto? Only { get; init; }
     }
+    /// <summary>The only book of a series, when it belongs to a trilogy or the like: it is called by it.</summary>
+    private static TitleDto? Single(Series s, Item? i) => s.ItemCount == 1 && i?.Saga != null && s.Library?.Kind != LibraryKind.Podcast ? Map.Title(i) : null;
 
     /// <summary>The last releases, or what was added last: the very episode or book, on the picture of its series. The newest is the first.</summary>
     private static async Task<List<SpotlightDto>> NewestSpotlight(AppDb db, IQueryable<Series> q, bool released, List<int> libraries, int count, bool coverAsPoster, CancellationToken ct)
@@ -341,7 +370,7 @@ public static class BrowseEndpoints
             var poster = s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true) ? s.CoverKey : null);
             return new SpotlightDto(s.Id, s.LibraryId, s.Name, own ? ByHand.Summary(i, s) : ByHand.Summary(s, i), i.Year ?? s.Year, (own ? i.Genres : null) ?? s.Genres, (own ? i.Rating : null) ?? s.Rating, (own ? i.Authors : null) ?? s.Authors ?? s.Artists,
                 (own ? i.CoverKey : null) ?? s.CoverKey, own && i.CoverKey != null ? i.CoverBlurhash : s.CoverBlurhash, own && i.CoverKey != null ? i.CoverAspect : s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, poster)
-            { Item = own ? Map.Card(i, null) : null, PublishedAt = own ? i.PublishedAt : null };
+            { Item = own ? Map.Card(i, null) : null, PublishedAt = own ? i.PublishedAt : null, Only = Single(s, i) };
         }).ToList();
     }
 
@@ -423,11 +452,15 @@ public static class BrowseEndpoints
                 .GroupBy(x => x, StringComparer.OrdinalIgnoreCase).OrderByDescending(x => x.Count()).Take(6).Select(x => x.Key)));
         var libIds = list.Select(s => s.LibraryId).Distinct().ToList();
         var kinds = await db.Libraries.AsNoTracking().Where(l => libIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Kind, ct);
+        // A book alone in its folder is called by its series of books and its volume, as on its own page.
+        var single = list.Where(s => s.ItemCount == 1 && kinds.GetValueOrDefault(s.LibraryId) != LibraryKind.Podcast).Select(s => s.Id).ToList();
+        var only = single.Count == 0 ? [] : (await db.Items.AsNoTracking().Where(i => single.Contains(i.SeriesId) && i.Saga != null)
+            .Select(i => new { i.SeriesId, T = new TitleDto(i.Title, i.FileName, i.Number, i.NumberKind, i.NumberLabel, i.IsSpecial, i.Saga, i.SagaNumber) }).ToListAsync(ct)).GroupBy(x => x.SeriesId).ToDictionary(g => g.Key, g => g.First().T);
         return list.Select(s =>
         {
             var done = finished.GetValueOrDefault(s.Id);
             var pct = s.ItemCount > 0 ? Math.Round(done / (double)s.ItemCount, 3) : 0;
-            return Map.Card(s, pct, done, kinds.TryGetValue(s.LibraryId, out var k) ? k : null, formats.GetValueOrDefault(s.Id), genres.GetValueOrDefault(s.Id));
+            return Map.Card(s, pct, done, kinds.TryGetValue(s.LibraryId, out var k) ? k : null, formats.GetValueOrDefault(s.Id), genres.GetValueOrDefault(s.Id)) with { Only = only.GetValueOrDefault(s.Id) };
         }).ToList();
     }
 }

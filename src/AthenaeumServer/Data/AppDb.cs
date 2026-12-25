@@ -1,3 +1,4 @@
+using AthenaeumServer.Scanning;
 using Microsoft.EntityFrameworkCore;
 
 namespace AthenaeumServer.Data;
@@ -29,8 +30,109 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     /// Every write of a series, whoever makes it (scan, provider, administrator), settles whether it is for adults; and new names, on a series or
     /// on a book, send it back to the index of people and works.
     /// </summary>
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) { MarkAdult(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); }
-    public override int SaveChanges(bool acceptAllChangesOnSuccess) { MarkAdult(); return base.SaveChanges(acceptAllChangesOnSuccess); }
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) { KeepByHand(); MarkAdult(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); }
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) { KeepByHand(); MarkAdult(); return base.SaveChanges(acceptAllChangesOnSuccess); }
+
+    /// <summary>The server settles what an older version left: nobody changed anything yet.</summary>
+    internal bool Settling { get; set; }
+
+    private static readonly string[] OfItem =
+    [
+        nameof(Item.Title), nameof(Item.Number), nameof(Item.NumberLabel), nameof(Item.NumberKind), nameof(Item.IsSpecial), nameof(Item.Summary), nameof(Item.Authors), nameof(Item.Artists), nameof(Item.Narrators), nameof(Item.Guests),
+        nameof(Item.Genres), nameof(Item.Tags), nameof(Item.Publisher), nameof(Item.Language), nameof(Item.Isbn), nameof(Item.Year), nameof(Item.AgeRating), nameof(Item.Rating), nameof(Item.PublishedAt), nameof(Item.Saga), nameof(Item.SagaNumber),
+        nameof(Item.ProviderIds), nameof(Item.LockedFields), nameof(Item.Custom), nameof(Item.CoverKey), nameof(Item.CoverBlurhash), nameof(Item.CoverAspect), nameof(Item.CoverLocked),
+    ];
+    private static readonly string[] OfSeries =
+    [
+        nameof(Data.Series.Name), nameof(Data.Series.OriginalName), nameof(Data.Series.Summary), nameof(Data.Series.Authors), nameof(Data.Series.Artists), nameof(Data.Series.Narrators), nameof(Data.Series.Genres), nameof(Data.Series.Tags),
+        nameof(Data.Series.Publisher), nameof(Data.Series.Language), nameof(Data.Series.Year), nameof(Data.Series.Status), nameof(Data.Series.AgeRating), nameof(Data.Series.Rating), nameof(Data.Series.ReadingMode), nameof(Data.Series.Origin), nameof(Data.Series.LongStrip),
+        nameof(Data.Series.ProviderIds), nameof(Data.Series.LockedFields), nameof(Data.Series.Custom), nameof(Data.Series.CoverKey), nameof(Data.Series.CoverBlurhash), nameof(Data.Series.CoverAspect), nameof(Data.Series.CoverLocked),
+        nameof(Data.Series.BackdropKey), nameof(Data.Series.BackdropBlurhash), nameof(Data.Series.BackdropSource), nameof(Data.Series.BannerKey), nameof(Data.Series.PosterKey),
+    ];
+
+    /// <summary>
+    /// What an administrator changed is theirs, whoever writes and wherever they are in the program. The first change by hand marks the book or the series
+    /// as customized; from then on a scan, a source or the server itself cannot change what it says, nor its numbers at the sources, nor its pictures. What
+    /// is blank may still be filled, unless somebody emptied it. Only a request about that very one does more (<see cref="ByHand.Now"/>).
+    /// Facts about the file (pages, size, path) follow the file as before.
+    /// </summary>
+    private void KeepByHand()
+    {
+        if (Settling) return;
+        if (ChangeTracker.AutoDetectChangesEnabled) ChangeTracker.DetectChanges();
+        var items = ChangeTracker.Entries<Item>().Where(e => e.State == EntityState.Modified).ToList();
+        var series = ChangeTracker.Entries<Series>().Where(e => e.State == EntityState.Modified).ToList();
+        if (items.Count == 0 && series.Count == 0) return;
+        var now = ByHand.Now;
+        // A book alone in its series and the page of that series are one.
+        int? page = now == null ? null : now.Item ? Items.AsNoTracking().Where(i => i.Id == now.Id && i.Series!.ItemCount == 1).Select(i => (int?)i.SeriesId).FirstOrDefault() : now.Id;
+        var alone = now != null && page != null && (now.Item || (items.Count > 0 && Series.AsNoTracking().Any(s => s.Id == page && s.ItemCount == 1)));
+        bool Mine(object e) => now != null && e switch { Item i => now.Item ? i.Id == now.Id : alone && i.SeriesId == page, Series s => s.Id == page, _ => false };
+
+        if (now?.Hand == ByHand.Hand.Writes)
+        {
+            // Handed back to the server on purpose: that is a change by hand too.
+            foreach (var e in items.Where(e => Mine(e.Entity) && !e.Property(x => x.Custom).IsModified && OfItem.Any(p => e.Property(p).IsModified))) e.Entity.Custom = true;
+            foreach (var e in series.Where(e => Mine(e.Entity) && !e.Property(x => x.Custom).IsModified && OfSeries.Any(p => e.Property(p).IsModified))) e.Entity.Custom = true;
+        }
+        // Asked of the table and not of these copies: somebody may have written since they were read.
+        foreach (var some in items.Where(e => !Mine(e.Entity)).Chunk(400))
+        {
+            var ids = some.Select(e => e.Entity.Id).ToList(); var kept = Items.AsNoTracking().Where(i => i.Custom && ids.Contains(i.Id)).ToDictionary(i => i.Id);
+            foreach (var e in some) if (kept.TryGetValue(e.Entity.Id, out var was)) Keep(e, Entry(was), OfItem, was.LockedFields, was.CoverLocked, e.Entity.CoverLocked, was.MetadataFetchedAt == null);
+        }
+        // What somebody writes on a book is gathered on the page of its series: its authors, its average rating. Whoever does that looks at the padlocks.
+        int? around = now is { Hand: ByHand.Hand.Writes, Item: true } && series.Count > 0 ? Items.AsNoTracking().Where(i => i.Id == now.Id).Select(i => (int?)i.SeriesId).FirstOrDefault() : null;
+        foreach (var some in series.Where(e => !Mine(e.Entity) && e.Entity.Id != around).Chunk(400))
+        {
+            var ids = some.Select(e => e.Entity.Id).ToList(); var kept = Series.AsNoTracking().Where(s => s.Custom && ids.Contains(s.Id)).ToDictionary(s => s.Id);
+            foreach (var e in some)
+            {
+                if (!kept.TryGetValue(e.Entity.Id, out var was)) continue;
+                var renamed = e.Property(x => x.Name).IsModified && e.Entity.Name != was.Name;
+                Keep(e, Entry(was), OfSeries, was.LockedFields, was.CoverLocked, e.Entity.CoverLocked, was.MetadataFetchedAt == null);
+                if (renamed) e.Entity.SortName = was.SortName;
+            }
+        }
+    }
+
+    private static bool Blank(object? v) => v is null or "" or "{}";
+
+    /// <summary>Puts back what a customized entry said (<paramref name="was"/>, as the table has it), but for the blanks.</summary>
+    private static void Keep(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry e, Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry was, string[] fields, string lockedFields, bool coverLocked, bool coverTaken, bool neverFound)
+    {
+        var locked = ByHand.Locks(lockedFields);
+        object? Was(string field) => was.Property(field).CurrentValue;
+        bool Free(string field) => field switch
+        {
+            nameof(Item.LockedFields) or nameof(Item.Custom) or nameof(Item.IsSpecial) or nameof(Data.Series.Name) => false,
+            nameof(Item.Number) or nameof(Item.NumberLabel) or nameof(Item.NumberKind) => Blank(Was(nameof(Item.Number))) && Blank(Was(nameof(Item.NumberLabel))) && !locked.Contains("number"),
+            nameof(Item.Saga) or nameof(Item.SagaNumber) => Blank(Was(nameof(Item.Saga))) && !locked.Contains("saga"),
+            // Its entry at the sources is not looked for again. One that was changed before anybody looked for it still has to be found.
+            nameof(Item.ProviderIds) => neverFound && Metadata.MetadataService.ParseIds((string?)Was(field)).Keys.All(k => k == "isbn"),
+            // A cover that nobody chose is the one of the file, and follows it.
+            nameof(Item.CoverKey) or nameof(Item.CoverBlurhash) or nameof(Item.CoverAspect) or nameof(Item.CoverLocked) => !locked.Contains("cover") && (Blank(Was(nameof(Item.CoverKey))) || (!coverLocked && !coverTaken)),
+            // The window of glass stands in for a banner.
+            nameof(Data.Series.BackdropKey) or nameof(Data.Series.BackdropBlurhash) or nameof(Data.Series.BackdropSource) =>
+                Was(nameof(Data.Series.BackdropSource)) is string from ? from.StartsWith("glass") : Blank(Was(nameof(Data.Series.BackdropKey))),
+            // What readers think of it is not the work of an administrator, who has a padlock for the ratings they write.
+            nameof(Item.Rating) => !locked.Contains("rating"),
+            _ => Blank(Was(field)) && !locked.Contains(char.ToLowerInvariant(field[0]) + field[1..]),
+        };
+        foreach (var field in fields)
+        {
+            var p = e.Property(field);
+            if (!p.IsModified || Free(field)) continue;
+            // A copy that was read before the change by hand says what it was then: it does not go back to it either.
+            p.CurrentValue = Was(field); p.IsModified = false;
+        }
+        var from = e.Property(nameof(Item.Sources));
+        if (!from.IsModified) return;
+        var said = Metadata.MetadataService.ParseIds((string?)Was(nameof(Item.Sources)));
+        foreach (var (field, source) in Metadata.MetadataService.ParseIds((string?)from.CurrentValue))
+            if ((field == "rating" || !said.ContainsKey(field)) && fields.FirstOrDefault(f => f.Equals(field == "cover" ? nameof(Item.CoverKey) : field, StringComparison.OrdinalIgnoreCase)) is { } f && e.Property(f).IsModified) said[field] = source;
+        from.CurrentValue = said.Count == 0 ? "{}" : System.Text.Json.JsonSerializer.Serialize(said);
+    }
 
     private void MarkAdult()
     {

@@ -9,7 +9,9 @@ import { OwlPicker } from '../components/OwlPicker'
 import { LOGO_STYLES, logoUrl, type LogoStyle, Owl } from '../components/Logo'
 import { THEMES } from '../theme'
 import { useEffect, useState } from 'react'
-import { api, ApiError, kindLabel } from '../api'
+import { api, ApiError, kindLabel, type LibraryKind } from '../api'
+import { Title } from '../components/Title'
+import { setTitleOrder, TITLE_ORDER, titleParts, type Titled, type TitlePart } from '../titles'
 import { kindIcon } from '../components/Layout'
 import { useMe } from '../auth'
 import { Modal, Spinner } from '../components/Modal'
@@ -205,6 +207,8 @@ export function AdminMetadata() {
         <RatingsCard values={settings.data} flash={flash} />
         <DoublesCard />
       </> : (
+        <>
+        <TitleOrder value={settings.data[TITLES] ?? ''} flash={flash} />
         <CoreSettings title={t('Comportement')} values={settings.data} onSaved={() => flash(t('Réglages enregistrés.'))} fields={[
           ['metadata.autoAfterScan', 'Chercher après chaque scan', 'bool', 'Les nouvelles séries et les nouveaux livres sont identifiés automatiquement.'],
           ['metadata.autoMatchScore', 'Score minimal de correspondance automatique (50-100)', 'number', 'En dessous, l\u2019entrée reste à identifier à la main.'],
@@ -213,9 +217,52 @@ export function AdminMetadata() {
           ['metadata.updateTitle', 'Renommer les séries avec le titre du fournisseur', 'bool'],
           ['metadata.retryDays', 'Réessayer les non-identifiées après (jours)', 'number'],
         ]} />
+        </>
       )}
       {node}
     </Page>
+  )
+}
+
+const TITLES = 'titles.order'
+const PART_NAMES: Record<TitlePart, [string, string]> = { saga: ['Saga ou trilogie', 'À défaut, le nom de la série.'], volume: ['Tome', 'Sa place dans la saga.'], title: ['Titre', 'Le sien, sans le nom de la saga.'] }
+const SAMPLES: { it: Titled; kind: LibraryKind; series: string }[] = [
+  { it: { title: 'The Mysterious Island', saga: 'Captain Nemo', sagaNumber: 3, number: 7, numberKind: 'volume', numberLabel: null, fileName: '', isSpecial: false }, kind: 'book', series: 'Voyages extraordinaires' },
+  { it: { title: 'Down the Rabbit-Hole', number: 1, numberKind: 'chapter', numberLabel: null, fileName: '', isSpecial: false }, kind: 'comic', series: 'Alice' },
+]
+
+/** What is read first in the name of a book, everywhere: its saga, its volume or its title. */
+function TitleOrder({ value, flash }: { value: string; flash: (s: string) => void }) {
+  const qc = useQueryClient()
+  const saved = value.split(',').filter((x): x is TitlePart => x in PART_NAMES)
+  const [order, setOrder] = useState<TitlePart[]>(saved.length === 3 ? saved : TITLE_ORDER)
+  const [busy, setBusy] = useState(false)
+  const move = (i: number, d: number) => setOrder(o => { const n = [...o]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n })
+  const save = async () => {
+    setBusy(true)
+    try { await api.put('api/admin/settings', { [TITLES]: order.join(',') }); setTitleOrder(order); await qc.invalidateQueries({ queryKey: ['auth'] }); void qc.invalidateQueries(); flash(t('Réglages enregistrés.')) }
+    finally { setBusy(false) }
+  }
+  return (
+    <Card title={t('Titres des livres')} actions={<button className="btn btn-primary h-9" disabled={busy} onClick={() => void save()}><Save size={15} />{t('Enregistrer')}</button>}>
+      <p className="-mt-2 mb-4 max-w-[75ch] text-sm text-dim">{t('Ce qui se lit en premier, en deuxième et en troisième, pour les livres, les livres audio, les BD et les mangas. Les livres seuls dans leur dossier se rangent aussi dans cet ordre.')}</p>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <ol className="grid content-start gap-1.5">
+          {order.map((k, i) => (
+            <li key={k} className="flex items-center gap-3 rounded-lg bg-well px-3 py-2">
+              <span className="w-4 text-center font-semibold tabular-nums text-accent">{i + 1}</span>
+              <span className="min-w-0 flex-1"><b className="block font-semibold">{t(PART_NAMES[k][0])}</b><span className="block text-[.84rem] text-dim">{t(PART_NAMES[k][1])}</span></span>
+              <button className="btn btn-icon h-8 w-8 text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} title={t('Monter')} aria-label={t('Monter')} onClick={() => move(i, -1)}><ArrowUp size={16} /></button>
+              <button className="btn btn-icon h-8 w-8 text-dim hover:text-accent disabled:opacity-20" disabled={i === 2} title={t('Descendre')} aria-label={t('Descendre')} onClick={() => move(i, 1)}><ArrowDown size={16} /></button>
+            </li>
+          ))}
+        </ol>
+        <div className="rounded-lg bg-well p-4" aria-live="polite">
+          <div className="label">{t('Aperçu')}</div>
+          {SAMPLES.map(s => <p key={s.series} className="mt-2 text-lg font-bold leading-snug"><Title parts={titleParts(s.it, { series: s.series, kind: s.kind, order })} /></p>)}
+        </div>
+      </div>
+    </Card>
   )
 }
 

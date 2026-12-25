@@ -85,7 +85,7 @@ A website that already has members can sign them in to Athenaeum without a secon
 
 ## Metadata sources
 
-Each library has a main source and fallbacks. Fields that you edit by hand are locked and stay yours.
+Each library has a main source and fallbacks. What you change by hand [stays yours](#what-you-change-by-hand).
 
 The main source is asked first. If its answer has no summary, no genres, no rating or no picture, the next ones are asked for
 what is missing, until the page is complete. A book that one source knows by its ISBN is asked for by that ISBN at the others,
@@ -137,7 +137,7 @@ somebody opens its page:
 
 Fewer than five votes are not a rating (three, for an episode). Only sources that a library of yours uses are asked, in the language of the book. A series of books has the
 average of its books. What was not found is looked for again after a month. **Administration › Metadata › Authors and works › Ratings** shows how many
-are left, looks again now, or turns it off. A rating that you write yourself (**⋮ › Edit metadata**) is locked like every other field.
+are left, looks again now, or turns it off. A rating that you write yourself (**⋮ › Edit metadata**) stays, like every other field.
 
 **The key of Podchaser**: make an account at podchaser.com, open [its API settings](https://www.podchaser.com/profile/settings/api), and copy the key and the
 secret into **Administration › Metadata › Sources › Podchaser**. It does not have to be in an order. The podcasts are asked for again about a minute
@@ -181,6 +181,35 @@ nobody was found, **⋮ › Identify** on that page shows the people of that nam
 
 **⋮ › Authors and artists**, on the page of a book, says who made it. Type a name, or choose it in the list. What is written there is locked: no source
 changes it any more. On a comic, the authors of the series count for all its volumes; those of one volume are written on the page of that volume.
+
+### The name of a book
+
+A book is called by its **saga**, its **volume** and its **title**: *The Farseer Trilogy Volume.1 Assassin's Apprentice*. **Administration › Metadata ›
+Behaviour** chooses which of the three is read first, second and third. Books that are alone in their folder are sorted by that name too, so the volumes
+of a trilogy stand next to each other on the shelf.
+
+- **⋮ › Edit metadata** begins with these three fields. The saga is chosen in the list of those that are on the server, or typed. Text and recordings
+  share their sagas; comics and manga have theirs.
+- **⋮ › Sort into sagas**, on the page of a series, is for a folder that holds several trilogies: tick the books of one, name it, and they are numbered
+  in the order they are in. With Shift, everything between two books is ticked.
+- The sources fill it in by themselves, and so do the `calibre:series` of an EPUB and the `series` of a `metadata.json`. A title that begins with its
+  trilogy, *The Farseer Trilogy: Royal Assassin*, is taken apart.
+- Without a saga, the name of the folder is used when its books are numbered. A comic or a manga is called by its series.
+
+### What you change by hand
+
+The first change by hand makes a book or a series **customized**: a word next to its title says so to administrators. So does choosing which book it is in
+**Identify**, or choosing a picture.
+
+| On a customized entry | |
+|---|---|
+| Scans, *Search after every scan*, *Replace all* of a library | change nothing that is written, nor its numbers at the sources, its saga, its volume or its pictures. A blank may be filled, unless you emptied it |
+| **Identify**, **Replace all** on its own page | do what you ask. Fields with a closed padlock stay |
+| **Start again** | forgets what was written, found and chosen, reads the file again and identifies it again. For a series, its books too if you wish. Reading progress is kept |
+| The switch *Customized entry* in **Edit metadata** | turned off, the entry follows the sources again, but for the closed padlocks |
+
+A file that is **renamed or moved** is recognized by its size and its date, and keeps its page and its readers. A folder with a new name is still the same
+series. A volume that is replaced by another copy, in the same folder with the same number, is still that volume.
 
 ### Sagas and trilogies
 

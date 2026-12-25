@@ -137,7 +137,9 @@ public partial class MetadataService
     private void Later(int seriesId, Func<CancellationToken, Task> work)
     {
         _busy.AddOrUpdate(seriesId, 1, (_, n) => n + 1);
-        _later.Writer.TryWrite((seriesId, work));
+        // What goes on after a request is still what somebody asked for.
+        var now = ByHand.Now;
+        _later.Writer.TryWrite((seriesId, async ct => { ByHand.Now = now; await work(ct); }));
     }
 
     private async Task WorkLaterAsync(CancellationToken ct)
@@ -165,7 +167,7 @@ public partial class MetadataService
             if (await db.Settings.FindAsync([Upgrades.MetadataTodo], ct) is not { } todo) return;
             foreach (var id in await db.Series.Where(x => x.Library!.Kind == LibraryKind.Podcast && (x.ProviderIds.Contains("\"rss\"") || x.ProviderIds.Contains("\"itunes\"") || x.ProviderIds.Contains("\"podcastindex\""))).Select(x => x.Id).ToListAsync(ct)) CompleteEpisodes(id);
             // Found somewhere, and nobody is named: one after the other, without hurry.
-            foreach (var id in await db.Items.Where(i => i.Authors == null && i.Sources != "{}" && (i.Series!.Library!.Kind == LibraryKind.Book || i.Series.Library.Kind == LibraryKind.Audiobook)).Select(i => i.Id).ToListAsync(ct))
+            foreach (var id in await db.Items.Where(i => !i.Custom && i.Authors == null && i.Sources != "{}" && (i.Series!.Library!.Kind == LibraryKind.Book || i.Series.Library.Kind == LibraryKind.Audiobook)).Select(i => i.Id).ToListAsync(ct))
             {
                 await Background.Courtesy.GiveWayAsync(ct);
                 db.ChangeTracker.Clear();
@@ -177,7 +179,7 @@ public partial class MetadataService
                 await SaveAroundAsync(db, ct);
                 Changed?.Invoke(i.SeriesId);
             }
-            foreach (var id in await db.Series.Where(x => x.Authors == null && x.Artists == null && x.Sources != "{}" && (x.Library!.Kind == LibraryKind.Comic || x.Library.Kind == LibraryKind.Manga)).Select(x => x.Id).ToListAsync(ct))
+            foreach (var id in await db.Series.Where(x => !x.Custom && x.Authors == null && x.Artists == null && x.Sources != "{}" && (x.Library!.Kind == LibraryKind.Comic || x.Library.Kind == LibraryKind.Manga)).Select(x => x.Id).ToListAsync(ct))
             {
                 await Background.Courtesy.GiveWayAsync(ct);
                 db.ChangeTracker.Clear();

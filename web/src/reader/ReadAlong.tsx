@@ -134,7 +134,7 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
         <div className="flex min-w-0 items-center gap-2 md:w-[17rem] md:shrink-0 lg:w-[20rem]">
           <span className="h-10 w-10 shrink-0 overflow-hidden rounded bg-black/30">{audio.card.cover && <img src={img(audio.card.cover, 200)} alt="" className="h-full w-full object-cover" />}</span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold">{itemLabel(audio.card)}</div>
+            <div className="truncate text-sm font-semibold">{itemLabel(audio.card, { series: audio.seriesName, kind: audio.kind, alone: audio.alone })}</div>
             <div className="truncate text-xs opacity-65">{chapter?.title ?? audio.seriesName}</div>
           </div>
           <button className={icon} onClick={() => seek(position - 30)} title="-30 s"><RotateCcw size={18} /></button>

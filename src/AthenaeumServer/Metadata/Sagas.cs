@@ -76,7 +76,7 @@ public partial class MetadataService
     {
         if (providers.FirstOrDefault(p => p.Key == provider && p.IsConfigured && Allowed(p)) is not IBookSeriesProvider p) return null;
         try { return await p.GetSeriesAsync(id, ct); }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { log.LogDebug(ex, "Series {Id} at {Provider}", id, provider); return null; }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { log.LogDebug(ex, "Series {Id} at {Provider}", id, provider); MetadataContext.Miss(); return null; }
     }
 
     /// <summary>What was chosen, completed by the same series at the other sources.</summary>
@@ -119,6 +119,7 @@ public partial class MetadataService
         if (!Locks(s.LockedFields).Contains("summary") && s.Summary != null && books.Any(b => b.Summary == s.Summary)) s.Summary = null;
         // So did its year; the saga knows when it began.
         if (!Locks(s.LockedFields).Contains("year") && first.Entry.Year != null && books.Any(b => b.Year == s.Year)) s.Year = null;
+        var called = s.Name;
         // The square picture of a recording is never the cover of a book; that of the paper is one for a recording that has none.
         var square = s.Library!.Kind == LibraryKind.Audiobook;
         MetadataResult Ready(BookSeriesResult r) => r.Entry with { InSeries = [], Narrators = [], Images = r.Entry.Images.Where(i => !IsCover(i) || i.Kind == ImageKind.AudiobookCover == square || (square && s.CoverKey == null)).ToList() };
@@ -132,13 +133,14 @@ public partial class MetadataService
         var places = Volumes(new[] { first }.Concat(more), books).Where(v => v.Book != null && v.Volume.Number != null).ToList();
         var name = first.Entry.Title ?? s.Name;
         foreach (var (v, book) in places)
-            if (!Locks(book!.LockedFields).Contains("saga") && (replace || book.Saga == null)) (book.Saga, book.SagaNumber) = (name, v.Number);
+            // "The Farseer Trilogy", 1, says more than "Realm of the Elderlings", 1: a trilogy inside this series stays.
+            if (!Locks(book!.LockedFields).Contains("saga") && (book.Saga == null || (replace && (SameSaga(book.Saga, name) || SameSaga(book.Saga, called))))) (book.Saga, book.SagaNumber) = (name, v.Number);
         // Files that say nothing of their order are put in that of the series, when it is known for all of them.
         if (places.Count == books.Count && books.All(b => b.Number == null && !Locks(b.LockedFields).Contains("number")) && places.Select(p => p.Volume.Number).Distinct().Count() == books.Count)
         {
             foreach (var (v, book) in places) (book!.Number, book.NumberKind) = (v.Number, NumberKind.Volume);
-            foreach (var (b, n) in books.OrderBy(b => b.IsSpecial).ThenBy(b => b.Number).Select((b, n) => (b, n))) b.SortKey = n;
         }
+        Shelving.Number(books, s.Library.Kind);
         // No source has a word on the whole: the first volume begins the story.
         if (!Locks(s.LockedFields).Contains("summary"))
             s.Summary ??= books.Where(b => !b.IsSpecial).OrderBy(b => b.SortKey).Select(b => b.Summary).Concat(new[] { first }.Concat(more).SelectMany(r => r.Volumes).Select(v => v.Summary)).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
@@ -222,7 +224,10 @@ public partial class MetadataService
         s.MetadataCheckedAt = DateTime.UtcNow;
         // Its number at a source, when it is that of a series: before 2.3 it could be that of a book.
         BookSeriesResult? first = null; var more = new List<BookSeriesResult>();
+        var missed = MetadataContext.Missed.Value = new(false);
         foreach (var (key, value) in ParseIds(s.ProviderIds)) if (await GetSagaAsync(key, value, ct) is { } r) { if (first == null) first = r; else more.Add(r); }
+        // The source that knows it did not answer, or an administrator has the last word: it does not become another series.
+        if (first == null && (missed.Value || (ByHand.Stays(s) && s.MetadataFetchedAt != null))) return false;
         var searched = first == null;
         if (first == null)
         {

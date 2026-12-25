@@ -35,7 +35,7 @@ export function EpisodeList({ s, title, onPlay }: { s: SeriesDetail; title: stri
 
   const bare = (i: ItemCard): Episode => ({ item: i, summary: null, publishedAt: null, rating: null, people: [] })
   const known = order === 'newest' ? s.items : [...s.items].reverse()
-  const rows = list.data?.pages.flatMap(p => p.items) ?? known.filter(i => itemLabel(i).toLowerCase().includes(q.toLowerCase())).slice(0, list.isError ? undefined : STEP).map(bare)
+  const rows = list.data?.pages.flatMap(p => p.items) ?? known.filter(i => itemLabel(i, { kind: 'podcast' }).toLowerCase().includes(q.toLowerCase())).slice(0, list.isError ? undefined : STEP).map(bare)
   const total = list.data?.pages[0].total ?? s.items.length
   return (
     <section className="mt-12">
@@ -57,7 +57,7 @@ export function EpisodeList({ s, title, onPlay }: { s: SeriesDetail; title: stri
 function EpisodeRow({ e, s, onPlay }: { e: Episode; s: SeriesDetail; onPlay: (i: ItemCard) => void }) {
   useExt()
   const i = e.item
-  const name = itemLabel(i)
+  const name = itemLabel(i, { kind: 'podcast' })
   const pct = i.progress?.finished ? 1 : i.progress?.percent ?? 0
   const info = itemInfo(i, 'series', s.kind, s.name)
   const to = { to: '/item/$id', params: { id: String(i.id) } } as const

@@ -105,8 +105,10 @@ function VirtualGrid({ items, square, kind }: { items: PagedSeries['items']; squ
   const real = (width - gap * (cols - 1)) / cols
   const rowH = (square ? real : real * 1.5) + 52
   const rows = useMemo(() => Math.ceil(items.length / cols), [items.length, cols])
-  const v = useWindowVirtualizer({ count: rows, estimateSize: () => rowH + gap, overscan: 4, scrollMargin: offset })
-  useEffect(() => { v.measure() }, [rowH, v])
+  // The name of a trilogy, the volume and the title take three lines.
+  const tall = (r: number) => items.slice(r * cols, r * cols + cols).some(s => s.only)
+  const v = useWindowVirtualizer({ count: rows, estimateSize: r => rowH + gap + (tall(r) ? 42 : 0), overscan: 4, scrollMargin: offset })
+  useEffect(() => { v.measure() }, [rowH, v, items, cols])
 
   if (items.length === 0) return <div className="py-14 text-center text-dim"><Owl pose={square ? 'listening' : 'searching'} size={220} className="mb-3" />{t('Aucune série.')}</div>
   return (

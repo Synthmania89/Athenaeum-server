@@ -63,7 +63,7 @@ public static class Opds
             var total = await all.CountAsync(ct);
             var list = await all.OrderBy(s => s.SortName).Skip((Math.Max(1, page) - 1) * PageSize).Take(PageSize).ToListAsync(ct);
             var ids = list.Where(s => s.ItemCount == 1).Select(s => s.Id).ToList();
-            var alone = (await Entries(ctx, shelf, await Books(shelf, uid).Where(i => ids.Contains(i.SeriesId)).ToListAsync(ct), ct, true)).ToDictionary(e => e.Annotation<Of>()!.Series);
+            var alone = (await Entries(ctx, shelf, await Books(shelf, uid).Where(i => ids.Contains(i.SeriesId)).ToListAsync(ct), ct)).ToDictionary(e => e.Annotation<Of>()!.Series);
             var w = new Words(ctx);
             return Feed(ctx, $"library-{id}", lib.Name, Acq, list.Select(s => alone.GetValueOrDefault(s.Id) ?? Folder(ctx, $"series-{s.Id}", s.Name, s.Summary, $"series/{s.Id}", Acq, s.CoverKey, w.Books(s.ItemCount), s.UpdatedAt)), page, total, $"library/{id}?");
         });
@@ -146,16 +146,17 @@ public static class Opds
 
     private static object? Covers(HttpContext ctx, string? key) => key == null ? null : new[] { L("http://opds-spec.org/image", Link(ctx, $"cover/{key}/800"), "image/jpeg"), L("http://opds-spec.org/image/thumbnail", Link(ctx, $"cover/{key}/300"), "image/jpeg") };
 
-    private static async Task<List<XElement>> Entries(HttpContext ctx, Shelf shelf, List<Item> items, CancellationToken ct, bool alone = false)
+    private static async Task<List<XElement>> Entries(HttpContext ctx, Shelf shelf, List<Item> items, CancellationToken ct)
     {
         var uid = ctx.User.UserId();
         var ids = items.Select(i => i.Id).ToList();
         var progress = await shelf.Db.Progress.AsNoTracking().Where(p => p.UserId == uid && ids.Contains(p.ItemId)).ToDictionaryAsync(p => p.ItemId, ct);
+        var order = Titles.Order(ctx.RequestServices.GetRequiredService<SettingsService>().Get(Titles.Setting));
         return items.Select(i =>
         {
             var s = i.Series!;
             var p = progress.GetValueOrDefault(i.Id);
-            var name = Title(i, s, alone);
+            var name = s.ItemCount == 1 && i.Saga == null ? s.Name : Titles.Text(Titles.Of(i, s, s.Library!.Kind), order);
             var e = new XElement(A + "entry", new XElement(A + "title", Clean(name)), new XElement(A + "id", $"urn:athenaeum:item-{i.Id}"), new XElement(A + "updated", Stamp(i.UpdatedAt)),
                 $"{i.Authors ?? s.Authors},{i.Artists ?? s.Artists}".Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().Take(6).Select(a => new XElement(A + "author", new XElement(A + "name", Clean(a)))),
                 (i.Genres ?? s.Genres ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(g => new XElement(A + "category", new XAttribute("term", Clean(g)), new XAttribute("label", Clean(g)))),
@@ -170,14 +171,6 @@ public static class Opds
             e.AddAnnotation(new Of(s.Id));
             return e;
         }).ToList();
-    }
-
-    private static string Title(Item i, Series s, bool alone)
-    {
-        if (alone) return s.Name;
-        var number = i.NumberLabel ?? (i.Number is { } n ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : null);
-        var own = i.Title is { Length: > 0 } t && t != s.Name ? t : null;
-        return number != null ? own != null ? $"{s.Name} {number}: {own}" : $"{s.Name} {number}" : own ?? (s.ItemCount == 1 ? s.Name : Path.GetFileNameWithoutExtension(i.FileName));
     }
 
     private static string FileName(Item i) => i.Format == ItemFormat.ImageFolder ? Podcasts.FeedReader.FileName(i.FileName) + ".cbz" : Path.GetFileName(i.Path);

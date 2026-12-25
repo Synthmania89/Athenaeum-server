@@ -418,8 +418,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       <div className={`absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 px-2 transition-opacity sm:px-4 ${ui ? 'opacity-100' : 'pointer-events-none opacity-0'}`} style={{ background: c.bg }}>
         <button className="btn btn-icon h-9 w-9 hover:bg-black/10" onClick={close} title={t('Retour')}><ArrowLeft size={20} /></button>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold">{item.card.title ?? item.seriesName}</div>
-          <div className="truncate text-xs opacity-60">{chapter || itemLabel(item.card)}</div>
+          <div className="truncate text-sm font-semibold">{itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone })}</div>
+          <div className="truncate text-xs opacity-60">{chapter || item.authors || item.seriesName}</div>
         </div>
         <ListenButton item={item} port={port} className="btn btn-icon h-9 w-9 hover:bg-black/10" />
         <button className="btn btn-icon h-9 w-9 hover:bg-black/10" onClick={() => setPanel(p => p === 'toc' ? null : 'toc')} title={t('Chapitres')}><List size={19} /></button>

@@ -155,8 +155,7 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 - **Every book keeps its numbers**: ISBN, Goodreads, LibraryThing, Open Library, Audible, AniList and others, with a link to its page there.
 - **What one source does not have, the next ones fill in**: the summary from here, the genres from there, the rating from a third.
 - **Ratings for all of it**, podcasts included, looked for in the background.
-- What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags. A field
-  that you edit by hand stays yours.
+- What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags.
 - Search that forgives accents and word order, and finds people too.
 
 ### Every book has its page
@@ -173,6 +172,17 @@ The kind of page that films have, for books and audiobooks:
 - **The same book, another way**: the text, the recording and the translation find each other.
 - **Its other editions**, in print, as an ebook or read aloud, with publisher, year, language and ISBN.
 - **Where everything comes from**: each picture keeps its author and its licence, one click away.
+
+### Every trilogy in its place
+
+<img src="docs/images/trilogy.webp" alt="The Edit metadata window: the saga, chosen in the list of those that are on the server, the volume, the title, and how the book will be called">
+
+- **A book is called by its trilogy, its volume and its title**: *Extraordinary Voyages Volume.12 The Mysterious Island*. You decide which of the three
+  is read first.
+- **The sources know most sagas.** For the others, choose one in the list, or type a new name.
+- **A folder with three trilogies?** Tick the books of one, name it, and they are numbered. Then the next one.
+- The end of a volume leads to the next, even when it is in another folder.
+- **What you change is yours.** No scan and no source touches it again, even when you rename or move the file.
 
 ### The cover you want, from where you want
 

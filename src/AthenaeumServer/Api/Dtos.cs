@@ -18,11 +18,19 @@ public record SeriesCardDto(int Id, int LibraryId, string Name, string? Cover, s
 {
     /// <summary>"manga", "manhwa" or "manhua", when it is known.</summary>
     public string? Origin { get; init; }
+    /// <summary>The only book there is in it: the page calls it by its series of books, its volume and its title.</summary>
+    public TitleDto? Only { get; init; }
 }
+public record TitleDto(string? Title, string FileName, double? Number, NumberKind NumberKind, string? NumberLabel, bool IsSpecial, string? Saga, double? SagaNumber);
 
 public record ItemCardDto(int Id, int SeriesId, ItemFormat Format, double? Number, NumberKind NumberKind, string? NumberLabel,
     string? Title, string FileName, bool IsSpecial, string? Cover, string? Blurhash, float Aspect, int PageCount, double Duration,
-    int? Year, DateTime AddedAt, ProgressDto? Progress, string? Genres = null);
+    int? Year, DateTime AddedAt, ProgressDto? Progress, string? Genres = null)
+{
+    /// <summary>The series of books it belongs to ("The Farseer Trilogy", 1), whatever its folder.</summary>
+    public string? Saga { get; init; }
+    public double? SagaNumber { get; init; }
+}
 
 /// <summary>An episode in the list of its show. Rating: its own, which few have. A person without an id has no page yet.</summary>
 public record EpisodeDto(ItemCardDto Item, string? Summary, DateTime? PublishedAt, double? Rating, List<EpisodePersonDto> People);
@@ -55,6 +63,8 @@ public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, Library
     public string? Artists { get; init; }
     /// <summary>The address of the music of the page.</summary>
     public string? Theme { get; init; }
+    /// <summary>For administrators: changed by hand, so left alone by the scans and the sources.</summary>
+    public bool Custom { get; init; }
 }
 
 public record TrackDto(int Index, string? Title, double Duration, double Offset, string Mime, long Size);
@@ -79,6 +89,10 @@ public record ItemDetailDto(ItemCardDto Card, int LibraryId, LibraryKind Kind, s
     public string? Theme { get; init; }
     /// <summary>The summary is that of the series: this one has none of its own.</summary>
     public bool SeriesSummary { get; init; }
+    /// <summary>For administrators: changed by hand, so left alone by the scans and the sources.</summary>
+    public bool Custom { get; init; }
+    /// <summary>The only book of its series.</summary>
+    public bool Alone { get; init; }
 }
 
 /// <summary>The other form of the same book: the text of an audiobook, or the audiobook of a text.</summary>
@@ -97,19 +111,21 @@ public record LibraryInput(string Name, LibraryKind Kind, List<string> Paths, in
 
 public record SeriesEditInput(string? Name, string? OriginalName, string? Summary, string? Authors, string? Narrators, string? Genres,
     string? Tags, string? Publisher, string? Language, int? Year, string? Status, string? AgeRating, List<string>? LockedFields,
-    string? Origin = null, string? ReadingMode = null, string? Artists = null, double? Rating = null);
+    string? Origin = null, string? ReadingMode = null, string? Artists = null, double? Rating = null, bool? Custom = null);
 
 public record ItemEditInput(string? Title, double? Number, NumberKind? NumberKind, string? Summary, string? Authors, string? Narrators,
-    string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields, string? Saga = null, double? SagaNumber = null, string? Artists = null, string? Guests = null, double? Rating = null);
+    string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields, string? Saga = null, double? SagaNumber = null, string? Artists = null, string? Guests = null, double? Rating = null, bool? Custom = null, string? Tags = null, string? AgeRating = null);
 
 public static class Map
 {
     public static ProgressDto? Progress(Progress? p) => p == null ? null : new ProgressDto(p.Page, p.Locator, p.Position, p.Percent, p.Finished, p.UpdatedAt, p.Locator == null ? p.Pointer : null);
 
     public static ItemCardDto Card(Item i, Progress? p) => new(i.Id, i.SeriesId, i.Format, i.Number, i.NumberKind, i.NumberLabel, i.Title,
-        i.FileName, i.IsSpecial, i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.PageCount, i.Duration, i.Year, i.AddedAt, Progress(p), string.IsNullOrEmpty(i.Genres) ? i.Series?.Genres : i.Genres);
+        i.FileName, i.IsSpecial, i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.PageCount, i.Duration, i.Year, i.AddedAt, Progress(p), string.IsNullOrEmpty(i.Genres) ? i.Series?.Genres : i.Genres) { Saga = i.Saga, SagaNumber = i.SagaNumber };
 
     public static SeriesCardDto Card(Series s, double readPercent = 0, int finished = 0, LibraryKind? kind = null, List<string>? formats = null, string? genres = null) =>
         new(s.Id, s.LibraryId, s.Name, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.ItemCount, s.Year, s.Authors ?? s.Artists, s.AddedAt, s.UpdatedAt, readPercent,
             kind ?? s.Library?.Kind, string.IsNullOrEmpty(s.Genres) ? genres : s.Genres, s.Language, s.Status, s.AgeRating, s.Rating, s.TotalPages, s.TotalDuration, finished, formats) { Origin = Media.Reading.Type(s.Origin) };
+
+    public static TitleDto Title(Item i) => new(i.Title, i.FileName, i.Number, i.NumberKind, i.NumberLabel, i.IsSpecial, i.Saga, i.SagaNumber);
 }

@@ -42,8 +42,7 @@ export function SagaSection({ about, itemId }: { about: About | undefined; itemI
     <Row inside title={<>{saga.name}<small>{tn('{n} livre', '{n} livres', saga.books.length)}</small></>}>
         {saga.books.map(({ number, book }) => (
           <div key={book.item.id} className={book.item.id === itemId ? 'saga-here' : ''} aria-current={book.item.id === itemId ? 'true' : undefined}>
-            {/* The number goes with the title: the corners of the cover are for badges. */}
-            <ItemPoster i={{ ...book.item, number: null, numberLabel: null, title: number != null ? `${number}. ${book.item.title ?? book.seriesName}` : book.item.title }} square={isSquare(book.kind)} kind={book.kind} seriesName={book.seriesName} />
+            <ItemPoster i={{ ...book.item, sagaNumber: number, title: book.item.title ?? book.seriesName }} square={isSquare(book.kind)} kind={book.kind} seriesName={book.seriesName} alone={book.alone} />
           </div>
         ))}
     </Row>
@@ -69,7 +68,7 @@ function SameCard({ s }: { s: ContinueEntry }) {
     <Link to="/item/$id" params={{ id: String(s.item.id) }} className="surface flex items-center gap-4 p-3 transition hover:border-[var(--hair-strong)]">
       <span className={`shrink-0 overflow-hidden rounded-md bg-well ${audio ? 'h-16 w-16' : 'h-[4.8rem] w-[3.2rem]'}`}><Img k={s.item.cover} hash={s.item.blurhash} width={200} title={s.item.title ?? s.seriesName} className="h-full w-full" /></span>
       <span className="min-w-0">
-        <span className="line-clamp-2 font-semibold leading-snug">{itemLabel(s.item)}</span>
+        <span className="line-clamp-2 font-semibold leading-snug">{itemLabel(s.item, { series: s.seriesName, kind: s.kind, alone: s.alone })}</span>
         <span className="mt-1 flex items-center gap-1.5 text-sm text-dim"><Icon size={14} className="text-accent" />{audio ? formatHours(s.item.duration) : s.item.pageCount > 0 ? tn('{n} page', '{n} pages', s.item.pageCount) : s.item.format.toUpperCase()}{s.item.year ? `, ${s.item.year}` : ''}</span>
       </span>
     </Link>

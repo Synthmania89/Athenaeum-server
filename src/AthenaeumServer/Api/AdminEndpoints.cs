@@ -139,7 +139,27 @@ public static class AdminEndpoints
 
         // ---------------- settings
         admin.MapGet("/settings", (SettingsService s) => Results.Ok(s.All()));
-        admin.MapPut("/settings", (Dictionary<string, string> values, SettingsService s) => { s.Save(values); return Results.NoContent(); });
+        admin.MapPut("/settings", async (Dictionary<string, string> values, SettingsService s, AppDb db) =>
+        {
+            var before = s.Get(Titles.Setting);
+            s.Save(values);
+            // Books that are alone in their folder are in the alphabet by what is read first.
+            if (s.Get(Titles.Setting) != before) await Titles.SortAsync(db, Titles.Order(s.Get(Titles.Setting)), null, CancellationToken.None);
+            return Results.NoContent();
+        });
+
+        // The series of books there are, for the list of the edit window: "The Farseer Trilogy", 3 books, by Robin Hobb.
+        admin.MapGet("/sagas", async (AppDb db, CancellationToken ct, string kind = "book") =>
+        {
+            // Books and their recordings share their sagas, comics and manga theirs.
+            var kinds = kind is "book" or "audiobook" ? new[] { LibraryKind.Book, LibraryKind.Audiobook } : [LibraryKind.Comic, LibraryKind.Manga];
+            var said = await db.Items.AsNoTracking().Where(i => i.Saga != null && i.Saga != "" && kinds.Contains(i.Series!.Library!.Kind)).Select(i => new { Name = i.Saga!, i.Id, i.WorkId, i.SagaNumber, Authors = i.Authors ?? i.Series!.Authors }).ToListAsync(ct);
+            return Results.Ok(said.GroupBy(i => Metadata.MetadataService.SagaKey(i.Name) is { Length: > 0 } key ? key : i.Name.Trim().ToLowerInvariant())
+                // "Farseer" and "The Farseer Trilogy" are one: it has the name most of its books say. The same book on paper and read aloud counts once.
+                .Select(g => new { name = g.GroupBy(i => i.Name.Trim()).OrderByDescending(n => n.Count()).ThenByDescending(n => n.Key.Length).First().Key, books = g.Select(i => i.WorkId is { } w ? -w : i.Id).Distinct().Count(),
+                    volumes = g.Select(i => i.SagaNumber).OfType<double>().Distinct().Order().ToList(), authors = g.Select(i => i.Authors).Where(a => !string.IsNullOrWhiteSpace(a)).GroupBy(a => a).OrderByDescending(a => a.Count()).Select(a => a.Key).FirstOrDefault() })
+                .OrderBy(s => NameParser.SortName(s.name), StringComparer.Ordinal));
+        });
 
         // ---------------- users and access
         admin.MapGet("/users", async (AppDb db, CancellationToken ct) =>
@@ -171,7 +191,7 @@ public static class AdminEndpoints
         // ---------------- metadata editing
         // Edited fields are locked automatically, so rescans and metadata refreshes keep them.
         // Send lockedFields to set the locks explicitly instead.
-        admin.MapPut("/series/{id:int}", async (int id, SeriesEditInput input, AppDb db, Metadata.CatalogService catalog, CancellationToken ct) =>
+        admin.MapPut("/series/{id:int}", async (int id, SeriesEditInput input, AppDb db, SettingsService settings, Metadata.CatalogService catalog, CancellationToken ct) =>
         {
             var s = await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null) return Results.NotFound();
@@ -199,16 +219,22 @@ public static class AdminEndpoints
             if (input.ReadingMode != null) s.ReadingMode = Media.Reading.Clean(input.ReadingMode);
             s.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
             s.SearchText = string.Join(' ', NameParser.Normalize($"{s.Name} {s.OriginalName} {input.Authors ?? s.Authors} {input.Artists ?? s.Artists} {s.Narrators} {s.SearchText}").Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct());
+            if (input.Custom == false) { s.Custom = false; db.Entry(s).Property(x => x.Custom).IsModified = true; }
             var people = false;
             foreach (var (field, value, now) in new[] { ("authors", input.Authors, s.Authors), ("artists", input.Artists, s.Artists), ("narrators", input.Narrators, s.Narrators) })
                 if (value != null && value != (now ?? "")) { await Metadata.MetadataService.WriteAsync(db, s, null, field, NullIfEmpty(value), ct); people = true; }
-            if (await OnlyAsync(db, s, ct) is { } only) ByHand.Share(s, only, before, toSeries: false, always: Metadata.MetadataService.PerItem(s.Library!.Kind));
+            if (await OnlyAsync(db, s, ct) is { } only)
+            {
+                ByHand.Share(s, only, before, toSeries: false, always: Metadata.MetadataService.PerItem(s.Library!.Kind));
+                if (input.Custom == false) { only.Custom = false; db.Entry(only).Property(x => x.Custom).IsModified = true; }
+            }
             await db.SaveChangesAsync(ct);
+            await Titles.SortAsync(db, Titles.Order(settings.Get(Titles.Setting)), id, ct);
             if (people) await catalog.IndexNowAsync(id, CancellationToken.None);
             return Results.NoContent();
         });
 
-        admin.MapPut("/items/{id:int}", async (int id, ItemEditInput input, AppDb db, IMemoryCache cache, Metadata.CatalogService catalog, CancellationToken ct) =>
+        admin.MapPut("/items/{id:int}", async (int id, ItemEditInput input, AppDb db, SettingsService settings, IMemoryCache cache, Metadata.CatalogService catalog, CancellationToken ct) =>
         {
             var i = await db.Items.Include(x => x.Series).ThenInclude(x => x!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (i == null) return Results.NotFound();
@@ -225,6 +251,8 @@ public static class AdminEndpoints
             // The page showed the text of the series, and somebody does not want it there.
             if (input.Summary != null && string.IsNullOrWhiteSpace(input.Summary) && i.Summary == null && i.Series!.Summary != null) locks.Add("summary");
             Set("genres", input.Genres, i.Genres, v => i.Genres = v);
+            Set("tags", input.Tags, i.Tags, v => i.Tags = v);
+            Set("ageRating", input.AgeRating, i.AgeRating, v => i.AgeRating = v);
             Set("publisher", input.Publisher, i.Publisher, v => i.Publisher = v);
             Set("language", input.Language, i.Language, v => i.Language = v);
             Set("isbn", input.Isbn, i.Isbn, v => i.Isbn = v);
@@ -232,14 +260,25 @@ public static class AdminEndpoints
             if (input.SagaNumber != null && input.SagaNumber != i.SagaNumber) { i.SagaNumber = input.SagaNumber < 0 ? null : input.SagaNumber; locks.Add("saga"); }
             if (input.Year != null && input.Year != (i.Year ?? 0)) { i.Year = input.Year == 0 ? null : input.Year; locks.Add("year"); }
             if (input.Number != null && input.Number != i.Number) { i.Number = input.Number < 0 ? null : input.Number; i.NumberKind = input.NumberKind ?? i.NumberKind; locks.Add("number"); }
+            var placed = db.Entry(i).Property(x => x.Number).CurrentValue != db.Entry(i).Property(x => x.Number).OriginalValue || i.Saga != db.Entry(i).Property(x => x.Saga).OriginalValue || i.SagaNumber != db.Entry(i).Property(x => x.SagaNumber).OriginalValue;
             var rated = Written(input.Rating, i.Rating);
             if (rated) { (i.Rating, i.Sources) = (Out(input.Rating!.Value), Metadata.RatingService.Unsaid(i.Sources)); locks.Add("rating"); }
             i.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
+            if (input.Custom == false) { i.Custom = false; db.Entry(i).Property(x => x.Custom).IsModified = true; }
             var people = false;
             foreach (var (field, value, now) in new[] { ("authors", input.Authors, i.Authors), ("artists", input.Artists, i.Artists), ("narrators", input.Narrators, i.Narrators), ("guests", input.Guests, i.Guests) })
                 if (value != null && value != (now ?? "")) { await Metadata.MetadataService.WriteAsync(db, i.Series!, i, field, NullIfEmpty(value), ct); people = true; }
-            if (await OnlyAsync(db, i.Series!, ct) != null) ByHand.Share(i.Series!, i, before, toSeries: true, always: Metadata.MetadataService.PerItem(i.Series!.Library!.Kind));
+            if (await OnlyAsync(db, i.Series!, ct) != null)
+            {
+                ByHand.Share(i.Series!, i, before, toSeries: true, always: Metadata.MetadataService.PerItem(i.Series!.Library!.Kind));
+                if (input.Custom == false) { i.Series!.Custom = false; db.Entry(i.Series).Property(x => x.Custom).IsModified = true; }
+            }
+            i.SearchText = NameParser.Normalize($"{i.Title} {i.Saga} {i.FileName} {input.Authors ?? i.Authors} {input.Artists ?? i.Artists} {input.Narrators ?? i.Narrators}");
+            i.Series!.SearchText = string.Join(' ', NameParser.Normalize($"{i.Series.SearchText} {i.Title} {i.Saga}").Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct());
+            // Its place among the others follows its number at once.
+            if (placed) Shelving.Number(await db.Items.Where(x => x.SeriesId == i.SeriesId).ToListAsync(ct), i.Series.Library!.Kind);
             await db.SaveChangesAsync(ct);
+            await Titles.SortAsync(db, Titles.Order(settings.Get(Titles.Setting)), i.SeriesId, ct);
             if (rated && Metadata.MetadataService.PerItem(i.Series!.Library!.Kind)) await Metadata.RatingService.AverageAsync(db, i.SeriesId, ct);
             if (people) await catalog.IndexNowAsync(i.SeriesId, CancellationToken.None);
             cache.Remove($"item:{id}");

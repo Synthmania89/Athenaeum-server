@@ -47,7 +47,9 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Who made it | `PUT …/people` `{authors: [{name, ids}], artists: […], narrators: […], guests: […]}`. A part that is not sent is left as it is. `ids` comes from the search below |
 | Authors that the title suggests | `GET …/people/suggest` |
 | Music of the page | `POST …/theme`, a form with `file`; `DELETE …/theme`, with `?folder=true` to take the one of the folder again |
-| Forget what came from the Internet | `DELETE …/metadata` |
+| Start again | `DELETE …/metadata`: everything that was written, found or chosen is forgotten, the file is read and identified again. On a series, `?books=true` for its books too |
+| Edit | `PUT …` with the fields to change. For a book: `title`, `saga`, `sagaNumber`, `number`, `summary`, `lockedFields`… The entry is then `custom`, and nothing automatic changes it; `custom: false` hands it back |
+| Sagas on the server | `GET /api/admin/sagas?kind=book\|audiobook\|comic\|manga`: `name`, `books`, `volumes`, `authors` |
 
 | People | |
 |---|---|

@@ -141,11 +141,7 @@ public static class MetadataEndpoints
         Pictures(series, false);
         series.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
             await meta.SetSeriesImageAsync(id, input, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
-        series.MapDelete("/metadata", async (int id, MetadataService meta, CancellationToken ct) =>
-        {
-            await meta.ResetSeriesAsync(id, ct);
-            return Results.NoContent();
-        });
+        series.MapDelete("/metadata", async (int id, MetadataService meta, bool books = false) => await meta.ResetAsync(false, id, books, CancellationToken.None) ? Results.NoContent() : Results.NotFound());
 
         // ---------------- single book, volume or episode
         var item = admin.MapGroup("/items/{id:int}");
@@ -166,10 +162,6 @@ public static class MetadataEndpoints
         Pictures(item, true);
         item.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
             await meta.SetItemImageAsync(id, input, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
-        item.MapDelete("/metadata", async (int id, MetadataService meta, CancellationToken ct) =>
-        {
-            await meta.ResetItemAsync(id, ct);
-            return Results.NoContent();
-        });
+        item.MapDelete("/metadata", async (int id, MetadataService meta) => await meta.ResetAsync(true, id, false, CancellationToken.None) ? Results.NoContent() : Results.NotFound());
     }
 }

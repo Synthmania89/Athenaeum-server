@@ -276,14 +276,14 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
         </div>
       ) : (
         <Strip count={count} url={url} width={stripWidth} start={page} inside={insideOf(item, page)} jump={jump} onPlace={scrolled} onTap={() => setUi(v => !v)}
-          next={item.nextId ? () => void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true }) : undefined} back={back} name={itemLabel(item.card)} />
+          next={item.nextId ? () => void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true }) : undefined} back={back} name={itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone })} />
       )}
 
       <div className={`absolute inset-x-0 top-0 flex items-center gap-3 bg-gradient-to-b from-black/85 to-transparent px-4 pb-8 pt-3 transition-opacity ${ui ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
         <button className="btn btn-icon hover:bg-white/10" onClick={back} title={t('Retour')}><ArrowLeft /></button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{item.seriesName}</div>
-          <div className="truncate text-xs text-white/70">{itemLabel(item.card)}</div>
+          <div className="truncate text-xs text-white/70">{itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone, here: true })}</div>
         </div>
         <ListenButton item={item} port={port} className="btn btn-icon hover:bg-white/10" />
         <button className="btn btn-icon hover:bg-white/10" onClick={() => document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen()} title={t('Plein écran')}><Maximize size={20} /></button>

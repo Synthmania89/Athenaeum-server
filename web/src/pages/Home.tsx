@@ -11,6 +11,7 @@ import { Spinner } from '../components/Modal'
 import { Row } from '../components/Row'
 import { Wide } from './Series'
 import { locale, t } from '../i18n'
+import { seriesLabel, shelfName } from '../titles'
 
 export function HomePage() {
   const me = useMe()
@@ -67,9 +68,10 @@ const outOn = (published: string | null | undefined, year: number | null) => (pu
 
 /** A book or an episode that came out: its own cover, and under its title the series and the date. */
 function Release({ c }: { c: ContinueEntry }) {
-  // The only book of its folder has no number to show.
-  const i = c.alone ? { ...c.item, number: null, numberLabel: null, title: c.item.title ?? c.seriesName } : c.item
-  return <ItemPoster i={i} square={isSquare(c.kind)} kind={c.kind} seriesName={c.seriesName} seriesCover={c.seriesCover} under={[outOn(c.publishedAt, c.item.year), c.alone ? null : c.seriesName].filter(Boolean).join(' · ')} />
+  // The only book of its folder has no number to show, unless it is that of a trilogy.
+  const i = !c.alone ? c.item : c.item.saga ? { ...c.item, title: c.item.title ?? c.seriesName } : { ...c.item, number: null, numberLabel: null, title: c.item.title ?? c.seriesName }
+  const said = itemLabel(i, { series: c.seriesName, kind: c.kind, alone: c.alone }).includes(shelfName(c.seriesName, c.kind))
+  return <ItemPoster i={i} square={isSquare(c.kind)} kind={c.kind} seriesName={c.seriesName} seriesCover={c.seriesCover} alone={c.alone} under={[outOn(c.publishedAt, c.item.year), c.alone || said ? null : c.seriesName].filter(Boolean).join(' · ')} />
 }
 
 const Titled = ({ what, name }: { what: string; name: string }) => <span>{name}<small>{what}</small></span>
@@ -87,7 +89,8 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
   const square = isSquare(s.kind)
   // About one book or one episode: its page first, and that of its series next to it.
   const one = s.item
-  const name = one ? itemLabel(one) : s.name
+  const called = (x: Spotlight) => (x.item ? itemLabel(x.item, { series: x.name, kind: x.kind }) : seriesLabel(x))
+  const name = called(s)
   const Icon = square ? Headphones : BookOpen
   const go = (n: number) => setI((n + items.length) % items.length)
   return (
@@ -110,7 +113,7 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
           )}
           <div className="min-w-0 pb-1">
             {s.cover && !s.backdrop && <div className={`card-img mb-5 w-32 md:hidden ${binding(square, s.kind)}`} style={{ aspectRatio: square ? '1' : '2 / 3' }}><Img k={s.cover} hash={s.coverBlurhash} width={400} eager className="h-full w-full" /></div>}
-            {one && name !== s.name && <Link to="/series/$id" params={{ id: String(s.id) }} className="mb-1.5 inline-block text-[1.02rem] font-semibold text-accent hover:underline">{s.name}</Link>}
+            {one && !name.includes(shelfName(s.name, s.kind)) && <Link to="/series/$id" params={{ id: String(s.id) }} className="mb-1.5 inline-block text-[1.02rem] font-semibold text-accent hover:underline">{s.name}</Link>}
             <h1 className={`mb-2.5 line-clamp-3 font-extrabold leading-[1.08] tracking-[-.025em] ${name.length > 44 ? 'text-[1.7rem] sm:text-4xl xl:text-[2.7rem]' : 'text-[2.1rem] sm:text-5xl xl:text-[3.6rem]'}`}>{name}</h1>
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[.95rem] text-fg/85">
               {s.authors && <span className="font-semibold">{s.authors.split(',')[0]}</span>}
@@ -129,7 +132,7 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
         {items.length > 1 && (
           <div className="hidden shrink-0 items-end gap-2 lg:flex">
             <button className="btn btn-ghost btn-icon mb-1.5 h-9 w-9" onClick={() => go(i - 1)} aria-label={t('Précédent')}><ChevronLeft size={18} className="flip" /></button>
-            {items.map((x, n) => <button key={x.id} onClick={() => setI(n)} title={x.item ? itemLabel(x.item) : x.name} aria-label={x.item ? itemLabel(x.item) : x.name} aria-current={n === i} className="shelf-pick"><img src={img(x.cover, 200)} alt="" /></button>)}
+            {items.map((x, n) => <button key={x.id} onClick={() => setI(n)} title={called(x)} aria-label={called(x)} aria-current={n === i} className="shelf-pick"><img src={img(x.cover, 200)} alt="" /></button>)}
             <button className="btn btn-ghost btn-icon mb-1.5 h-9 w-9" onClick={() => go(i + 1)} aria-label={t('Suivant')}><ChevronRight size={18} className="flip" /></button>
           </div>
         )}

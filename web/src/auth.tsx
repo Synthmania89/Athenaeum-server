@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, LogIn, MonitorSmartphone } from 'lucide-react'
 import { createContext, lazy, Suspense, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api, ApiError, type AuthState, type Me } from './api'
+import { setTitleOrder } from './titles'
 import { t } from './i18n'
 import { hydrate } from './userPrefs'
 import { offlineState, startOffline } from './offline'
@@ -60,6 +61,7 @@ export { Center, Brand }
 export function AuthGate({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
   const state = useQuery({ queryKey: ['auth'], queryFn: () => api.get<AuthState>('api/auth/state'), staleTime: 60_000 })
+  setTitleOrder(state.data?.ui.titles)
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('api/me'), enabled: !!state.data?.signedIn, staleTime: 300_000 })
 
   useEffect(() => {

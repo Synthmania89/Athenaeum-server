@@ -78,14 +78,14 @@ function Row({ k, whole, onOpen }: { k: Kept; whole?: boolean; onOpen?: () => vo
   const item = k.info!.item, i = item.card, square = isSquare(item.kind)
   const place = placeOf(i.id)?.progress ?? i.progress
   const share = place?.finished ? 1 : place?.percent ?? 0
-  const label = i.title === item.seriesName && i.number == null ? null : itemLabel(i)
+  const label = itemLabel(i, { series: item.seriesName, kind: item.kind, alone: item.alone, here: !!onOpen && !whole })
   return (
     <li className="flex items-center gap-4 p-3 sm:p-4">
       <button onClick={onOpen} disabled={!onOpen} className={`card-img shrink-0 ${square ? 'w-16' : 'w-12'} ${binding(square, item.kind)}`} style={{ aspectRatio: square ? '1' : '2 / 3' }} tabIndex={-1} aria-hidden>
         <Img k={i.cover ?? item.seriesCover} hash={i.blurhash} width={800} title="" className="h-full w-full" />
       </button>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold leading-snug [overflow-wrap:anywhere]">{onOpen && !whole ? label ?? item.seriesName : label && label !== item.seriesName ? `${item.seriesName} · ${label}` : item.seriesName}</p>
+        <p className="font-semibold leading-snug [overflow-wrap:anywhere]">{item.kind === 'podcast' && (whole || !onOpen) ? `${item.seriesName} · ${label}` : label}</p>
         <p className="mt-0.5 text-sm text-dim">{k.state === 'error' ? <span className="text-red-400">{t(WRONG[k.error ?? ''] ?? 'Le téléchargement a échoué.')}</span>
           : k.state === 'done' ? [item.authors?.split(',')[0], i.duration > 0 ? formatHours(i.duration) : null, size(k.bytes)].filter(Boolean).join(', ')
           : k.state === 'running' ? `${Math.floor(k.share * 100)} %` : t('En attente')}</p>

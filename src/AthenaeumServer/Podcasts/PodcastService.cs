@@ -242,7 +242,7 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
             if (MetadataService.ParseIds(item.Series!.ProviderIds).GetValueOrDefault("rss") != feed.Url) await metadata.ApplySeriesAsync(item.SeriesId, "rss", feed.Url, ct);
             // "Night Owls: the show" cannot be the name of a folder on Windows: the show gets its own spelling back.
             if (NameParser.Normalize(item.Series.Name) == NameParser.Normalize(feed.Title))
-                await db.Series.Where(s => s.Id == item.SeriesId && !s.LockedFields.Contains("name")).ExecuteUpdateAsync(u => u.SetProperty(s => s.Name, feed.Title), ct);
+                await db.Series.Where(s => s.Id == item.SeriesId && !s.Custom && !s.LockedFields.Contains("name")).ExecuteUpdateAsync(u => u.SetProperty(s => s.Name, feed.Title), ct);
         }
         // Newest first, as in the scanner: the dates may have changed.
         foreach (var series in loose.Where(e => e.ItemId != null).Select(e => db.Items.Local.FirstOrDefault(i => i.Id == e.ItemId)?.SeriesId).OfType<int>().Distinct())

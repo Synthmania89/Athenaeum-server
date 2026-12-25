@@ -224,7 +224,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const state = () => {
       const l = latest.current, a = audio.current
       return {
-        itemId: l.item?.card.id ?? null, seriesId: l.item?.card.seriesId ?? null, title: l.item ? itemLabel(l.item.card) : null,
+        itemId: l.item?.card.id ?? null, seriesId: l.item?.card.seriesId ?? null, title: l.item ? itemLabel(l.item.card, { series: l.item.seriesName, kind: l.item.kind, alone: l.item.alone }) : null,
         playing: l.playing, position: (l.tracks[l.track]?.offset ?? 0) + (a?.currentTime ?? 0), duration: l.total, rate: l.rate, volume: l.volume,
         chapters: l.item?.chapters ?? [], kind: l.item?.kind ?? null,
       }
@@ -266,7 +266,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!('mediaSession' in navigator)) return
     navigator.mediaSession.metadata = item && new MediaMetadata({
-      title: itemLabel(item.card), artist: item.authors ?? '', album: item.seriesName,
+      title: itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone }), artist: item.authors ?? '', album: item.seriesName,
       artwork: item.card.cover ?? item.seriesCover ? [{ src: new URL(img(item.card.cover ?? item.seriesCover, 800)!, document.baseURI).href, sizes: '800x800' }] : [],
     })
   }, [item])
@@ -312,7 +312,7 @@ export function PlayerBar() {
               {(item.card.cover ?? item.seriesCover) && <img src={img(item.card.cover ?? item.seriesCover, 200)} alt="" className="h-full w-full object-cover" />}
             </Link>
             <div className="min-w-0 flex-1 sm:max-w-[16rem]">
-              <div className="truncate font-semibold leading-snug">{itemLabel(item.card)}</div>
+              <div className="truncate font-semibold leading-snug">{itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone })}</div>
               <div className="truncate text-xs text-dim">{chapter?.title ?? item.seriesName}</div>
             </div>
             <div className="flex items-center gap-1">

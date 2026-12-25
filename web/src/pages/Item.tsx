@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw, PencilLine } from 'lucide-react'
 import { useState } from 'react'
-import { api, fileUrl, formatDuration, formatHours, isSquare, itemLabel, type Role } from '../api'
+import { api, fileUrl, formatDuration, formatHours, isSquare, type Role } from '../api'
 import { useMe } from '../auth'
 import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
@@ -18,13 +18,13 @@ import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
 import type { DetailInfo } from '../ext'
+import { shelfName, titleParts } from '../titles'
+import { Title } from '../components/Title'
 import { useInLibrary } from '../here'
 import { binding } from '../components/Cards'
 import { locale, t, tn } from '../i18n'
 import { freshItem } from '../progress'
 import { KeepButton } from './Kept'
-
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 export function ItemPage() {
   const { id } = useParams({ strict: false }) as { id: string }
@@ -40,6 +40,7 @@ export function ItemPage() {
   if (isLoading || !d) return <div className="pt-24"><Spinner /></div>
 
   const i = d.card
+  const parts = titleParts(i, { series: d.seriesName, kind: d.kind, alone: d.alone }), name = parts.map(p => p.before + p.text).join('')
   const makers: [Role, string | null][] = [[d.kind === 'podcast' ? 'host' : 'author', d.authors], ['artist', d.artists], ['narrator', d.narrators], ['guest', d.guests]]
   const detail: DetailInfo = { ...d, type: 'item', id: i.id }
   const square = isSquare(d.kind)
@@ -66,9 +67,8 @@ export function ItemPage() {
             </div>
           </div>
           <div className="min-w-0 flex-1 pb-1 text-center md:text-start">
-            <Link to="/series/$id" params={{ id: String(i.seriesId) }} className="inline-flex items-center gap-1 text-[.95rem] font-semibold text-accent hover:underline"><ChevronLeft size={16} className="flip" />{d.seriesName}</Link>
-            <h1 className="mt-1.5 text-[1.8rem] font-extrabold leading-[1.12] tracking-[-.02em] sm:text-5xl">{itemLabel(i)}</h1>
-            {d.saga && !sameName(d.saga, d.seriesName) && <div className="mt-1.5 text-dim">{d.sagaNumber != null ? t('{series}, livre {n}', { series: d.saga, n: d.sagaNumber }) : d.saga}</div>}
+            <Link to="/series/$id" params={{ id: String(i.seriesId) }} className="inline-flex items-center gap-1 text-[.95rem] font-semibold text-accent hover:underline"><ChevronLeft size={16} className="flip" />{d.kind !== 'podcast' && parts.some(p => p.part === 'saga' && p.text === shelfName(d.seriesName, d.kind)) ? t('Voir la série') : d.seriesName}</Link>
+            <h1 className={`mt-1.5 text-balance font-extrabold leading-[1.12] tracking-[-.02em] ${name.length > 44 ? 'text-[1.55rem] sm:text-[2.6rem]' : 'text-[1.8rem] sm:text-5xl'}`}><Title parts={parts} /></h1>
             <div className="facts mt-3.5 justify-center md:justify-start">
               {i.year && <span>{i.year}</span>}
               <Rating value={d.rating} about={about} kind={d.kind} />
@@ -77,6 +77,7 @@ export function ItemPage() {
               <span className="uppercase">{i.format === 'imageFolder' ? t('images') : i.format === 'archive' ? d.path.split('.').pop() : i.format}</span>
               <span>{(d.size / 1048576).toFixed(d.size > 1073741824 ? 0 : 1)} {t('Mo')}</span>
               {pct > 0 && <span className="font-semibold text-accent">{i.progress?.finished ? t('Terminé') : `${Math.round(pct * 100)} %`}</span>}
+              {d.custom && <span title={t('Modifiée à la main : les scans et les recherches automatiques n\'y touchent pas.')} className="flex items-center gap-1.5 text-accent"><PencilLine size={14} />{t('Personnalisée')}</span>}
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {/* With a linked book, play and resume open it too; "audio only" stays one click away. */}

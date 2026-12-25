@@ -303,6 +303,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<bool>("CoverLocked")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Custom")
+                        .HasColumnType("INTEGER");
+
                     b.Property<double>("Duration")
                         .HasColumnType("REAL");
 
@@ -843,6 +846,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("CoverLocked")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Custom")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("FolderPath")

@@ -42,7 +42,7 @@ public record FoundAt(string Provider, string ExternalId, string? Url);
 /// Known ids are always used before any search, so a refresh never drifts to another entry.
 /// </summary>
 public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<IMetadataProvider> builtIn, CustomProviderRegistry custom, RssPodcastProvider rss,
-    SettingsService settings, IPluginSettings pluginSettings, ImageService images, IHttpClientFactory http, ILogger<MetadataService> log) : BackgroundService
+    SettingsService settings, IPluginSettings pluginSettings, ImageService images, IHttpClientFactory http, Scanning.LibraryScanner scanner, ILogger<MetadataService> log) : BackgroundService
 {
     private readonly Channel<(int LibraryId, RefreshMode Mode, bool Images)> _queue = Channel.CreateUnbounded<(int, RefreshMode, bool)>();
     private readonly ConcurrentDictionary<int, byte> _pending = new();
@@ -308,6 +308,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         MetadataContext.Fresh.Value = mode == RefreshMode.ReplaceAll;
         if (PerItem(s.Library.Kind))
         {
+            // Those that were changed by hand keep what they say: they are asked for one by one, on their own page.
             foreach (var i in await db.Items.Where(x => x.SeriesId == id).OrderBy(x => x.SortKey).ToListAsync(ct))
             {
                 i.Series = s;
@@ -358,31 +359,69 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     }
 
     /// <summary>Forgets online data; the next scan rebuilds the fields from the files.</summary>
-    public async Task ResetSeriesAsync(int id, CancellationToken ct)
+    /// <summary>
+    /// "Start again": what was written by hand, what was found and what was chosen are forgotten, the files are read as if they had just come, and the
+    /// sources are asked again when the library asks them. Of a series, its books come along when somebody wants them to, and always when there is only one.
+    /// </summary>
+    public async Task<bool> ResetAsync(bool ofItem, int id, bool books, CancellationToken ct)
     {
-        await using var db = await dbf.CreateDbContextAsync(ct);
-        await db.Series.Where(s => s.Id == id).ExecuteUpdateAsync(u => u
-            .SetProperty(s => s.ProviderIds, "{}").SetProperty(s => s.MetadataFetchedAt, (DateTime?)null).SetProperty(s => s.MetadataCheckedAt, (DateTime?)null)
-            .SetProperty(s => s.BackdropKey, (string?)null).SetProperty(s => s.BackdropBlurhash, (string?)null).SetProperty(s => s.BackdropSource, (string?)null)
-            .SetProperty(s => s.BackdropCheckedAt, (DateTime?)null).SetProperty(s => s.Rating, (double?)null).SetProperty(s => s.RatingCheckedAt, (DateTime?)null)
-            .SetProperty(s => s.Origin, (string?)null).SetProperty(s => s.LongStrip, (bool?)null)
-            .SetProperty(s => s.BannerKey, (string?)null).SetProperty(s => s.PosterKey, (string?)null).SetProperty(s => s.Sources, "{}")
-            .SetProperty(s => s.CoverLocked, false).SetProperty(s => s.Summary, (string?)null), ct);
+        List<int> items; int series; bool look, page, only;
+        await using (var db = await dbf.CreateDbContextAsync(ct))
+        {
+            var i = ofItem ? await db.Items.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct) : null;
+            var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == (ofItem ? i == null ? 0 : i.SeriesId : id), ct);
+            if (s?.Library == null) return false;
+            var all = await db.Items.Where(x => x.SeriesId == s.Id).Select(x => x.Id).ToListAsync(ct);
+            (series, look, page) = (s.Id, s.Library.FetchMetadata, !ofItem || all.Count == 1);
+            items = ofItem ? [id] : books || all.Count == 1 ? all : [];
+            only = page && items.Count == 0 && PerItem(s.Library.Kind);
+            foreach (var some in items.Chunk(500)) await ForgetItemsAsync(db, some, ct);
+            if (page) await ForgetSeriesAsync(db, series, await FolderName(db, s, ct),
+                // The address of a feed is not something that was found: it is where the show comes from.
+                ParseIds(s.ProviderIds).TryGetValue("rss", out var feed) ? JsonSerializer.Serialize(new Dictionary<string, string> { ["rss"] = feed }) : "{}", ct);
+        }
+        await scanner.ReadAgainAsync(series, items, ct);
+        if (look) Later(series, Speaking(async t => { if (only) await RefreshSagaAsync(series, t); else if (page) await RefreshSeriesAsync(series, RefreshMode.Missing, false, t); else await RefreshItemAsync(id, RefreshMode.Missing, false, t); }));
+        return true;
     }
 
-    public async Task ResetItemAsync(int id, CancellationToken ct)
+    /// <summary>The page of a series of books, and not its books.</summary>
+    private async Task RefreshSagaAsync(int id, CancellationToken ct)
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
-        var i = await db.Items.FindAsync([id], ct);
-        if (i == null) return;
-        i.ProviderIds = JsonSerializer.Serialize(ParseIds(i.ProviderIds).Where(kv => kv.Key == "isbn").ToDictionary());
-        i.MetadataFetchedAt = null;
-        i.MetadataCheckedAt = null;
-        i.CoverLocked = false;
-        i.Sources = "{}";
-        (i.Saga, i.SagaNumber, i.WorkId) = (null, null, null);
-        i.Signature = "";   // forces the next scan to read the file again
-        await db.SaveChangesAsync(ct);
+        if (await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct) is not { Library: not null } s) return;
+        UseLanguageOf(s.Library);
+        await MatchSagaAsync(db, s, s.Library, false, false, ct);
+        await SaveAroundAsync(db, ct);
+    }
+
+    private static async Task ForgetSeriesAsync(AppDb db, int id, string name, string ids, CancellationToken ct) => await db.Series.Where(s => s.Id == id).ExecuteUpdateAsync(u => u
+        .SetProperty(s => s.Custom, false).SetProperty(s => s.LockedFields, "").SetProperty(s => s.Name, name).SetProperty(s => s.SortName, NameParser.SortName(name)).SetProperty(s => s.OriginalName, (string?)null)
+        .SetProperty(s => s.ProviderIds, ids).SetProperty(s => s.MetadataFetchedAt, (DateTime?)null).SetProperty(s => s.MetadataCheckedAt, (DateTime?)null)
+        .SetProperty(s => s.BackdropKey, (string?)null).SetProperty(s => s.BackdropBlurhash, (string?)null).SetProperty(s => s.BackdropSource, (string?)null)
+        .SetProperty(s => s.BackdropCheckedAt, (DateTime?)null).SetProperty(s => s.Rating, (double?)null).SetProperty(s => s.RatingCheckedAt, (DateTime?)null)
+        .SetProperty(s => s.Origin, (string?)null).SetProperty(s => s.LongStrip, (bool?)null).SetProperty(s => s.ReadingMode, (string?)null)
+        .SetProperty(s => s.Authors, (string?)null).SetProperty(s => s.Artists, (string?)null).SetProperty(s => s.Narrators, (string?)null).SetProperty(s => s.Genres, (string?)null).SetProperty(s => s.Tags, (string?)null)
+        .SetProperty(s => s.Publisher, (string?)null).SetProperty(s => s.Language, (string?)null).SetProperty(s => s.Year, (int?)null).SetProperty(s => s.Status, (string?)null).SetProperty(s => s.AgeRating, (string?)null)
+        .SetProperty(s => s.BannerKey, (string?)null).SetProperty(s => s.PosterKey, (string?)null).SetProperty(s => s.Sources, "{}").SetProperty(s => s.Indexed, false)
+        .SetProperty(s => s.CoverLocked, false).SetProperty(s => s.Summary, (string?)null), ct);
+
+    /// <summary>What the file says comes back when it is read. The number of a file (its ISBN, its ASIN) is in the file.</summary>
+    private static async Task ForgetItemsAsync(AppDb db, int[] ids, CancellationToken ct) => await db.Items.Where(i => ids.Contains(i.Id)).ExecuteUpdateAsync(u => u
+        .SetProperty(i => i.Custom, false).SetProperty(i => i.LockedFields, "").SetProperty(i => i.ProviderIds, "{}").SetProperty(i => i.MetadataFetchedAt, (DateTime?)null).SetProperty(i => i.MetadataCheckedAt, (DateTime?)null)
+        .SetProperty(i => i.Summary, (string?)null).SetProperty(i => i.Genres, (string?)null).SetProperty(i => i.Tags, (string?)null).SetProperty(i => i.AgeRating, (string?)null).SetProperty(i => i.Rating, (double?)null).SetProperty(i => i.RatingCheckedAt, (DateTime?)null)
+        .SetProperty(i => i.Authors, (string?)null).SetProperty(i => i.Artists, (string?)null).SetProperty(i => i.Narrators, (string?)null).SetProperty(i => i.Guests, (string?)null).SetProperty(i => i.Publisher, (string?)null)
+        .SetProperty(i => i.Saga, (string?)null).SetProperty(i => i.SagaNumber, (double?)null).SetProperty(i => i.WorkId, (int?)null).SetProperty(i => i.Sources, "{}").SetProperty(i => i.CoverLocked, false).SetProperty(i => i.Indexed, false)
+        .SetProperty(i => i.Signature, ""), ct);
+
+    /// <summary>The name it had when it came: that of its folder, or of its only file.</summary>
+    private static async Task<string> FolderName(AppDb db, Series s, CancellationToken ct)
+    {
+        if (s.GroupKey.StartsWith("dir:") && NameParser.CleanSeriesName(s.GroupKey[(Math.Max(s.GroupKey.LastIndexOf('/'), 3) + 1)..]) is { Length: > 0 } folder) return folder;
+        if (await db.Items.AsNoTracking().Where(i => i.SeriesId == s.Id).Select(i => i.FileName).FirstOrDefaultAsync(ct) is not { } file) return s.Name;
+        var stem = Path.GetExtension(file).Length is > 1 and <= 5 ? Path.GetFileNameWithoutExtension(file) : file;
+        if (s.GroupKey.StartsWith("name:") && NameParser.ParseRootName(stem, s.Library!.Kind)?.Series is { } root) return root;
+        return s.GroupKey.StartsWith("file:") && NameParser.CleanSeriesName(stem) is { Length: > 0 } name ? name : s.Name;
     }
 
     // ================================================================== images
@@ -648,7 +687,15 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     private async Task<bool> MatchSeries(AppDb db, Series s, Library lib, RefreshMode mode, bool replaceImages, CancellationToken ct)
     {
         var order = ProvidersFor(lib);
-        var hit = await FindByIds(order, ParseIds(s.ProviderIds), ct);
+        var stays = ByHand.Stays(s);
+        var (hit, same) = await ByNumberAsync(order, ParseIds(s.ProviderIds), s.MetadataFetchedAt != null, stays, ct);
+        if (same)
+        {
+            s.MetadataCheckedAt = Checked(false, order);
+            await db.SaveChangesAsync(ct);
+            if (lib.Kind == LibraryKind.Podcast) await RefreshEpisodes(db, s, mode, replaceImages, ct);
+            return true;
+        }
         if (hit == null)
             foreach (var title in SeriesTitles(s, lib))
             {
@@ -658,7 +705,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         s.MetadataCheckedAt = Checked(false, order);
         if (hit is not { } h) { await db.SaveChangesAsync(ct); return false; }
 
-        var fill = mode == RefreshMode.Missing && s.MetadataFetchedAt != null;
+        var fill = stays || (mode == RefreshMode.Missing && s.MetadataFetchedAt != null);
         var cover = WantsCover(s, fill, replaceImages);
         await ApplyToSeries(db, s, h.Result, fill, replaceImages, ct);
         if (settings.GetBool("metadata.aggregate")) await AggregateSeries(db, s, h.Provider, h.Result, ct);
@@ -675,7 +722,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var order = ProvidersFor(lib);
         var ids = ParseIds(i.ProviderIds);
         UseRecordingOf(i);
-        var hit = await FindByIds(order, ids, ct);
+        var stays = ByHand.Stays(i);
+        var (hit, same) = await ByNumberAsync(order, ids, i.MetadataFetchedAt != null, stays, ct);
+        if (same) { i.MetadataCheckedAt = Checked(false, order); return true; }
         var q = ItemQuery(i, i.Series!, lib);
         if (hit == null && q.Isbn != null) hit = await FindBySearch(order, q, ct);           // ISBN search is exact
         if (hit == null)
@@ -685,7 +734,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (hit is not { } h) return false;
 
         // Files with their own metadata (metadata.json, OPF, ComicInfo) keep it on the first match when the library prefers local metadata.
-        var fill = mode == RefreshMode.Missing && (i.MetadataFetchedAt != null || (lib.UseLocalMetadata && i.Summary != null));
+        var fill = stays || (mode == RefreshMode.Missing && (i.MetadataFetchedAt != null || (lib.UseLocalMetadata && i.Summary != null)));
         var cover = !Locks(i.LockedFields).Contains("cover") && (replaceImages || i.CoverKey == null);
         await ApplyToItem(db, i, h.Result, fill, replaceImages, ct);
         await NameAuthorAsync(i, lib, 2, ct);
@@ -759,6 +808,23 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         static HashSet<string> Words(string? s) => NameParser.Normalize(s).Split(' ').Where(w => w.Length > 2 && w.All(c => c is >= 'a' and <= 'z')).ToHashSet();
         var x = Words(a); var y = Words(b);
         return x.Count == 0 || y.Count == 0 ? null : x.Overlaps(y);
+    }
+
+    /// <summary>
+    /// The entry that is already known. Same: nothing came, and it stays what it is. A source that has its number did not answer, or the pass goes over a whole
+    /// library: nothing is looked for by its name then, or a book that was found long ago would become another one because of a bad evening somewhere.
+    /// </summary>
+    private async Task<((IMetadataProvider Provider, MetadataResult Result)? Hit, bool Same)> ByNumberAsync(List<IMetadataProvider> order, Dictionary<string, string> ids, bool found, bool stays, CancellationToken ct)
+    {
+        var (before, missed) = (MetadataContext.Missed.Value, new System.Runtime.CompilerServices.StrongBox<bool>());
+        MetadataContext.Missed.Value = missed;
+        try
+        {
+            if (await FindByIds(order, ids, ct) is { } hit) return (hit, false);
+            var known = order.Any(p => ids.ContainsKey(p.Key));
+            return (null, found && (stays || (known && (missed.Value || ByHand.Now == null))));
+        }
+        finally { MetadataContext.Missed.Value = before; }
     }
 
     private async Task<(IMetadataProvider Provider, MetadataResult Result)?> FindByIds(List<IMetadataProvider> order, Dictionary<string, string> ids, CancellationToken ct)
@@ -979,7 +1045,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         // Book providers give the edition date (Audible: the audiobook's release); a year from the files is the better one.
         if (r.Year != null && !locked.Contains("year") && i.Year == null) i.Year = r.Year;
         if (r.OtherIds.GetValueOrDefault("isbn") is { } isbn && Can("isbn", i.Isbn)) i.Isbn = Isbn.Clean(isbn) ?? isbn;
-        if (r.InSeries.FirstOrDefault(x => x.Name.Length > 1) is { } place && Can("saga", i.Saga)) (i.Saga, i.SagaNumber) = (place.Name.Trim(), place.Number);
+        if (PlaceOf(r, i.Series) is { } place && Can("saga", i.Saga)) (i.Saga, i.SagaNumber) = (await SpellingAsync(db, place.Name.Trim(), i, ct), place.Number);
         // The first one knew the name of the series but not the number of the book.
         else if (i.Saga != null && i.SagaNumber == null && !locked.Contains("saga") && r.InSeries.FirstOrDefault(x => x.Number != null && SameSaga(x.Name, i.Saga)) is { } same) i.SagaNumber = same.Number;
 
@@ -997,9 +1063,34 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             if (NoBanner(s) && i.MetadataFetchedAt == null) s.BackdropCheckedAt = null;
         }
         i.Sources = origins.ToString();
+        if (PerItem(kind)) Titles.Tidy(i);
         i.ProviderIds = AddIds(i.ProviderIds, r);
         i.MetadataFetchedAt = DateTime.UtcNow;
     }
+
+    /// <summary>"Farseer", "Farseer Trilogy" and "The Farseer Trilogy": every source has its own way to write it. The one that is here already wins, or that of the folder.</summary>
+    private static async Task<string> SpellingAsync(AppDb db, string name, Item i, CancellationToken ct)
+    {
+        if (SagaKey(name) is not { Length: > 1 } key) return name;
+        var said = await db.Items.AsNoTracking().Where(x => x.Saga != null && x.Id != i.Id && x.Series!.Library!.Kind != LibraryKind.Comic && x.Series.Library.Kind != LibraryKind.Manga)
+            .GroupBy(x => new { x.Saga, x.Authors }).Select(g => new { Name = g.Key.Saga!, g.Key.Authors, Books = g.Count(), Hand = g.Any(x => x.Custom) }).ToListAsync(ct);
+        if (said.Where(x => SagaKey(x.Name) == key && SameAuthor(x.Authors, i.Authors) != false).OrderByDescending(x => x.Hand).ThenByDescending(x => x.Books).ThenByDescending(x => x.Name.Length).FirstOrDefault() is { } here) return here.Name;
+        return i.Series is { ItemCount: > 1 } folder && Titles.Shelf(folder.Name) is var shelf && SagaKey(shelf) == key ? shelf : name;
+    }
+
+    /// <summary>
+    /// The series of books it is put in. A source may name two, a trilogy and the world it takes place in: in a folder that is called after the world, the
+    /// trilogy says more. The first one otherwise, which is the main one.
+    /// </summary>
+    private static SeriesPlace? PlaceOf(MetadataResult r, Series? folder)
+    {
+        var places = r.InSeries.Where(x => x.Name.Trim().Length > 1).ToList();
+        if (places.Count < 2 || folder == null || !SameSaga(places[0].Name, folder.Name) || Trilogy().IsMatch(places[0].Name)) return places.FirstOrDefault();
+        return places.Skip(1).FirstOrDefault(x => x.Number != null && Trilogy().IsMatch(x.Name)) ?? places[0];
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(trilog\w*|duolog\w*|dilog\w*|tetralog\w*|quadrilog\w*|pentalog\w*|quartet|quintet|cycle|chronicles?|chroniques?|saga|трилогия|цикл)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    internal static partial System.Text.RegularExpressions.Regex Trilogy();
 
     /// <summary>"The Dune Chronicles" and "Dune" are one series of books.</summary>
     public static bool SameSaga(string a, string b) => SagaKey(a) is { Length: > 0 } x && x == SagaKey(b);
@@ -1051,6 +1142,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         {
             s.CoverKey = i.CoverKey; s.CoverBlurhash = i.CoverBlurhash; s.CoverAspect = i.CoverAspect;
         }
+        if (count == 1 && s.Library != null) s.SortName = Titles.Sort(s, i, s.Library.Kind, Titles.Order(settings.Get(Titles.Setting)));
         s.UpdatedAt = DateTime.UtcNow;
     }
 
@@ -1081,7 +1173,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     internal static string AddIds(string json, MetadataResult r)
     {
         var ids = ParseIds(json);
-        ids[r.Provider] = r.ExternalId;
+        // A number that is there stays, unless somebody asked for this very one.
+        if (ByHand.Now != null || !ids.TryGetValue(r.Provider, out var has) || string.IsNullOrWhiteSpace(has)) ids[r.Provider] = r.ExternalId;
         foreach (var (k, v) in r.OtherIds) ids.TryAdd(k, v);
         return JsonSerializer.Serialize(ids);
     }
@@ -1136,7 +1229,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     private async Task<MetadataResult?> SafeGet(IMetadataProvider p, string id, CancellationToken ct)
     {
         try { return await p.GetAsync(id, ct); }
-        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "{Provider} lookup of {Id} failed", p.Key, id); return null; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "{Provider} lookup of {Id} failed", p.Key, id); MetadataContext.Miss(); return null; }
     }
 
     private async Task<IReadOnlyList<MetadataCandidate>> SafeSearch(IMetadataProvider p, MetadataQuery q, CancellationToken ct)

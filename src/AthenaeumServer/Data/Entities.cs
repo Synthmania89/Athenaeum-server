@@ -102,6 +102,8 @@ public class Series
     public bool CoverLocked { get; set; }
     /// <summary>Comma separated field names the scanner and providers must not overwrite.</summary>
     public string LockedFields { get; set; } = "";
+    /// <summary>An administrator changed something here: from then on, no scan and no source touches it, until somebody asks for it. See <see cref="AppDb"/>.</summary>
+    public bool Custom { get; set; }
     /// <summary>JSON object: provider name to external id.</summary>
     public string ProviderIds { get; set; } = "{}";
     public int ItemCount { get; set; }
@@ -170,6 +172,8 @@ public class Item
     public bool CoverLocked { get; set; }
     public DateTime? MetadataFetchedAt { get; set; }
     public DateTime? MetadataCheckedAt { get; set; }
+    /// <summary>As <see cref="Series.Custom"/>.</summary>
+    public bool Custom { get; set; }
     /// <summary>The series of books it belongs to when a source says so ("Dune", 2): not the folder it is in, which is <see cref="Series"/>.</summary>
     public string? Saga { get; set; }
     public double? SagaNumber { get; set; }

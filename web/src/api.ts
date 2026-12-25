@@ -16,8 +16,10 @@ export interface SeriesCard {
   id: number; libraryId: number; name: string; cover: string | null; blurhash: string | null; aspect: number; itemCount: number; year: number | null; authors: string | null; addedAt: string; updatedAt: string; readPercent: number
   kind?: LibraryKind | null; genres?: string | null; language?: string | null; status?: string | null; ageRating?: string | null; rating?: number | null
   totalPages?: number; totalDuration?: number; finished?: number; formats?: string[] | null; origin?: DrawnType | null
+  /** The only book there is in it, when it belongs to a series of books. */
+  only?: Pick<ItemCard, 'title' | 'fileName' | 'number' | 'numberKind' | 'numberLabel' | 'isSpecial' | 'saga' | 'sagaNumber'> | null
 }
-export interface ItemCard { id: number; seriesId: number; format: ItemFormat; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
+export interface ItemCard { id: number; seriesId: number; format: ItemFormat; saga?: string | null; sagaNumber?: number | null; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
 /** An episode in the list of its show. */
 export interface Episode { item: ItemCard; summary: string | null; publishedAt: string | null; rating: number | null; people: { id: number | null; name: string; role: Role; portrait: string | null; blurhash: string | null }[] }
 export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind; publishedAt?: string | null; seriesCover?: string | null; alone?: boolean }
@@ -39,6 +41,8 @@ export interface SeriesDetail {
   artists: string | null
   /** The address of the music of the page. */
   theme: string | null
+  /** Changed by an administrator: the scans and the sources leave it alone. */
+  custom: boolean
 }
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
@@ -52,6 +56,10 @@ export interface ItemDetail {
   artists: string | null; guests: string | null; theme: string | null
   /** The summary is that of the series: this one has none of its own. */
   seriesSummary: boolean
+  /** Changed by an administrator: the scans and the sources leave it alone. */
+  custom: boolean
+  /** The only book of its series. */
+  alone: boolean
 }
 /** A book of a saga, and the one of the library that it is. */
 export interface SagaVolume { number: number | null; title: string; year: number | null; itemId: number | null }
@@ -60,7 +68,7 @@ export interface Companion { card: ItemCard; seriesName: string; libraryName: st
 export interface LinkCandidate { item: Companion; score: number; linked: boolean; linkedTo: number | null }
 export interface Spotlight { id: number; libraryId: number; name: string; summary: string | null; year: number | null; genres: string | null; rating: number | null; authors: string | null; cover: string | null; coverBlurhash: string | null; coverAspect: number; backdrop: string | null; backdropBlurhash: string | null; itemCount: number; kind: LibraryKind; banner: string | null; poster: string | null
   /** The very book or episode this is about; the texts and the cover are then its own. */
-  item: ItemCard | null; publishedAt: string | null }
+  item: ItemCard | null; publishedAt: string | null; only?: SeriesCard['only'] }
 export interface PagedSeries { total: number; items: SeriesCard[] }
 export interface Home {
   spotlight: Spotlight[]
@@ -71,7 +79,7 @@ export interface Home {
   libraries: { library: { id: number; name: string; kind: LibraryKind }; recentlyAdded: SeriesCard[]; releases: ContinueEntry[] }[]
 }
 export interface Me { id: number; name: string; role: string; isAdmin: boolean; avatar: string | null; local: boolean; preferences: { hiddenLibraries: number[]; theme: string | null; font: string | null; language: string | null; reader: Record<string, string> } }
-export interface AuthState { quick?: boolean; setupRequired: boolean; signedIn: boolean; user: { id: number; name: string; isAdmin: boolean } | null; siteName: string; version: string; ui: { font: string; theme: string; logo?: string; css: string | null }; portal: { url: string; name: string } | null }
+export interface AuthState { quick?: boolean; setupRequired: boolean; signedIn: boolean; user: { id: number; name: string; isAdmin: boolean } | null; siteName: string; version: string; ui: { font: string; theme: string; logo?: string; css: string | null; titles?: string[] }; portal: { url: string; name: string } | null }
 export interface Candidate { provider: string; externalId: string; title: string; year: number | null; author: string | null; coverUrl: string | null; description: string | null; url: string | null; score: number
   /** The same book at other sources. */
   also: { provider: string; externalId: string; url: string | null }[] }
@@ -162,14 +170,7 @@ export function formatHours(seconds: number) {
   return h > 0 ? t('{h} h {m}', { h, m: String(m).padStart(2, '0') }) : t('{n} min', { n: m })
 }
 
-export function itemLabel(i: Pick<ItemCard, 'number' | 'numberKind' | 'numberLabel' | 'title' | 'fileName' | 'isSpecial'>) {
-  const n = i.numberLabel ?? (i.number != null ? String(i.number) : null)
-  const prefix = n == null ? null : i.numberKind === 'chapter' ? t('Chapitre {n}', { n }) : i.numberKind === 'episode' ? t('Épisode {n}', { n }) : i.numberKind === 'issue' ? `#${n}` : t('Tome {n}', { n })
-  // "#1169 - Elon Musk" has its number already.
-  if (i.title && n && i.numberKind === 'episode' && new RegExp(`(^|\\D)0*${n.replace('.', '\\.')}(\\D|$)`).test(i.title)) return i.title
-  if (prefix && i.title) return `${prefix} · ${i.title}`
-  return prefix ?? i.title ?? i.fileName
-}
+export { itemLabel } from './titles'
 
 const KIND_LABELS: Record<LibraryKind, string> = {
   comic: 'BD / Comics', manga: 'Mangas', book: 'Livres', audiobook: 'Livres audio', podcast: 'Podcasts',

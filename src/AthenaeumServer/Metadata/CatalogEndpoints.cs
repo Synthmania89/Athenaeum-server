@@ -65,7 +65,7 @@ public static class CatalogEndpoints
                 role = g.Key,
                 books = g.Where(c => c.ItemId != null && items.ContainsKey(c.ItemId.Value)).Select(c => items[c.ItemId!.Value]).DistinctBy(i => i.Id)
                     .OrderBy(i => i.Saga ?? i.Series!.SortName).ThenBy(i => i.SagaNumber).ThenBy(i => i.SortKey).Take(200)
-                    .Select(i => new ContinueDto(Map.Card(i, progress.GetValueOrDefault(i.Id)), i.Series!.Name, i.LibraryId, series[i.SeriesId].Library!.Kind)).ToList(),
+                    .Select(i => new ContinueDto(Map.Card(i, progress.GetValueOrDefault(i.Id)), i.Series!.Name, i.LibraryId, series[i.SeriesId].Library!.Kind) { Alone = i.Series.ItemCount == 1 }).ToList(),
                 series = g.Where(c => c.ItemId == null).Select(c => cards.GetValueOrDefault(c.SeriesId)).OfType<SeriesCardDto>().DistinctBy(c => c.Id).OrderBy(c => c.Name).ToList(),
             }).ToList();
             var art = p.PortraitKey == null ? null : await db.Artworks.AsNoTracking().FirstOrDefaultAsync(a => a.Key == p.PortraitKey, ct);
@@ -278,7 +278,7 @@ public static class CatalogEndpoints
         {
             var ids = list.Select(x => x.Id).ToList();
             var progress = await db.Progress.AsNoTracking().Where(p => p.UserId == uid && ids.Contains(p.ItemId)).ToDictionaryAsync(p => p.ItemId, ct);
-            return list.Select(x => new ContinueDto(Map.Card(x, progress.GetValueOrDefault(x.Id)), x.Series!.Name, x.LibraryId, x.Series.Library!.Kind)).ToList();
+            return list.Select(x => new ContinueDto(Map.Card(x, progress.GetValueOrDefault(x.Id)), x.Series!.Name, x.LibraryId, x.Series.Library!.Kind) { Alone = x.Series.ItemCount == 1 }).ToList();
         }
         if (i != null && !string.IsNullOrWhiteSpace(i.Saga))
         {

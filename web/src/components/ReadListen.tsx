@@ -81,7 +81,7 @@ export function LinkDialog({ item, onClose }: { item: Pick<ItemDetail, 'card' | 
                 <button disabled={busy != null} onClick={() => void pick(c)} className={`flex w-full items-center gap-3 rounded-lg p-2 text-start hover:bg-fg/8 ${c.linked ? 'bg-accent-soft' : ''}`}>
                   <span className="h-14 w-10 shrink-0 overflow-hidden rounded bg-well"><Img k={c.item.card.cover} hash={c.item.card.blurhash} width={200} className="h-full w-full" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{itemLabel(c.item.card)}</span>
+                    <span className="block truncate text-sm font-semibold">{itemLabel(c.item.card, { series: c.item.seriesName, kind: c.item.kind })}</span>
                     <span className="block truncate text-xs text-dim">{[c.item.seriesName !== c.item.card.title ? c.item.seriesName : null, c.item.authors].filter(Boolean).join(' · ')}</span>
                     <span className="block truncate text-xs text-dim">{[c.item.libraryName, formatOf(c.item), c.linkedTo ? t('déjà associé à un autre livre') : null].filter(Boolean).join(' · ')}</span>
                   </span>
@@ -123,7 +123,7 @@ export function CompanionSection({ item, companions }: { item: Pick<ItemDetail, 
                   <Img k={c.card.cover} hash={c.card.blurhash} width={200} className="h-full w-full" />
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <Link to="/item/$id" params={{ id: String(c.card.id) }} className="block truncate text-sm font-semibold hover:underline">{itemLabel(c.card)}</Link>
+                  <Link to="/item/$id" params={{ id: String(c.card.id) }} className="block truncate text-sm font-semibold hover:underline">{itemLabel(c.card, { series: c.seriesName, kind: c.kind })}</Link>
                   <div className="truncate text-xs text-dim">{[formatOf(c), c.card.format === 'audio' ? c.narrators : c.libraryName, pct > 0 ? (pct === 1 ? t('Terminé') : `${Math.max(1, Math.round(pct * 100))} %`) : null].filter(Boolean).join(', ')}</div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {/* One link: the page's main buttons already do it. */}
