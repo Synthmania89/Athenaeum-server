@@ -156,6 +156,9 @@ img { user-select: none; -webkit-user-drag: none; }
 .tray .btn-icon:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
 .tray .btn-icon[aria-current=page] { color: var(--accent-text); }
 
+/* Paths, addresses and commands read from left to right in every language: a slash that changes ends is another file. */
+[dir=rtl] .font-mono { direction: ltr; unicode-bidi: isolate; }
+[dir=rtl] .font-mono:not(.text-center) { text-align: right; }
 .find { position: relative; display: flex; align-items: center; }
 .find > svg { position: absolute; inset-inline-start: .85rem; color: var(--dim); pointer-events: none; }
 .find input { height: 2.35rem; padding-inline: 2.4rem .9rem; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; font-size: .9rem; }
