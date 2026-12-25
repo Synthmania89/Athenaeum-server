@@ -1487,5 +1487,11 @@ const de: Record<string, string> = {
   'Nouveau mot de passe pour {name}': 'Neues Passwort für {name}',
   'Proposer un mot de passe': 'Passwort vorschlagen',
   'Le compte est débloqué s\'il était bloqué, et ses appareils devront se reconnecter. Donnez ce mot de passe à la personne : il ne sera plus affiché.': 'Das Konto wird entsperrt, falls es gesperrt war, und seine Geräte müssen sich neu anmelden. Geben Sie der Person dieses Passwort: Es wird nicht noch einmal angezeigt.',
+  'Qui est là, et ce que chacun lit ou écoute. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Wer da ist und was gelesen oder gehört wird. 83 weitere Themen (sanft, hell, dunkel, kräftig, mehrfarbig), Plaketten auf den Postern (Format, Genres, Sprache, Bewertung, Neues), Tastenkürzel, Zufallsschaltfläche, ausgeblendete Inhalte, Lesezeichen, Rezensionen, Schlaftimer und externe Links.',
+  'Personnes connectées dans le menu du haut': 'Verbundene Personen im oberen Menü',
+  'Qui voit les personnes connectées': 'Wer die verbundenen Personen sieht',
+  '18+ : toujours « lecture personnelle », même pour ceux qui y ont droit': '18+: immer „persönliche Lektüre“, auch für Berechtigte',
+  'everyone': 'Alle',
+  'admins': 'Administratoren',
 }
 export default de

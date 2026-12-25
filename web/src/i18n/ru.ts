@@ -1487,5 +1487,11 @@ const ru: Record<string, string> = {
   'Nouveau mot de passe pour {name}': 'Новый пароль для {name}',
   'Proposer un mot de passe': 'Предложить пароль',
   'Le compte est débloqué s\'il était bloqué, et ses appareils devront se reconnecter. Donnez ce mot de passe à la personne : il ne sera plus affiché.': 'Учётная запись будет разблокирована, если была заблокирована, а её устройствам придётся войти снова. Передайте этот пароль человеку: больше он показан не будет.',
+  'Qui est là, et ce que chacun lit ou écoute. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Кто сейчас здесь и что читает или слушает. Ещё 83 темы (мягкие, светлые, тёмные, яркие, многоцветные), значки на постерах (формат, жанры, язык, оценка, новизна), горячие клавиши, кнопка «Случайно», скрытое содержимое, закладки, отзывы, таймер сна и внешние ссылки.',
+  'Personnes connectées dans le menu du haut': 'Кто подключён — в верхнем меню',
+  'Qui voit les personnes connectées': 'Кто видит подключённых',
+  '18+ : toujours « lecture personnelle », même pour ceux qui y ont droit': '18+: всегда «личное чтение», даже для тех, кому это доступно',
+  'everyone': 'Все',
+  'admins': 'Администраторы',
 }
 export default ru

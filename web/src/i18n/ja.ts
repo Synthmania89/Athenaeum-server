@@ -1487,5 +1487,11 @@ const ja: Record<string, string> = {
   'Nouveau mot de passe pour {name}': '{name} の新しいパスワード',
   'Proposer un mot de passe': 'パスワードを提案',
   'Le compte est débloqué s\'il était bloqué, et ses appareils devront se reconnecter. Donnez ce mot de passe à la personne : il ne sera plus affiché.': 'ロックされていれば解除され、各デバイスは再ログインが必要になります。このパスワードを本人に伝えてください。もう一度表示されることはありません。',
+  'Qui est là, et ce que chacun lit ou écoute. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': '今いる人と、読んでいる・聴いているもの。83種類の追加テーマ（やわらか、明るい、暗い、鮮やか、多色）、ポスターのバッジ（形式、ジャンル、言語、評価、新着）、キーボードショートカット、ランダムボタン、非表示の作品、しおり、レビュー、スリープタイマー、外部リンク。',
+  'Personnes connectées dans le menu du haut': '上のメニューに接続中の人を表示',
+  'Qui voit les personnes connectées': '接続中の人を見られる人',
+  '18+ : toujours « lecture personnelle », même pour ceux qui y ont droit': '18+:見る権限のある人にも常に「個人的な読書」と表示',
+  'everyone': '全員',
+  'admins': '管理者',
 }
 export default ja

@@ -1487,5 +1487,11 @@ const ar: Record<string, string> = {
   'Nouveau mot de passe pour {name}': 'كلمة مرور جديدة لـ {name}',
   'Proposer un mot de passe': 'اقتراح كلمة مرور',
   'Le compte est débloqué s\'il était bloqué, et ses appareils devront se reconnecter. Donnez ce mot de passe à la personne : il ne sera plus affiché.': 'يُلغى قفل الحساب إن كان مقفلًا، وعلى أجهزته تسجيل الدخول من جديد. أعطِ كلمة المرور هذه للشخص: لن تظهر مرة أخرى.',
+  'Qui est là, et ce que chacun lit ou écoute. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'من هنا الآن وماذا يقرأ أو يسمع. 83 سمة إضافية (ناعمة، فاتحة، داكنة، زاهية، متعددة الألوان)، شارات على الملصقات (الصيغة والأنواع واللغة والتقييم والجديد)، واختصارات لوحة المفاتيح، وزر «عشوائي»، ومحتوى مخفي، وإشارات مرجعية، ومراجعات، ومؤقت نوم، وروابط خارجية.',
+  'Personnes connectées dans le menu du haut': 'المتصلون في القائمة العلوية',
+  'Qui voit les personnes connectées': 'من يرى المتصلين',
+  '18+ : toujours « lecture personnelle », même pour ceux qui y ont droit': '18+: دائمًا «قراءة شخصية» حتى لمن يحق له رؤيتها',
+  'everyone': 'الجميع',
+  'admins': 'المديرون',
 }
 export default ar
