@@ -22,9 +22,9 @@
     <!-- Every file is copied again on update and repair (also over a copy left by another installer). -->
     <Property Id="REINSTALLMODE" Value="amus" />
 
-    <!-- Earlier and later packages of this product. The same version with another ProductCode is a release that was made again. -->
+    <!-- Earlier and later packages of this product. -->
     <Upgrade Id="D6E1A006-2926-428E-8663-EEE7C0F4C8C4">
-      <UpgradeVersion Minimum="0.0.0" Maximum="$(var.Version)" IncludeMinimum="yes" IncludeMaximum="yes" Property="OLDERFOUND" />
+      <UpgradeVersion Minimum="0.0.0" Maximum="$(var.Version)" IncludeMinimum="yes" IncludeMaximum="no" Property="OLDERFOUND" />
       <UpgradeVersion Minimum="$(var.Version)" IncludeMinimum="no" OnlyDetect="yes" Property="NEWERFOUND" />
     </Upgrade>
 

@@ -226,8 +226,8 @@ A card is what the server gives for a series or a book (`api/…`, or `Card` of 
 has the name of the series, or give `{ el, key }` to put something of your own in the row. The first three give a function that takes away what they drew: call it
 when your page closes.
 
-`IShelfHost`, `IThemeSource`, `A.ui`, `A.home`, `A.library`, `registerMenu`, `rest`, `tab` and `bleed` are there since 2.7.1, in the files of 25 December 2026. Write
-`"targetAbi": "2.7.1.1"` in your `plugin.json` when you use one of them. [Collections](../plugins/Athenaeum.Collections) uses them all.
+`IShelfHost`, `IThemeSource`, `A.ui`, `A.home`, `A.library`, `registerMenu`, `rest`, `tab` and `bleed` are there since server 2.8. Write
+`"targetAbi": "2.8.0"` in your `plugin.json` when you use one of them. [Collections](../plugins/Athenaeum.Collections) uses them all.
 
 ## Themes
 

@@ -282,7 +282,7 @@ internal static class Asset
     /// <summary>Changes when any of the files does.</summary>
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Style, .. Encoding.UTF8.GetBytes(Code)]))[..10];
     public static readonly byte[] Script = Encoding.UTF8.GetBytes($$"""
-        /* Athenaeum Collections {{typeof(Asset).Assembly.GetName().Version!.ToString(3)}}. Runs on window.Athenaeum 2.7.1.1. */
+        /* Athenaeum Collections {{typeof(Asset).Assembly.GetName().Version!.ToString(3)}}. Runs on window.Athenaeum 2.8. */
         (() => {
         'use strict'
         if (!window.Athenaeum || window.Athenaeum.collections) return

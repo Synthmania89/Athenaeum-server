@@ -52,4 +52,4 @@ their own, which only they see.
 - No file is moved or changed. A collection is a list, kept in the data folder of the server. Deleting one deletes no book.
 - When a saga gets a page, or when a book is replaced by another file, the collection finds it again.
 - Nothing goes over the Internet.
-- It needs Athenaeum Server 2.7.1, with the files of 25 December 2026 or later.
+- It needs Athenaeum Server 2.8 or later.

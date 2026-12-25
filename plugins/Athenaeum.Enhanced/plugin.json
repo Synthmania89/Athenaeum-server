@@ -5,7 +5,7 @@
   "description": "83 more themes (soft in light and dark, light, dark, vivid, and of several colours), badges on posters (format, genres, language, rating, new), keyboard shortcuts, a Random button, hidden content, bookmarks, reviews, a sleep timer and links to stores.",
   "owner": "Synthmania",
   "category": "Interface",
-  "targetAbi": "2.7.1.1",
+  "targetAbi": "2.8.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
   "changelog": "83 more themes next to those of the server: 14 soft ones, each in a light and a dark version, 12 light, 12 dark, 15 vivid, and 16 of several colours. Badges that can be read on every one of them."
 }

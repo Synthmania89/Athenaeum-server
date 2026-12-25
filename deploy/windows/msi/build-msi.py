@@ -80,7 +80,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--src', required=True, help='published win-x64 server folder')
     ap.add_argument('--version', required=True)
-    ap.add_argument('--build', help='the version with the number of a release that was made again, such as 1.3.0.1: it replaces the first one')
     ap.add_argument('--lang', default='en', choices=list(languages))
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
@@ -89,7 +88,7 @@ def main():
     out = os.path.abspath(a.out)
     if not os.path.isfile(os.path.join(src, 'AthenaeumServer.exe')):
         sys.exit(f'{src}/AthenaeumServer.exe not found')
-    product = str(uuid.uuid5(NAMESPACE, f'athenaeum-server-{a.build or a.version}')).upper()
+    product = str(uuid.uuid5(NAMESPACE, f'athenaeum-server-{a.version}')).upper()
 
     work = tempfile.mkdtemp(prefix='athmsi-')
     try:
