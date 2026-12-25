@@ -85,8 +85,9 @@ export function SecurityDialog({ id, name, onClose }: { id: number; name: string
 
 /** Easy to read out on the phone: no 0 O 1 l I. */
 function propose() {
-  const letters = 'abcdefghijkmnpqrstuvwxyz23456789', n = crypto.getRandomValues(new Uint32Array(12))
-  return [...n].map((x, i) => (i && i % 4 === 0 ? '-' : '') + letters[x % letters.length]).join('')
+  // Thirty-two of them: five bits choose one, each as likely as the others.
+  const letters = 'abcdefghijkmnpqrstuvwxyz23456789', part = () => [...crypto.getRandomValues(new Uint8Array(4))].map(x => letters[x >> 3]).join('')
+  return `${part()}-${part()}-${part()}`
 }
 
 export function PasswordDialog({ id, name, onClose, onSaved }: { id: number; name: string; onClose: () => void; onSaved: () => void }) {
