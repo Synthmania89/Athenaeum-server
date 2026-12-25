@@ -2,7 +2,18 @@
 
 # Athenaeum Enhanced
 
-Badges, shortcuts, bookmarks, reviews and more, for books, comics, audiobooks and podcasts.
+83 more themes, badges, shortcuts, bookmarks, reviews and more, for books, comics, audiobooks and podcasts.
+
+<img src="../../docs/images/themes-more.webp" alt="Twenty-four of the themes, from soft pink to neon and to the northern lights">
+
+- **83 more themes**, next to the fifteen of the server, in *My profile › Theme*:
+  - **Soft**: 14 pastels, each in a light and a dark version. *Soft cinema* is *Dark Cinema* with the lights turned up a little.
+  - **Light** (12) and **Dark** (12), down to a true black for OLED screens.
+  - **Vivid** (15): lemon, flamingo, turquoise, electric blue, and four neons.
+  - **Mixed** (16): two or three colours at once, in the background, the buttons and the bars. Northern lights, stained glass, carnival, cotton candy.
+  - The text stays easy to read on every one of them.
+
+<img src="../../docs/images/themes-picker.webp" alt="The themes in the profile: the soft ones, each with a sun and a moon to choose the light or the dark version">
 
 - **Badges on the covers**, each one on or off, in the corner that you want: format, new, read, unread volumes, language,
   status, rating, age, and genres whose name slides out when you point at the card.
@@ -17,5 +28,6 @@ Badges, shortcuts, bookmarks, reviews and more, for books, comics, audiobooks an
   Bédéthèque, AniList and others), and where to find the book in your country.
 - **Listening**: pause when the tab is hidden, skip the first seconds of podcast episodes.
 
-The administrator sets the defaults in **Administration › Plugins › Athenaeum Enhanced › Settings**. Each person then changes
+An administrator can take a whole shelf of themes away, or make any of them the theme of new visitors and of the sign-in page (*Administration ›
+Settings*). The administrator also sets the defaults in **Administration › Plugins › Athenaeum Enhanced › Settings**. Each person then changes
 their own in the panel, with `?` or from the account menu.

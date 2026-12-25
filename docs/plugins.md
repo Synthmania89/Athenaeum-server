@@ -148,6 +148,8 @@ Ask for these in the constructor of your services, or as parameters of your endp
 | `IPluginStorage` | a folder of your own for data: `storage.Folder(PluginId)` |
 | `ILibraryHost` | the libraries: list, books, search by title, scan, what each account may open; since 2.1, everything about one book, and its cover |
 | `IReadingHost` | since 2.1: where people are in their books, as they turn the pages, and how many they finished |
+| `IShelfHost` | the libraries **as one person sees them**: series with their volumes, single books and episodes, and a search by words, people, genres and years. What the account may not open is not in the answers. Each comes with a `Card`, to hand over to `A.ui` ([below](#covers-and-windows)) |
+| `IThemeSource` | not asked for, but given: [your themes](#themes) |
 | `IHttpClientFactory`, `ILogger<T>` | the usual tools of ASP.NET Core |
 
 Settings can be `Text`, `Password`, `Number`, `Bool`, `Select` and `TextArea`.
@@ -179,7 +181,10 @@ return in its own style, so everything follows the theme.
 | `A.cards.registerActions(id, card => [...])` | small buttons on the cards |
 | `A.details.registerInfo`, `registerLinks`, `registerActions` | rows, links and buttons on the pages of series and books |
 | `A.details.registerSection(id, (el, detail) => …)` | a section of your own on those pages |
-| `A.pages.register(id, { title, icon, render })` | a page of your own, at `/p/<plugin>/<id>`, listed in the side menu |
+| `A.details.registerMenu(id, detail => [...])` | lines in the **⋮** menu of those pages: `{ label, icon, run }` |
+| `A.library.registerActions(id, library => [...])` | buttons at the top of the page of a library |
+| `A.home.register(id, { title, place, render })` | a row of the home page. The administrator moves it among the others or turns it off; `place` (`first`, `middle`, `last`) is where it stands until then |
+| `A.pages.register(id, { title, icon, render })` | a page of your own, at `/p/<plugin>/<id>`, listed in the side menu. `render(el, { rest })`: `rest` is what follows in the address, `/p/<plugin>/<id>/<rest>`. `tab: true` puts it next to the libraries, at the top; `bleed: true` gives it the whole width, for a picture from edge to edge |
 | `configures: '<id of the plugin>'`, in a page or a menu entry | the card of your plugin in **Administration › Plugins** gets a **Configure** button that leads there. With `todo: 'text'`, the card says what is still missing (server 2.1.2) |
 | `account: { text, button, linked }`, in a page | your page is listed in **Linked accounts**, in the profile of each person (server 2.1.2) |
 | `A.search.registerSection(id, (el, { q, found }) => …)` | a section under the search results |
@@ -199,10 +204,57 @@ A card holds what badges need: `type`, `id`, `title` or `name`, `genres`, `langu
 the text of an SVG, 24 by 24.
 
 **Colours and pieces**: `var(--accent)`, `var(--text)`, `var(--dim)`, `var(--bg)`, `var(--card)`; the classes `surface`, `btn`,
-`btn-primary`, `btn-ghost`, `chip` and `input`. With them, your page looks right in all fifteen themes.
+`btn-primary`, `btn-ghost`, `chip` and `input`. With them, your page looks right in every theme, light, dark or
+bright. Text on the accent colour is `var(--on-accent)`, and text in the accent colour `var(--accent-text)`: never black or white by hand.
 
 **Languages**: the interface speaks nine. English is enough for a first version; a table by language, as in the example, does
 the rest. Arabic is written from right to left: use `margin-inline-start` rather than `margin-left`, and your page follows.
+
+### Covers and windows
+
+`A.ui` lends you what the interface draws with, so that your covers have their badges, their progress and their links like all the others:
+
+| | |
+|---|---|
+| `A.ui.row(el, { title, to, cards })` | a row that goes sideways, with its arrows |
+| `A.ui.grid(el, { cards })` | covers that fill the width |
+| `A.ui.episodes(el, { cards, named })` | episodes one under the other, each with a button to listen; `named` says the show |
+| `A.ui.dialog({ title, wide, render, foot })` | a window; `render(el, close)` fills it |
+| `await A.ui.confirm({ title, text, yes, danger })` | a question; `true` when the answer is yes |
+
+A card is what the server gives for a series or a book (`api/…`, or `Card` of `IShelfHost`). Add `under` for a line below the title, `here: true` on a shelf that already
+has the name of the series, or give `{ el, key }` to put something of your own in the row. The first three give a function that takes away what they drew: call it
+when your page closes.
+
+`IShelfHost`, `IThemeSource`, `A.ui`, `A.home`, `A.library`, `registerMenu`, `rest`, `tab` and `bleed` are there since 2.7.1, in the files of 25 December 2026. Write
+`"targetAbi": "2.7.1.1"` in your `plugin.json` when you use one of them. [Collections](../plugins/Athenaeum.Collections) uses them all.
+
+## Themes
+
+A theme is a page colour, a text colour and an accent. The server works out the rest: panels, lines, grey texts, buttons, and the shades that keep it all readable.
+
+```csharp
+public class MyThemes : IThemeSource
+{
+    public IReadOnlyList<InterfaceTheme> Themes { get; } =
+    [
+        new("my-lagoon", "Lagoon", Background: "#eaf7f8", Text: "#1f4045", Accent: "#7ccbd3") { Group = "light", Names = new Dictionary<string, string> { ["fr"] = "Lagon" } },
+        // Two or three colours: the buttons and the bars go from one to the next, and the background can have lights of its own.
+        new("my-aurora", "Aurora", "#07131f", "#dff5f0", "#3ee6a8")
+        {
+            Group = "mixed", Accent2 = "#8a6bff", Accent3 = "#35b8ff",
+            Gradient = "radial-gradient(70rem 40rem at 100% 30%, #2d2a5e, transparent 72%), linear-gradient(0deg, #07131f 30%, #0e2233)",
+        },
+    ];
+}
+
+// in your plugin
+public void ConfigureServices(IServiceCollection services) => services.AddSingleton<IThemeSource, MyThemes>();
+```
+
+They appear in *My profile › Theme*, on the shelf of their `Group`: `pastel`, `light`, `dark`, `vivid`, `mixed`, or a name of your own. Two themes with the same `Family`, a light one and a
+dark one, share a card. The id stays with the account of those who choose the theme, so do not change it. The 83 of Enhanced are in one file, a line for each:
+[themes.json](../plugins/Athenaeum.Enhanced/web/themes.json).
 
 ## A source of metadata
 
@@ -286,7 +338,7 @@ server knows that repository from the start.
 
 ## Good manners
 
-- **Rights.** `ILibraryHost` shows everything. Check `AllowedLibraries(userId)`, and `HostBook.Adult`, before you show a book to
+- **Rights.** `IShelfHost` only shows what an account may open. `ILibraryHost` shows everything. Check `AllowedLibraries(userId)`, and `HostBook.Adult`, before you show a book to
   somebody. The example does both.
 - **Titles are text.** Put them in the page with `textContent`, never with `innerHTML`.
 - **Addresses.** Keep to `/api/plugins/<your name>/`.

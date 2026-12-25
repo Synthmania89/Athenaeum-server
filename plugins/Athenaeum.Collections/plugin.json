@@ -5,7 +5,7 @@
   "description": "A collection gathers what belongs together, whatever its library: a universe, an author, a decade. Its page has a cover and a banner, your own or those of one of its books, its years from the first to the last, a section for each saga and one for the books that stand alone. It can fill itself: choose words, authors, genres or years, and what is added to the libraries later comes in alone. Podcasts and audio shows have collections of their own, with the last episodes first. Nobody sees in a collection what their account may not open.",
   "owner": "Synthmania",
   "category": "Library",
-  "targetAbi": "2.8.0",
+  "targetAbi": "2.7.1.1",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
   "changelog": "First version."
 }

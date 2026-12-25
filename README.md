@@ -198,6 +198,26 @@ The kind of page that films have, for books and audiobooks:
 
 <img src="docs/images/saga.webp" alt="The Saga window: six books of one author are ticked, each with its place in the saga, and a seventh is not">
 
+### Collections: whatever belongs together
+
+<img src="docs/images/collection.webp" alt="The page of a collection: its banner and cover, its years from 1851 to 2026, a line with a bar for each year, then a section for each saga">
+
+A universe, an author, a decade. With the [Collections](plugins/Athenaeum.Collections) plugin, **books, audiobooks, comics and manga from any library stand on one page**:
+
+- **Each saga has its own section**, and the books that stand alone have theirs, by kind.
+- **From the first year to the last**: the years follow what comes in. Click a year on the line, or see everything *by year*.
+- **It can fill itself.** Give it words, authors, genres or years: what is added to the libraries later comes in alone.
+- **⋮ › Add to a collection**, on the page of any book, saga or podcast. Its cover and its banner come from one of its titles, or from you.
+- **Podcasts have collections of their own**, made for listening: the last episodes of all the shows first.
+- **Nobody sees in a collection what their account may not open**: not the book, nor its year, nor its cover.
+
+<img src="docs/images/collection-year.webp" alt="The same collection by year, on a light theme: 1851, 1864, 1865 and on, each with its covers">
+
+<table><tr>
+<td width="55%"><img src="docs/images/collection-podcasts.webp" alt="A collection of three podcasts: the latest episodes, and the shows next to them"><br><sub>Three podcasts, and their last episodes together</sub></td>
+<td width="45%"><img src="docs/images/collection-add.webp" alt="The window Add to a collection, with three collections and a button for a new one"><br><sub>⋮ › Add to a collection</sub></td>
+</tr></table>
+
 ### The cover you want, from where you want
 
 <img src="docs/images/pictures.webp" alt="The Images window: a title, an author, a language, a button for each source with the number of covers it has, and the covers themselves">
@@ -265,9 +285,12 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 <img src="docs/images/themes.webp" alt="The same library in nine of the fifteen themes">
 
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
+- With Enhanced, **83 more themes**: soft ones in a light and a dark version, light, dark, vivid, and of several colours.
 - With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
 - Covers **as large or as small as you want**, with a slider in your profile.
 - A home page to arrange: what the banner shows, from which libraries, which rows, in which order.
+
+<img src="docs/images/themes-more.webp" alt="Twenty-four of the themes of Enhanced, from soft pink to neon and to the northern lights">
 
 <img src="docs/images/badges.webp" alt="Three covers, with their badges in stained glass, in smoked crystal and in enamel">
 
@@ -283,7 +306,8 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | | Plugin | What it brings |
 |---|---|---|
 | <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 46 sources of covers, summaries, genres, portraits and banners. |
-| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
+| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | 83 more themes. Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
+| <img src="plugins/Athenaeum.Collections/logo.webp" width="84" alt=""> | **[Collections](plugins/Athenaeum.Collections)**<br>`Athenaeum.Collections-….zip` | Books, audiobooks, comics and manga of every library on one page, each saga in its section, with a cover, a banner and its years. It can fill itself. Podcasts have collections of their own. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
 | <img src="plugins/Athenaeum.Seasons/logo.webp" width="84" alt=""> | **[Seasons](plugins/Athenaeum.Seasons)**<br>`Athenaeum.Seasons-….zip` | Snow that settles on the covers at Christmas, pumpkins, lanterns, petals, confetti: thirty-seven holidays from around the world. No sound, nothing in the readers. Each person picks theirs, and the days around them. |

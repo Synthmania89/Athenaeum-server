@@ -97,14 +97,14 @@ public class CollectionsPlugin : IPlugin
         });
 
         // In which collections a series or a book is, and in which it could go.
-        api.MapGet("/of/{type}/{of:int}", async (string type, int of, HttpContext ctx, Store store, Shelves shelves, IShelfHost host, CancellationToken ct) =>
+        api.MapGet("/of/{type}/{of:int}", async (string type, int of, HttpContext ctx, Store store, Shelves shelves, IShelfHost host, CancellationToken ct, int series = 0) =>
         {
             var uid = Uid(ctx); var key = type == "series" ? $"s{of}" : $"i{of}";
             List<object> list = [];
             foreach (var c in store.All.Where(c => Sees(ctx, host, c)).OrderBy(c => c.Personal).ThenBy(c => c.Place).ThenBy(c => Shelves.Fold(c.Name)))
             {
                 var s = await shelves.GlanceAsync(c, uid, ct);
-                if (s.Holds.Contains(key) || Edits(ctx, c)) list.Add(new { card = Glance(s, Edits(ctx, c)), has = s.Holds.Contains(key), byHand = c.Members.Any(m => m.Key == key) });
+                if (s.Holds.Contains(key) || Edits(ctx, c)) list.Add(new { card = Glance(s, Edits(ctx, c)), has = s.Holds.Contains(key), byHand = c.Members.Any(m => m.Key == key), whole = type != "series" && c.Members.All(m => m.Key != key) && s.Holds.Contains($"s{series}") });
             }
             return Results.Ok(list);
         });
@@ -282,7 +282,7 @@ internal static class Asset
     /// <summary>Changes when any of the files does.</summary>
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Style, .. Encoding.UTF8.GetBytes(Code)]))[..10];
     public static readonly byte[] Script = Encoding.UTF8.GetBytes($$"""
-        /* Athenaeum Collections {{typeof(Asset).Assembly.GetName().Version!.ToString(3)}}. Runs on window.Athenaeum 2.8. */
+        /* Athenaeum Collections {{typeof(Asset).Assembly.GetName().Version!.ToString(3)}}. Runs on window.Athenaeum 2.7.1.1. */
         (() => {
         'use strict'
         if (!window.Athenaeum || window.Athenaeum.collections) return

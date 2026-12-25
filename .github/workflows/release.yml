@@ -2,6 +2,8 @@
 #
 #   Actions > Release > Run workflow      the release of the version written in AthenaeumServer.csproj, as a draft:
 #                                         read it, then publish it
+#                                         When that version is out already, its files are replaced. "server" leaves
+#                                         those of the apps as they are
 #   a branch named try/...                the same files, to try them, without a release
 #
 # The Android app is signed with a key that is not in the repository (Settings > Secrets and variables > Actions):
@@ -10,6 +12,12 @@
 name: Release
 on:
   workflow_dispatch:
+    inputs:
+      files:
+        description: 'What to make: everything, or only the server and the plugins'
+        type: choice
+        options: [everything, server]
+        default: everything
   # Not on tags: publishing the draft makes the tag, and would build and replace the files that were just published.
   push:
     branches: ['try/**']
@@ -53,6 +61,7 @@ jobs:
 
   desktop:
     name: Windows and Linux app
+    if: inputs.files != 'server'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -73,6 +82,7 @@ jobs:
 
   android:
     name: Android app
+    if: inputs.files != 'server'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -102,7 +112,10 @@ jobs:
 
   publish:
     name: Draft release
-    if: github.event_name == 'workflow_dispatch'
+    # The apps may be left out, but not fail.
+    if: >-
+      ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.server.result == 'success'
+      && needs.desktop.result != 'failure' && needs.android.result != 'failure' }}
     needs: [version, server, desktop, android]
     runs-on: ubuntu-24.04
     permissions:
@@ -114,14 +127,28 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { path: files, merge-multiple: true }
-      - run: (cd files && sha256sum -- * > SHA256SUMS.txt)
+      - run: cd files && sha256sum -- * > ../sums.txt && mv ../sums.txt SHA256SUMS.txt
       # The notes are the part of the changelog about this version.
       - run: |
           awk -v v="## ${TAG#v}" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
           # A draft that is still there is made again: its files, its notes and the commit it points to.
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null)" = true ]; then gh release delete "$TAG" --yes; fi
           if gh release view "$TAG" > /dev/null 2>&1; then
+            # Made again: these files take the place of the ones that are there, and the others stay, with their sums.
+            gh release download "$TAG" --pattern SHA256SUMS.txt --dir old
+            gh release view "$TAG" --json assets --jq '.assets[].name' > there.txt
+            while read -r sum name; do name="${name#\*}"; if [ ! -e "files/$name" ] && grep -qxF -- "$name" there.txt; then echo "$sum  $name"; fi; done < old/SHA256SUMS.txt > kept.txt
+            # An earlier version of a plugin goes: the list of the plugins does not lead to it any more.
+            for zip in files/Athenaeum.*-*.zip; do
+              zip="${zip#files/}"
+              grep -xE -- "$(sed 's/[.]/[.]/g' <<< "${zip%-*}")-[0-9.]+[.]zip" there.txt | grep -vxF -- "$zip" || true
+            done > gone.txt
+            grep -vF -f gone.txt kept.txt >> files/SHA256SUMS.txt || true
+            sort -k2 -o files/SHA256SUMS.txt files/SHA256SUMS.txt
+            printf '\n*Files of %s, made from [this source](https://github.com/%s/tree/%s).*\n' "$(date -u +%Y-%m-%d)" "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> notes.md
             gh release upload "$TAG" files/* --clobber
+            while read -r name; do gh release delete-asset "$TAG" "$name" --yes; done < gone.txt
+            gh release edit "$TAG" --notes-file notes.md
           else
             gh release create "$TAG" files/* --draft --target "$GITHUB_SHA" --title "Athenaeum ${TAG#v}" --notes-file notes.md
           fi

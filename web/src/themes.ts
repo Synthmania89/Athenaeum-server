@@ -34,7 +34,7 @@ export interface Theme {
   blur: string
   scanlines: boolean
   shadow: string
-  // Those of a plugin (server 2.8)
+  // Those of a plugin (server 2.7.1.1)
   /** Its name in the languages it has been written in. */
   names?: Record<string, string>
   /** The shelf it is on in the picker: 'pastel', 'light', 'dark', 'vivid', 'mixed', or a name of its own. */

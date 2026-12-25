@@ -51,18 +51,18 @@ function openAdd(d) {
     onClose: () => changed(),
     render: el => {
       const draw = async () => {
-        const [x, list] = await Promise.all([all(), doing(() => A.api.get(`${API}/of/${what.type}/${what.id}`))])
+        const [x, list] = await Promise.all([all(), doing(() => A.api.get(`${API}/of/${what.type}/${what.id}${what.type === 'book' ? `?series=${d.card.seriesId}` : ''}`))])
         if (!list) return
         const mine = list.filter(v => v.card.kind === kind && v.card.edits)
         el.replaceChildren(h('div.co-add',
           one && tabs([['book', KINDS[d.kind].icon, tr(d.kind === 'podcast' ? 'Cet épisode' : 'Ce tome')], ['series', 'collection', tr(d.kind === 'podcast' ? 'Toute l\'émission' : 'Toute la série')]], what.type, t => { what = { type: t, id: t === 'series' ? d.card.seriesId : d.card.id }; void draw() }),
           h('p.co-dim', title()),
           x.create && h('button.co-line.co-new', { type: 'button', onclick: () => openCreate(kind, { add: [what], name: d.saga ?? (what.type === 'series' ? title() : ''), done: draw }) }, h('span.co-thumb', icon('plus')), h('b', tr('Nouvelle collection…'))),
-          mine.map(v => h('button.co-line', { type: 'button', 'aria-pressed': String(v.has), onclick: async () => {
+          mine.map(v => h('button.co-line', { type: 'button', 'aria-pressed': String(v.has), disabled: v.whole && one, onclick: async () => {
             const r = await doing(() => A.api.post(`${API}/${v.card.id}/contents`, v.has ? { remove: [what] } : { add: [what] }))
             if (r) { A.toast(tr(v.has ? 'Retiré de « {name} ».' : 'Ajouté à « {name} ».', { name: v.card.name }), 'ok'); void draw() }
           } }, h('span.co-thumb', { class: kind === 'listen' ? 'co-sq' : '' }, (v.card.cover.url ?? v.card.cover.key ?? v.card.cover.keys?.[0]) ? h('img', { src: v.card.cover.url ?? picture(v.card.cover.key ?? v.card.cover.keys[0], 200), alt: '' }) : icon('collection')),
-          h('span.co-grow', h('b', v.card.name), h('small', [years(v.card), ...counted(v.card)].filter(Boolean).join(' · ') || tr('Vide'), v.has && !v.byHand ? ` · ${tr('entré tout seul')}` : '')), h('span.co-tick', { class: v.has ? 'on' : '' }, v.has && icon('check')))),
+          h('span.co-grow', h('b', v.card.name), h('small', [years(v.card), ...counted(v.card)].filter(Boolean).join(' · ') || tr('Vide'), v.has && v.whole && one ? ` · ${tr(d.kind === 'podcast' ? 'Toute l\'émission' : 'Toute la série')}` : v.has && !v.byHand && !v.whole ? ` · ${tr('entré tout seul')}` : '')), h('span.co-tick', { class: v.has ? 'on' : '' }, v.has && icon('check')))),
           mine.length === 0 && h('p.co-dim', tr('Aucune collection pour l\'instant.'))))
       }
       void draw()
@@ -198,7 +198,7 @@ function openEdit(id, tab = 'about') {
     const words = (name, key, place, help, propose) => {
       const input = h('input', { placeholder: place, 'aria-label': name }), row = h('div.input.co-words')
       const put = v => { v = v.trim().replace(/,$/, ''); if (v && !r[key].some(w => w.toLowerCase() === v.toLowerCase())) { r[key].push(v); touch() } input.value = ''; draw() }
-      const draw = () => { row.replaceChildren(...r[key].map(w => h('span.chip.chip-accent', w, h('button', { type: 'button', 'aria-label': tr('Retirer'), onclick: () => { r[key] = r[key].filter(v => v !== w); touch(); draw() } }, icon('x')))), input); input.placeholder = r[key].length ? '' : place; more?.replaceChildren(...propose.filter(w => !r[key].includes(w)).map(w => h('button.chip', { type: 'button', onclick: () => put(w) }, icon('plus'), w))) }
+      const draw = () => { row.replaceChildren(...r[key].map(w => h('span.chip.chip-accent', w, h('button', { type: 'button', 'aria-label': tr('Retirer'), onclick: () => { r[key] = r[key].filter(v => v !== w); touch(); draw() } }, icon('x')))), input); input.placeholder = r[key].length ? '' : place; more?.replaceChildren(...propose.filter(w => !r[key].some(v => v.toLowerCase() === w.toLowerCase())).map(w => h('button.chip', { type: 'button', onclick: () => put(w) }, icon('plus'), w))) }
       const more = propose?.length ? h('div.co-row') : null
       input.onkeydown = e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); put(input.value) } else if (e.key === 'Backspace' && !input.value && r[key].length) { r[key].pop(); touch(); draw() } }
       input.onblur = () => { if (input.value.trim()) put(input.value) }

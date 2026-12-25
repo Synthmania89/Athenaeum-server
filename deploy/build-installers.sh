@@ -16,7 +16,10 @@ while [ $# -gt 0 ]; do
   shift
 done
 VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$ROOT/src/AthenaeumServer/AthenaeumServer.csproj" | head -n 1)"
-echo "Athenaeum Server $VERSION"
+# 1.3.0.1 when the files of 1.3.0 were made again: what installs over what depends on it, the names of the files do not.
+BUILD="$(sed -n 's:.*<AssemblyVersion>\(.*\)</AssemblyVersion>.*:\1:p' "$ROOT/src/AthenaeumServer/AthenaeumServer.csproj" | head -n 1)"
+BUILD="${BUILD:-$VERSION}"
+echo "Athenaeum Server $VERSION ($BUILD)"
 mkdir -p "$DIST"
 
 if [ "$WEB" = 1 ]; then
@@ -40,7 +43,7 @@ if [ "$ONLY" != linux ]; then
     -DOUTFILE="$DIST/AthenaeumServer-$VERSION-win-x64-setup.exe" "$ROOT/deploy/windows/installer.nsi"
   for lang in en fr es it pt de ru ja ar; do
     echo "== msi ($lang)"
-    python3 "$ROOT/deploy/windows/msi/build-msi.py" --src "$OUT/win-x64" --version "$VERSION" --lang "$lang" \
+    python3 "$ROOT/deploy/windows/msi/build-msi.py" --src "$OUT/win-x64" --version "$VERSION" --build "$BUILD" --lang "$lang" \
       --out "$DIST/AthenaeumServer-$VERSION-win-x64-$lang.msi"
   done
 fi
@@ -68,7 +71,7 @@ if [ "$ONLY" != windows ]; then
   cp "$ROOT/deploy/linux/athenaeum.service" "$deb/lib/systemd/system/athenaeum.service"
   install -m 755 "$ROOT/deploy/linux/deb/athenaeum" "$deb/usr/bin/athenaeum"
   size="$(du -sk "$deb" | cut -f1)"
-  sed -e "s/@VERSION@/$VERSION/" -e "s/@DEBARCH@/amd64/" -e "s/@SIZE@/$size/" "$ROOT/deploy/linux/deb/control" > "$deb/DEBIAN/control"
+  sed -e "s/@VERSION@/$BUILD/" -e "s/@DEBARCH@/amd64/" -e "s/@SIZE@/$size/" "$ROOT/deploy/linux/deb/control" > "$deb/DEBIAN/control"
   install -m 755 "$ROOT/deploy/linux/deb/postinst" "$ROOT/deploy/linux/deb/prerm" "$ROOT/deploy/linux/deb/postrm" "$deb/DEBIAN/"
   find "$deb" -type d -exec chmod 755 {} +
   dpkg-deb --root-owner-group -Zxz --build "$deb" "$DIST/athenaeum-server_${VERSION}_amd64.deb" >/dev/null

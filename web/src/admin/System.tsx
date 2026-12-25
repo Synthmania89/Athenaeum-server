@@ -1,4 +1,4 @@
-import { ext, homeOrder } from '../ext'
+import { ext, homeOrder, useExt } from '../ext'
 import { VersionState } from './UpdateNotice'
 import { Owl } from '../components/Logo'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -164,10 +164,18 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
   const [banner, setBanner] = useState(values['home.spotlightRequireBanner'] !== 'false')
   const [pool, setPool] = useState<number[]>(() => (values['home.spotlightLibraries'] ?? '').split(',').filter(Boolean).map(Number))
   const initial = (values['home.sections'] ?? 'continue,upNext,recentlyAdded,recentlyUpdated').split(',').filter(Boolean)
-  // Those of plugins too, where they stand until somebody moves them.
+  // Those of plugins too, where they stand until somebody moves them. Their scripts may come after this page.
+  const told = useExt()
   const shown = homeOrder(initial), rowNames = new Map([...SECTIONS.map(([k, n]) => [k, t(n)] as const), ...ext.home().map(s => [s.id, s.title] as const)])
   const [sections, setSections] = useState<string[]>(() => [...shown, ...[...rowNames.keys()].filter(k => !shown.includes(k))].filter(k => rowNames.has(k)))
   const [on, setOn] = useState<Set<string>>(() => new Set(shown))
+  useEffect(() => {
+    const late = homeOrder(initial).filter(k => k.startsWith('plugin:') && !sections.includes(k))
+    if (late.length === 0) return
+    setSections(l => { const n = [...l]; for (const k of late) n.splice(homeOrder(initial).indexOf(k), 0, k); return n })
+    setOn(s => new Set([...s, ...late]))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [told])
   const move = (i: number, d: number) => { const n = [...sections]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setSections(n) }
   const save = async () => {
     await api.put('api/admin/settings', {
@@ -201,7 +209,7 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
           {sections.map((k, i) => (
             <div key={k} className="mb-1 flex items-center gap-2 rounded-lg bg-well px-2 py-1.5 text-sm">
               <input type="checkbox" className="accent-[var(--accent)]" checked={on.has(k)} onChange={e => setOn(s => { const n = new Set(s); if (e.target.checked) n.add(k); else n.delete(k); return n })} />
-              <span className={`flex-1 ${on.has(k) ? '' : 'text-dim line-through'}`}>{rowNames.get(k)}</span>
+              <span className={`flex-1 ${on.has(k) ? '' : 'text-dim line-through'}`}>{rowNames.get(k) ?? k}</span>
               <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
               <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === sections.length - 1} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
             </div>

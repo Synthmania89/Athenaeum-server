@@ -95,9 +95,9 @@ function face(cover, kind, width = 400) {
     img.onload = () => { if (kind !== 'listen' && img.naturalWidth > img.naturalHeight * .85) { box.classList.add('co-sq'); box.classList.remove('bound') } }
     box.append(img)
   } else if (cover.keys?.length) {
-    const some = cover.keys.length > 3 ? cover.keys.slice(0, 4) : cover.keys.slice(0, 1)
-    box.classList.toggle('co-four', some.length === 4)
-    box.append(...some.map(k => h('img', { src: picture(k, some.length === 4 ? 200 : width), alt: '', loading: 'lazy' })))
+    const some = cover.keys.slice(0, 4)
+    if (some.length > 1) box.classList.add('co-four')
+    box.append(...some.map((k, n) => h('img', { src: picture(k, some.length > 1 && !(n === 0 && some.length < 4) ? 200 : width), alt: '', loading: 'lazy' })))
   } else box.append(h('div.co-bare', icon('collection')))
   return box
 }

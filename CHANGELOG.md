@@ -2,6 +2,24 @@
 
 ## 2.7.1
 
+*This version was made again on 25 December 2026, with what follows. If you installed it before, download it once more and run it: it installs over the first one, and keeps
+everything. The new versions of the plugins ask for it.*
+
+**Collections, a new plugin**
+- **Books, audiobooks, comics and manga of any library on one page**: a universe, an author, a decade. Each saga has its own section, and the books that stand alone have theirs.
+- **Its years, from the first to the last**, follow what comes in. A line has a bar for each year, and *By year* shows everything in the order it came out.
+- **It can fill itself**: choose words, authors, genres, years or libraries, and what is added later comes in alone.
+- **A cover and a banner**, from one of its titles or your own.
+- **Podcasts and audio shows have collections of their own**, with the last episodes of all the shows first.
+- **⋮ › Add to a collection**, on the page of any book, saga, series, podcast or episode. A row on the home page, a tab at the top, and a button on each library.
+- **Nobody sees in a collection what their account may not open**: 18+ content and closed libraries are left out of the page, the numbers, the years and the covers.
+  [More about it](plugins/Athenaeum.Collections/README.md).
+
+**83 more themes, with Enhanced**
+- 14 soft ones, each in a light and a dark version; 12 light, 12 dark, 15 vivid, and 16 of several colours, whose background, buttons and bars go from one colour to the next.
+- They are sorted by kind in *My profile › Theme* and in the menu of the account, and any of them can be the default of the server.
+- [Bring your own in a plugin](docs/plugins.md#themes): three colours are enough.
+
 **A saga has its page, wherever its files are**
 - When the books of a saga were each in a folder of their own, giving them a saga only put its name on them: there was no page for it. Now they stand
   together on one, in their order, with its own text and pictures. Books and audiobooks each have theirs.
@@ -16,6 +34,10 @@
 - *Dune Chronicles [07] - Hunters of Dune* is called *Hunters of Dune*, seventh of its saga. *Chapterhouse: Dune* keeps its whole title.
 - When a source had no time to answer, the page of a saga stayed without its text for good. It is asked for again.
 - The address of a series that is not there any more leads to its books, or says so, instead of waiting for ever.
+- **The age rating in a ComicInfo.xml counts now.** A comic whose file says *Adults Only 18+* or *Mature 17+* is only for those who may see 18+ content. Comics that are here already are
+  read again by a full scan.
+- *T17 - 24 heures pour survivre* is volume 17, *24 heures pour survivre*, and not volumes 17 to 24.
+- For those who write plugins: rows on the home page, lines in the ⋮ menu, themes, and the covers and windows of the interface itself. [The guide](docs/plugins.md#covers-and-windows).
 
 ## 2.7.0
 

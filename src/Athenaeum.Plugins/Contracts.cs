@@ -411,7 +411,7 @@ public interface IReadingHost
 }
 
 /// <summary>
-/// A theme of the interface, next to those of the server (server 2.8). A page colour, a text colour and an accent are enough: panels, lines, grey
+/// A theme of the interface, next to those of the server (server 2.7.1.1). A page colour, a text colour and an accent are enough: panels, lines, grey
 /// texts, buttons and the shades that keep it all readable are worked out from them. Colours are written "#rrggbb". A theme whose text is darker
 /// than its page is a light one.
 /// </summary>
@@ -439,14 +439,14 @@ public record InterfaceTheme(string Id, string Name, string Background, string T
     public string? Logo { get; init; }
 }
 
-/// <summary>Optional: a plugin that brings themes. Register it with <c>services.AddSingleton&lt;IThemeSource, MyThemes&gt;()</c> (server 2.8).</summary>
+/// <summary>Optional: a plugin that brings themes. Register it with <c>services.AddSingleton&lt;IThemeSource, MyThemes&gt;()</c> (server 2.7.1.1).</summary>
 public interface IThemeSource
 {
     /// <summary>Asked for at each visit, so that a setting can turn some of them on or off.</summary>
     IReadOnlyList<InterfaceTheme> Themes { get; }
 }
 
-/// <summary>A book, a volume or an episode as a plugin puts it on a shelf of its own (server 2.8).</summary>
+/// <summary>A book, a volume or an episode as a plugin puts it on a shelf of its own (server 2.7.1.1).</summary>
 public record ShelfItem(int Id, int SeriesId, int LibraryId, MediaKind Kind, string SeriesName, string Title)
 {
     public string? Authors { get; init; }
@@ -473,7 +473,7 @@ public record ShelfItem(int Id, int SeriesId, int LibraryId, MediaKind Kind, str
     public required object Card { get; init; }
 }
 
-/// <summary>A series, a saga or a show, with the books in it (server 2.8).</summary>
+/// <summary>A series, a saga or a show, with the books in it (server 2.7.1.1).</summary>
 public record ShelfSeries(int Id, int LibraryId, MediaKind Kind, string Name)
 {
     public string? Authors { get; init; }
@@ -495,7 +495,7 @@ public record ShelfSeries(int Id, int LibraryId, MediaKind Kind, string Name)
     public required object Card { get; init; }
 }
 
-/// <summary>What to look for in the libraries: every field that is filled must agree, with one of its values (server 2.8).</summary>
+/// <summary>What to look for in the libraries: every field that is filled must agree, with one of its values (server 2.7.1.1).</summary>
 public record ShelfQuery
 {
     /// <summary>Words or phrases of the title, of the series or of the saga: "alien" finds "Aliens" too, accents do not count.</summary>
@@ -514,7 +514,7 @@ public record ShelfMatches(IReadOnlyList<int> Series, IReadOnlyList<int> Items);
 
 /// <summary>
 /// The libraries as one person sees them, for a plugin that arranges books in its own way: what the account may not open, a library or 18+ content, is
-/// simply not in the answers (server 2.8).
+/// simply not in the answers (server 2.7.1.1).
 /// </summary>
 public interface IShelfHost
 {
