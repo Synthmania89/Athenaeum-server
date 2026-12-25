@@ -20,42 +20,37 @@
 
 <h2 align="center">Athenaeum has become the ultimate server for everything book</h2>
 
-<p align="center"><b>Every volume. Every voice. Every episode. Under one roof, and the roof is yours.</b></p>
-
-It began as a single shelf. It became a cathedral of stained glass, with an owl at the door and a place for every story you own.
-Books and comics, manga and manhwa, audiobooks and podcasts: they come in as files in a folder, and they wake up as a library, with
-their covers, their summaries, their sagas in the right order and a banner to walk in under.
-
-Press play in the kitchen, turn the page on the train, finish the chapter in bed. Give everyone at home their own key, their own
-colours and their own owl. **This is the library your collection was waiting for.**
-
-<table align="center">
-<tr>
-<td align="center"><img src="docs/images/glass-46.webp" width="92" alt="46"><br>sources of covers<br>and summaries</td>
-<td align="center"><img src="docs/images/glass-98.webp" width="92" alt="98"><br>themes,<br>light and dark</td>
-<td align="center"><img src="docs/images/glass-37.webp" width="92" alt="37"><br>holidays<br>to dress up for</td>
-<td align="center"><img src="docs/images/glass-26.webp" width="92" alt="26"><br>owls<br>to be your picture</td>
-<td align="center"><img src="docs/images/glass-9.webp" width="92" alt="9"><br>languages,<br>right to left too</td>
-<td align="center"><img src="docs/images/glass-6.webp" width="92" alt="6"><br>plugins,<br>and yours next</td>
-</tr>
-</table>
+<p align="center">
+  Books, comics, manga, manhwa, audiobooks and podcasts, in one self-hosted library.<br>
+  Athenaeum organises your files, completes them with covers and details, and brings them to every person and
+  every device at home: the finish of a great streaming service, on a server that belongs to you.
+</p>
 
 <table>
 <tr>
-<td width="33%" align="center" valign="top"><img src="web/public/avatars/wizard-violet.webp" width="112" alt=""><br><b>One server for all of it</b><br><br>Books, comics, manga, manhwa, audiobooks and podcasts, together. One address, one account for each person, one look.</td>
-<td width="33%" align="center" valign="top"><img src="web/public/avatars/listener-emerald.webp" width="112" alt=""><br><b>Read it, hear it, or both</b><br><br>Open the text with the voice underneath it, and go from one to the other. Your place comes along, from the phone to the computer to the e-reader.</td>
-<td width="33%" align="center" valign="top"><img src="web/public/avatars/detective-wood.webp" width="112" alt=""><br><b>It does the tidying</b><br><br>Point it at your folders. Covers, summaries, genres, authors and sagas are found for you, and what you change by hand stays yours.</td>
+<td width="33%" valign="top"><br><img src="docs/images/feature-library.svg" width="52" alt=""><br><br><b>One library for everything</b><br><br>Six kinds of media behind one address, with one account for each person. One place to search, read and listen.<br><br></td>
+<td width="33%" valign="top"><br><img src="docs/images/feature-listen.svg" width="52" alt=""><br><br><b>Read and listen together</b><br><br>Open a book with its audiobook underneath. Progress follows each person, from the phone to the computer to the e-reader.<br><br></td>
+<td width="33%" valign="top"><br><img src="docs/images/feature-metadata.svg" width="52" alt=""><br><br><b>Metadata, taken care of</b><br><br>Covers, summaries, genres, authors and the order of a series are filled in for you. What you edit by hand is never overwritten.<br><br></td>
 </tr>
 <tr>
-<td width="33%" align="center" valign="top"><img src="web/public/avatars/queen-rose.webp" width="112" alt=""><br><b>It is beautiful</b><br><br>Stained glass, banners, badges, light or dark, soft or neon. And an owl that puts on its costume for the holidays.</td>
-<td width="33%" align="center" valign="top"><img src="web/public/avatars/party-sun.webp" width="112" alt=""><br><b>Made for the whole house</b><br><br>See who is reading right now, get a bell when the next volume is in, and choose who opens what. The 18+ shelf stays out of sight for the others.</td>
-<td width="33%" align="center" valign="top"><img src="web/public/avatars/hero-blue.webp" width="112" alt=""><br><b>Free, open, and yours</b><br><br>It runs on your own machine, and you can open it from anywhere. Nothing to pay, no account to make somewhere else, and plugins for what comes next.</td>
+<td width="33%" valign="top"><br><img src="docs/images/feature-look.svg" width="52" alt=""><br><br><b>A refined interface</b><br><br>Light and dark themes, banners made for each title, badges on the covers, and a home page that you arrange.<br><br></td>
+<td width="33%" valign="top"><br><img src="docs/images/feature-access.svg" width="52" alt=""><br><br><b>Accounts and access</b><br><br>Rights for each library, 18+ content only for those allowed to see it, security alerts, and a live view of who is reading.<br><br></td>
+<td width="33%" valign="top"><br><img src="docs/images/feature-open.svg" width="52" alt=""><br><br><b>Open and extensible</b><br><br>Free software under the GPL-3.0, on your own hardware, with a catalogue of plugins and a documented API to write yours.<br><br></td>
+</tr>
+<tr>
+<td colspan="3" align="center"><br>
+<img src="docs/images/figure-46.webp" height="34" align="absmiddle" alt="46">&nbsp;&nbsp;metadata&nbsp;sources &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/images/figure-98.webp" height="34" align="absmiddle" alt="98">&nbsp;&nbsp;themes &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/images/figure-9.webp" height="34" align="absmiddle" alt="9">&nbsp;&nbsp;languages &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/images/figure-6.webp" height="34" align="absmiddle" alt="6">&nbsp;&nbsp;plugins &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/images/figure-3.webp" height="34" align="absmiddle" alt="3">&nbsp;&nbsp;apps
+<br><br></td>
 </tr>
 </table>
 
 <p align="center">
-  <b><a href="#install-the-server">Install it on Windows, Linux or Docker</a></b>, then open it in any browser, or in
-  <a href="#get-the-apps">its apps</a> for Android, Windows and Linux. A few minutes, and your shelves are up.
+  <b><a href="#install-the-server">Install the server</a></b> on Windows, Linux or Docker &nbsp;|&nbsp;
+  <b><a href="#get-the-apps">Get the apps</a></b> for Android, Windows and Linux
 </p>
 
 ## In short
