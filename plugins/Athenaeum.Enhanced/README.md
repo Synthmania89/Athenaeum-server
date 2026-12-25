@@ -2,7 +2,19 @@
 
 # Athenaeum Enhanced
 
-83 more themes, badges, shortcuts, bookmarks, reviews and more, for books, comics, audiobooks and podcasts.
+Who is here, a bell for what is new, 83 more themes, badges, shortcuts, bookmarks, reviews and more, for books, comics, audiobooks and podcasts.
+
+<img src="../../docs/images/who-is-here.webp" alt="The people who are connected with what they read or listen to, and the alerts of the bell">
+
+- **Who is here**: a button at the top with the number of people who are connected. It shows what each one reads or listens to, on which
+  device, and how far they are. KOReader and Mihon count too.
+  - What you may not open (18+, a closed library) is only *personal reading*, *personal listening* or *personal podcast*: no title, no
+    cover, no place, not even why.
+  - Everybody chooses what the others see: what they read, only that they are here, or nothing at all.
+  - Nothing is written down: there is no history. Administrators can keep the list for themselves, or make 18+ personal for everybody.
+- **The bell**: *Follow* on the page of a series, a manga or a podcast, or in the ⋮ menu of one of its books. New volumes, chapters and episodes
+  come to the bell, with the link. It also offers what you are in the middle of. For administrators: accounts under attack, and new versions
+  of the server and the plugins.
 
 <img src="../../docs/images/themes-more.webp" alt="Twenty-four of the themes, from soft pink to neon and to the northern lights">
 

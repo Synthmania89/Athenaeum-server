@@ -1487,11 +1487,12 @@ const it: Record<string, string> = {
   'Nouveau mot de passe pour {name}': 'Nuova password per {name}',
   'Proposer un mot de passe': 'Proponi una password',
   'Le compte est débloqué s\'il était bloqué, et ses appareils devront se reconnecter. Donnez ce mot de passe à la personne : il ne sera plus affiché.': 'L\'account viene sbloccato se era bloccato, e i suoi dispositivi dovranno accedere di nuovo. Dai questa password alla persona: non verrà più mostrata.',
-  'Qui est là, et ce que chacun lit ou écoute. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Chi è qui e cosa legge o ascolta. 83 temi in più (tenui, chiari, scuri, vivaci, a più colori), badge sulle locandine (formato, generi, lingua, voto, novità), scorciatoie da tastiera, pulsante A caso, contenuti nascosti, segnalibri, recensioni, timer di spegnimento e link esterni.',
   'Personnes connectées dans le menu du haut': 'Persone connesse nel menu in alto',
   'Qui voit les personnes connectées': 'Chi vede le persone connesse',
   '18+ : toujours « lecture personnelle », même pour ceux qui y ont droit': '18+: sempre «lettura personale», anche per chi può vederlo',
   'everyone': 'Tutti',
   'admins': 'Amministratori',
+  'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Chi è qui e cosa legge o ascolta, una campanella per le novità delle serie seguite. 83 temi in più (tenui, chiari, scuri, vivaci, a più colori), badge sulle locandine (formato, generi, lingua, voto, novità), scorciatoie da tastiera, pulsante A caso, contenuti nascosti, segnalibri, recensioni, timer di spegnimento e link esterni.',
+  'Cloche des nouveautés dans le menu du haut': 'Campanella delle novità nel menu in alto',
 }
 export default it

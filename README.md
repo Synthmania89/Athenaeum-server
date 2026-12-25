@@ -285,6 +285,13 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 <img src="docs/images/themes.webp" alt="The same library in nine of the fifteen themes">
 
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
+- With Enhanced, **who is here**: a button at the top with the number of people who are connected, and what each one reads or listens to. What
+  somebody may not open, 18+ for example, is only *personal reading*. Each person chooses what the others see.
+- With Enhanced, **a bell**: follow a series, a manga or a podcast, and it tells you about its new volumes, chapters and episodes.
+  Administrators find their alerts there too.
+
+<img src="docs/images/who-is-here.webp" alt="Two windows: the people who are connected with what they read or listen to, one of them kept private behind stained glass, and the alerts with a new episode, three new chapters and a new book">
+
 - With Enhanced, **83 more themes**: soft ones in a light and a dark version, light, dark, vivid, and of several colours.
 - With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
 - Covers **as large or as small as you want**, with a slider in your profile.
@@ -306,7 +313,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | | Plugin | What it brings |
 |---|---|---|
 | <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 46 sources of covers, summaries, genres, portraits and banners. |
-| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | 83 more themes. Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
+| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Who is here and what they read, a bell for what is new in the series that you follow, 83 more themes. Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Collections/logo.webp" width="84" alt=""> | **[Collections](plugins/Athenaeum.Collections)**<br>`Athenaeum.Collections-….zip` | Books, audiobooks, comics and manga of every library on one page, each saga in its section, with a cover, a banner and its years. It can fill itself. Podcasts have collections of their own. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
@@ -497,7 +504,7 @@ Is your server for a business? Say so under **Rights and pictures**: it then ask
 
 ### 4. Invite people
 
-<img src="docs/images/admin-users.webp" alt="The accounts, with their libraries and the 18+ switch">
+<img src="docs/images/admin-users.webp" alt="The accounts: security alerts at the top, then each person with their libraries and the 18+ switch">
 
 **Administration › Users › Local account.** Then switch on the libraries that each person may open.
 

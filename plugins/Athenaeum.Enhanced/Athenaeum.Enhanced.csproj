@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Athenaeum Enhanced: badges on posters, keyboard shortcuts, random, hidden content, bookmarks, reviews,
+    Athenaeum Enhanced: who is here, the bell, badges on posters, keyboard shortcuts, random, hidden content, bookmarks, reviews,
     sleep timer and links. Build: dotnet build -c Release, then zip the DLL
     (plugins/build.ps1 does both) and install it from Administration > Plugins.
   -->
@@ -8,7 +8,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.3.2</Version>
+    <Version>1.4.0</Version>
     <RootNamespace>Athenaeum.Enhanced</RootNamespace>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
@@ -25,6 +25,9 @@
   <ItemGroup>
     <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
     <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
+    <EmbeddedResource Include="web/pop.js" LogicalName="pop.js" />
+    <EmbeddedResource Include="web/here.js" LogicalName="here.js" />
+    <EmbeddedResource Include="web/bell.js" LogicalName="bell.js" />
     <EmbeddedResource Include="web/enhanced.js" LogicalName="enhanced.js" />
     <EmbeddedResource Include="web/themes.json" LogicalName="themes.json" />
     <EmbeddedResource Include="web/enhanced.css" LogicalName="enhanced.css" />

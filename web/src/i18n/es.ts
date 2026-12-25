@@ -1487,11 +1487,12 @@ const es: Record<string, string> = {
   'Nouveau mot de passe pour {name}': 'Nueva contraseña para {name}',
   'Proposer un mot de passe': 'Proponer una contraseña',
   'Le compte est débloqué s\'il était bloqué, et ses appareils devront se reconnecter. Donnez ce mot de passe à la personne : il ne sera plus affiché.': 'La cuenta se desbloquea si estaba bloqueada, y sus dispositivos tendrán que volver a iniciar sesión. Dé esta contraseña a la persona: no se volverá a mostrar.',
-  'Qui est là, et ce que chacun lit ou écoute. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Quién está aquí y qué lee o escucha. 83 temas más (suaves, claros, oscuros, vivos, de varios colores), insignias en los pósteres (formato, géneros, idioma, nota, novedad), atajos de teclado, botón Al azar, contenido oculto, marcadores, opiniones, temporizador de sueño y enlaces externos.',
   'Personnes connectées dans le menu du haut': 'Personas conectadas en el menú superior',
   'Qui voit les personnes connectées': 'Quién ve a las personas conectadas',
   '18+ : toujours « lecture personnelle », même pour ceux qui y ont droit': '18+: siempre «lectura personal», también para quienes pueden verlo',
   'everyone': 'Todos',
   'admins': 'Administradores',
+  'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Quién está aquí y qué lee o escucha, una campana para las novedades de las series que sigues. 83 temas más (suaves, claros, oscuros, vivos, de varios colores), insignias en los pósteres (formato, géneros, idioma, nota, novedad), atajos de teclado, botón Al azar, contenido oculto, marcadores, opiniones, temporizador de sueño y enlaces externos.',
+  'Cloche des nouveautés dans le menu du haut': 'Campana de novedades en el menú superior',
 }
 export default es

@@ -1487,11 +1487,12 @@ const pt: Record<string, string> = {
   'Nouveau mot de passe pour {name}': 'Nova palavra-passe para {name}',
   'Proposer un mot de passe': 'Sugerir uma palavra-passe',
   'Le compte est débloqué s\'il était bloqué, et ses appareils devront se reconnecter. Donnez ce mot de passe à la personne : il ne sera plus affiché.': 'A conta é desbloqueada se estava bloqueada, e os seus dispositivos terão de iniciar sessão de novo. Dê esta palavra-passe à pessoa: não voltará a ser mostrada.',
-  'Qui est là, et ce que chacun lit ou écoute. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Quem está aqui, e o que lê ou ouve. Mais 83 temas (suaves, claros, escuros, vivos, de várias cores), selos nos pôsteres (formato, gêneros, idioma, nota, novidade), atalhos de teclado, botão Aleatório, conteúdo oculto, marcadores, resenhas, temporizador de sono e links externos.',
   'Personnes connectées dans le menu du haut': 'Pessoas ligadas no menu superior',
   'Qui voit les personnes connectées': 'Quem vê as pessoas ligadas',
   '18+ : toujours « lecture personnelle », même pour ceux qui y ont droit': '18+: sempre «leitura pessoal», mesmo para quem o pode ver',
   'everyone': 'Todos',
   'admins': 'Administradores',
+  'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Quem está aqui e o que lê ou ouve, um sino para as novidades das séries seguidas. Mais 83 temas (suaves, claros, escuros, vivos, de várias cores), selos nos pôsteres (formato, gêneros, idioma, nota, novidade), atalhos de teclado, botão Aleatório, conteúdo oculto, marcadores, resenhas, temporizador de sono e links externos.',
+  'Cloche des nouveautés dans le menu du haut': 'Sino de novidades no menu superior',
 }
 export default pt

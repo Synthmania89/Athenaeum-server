@@ -12,13 +12,19 @@ A second security update, after reading everything once more. We recommend it to
   old sessions end. **Unlock** does only that, when the password was right after all.
 - Behind Cloudflare, the address is that of the visitor.
 
+**New, with Enhanced 1.4**
+- **Who is here**: a button at the top with the number of people who are connected, and what each one reads or listens to. For somebody who may not
+  see it, 18+ is only *personal reading*, *personal listening* or *personal podcast*. Each person chooses what the others see.
+- **A bell**: follow a series, a manga or a podcast, and it tells you about the new volumes, chapters and episodes, with the link. It offers what
+  you are in the middle of. Administrators find their security alerts and the new versions there.
+
 **Fixed**
 - **Accounts**: deleting one left its sessions working for up to thirty days, and its API keys for good. Both stop at once. An API key has the
   rights that its owner has today, no longer those of an administrator whatever happens, and the number of a deleted account is not given again.
 - **The data folder on Windows** could be written by any account of the computer, which could then run a program as the system. The installer closes
   it to everybody but the system, the administrators and the person who installs. On Linux it was readable by all: not any more.
 - **Pictures and pages made to fill the memory** (a few kilobytes that say they are fifty thousand pixels wide) are refused.
-- **Enhanced**: the notes and reviews of a series could be read by somebody who may not open it. Fixed in Enhanced 1.3.2: update it in
+- **Enhanced**: the notes and reviews of a series could be read by somebody who may not open it. Fixed in Enhanced 1.4: update it in
   *Administration › Plugins*.
 
 **Changed**

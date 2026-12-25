@@ -1478,11 +1478,12 @@ const en: Record<string, string> = {
   'Nouveau mot de passe pour {name}': 'New password for {name}',
   'Proposer un mot de passe': 'Suggest a password',
   'Le compte est débloqué s\'il était bloqué, et ses appareils devront se reconnecter. Donnez ce mot de passe à la personne : il ne sera plus affiché.': 'The account is unlocked if it was locked, and its devices have to sign in again. Give this password to the person: it is not shown again.',
-  'Qui est là, et ce que chacun lit ou écoute. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Who is here, and what they read or listen to. 83 more themes (soft, light, dark, vivid, of several colours), badges on the posters (format, genres, language, rating, new), keyboard shortcuts, Random button, hidden content, bookmarks, reviews, sleep timer and external links.',
   'Personnes connectées dans le menu du haut': 'People who are connected, in the top menu',
   'Qui voit les personnes connectées': 'Who sees the people who are connected',
   '18+ : toujours « lecture personnelle », même pour ceux qui y ont droit': '18+: always “personal reading”, even for those who may see it',
   'everyone': 'Everybody',
   'admins': 'Administrators',
+  'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Who is here and what they read or listen to, a bell for what is new in the series you follow. 83 more themes (soft, light, dark, vivid, of several colours), badges on the posters (format, genres, language, rating, new), keyboard shortcuts, Random button, hidden content, bookmarks, reviews, sleep timer and external links.',
+  'Cloche des nouveautés dans le menu du haut': 'Bell for what is new, in the top menu',
 }
 export default en

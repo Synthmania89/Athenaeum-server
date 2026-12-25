@@ -23,7 +23,7 @@ public class EnhancedPlugin : IPlugin
 
     public Guid Id => PluginId;
     public string Name => "Athenaeum Enhanced";
-    public string Description => "83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.";
+    public string Description => "Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.";
     public Version Version => typeof(EnhancedPlugin).Assembly.GetName().Version!;
 
     // Defaults for everyone; each user changes them in their own Enhanced panel.
@@ -46,6 +46,10 @@ public class EnhancedPlugin : IPlugin
         new("tags.count", "Nombre de tomes non lus", SettingType.Bool, "true"),
         new("tags.new", "Pastille « Nouveau »", SettingType.Bool, "true"),
         new("tags.newDays", "« Nouveau » pendant (jours)", SettingType.Number, "14"),
+        new("here.enabled", "Personnes connectées dans le menu du haut", SettingType.Bool, "true"),
+        new("here.who", "Qui voit les personnes connectées", SettingType.Select, "everyone", null, ["everyone", "admins"]),
+        new("here.adult", "18+ : toujours « lecture personnelle », même pour ceux qui y ont droit", SettingType.Bool, "false"),
+        new("bell.button", "Cloche des nouveautés dans le menu du haut", SettingType.Bool, "true"),
         new("random.button", "Bouton Au hasard dans le menu du haut", SettingType.Bool, "true"),
         new("details.fileInfo", "Infos de fichier et temps de lecture sur les pages", SettingType.Bool, "true"),
         new("details.endTime", "Heure de fin d'écoute", SettingType.Bool, "true"),
@@ -66,7 +70,7 @@ public class EnhancedPlugin : IPlugin
         new("js", $"api/plugins/enhanced/enhanced.js?v={Asset.Version}"),
     ];
 
-    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<IThemeSource, EnhancedThemes>();
+    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddSingleton<IThemeSource, EnhancedThemes>();
 
     public void MapEndpoints(IEndpointRouteBuilder routes)
     {
@@ -82,6 +86,21 @@ public class EnhancedPlugin : IPlugin
             var saved = settings.All(PluginId);
             return Results.Ok(Settings.ToDictionary(s => s.Key, s => saved.TryGetValue(s.Key, out var v) ? v : s.Default ?? ""));
         });
+
+        // ------------------------------------------------------------ who is here: each page says so, and is told who else is
+        api.MapPost("/here", async (HereInput input, HttpContext ctx, Here here, CancellationToken ct) =>
+        {
+            if (!here.On) return Results.Ok(new { on = false, count = 0, people = Array.Empty<object>() });
+            await here.HearAsync(Uid(ctx), ctx.User.Identity?.Name ?? "?", ctx.Request.Headers.UserAgent, input, ct);
+            return input.Leaving ? Results.NoContent() : Results.Ok(await here.TellAsync(Uid(ctx), ctx.User.IsInRole("admin"), ct));
+        });
+        api.MapGet("/here", async (HttpContext ctx, Here here, CancellationToken ct) => Results.Ok(await here.TellAsync(Uid(ctx), ctx.User.IsInRole("admin"), ct)));
+        api.MapPut("/here/show", async (HereShow input, HttpContext ctx, Here here) => await here.ShowAsync(Uid(ctx), input.Show) ? Results.NoContent() : Results.BadRequest());
+
+        // ------------------------------------------------------------ the bell: what is new in what a person follows
+        api.MapGet("/bell", async (HttpContext ctx, Follows follows, CancellationToken ct) => Results.Ok(await follows.TellAsync(Uid(ctx), ct)));
+        api.MapPost("/bell/seen", async (HttpContext ctx, Follows follows) => { await follows.SeenAsync(Uid(ctx)); return Results.NoContent(); });
+        api.MapPut("/follow/{series:int}", async (int series, FollowInput input, HttpContext ctx, Follows follows, CancellationToken ct) => await follows.SetAsync(Uid(ctx), series, input.On, ct) ? Results.NoContent() : Results.NotFound());
 
         // ------------------------------------------------------------ bookmarks (one file per user)
         api.MapGet("/bookmarks", async (HttpContext ctx, EnhancedStore store) => Results.Ok(await store.Bookmarks(Uid(ctx))));
@@ -234,13 +253,25 @@ public class EnhancedStore(IPluginStorage storage)
         return true;
     });
 
+    public Task<FollowList> Follows(int uid) => Locked(() => Read<FollowList>($"follows-{uid}.json"));
+    public Task<FollowList> ChangeFollows(int uid, Func<FollowList, FollowList> change) => Locked(async () =>
+    {
+        var old = await Read<FollowList>($"follows-{uid}.json"); var now = change(old);
+        if (now != old) await Write($"follows-{uid}.json", now);
+        return now;
+    });
+
+    // Only those who chose something else than "all".
+    public Task<Dictionary<int, string>> HereShows() => Locked(() => Read<Dictionary<int, string>>("here.json"));
+    public Task<bool> SaveHereShows(Dictionary<int, string> shows) => Locked(async () => { await Write("here.json", shows); return true; });
+
     private static string? Trim(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length > max ? s.Trim()[..max] : s.Trim();
 }
 
 /// <summary>The embedded browser files: icons.js, lang.js and enhanced.js as one script, enhanced.css.</summary>
 internal static class Asset
 {
-    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("enhanced.js") + "\n})()\n");
+    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("pop.js") + "\n" + Text("here.js") + "\n" + Text("bell.js") + "\n" + Text("enhanced.js") + "\n})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Text("enhanced.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..10];
 

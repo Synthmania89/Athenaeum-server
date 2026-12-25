@@ -1,7 +1,7 @@
 /*
- * Athenaeum Enhanced 1.3
+ * Athenaeum Enhanced 1.4
  * For books, comics, audiobooks and podcasts:
- * poster badges, keyboard shortcuts, random, hidden content, bookmarks, reviews, sleep timer, links.
+ * who is here (here.js), the bell (bell.js), poster badges, keyboard shortcuts, random, hidden content, bookmarks, reviews, sleep timer, links.
  * Runs on window.Athenaeum (the plugin API of the web interface); ICONS comes from icons.js.
  */
 (() => {
@@ -9,11 +9,22 @@
   if (!window.Athenaeum || window.__athEnhanced) return
   window.__athEnhanced = true
   const A = window.Athenaeum.plugin('enhanced')
-  const VERSION = '1.3.2'
+  const VERSION = '1.4.0'
 
   // ================================================================== text (French source, English below, the other languages in lang.js)
 
   const EN = {
+    'Personnes connectées dans le menu du haut': 'People who are connected, in the top menu', '1 personne connectée': '1 person connected', '{n} personnes connectées': '{n} people connected',
+    'En ce moment': 'Right now', 'vous': 'you', 'lit': 'reading', 'écoute': 'listening', 'en pause': 'paused', 'Lecture personnelle': 'Personal reading', 'Écoute personnelle': 'Personal listening', 'Podcast personnel': 'Personal podcast',
+    'Le titre reste privé.': 'The title is kept private.', 'Parcourt la bibliothèque': 'Browsing the library', 'depuis {t}': 'for {t}', 'reste {t}': '{t} left', 'page {n} sur {t}': 'page {n} of {t}', '{n} en lecture': '{n} reading', '{n} à l\'écoute': '{n} listening',
+    'Il n\'y a que vous pour l\'instant.': 'Only you are here for now.', 'Ce que les autres voient de vous': 'What the others see of you', 'Ce que je lis': 'What I read', 'Que je suis là': 'That I am here', 'Rien': 'Nothing',
+    'Votre nom, et ce que vous lisez ou écoutez.': 'Your name, and what you read or listen to.', 'Votre nom, pas ce que vous lisez.': 'Your name, not what you read.', 'Vous n\'apparaissez pas dans leur liste.': 'You are not in their list.',
+    'Cloche des nouveautés dans le menu du haut': 'Bell for what is new, in the top menu', 'Suivre': 'Follow', 'Suivie': 'Following', 'Ne plus suivre': 'Unfollow', 'Prévenez-moi des nouveautés': 'Tell me when something new comes in',
+    'Vous serez prévenu ici des nouveautés.': 'The bell will tell you what is new.', 'Vous ne suivez plus cette série.': 'You no longer follow this series.', 'Alertes': 'Alerts', '1 alerte': '1 alert', '{n} alertes': '{n} alerts', 'Aucune alerte': 'No alerts',
+    'Vous lisez en ce moment': 'You are in the middle of', 'Suivre la série': 'Follow the series', 'Ne plus suivre la série': 'Unfollow the series', 'Nouveau chapitre': 'New chapter', '{n} nouveaux chapitres': '{n} new chapters', 'Nouvel épisode': 'New episode', '{n} nouveaux épisodes': '{n} new episodes', 'Nouveau livre': 'New book', '{n} nouveaux livres': '{n} new books', 'Nouveau tome': 'New volume', '{n} nouveaux tomes': '{n} new volumes', 'Nouveau livre audio': 'New audiobook', '{n} nouveaux livres audio': '{n} new audiobooks',
+    'Pour l\'administrateur': 'For the administrator', 'Nouveautés': 'What is new', 'Marquer comme vu': 'Mark as seen', '{name} : compte bloqué après 5 erreurs': '{name}: account locked after 5 mistakes', '{name} : {n} mauvais mots de passe': '{name}: {n} wrong passwords', '{n} essais avec un nom inconnu': '{n} tries with an unknown name',
+    'Athenaeum Server {v} est sorti': 'Athenaeum Server {v} is out', '{name} {v} est prêt à installer': '{name} {v} is ready to install', 'à l\'instant': 'just now', 'Rien de nouveau pour l\'instant.': 'Nothing new for now.',
+    'Suivez une série ou un podcast avec la cloche de sa page : ses nouveautés arriveront ici.': 'Follow a series or a podcast with the bell on its page: what is new will come here.', 'Séries suivies ({n})': 'Followed series ({n})',
     'Rechercher': 'Search', 'Accueil': 'Home', 'Tableau de bord (admin)': 'Dashboard (admin)', 'Au hasard': 'Random',
     'Panneau Enhanced': 'Enhanced panel', 'Lecture / pause': 'Play / pause', 'Reculer de 10 s': 'Back 10 s', 'Avancer de 10 s': 'Forward 10 s',
     'Reculer de 30 s': 'Back 30 s', 'Avancer de 30 s': 'Forward 30 s', 'Plus vite': 'Faster', 'Moins vite': 'Slower', 'Vitesse normale': 'Normal speed',
@@ -81,7 +92,7 @@
     'tags.format': true, 'tags.genre': true, 'tags.language': true, 'tags.rating': true, 'tags.age': true, 'tags.status': false, 'tags.count': true,
     'tags.new': true, 'tags.newDays': 14, 'tags.read': true, 'tags.genreMax': 3, 'tags.replaceBuiltIn': true, 'tags.look': 'glass', 'tags.size': 100, 'tags.glint': true,
     'pos.format': 'tl', 'pos.new': 'tl', 'pos.read': 'tl', 'pos.genre': 'tr', 'pos.count': 'tr', 'pos.language': 'bl', 'pos.status': 'bl', 'pos.rating': 'br', 'pos.age': 'br',
-    'random.button': true, 'random.scope': 'current', 'random.unread': false,
+    'here.button': true, 'bell.button': true, 'random.button': true, 'random.scope': 'current', 'random.unread': false,
     'details.fileInfo': true, 'details.endTime': true, 'details.links': true, 'details.elsewhere': true, 'details.region': 'CA', 'reviews.enabled': true,
     'links.custom': '', 'links.customAdminOnly': true, 'shortcuts.enabled': true,
     'hidden.library': true, 'hidden.home': true, 'hidden.search': false,
@@ -558,6 +569,7 @@
   function actions(d) {
     const out = []
     if (d.type === 'series') {
+      out.push(bell.action(d))
       const hidden = isHidden(d.id)
       out.push({ label: '', title: hidden ? tr('Ne plus masquer') : tr('Masquer'), icon: icon(hidden ? 'eye' : 'eye-off'), active: hidden, run: () => {
         setHidden(d, !hidden); A.toast(hidden ? tr('Série réaffichée.') : tr('Série masquée.'))
@@ -741,6 +753,8 @@
       <div class="ae-inline"><span>${esc(tr('Genres affichés'))}</span>${number('tags.genreMax', 1, 5)}<span>${esc(tr('« Nouveau » pendant (jours)'))}</span>${number('tags.newDays', 1, 365)}</div>
       ${toggle('tags.replaceBuiltIn', 'Remplacer les pastilles d\'origine (nombre, lu)')}
       <h3 class="ae-h3">${esc(tr('Au hasard'))}</h3>
+      ${toggle('here.button', 'Personnes connectées dans le menu du haut')}
+      ${toggle('bell.button', 'Cloche des nouveautés dans le menu du haut')}
       ${toggle('random.button', 'Bouton Au hasard dans le menu du haut')}
       <label class="ae-toggle"><input type="checkbox" class="ae-scope" ${get('random.scope') === 'current' ? 'checked' : ''}><span>${esc(tr('Au hasard : bibliothèque ouverte seulement'))}</span></label>
       ${toggle('random.unread', 'Au hasard : seulement les séries non lues')}`
@@ -869,9 +883,13 @@
     registerShortcuts()
     if (get('random.button') && !unHeader) unHeader = A.header.register('random', { label: `${tr('Au hasard')} (R)`, icon: icon('shuffle'), run: () => void random() })
     if (!get('random.button') && unHeader) { unHeader(); unHeader = null }
+    here.show(!!get('here.button'))
+    bell.show(!!get('bell.button'))
     A.refresh()
   }
 
+  const here = whoIsHere({ A, tr, esc, icon, locale })
+  const bell = theBell({ A, tr, esc, icon, locale })
   A.badges.register('tags', badges)
   A.cards.registerFilter('hidden', filter)
   A.cards.registerActions('continue', cardActions)
