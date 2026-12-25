@@ -9,7 +9,7 @@
   if (!window.Athenaeum || window.__athEnhanced) return
   window.__athEnhanced = true
   const A = window.Athenaeum.plugin('enhanced')
-  const VERSION = '1.3.1'
+  const VERSION = '1.3.2'
 
   // ================================================================== text (French source, English below, the other languages in lang.js)
 
