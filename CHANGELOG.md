@@ -1,5 +1,17 @@
 # Changes
 
+## 2.6.1
+
+**Names of books, corrected**
+- The trilogy was said twice when the title inside the file holds it with a number: *Tawny Man Trilogy 01 - Fool's Errand* is now
+  *Tawny Man Trilogy Volume.1 Fool's Errand*, and *Farseer 2* that is the second of *Farseer* is *Farseer Volume.2*.
+- The small word *en* disappeared from the titles of comics and manga (*Tintin en Amérique*), as did *Digital* or *English* when they were a part of
+  the title. They are only left out when they say what the file is.
+- *Fahrenheit 451* and *20,000 Leagues Under the Sea* were read as volumes 451 and 20.
+- *2001: A Space Odyssey*, in a saga called *Space Odyssey*, was cut down to *2001*.
+- When the name of a saga is corrected in a file, or in the `metadata.json` next to an audiobook, the server follows. The one that somebody or a source
+  gave stays.
+
 ## 2.6.0
 
 **A book is called by its trilogy, its volume and its title**

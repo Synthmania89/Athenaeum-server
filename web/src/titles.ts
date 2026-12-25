@@ -39,6 +39,9 @@ const only = (text: string, key: string) => {
 const NUMBERED = /^(?:vol(?:ume|umen|\.)?|tome|t|book|livre|libro|band|part|#|n°)[\s.]*0*(\d+(?:\.\d+)?)(?![\d\p{L}])/iu
 const CUT = /\s*(?::|\s[-–—]\s|,(?=\s*(?:book|vol|tome|t\.|#|part|livre|band)))\s*/giu
 
+/** "Tawny Man Trilogy 01", before its " - ". */
+const COUNTED = /[\s,\-–—]+#?0*(\d{1,3}(?:\.\d+)?)\s*$/
+
 /** The title without what stands before it already: "The Farseer Trilogy: Assassin's Apprentice", "Berserk, Vol. 1", "Royal Assassin (The Farseer Trilogy, Book 2)". */
 function own(title: string | null, saga: string | null, number: string | null) {
   let text = title?.trim() ?? ''
@@ -48,11 +51,14 @@ function own(title: string | null, saga: string | null, number: string | null) {
     const same = (name: string) => sagaKey(name) === key || plain(name) === plain(saga)
     const end = /\s*[([]([^)\]]+)[)\]]\s*$/.exec(text)
     if (end && ` ${plain(end[1])} `.includes(` ${key} `)) text = text.slice(0, end.index).trimEnd()
-    for (const cut of text.matchAll(CUT)) if (cut.index > 0 && same(text.slice(0, cut.index))) { text = text.slice(cut.index + cut[0].length).trim(); break }
+    for (const cut of text.matchAll(CUT)) if (cut.index > 0 && (same(text.slice(0, cut.index)) || same(text.slice(0, cut.index).replace(COUNTED, '')))) { text = text.slice(cut.index + cut[0].length).trim(); break }
     // "Royal Assassin: Book Two of the Farseer Trilogy"
     const at = text.indexOf(': ')
-    if (at > 1 && only(text.slice(at + 2), key)) text = text.slice(0, at).trimEnd()
+    if (at > 1 && only(text.slice(at + 2), key) && !/^\d+$/.test(text.slice(0, at))) text = text.slice(0, at).trimEnd()
     if (plain(text) === plain(saga)) return null
+    // "Farseer 2", when it is the second.
+    const last = number ? COUNTED.exec(text) : null
+    if (last && last.index > 0 && last[1].replace(/^0+/, '') === number!.replace(/^0+/, '') && plain(text.slice(0, last.index)) === plain(saga)) return null
     if (number && text.length > saga.length && text.toLowerCase().startsWith(saga.toLowerCase())) {
       const rest = text.slice(saga.length).replace(/^[\s,:\-–—]+/, '')
       if (NUMBERED.test(rest)) text = rest

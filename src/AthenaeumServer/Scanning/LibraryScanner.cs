@@ -442,6 +442,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                         d.MetaSeriesIndex = e.SeriesIndex;
                         if (!string.IsNullOrWhiteSpace(e.Series)) (it.Saga, it.SagaNumber) = (e.Series.Trim(), e.SeriesIndex);
                         if (it.Number == null && e.SeriesIndex != null) { it.Number = e.SeriesIndex; it.NumberKind = NumberKind.Volume; }
+                        if (string.IsNullOrWhiteSpace(e.Series) && NameParser.IsInTitle(it.Number, stem, e.Title)) { it.Number = null; it.NumberLabel = null; it.NumberKind = NumberKind.None; }
                     }
                     if (e.CoverEntry != null) cover = EpubService.ReadEntry(c.Path, e.CoverEntry);
                 }
@@ -532,6 +533,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             d.MetaSeriesIndex = local.SeriesIndex;
             if (!string.IsNullOrWhiteSpace(local.Series)) (it.Saga, it.SagaNumber) = (local.Series.Trim(), local.SeriesIndex);
             if (local.SeriesIndex != null && it.Number == null) { it.Number = local.SeriesIndex; it.NumberKind = NumberKind.Volume; }
+            if (local.Series == null && NameParser.IsInTitle(it.Number, isFolder ? Path.GetFileName(c.Path) : Path.GetFileNameWithoutExtension(c.Path), local.Title)) { it.Number = null; it.NumberLabel = null; it.NumberKind = NumberKind.None; }
         }
 
         // Cover: an image file in the book folder, else the art embedded in the first track.
@@ -743,7 +745,8 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         src.Artists = Pick("artists", src.Artists, target.Artists);
         src.Narrators = Pick("narrators", src.Narrators, target.Narrators);
         src.Custom = target.Custom;
-        if (target.Saga != null || locked.Contains("saga")) (src.Saga, src.SagaNumber) = (target.Saga, target.SagaNumber);
+        // The name of a saga that came from a file follows the file; the one that somebody or a source gave stays.
+        if (locked.Contains("saga") || (target.Saga != null && (target.Custom || online || src.Saga == null))) (src.Saga, src.SagaNumber) = (target.Saga, target.SagaNumber);
         (src.Guests, src.Theme, src.WorkId, src.Sources) = (target.Guests, target.Theme, target.WorkId, target.Sources);
         src.Genres = Pick("genres", src.Genres, target.Genres);
         src.Publisher = Pick("publisher", src.Publisher, target.Publisher);

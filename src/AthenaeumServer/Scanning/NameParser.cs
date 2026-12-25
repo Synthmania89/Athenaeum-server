@@ -41,7 +41,8 @@ public static partial class NameParser
     [GeneratedRegex(@"(?<![\p{L}\d.])(?<n>\d{1,4}(?:[.,]\d+)?)(?![\p{L}\d])")] private static partial Regex BareNumber();
     [GeneratedRegex(@"(?<![\p{L}])(sp|specials?|sp[ée]cial|hors[- ]?s[ée]rie|hs|one[- ]?shot|artbook|omake|extras?|bonus)(?![\p{L}])", RegexOptions.IgnoreCase)] private static partial Regex SpecialMarker();
     [GeneratedRegex(@"\b\d{2,3}k\b|\b\d{1,2}\.\d{2}\.\d{2}\b", RegexOptions.IgnoreCase)] private static partial Regex AudioNoise();
-    [GeneratedRegex(@"\b(digital|digital-\d+|scan|webrip|c2c|hd|hq|fr|vf|vo|en|eng|english|french|cbz|cbr|pdf|epub|v\d)\b", RegexOptions.IgnoreCase)] private static partial Regex NoiseWords();
+    // "en" is a word in "Tintin en Amérique" and a language in "Thu'Ul_en" or "Tintin EN".
+    [GeneratedRegex(@"\b(digital-\d+|webrip|c2c|cbz|cbr|v\d|(?-i:FR|VF|VO|EN|ENG|HD|HQ))\b|(?<=\S)[\s_](digital|scan|hd|hq|fr|vf|vo|en|eng|pdf|epub)(?=(?:[\s_](?:digital|scan|hd|hq|fr|vf|vo|en|eng|pdf|epub))*\s*$)", RegexOptions.IgnoreCase)] private static partial Regex NoiseWords();
     [GeneratedRegex(@"\s(?<l>FR|EN|ENG|VF|VO|ES|DE|IT|JP)\s*$")] private static partial Regex TrailingLanguage();
     [GeneratedRegex(@"\s{2,}")] private static partial Regex MultiSpace();
     [GeneratedRegex(@"\s(?<n>\d{1,4}(?:[.,]\d+)?)$")] private static partial Regex TrailingNumber();
@@ -173,6 +174,17 @@ public static partial class NameParser
             Number = number, NumberLabel = label, NumberKind = number == null ? NumberKind.None : kind == LibraryKind.Podcast ? NumberKind.Episode : nk,
             Title = NullIfEmpty(title), Year = year, IsSpecial = isSpecial, Language = language, Narrator = narrator,
         };
+    }
+
+    /// <summary>
+    /// "Fahrenheit 451", "20,000 Leagues Under the Sea": the number that was read is a part of the title, not the place of the book. For a name that is the
+    /// title and nothing else; "Dune 2" and "Volume 2" are still the second.
+    /// </summary>
+    public static bool IsInTitle(double? number, string name, string? title)
+    {
+        if (number == null || string.IsNullOrWhiteSpace(title) || Normalize(name) != Normalize(title)) return false;
+        if (LeadingOrder().IsMatch(title) || VolumeMarker().IsMatch(title) || ChapterMarker().IsMatch(title) || IssueMarker().IsMatch(title)) return false;
+        return char.IsAsciiDigit(title.TrimStart()[0]) || number > 20;
     }
 
     /// <summary>
