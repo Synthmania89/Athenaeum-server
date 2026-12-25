@@ -18,52 +18,42 @@
   <a href="#how-to-use-it"><b>How to use it</b></a>
 </p>
 
-<h2 align="center">Athenaeum has become the ultimate server for everything book</h2>
+## Athenaeum has become the ultimate server for everything book
 
-<p align="center">
-  Books, comics, manga, manhwa, audiobooks and podcasts, in one self-hosted library.<br>
-  Athenaeum organises your files, completes them with covers and details, and brings them to every person and
-  every device at home: the finish of a great streaming service, on a server that belongs to you.
-</p>
+Books, comics, manga, manhwa, audiobooks and podcasts, in one library that you host yourself. Athenaeum brings together what usually
+takes several servers, and does each part properly. It is one of the most complete book servers that you can run at home today.
 
-<table>
-<tr>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-46.webp" width="96" alt="46"><br><br>metadata<br>sources<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-20.webp" width="96" alt="20"><br><br>file types,<br>print and audio<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-200.webp" width="96" alt="200+"><br><br>API<br>endpoints<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-98.webp" width="96" alt="98"><br><br>themes,<br>light and dark<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-9.webp" width="96" alt="9"><br><br>interface<br>languages<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-6.webp" width="96" alt="6"><br><br>official<br>plugins<br><br></td>
-</tr>
-<tr>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-600k.webp" width="96" alt="600K"><br><br>hashing rounds<br>per password<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-90.webp" width="96" alt="90"><br><br>days of security<br>history<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-5.webp" width="96" alt="5"><br><br>ways to install,<br>Docker included<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-2.webp" width="96" alt="2"><br><br>architectures,<br>x64 and ARM64<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-3.webp" width="96" alt="3"><br><br>apps: Android,<br>Windows, Linux<br><br></td>
-<td width="16%" align="center" valign="top"><br><img src="docs/images/rose-0.webp" width="96" alt="0"><br><br>databases<br>to set up<br><br></td>
-</tr>
-<tr>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-library.webp" width="120" alt=""><br><br><b>One library for everything</b><br><br>Six kinds of media behind one address, with one account for each person. One place to search, read and listen.<br><br></td>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-listen.webp" width="120" alt=""><br><br><b>Read and listen together</b><br><br>Open a book with its audiobook underneath. Progress follows each person, from the phone to the computer to the e-reader.<br><br></td>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-metadata.webp" width="120" alt=""><br><br><b>Metadata, taken care of</b><br><br>Covers, summaries, genres, authors and the order of a series are filled in for you. What you edit by hand is never overwritten.<br><br></td>
-</tr>
-<tr>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-speed.webp" width="120" alt=""><br><br><b>Fast, near or far</b><br><br>Pages are drawn at the size of your screen, cached, and prepared ahead. An EPUB arrives chapter by chapter, and scans step aside while someone reads.<br><br></td>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-secure.webp" width="120" alt=""><br><br><b>Secure by design</b><br><br>Salted PBKDF2 passwords, a lock after five mistakes, sessions that end when a password changes, and security alerts for the administrator.<br><br></td>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-setup.webp" width="120" alt=""><br><br><b>At home in your setup</b><br><br>A Windows service, a Linux package or a container. Works behind a reverse proxy, under its own path, and with single sign-on.<br><br></td>
-</tr>
-<tr>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-look.webp" width="120" alt=""><br><br><b>A refined interface</b><br><br>Light and dark themes, banners made for each title, badges on the covers, and a home page that you arrange.<br><br></td>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-access.webp" width="120" alt=""><br><br><b>Made to be shared</b><br><br>Rights for each library, 18+ content only for those allowed to see it, sign-in with a code or a QR code, and a live view of who is reading.<br><br></td>
-<td colspan="2" width="33%" align="center" valign="top"><br><img src="docs/images/owl-open.webp" width="120" alt=""><br><br><b>Open and extensible</b><br><br>Free software under the GPL-3.0. A documented REST API with keys, plugins in C# and JavaScript, and OPDS for other readers.<br><br></td>
-</tr>
-</table>
+### Why choose Athenaeum
 
-<p align="center">
-  <b><a href="#install-the-server">Install the server</a></b> on Windows, Linux or Docker &nbsp;|&nbsp;
-  <b><a href="#get-the-apps">Get the apps</a></b> for Android, Windows and Linux
-</p>
+- **One server for everything.** Six kinds of media, one address, one account for each person, one search.
+- **Reading and listening, together.** Open a book with its audiobook underneath. The place where you stopped follows you to every device.
+- **A library that organises itself.** Titles, covers, summaries, authors, genres and series are filled in for you, and what you correct by hand is never overwritten.
+- **Fast, even from outside.** Pages are sized for your screen, cached and prepared ahead. An EPUB is sent one chapter at a time.
+- **Serious about security.** Strong password hashing, automatic lockout, sessions that can be ended, and alerts for the administrator.
+- **Made to be shared.** Rights for each library, separate access to 18+ content, and a live view of who is reading.
+- **Available offline.** The Android app keeps books, comics and audiobooks on the phone, and sends your progress back later.
+- **Yours to extend.** Themes, plugins, custom CSS and a documented API.
+- **Free and independent.** Open source, no subscription, no account elsewhere. Your files, your accounts and your progress stay on your machine.
+
+### Technical specifications
+
+| Component | Details |
+|---|---|
+| **Media** | Books, comics, manga, manhwa, audiobooks and podcasts |
+| **File types** | **20**, among them EPUB, PDF, CBZ, CBR, CB7, M4B, MP3, M4A, AAC, FLAC, OGG, OPUS and WAV |
+| **Metadata** | **46 sources**, with a main one and fallbacks for each library. Reads ComicInfo.xml, OPF, metadata.json and audio tags |
+| **Server** | .NET 10, one process, one port, SQLite built in. **No database to install** |
+| **Systems** | Windows 10, 11 and Server, Debian, Ubuntu, any Linux with systemd, Docker on **x64 and ARM64** |
+| **Clients** | Any modern browser, apps for Android, Windows and Linux, and OPDS readers |
+| **API** | REST, **more than 200 endpoints**, with API keys |
+| **Extensions** | **6 official plugins**, a catalogue to install and update them, and your own in C# and JavaScript |
+| **Passwords** | Salted PBKDF2-SHA256, **600,000 iterations**. Lockout after five failed attempts |
+| **Accounts** | **90 days** of security history, sign-in with a code or a QR code, single sign-on |
+| **Network** | Works behind a reverse proxy with HTTPS, and under its own path |
+| **Interface** | **98 themes** (15 built in, 83 with the Enhanced plugin), **9 languages**, right-to-left support |
+| **Licence** | GPL-3.0 |
+
+**[Install the server](#install-the-server)** on Windows, Linux or Docker, or **[get the apps](#get-the-apps)** for Android, Windows and Linux.
 
 ## In short
 
