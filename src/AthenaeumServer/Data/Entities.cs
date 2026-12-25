@@ -40,6 +40,8 @@ public class Library
     public string? ReadingMode { get; set; }
     /// <summary>What is known of its books, and the pictures that were chosen, are also written in its folders, next to them (<see cref="Scanning.Beside"/>).</summary>
     public bool KeepBeside { get; set; } = true;
+    /// <summary>For books and audiobooks: those of one saga that are each in their own folder stand together on a page of the saga (<see cref="Scanning.LibraryScanner"/>).</summary>
+    public bool SagaPages { get; set; } = true;
     /// <summary>Why nothing can be written in its folders. Null: it can.</summary>
     public string? BesideError { get; set; }
     public DateTime? LastScanAt { get; set; }

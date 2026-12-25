@@ -39,8 +39,8 @@ const only = (text: string, key: string) => {
 const NUMBERED = /^(?:vol(?:ume|umen|\.)?|tome|t|book|livre|libro|band|part|#|n°)[\s.]*0*(\d+(?:\.\d+)?)(?![\d\p{L}])/iu
 const CUT = /\s*(?::|\s[-–—]\s|,(?=\s*(?:book|vol|tome|t\.|#|part|livre|band)))\s*/giu
 
-/** "Tawny Man Trilogy 01", before its " - ". */
-const COUNTED = /[\s,\-–—]+#?0*(\d{1,3}(?:\.\d+)?)\s*$/
+/** "Tawny Man Trilogy 01" or "Dune Chronicles [07]", before its " - ". */
+const COUNTED = /[\s,\-–—]+[[(]?#?0*(\d{1,3}(?:\.\d+)?)[\])]?\s*$/
 
 /** The title without what stands before it already: "The Farseer Trilogy: Assassin's Apprentice", "Berserk, Vol. 1", "Royal Assassin (The Farseer Trilogy, Book 2)". */
 function own(title: string | null, saga: string | null, number: string | null) {
@@ -54,7 +54,8 @@ function own(title: string | null, saga: string | null, number: string | null) {
     for (const cut of text.matchAll(CUT)) if (cut.index > 0 && (same(text.slice(0, cut.index)) || same(text.slice(0, cut.index).replace(COUNTED, '')))) { text = text.slice(cut.index + cut[0].length).trim(); break }
     // "Royal Assassin: Book Two of the Farseer Trilogy"
     const at = text.indexOf(': ')
-    if (at > 1 && only(text.slice(at + 2), key) && !/^\d+$/.test(text.slice(0, at))) text = text.slice(0, at).trimEnd()
+    // ("Chapterhouse: Dune" is a whole title: one word, and nothing that says it is a series.)
+    if (at > 1 && only(text.slice(at + 2), key) && (key.includes(' ') || plain(text.slice(at + 2)) !== key) && !/^\d+$/.test(text.slice(0, at))) text = text.slice(0, at).trimEnd()
     if (plain(text) === plain(saga)) return null
     // "Farseer 2", when it is the second.
     const last = number ? COUNTED.exec(text) : null

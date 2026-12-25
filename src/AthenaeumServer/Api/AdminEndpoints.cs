@@ -24,7 +24,7 @@ public static class AdminEndpoints
             {
                 l.Id, l.Name, l.Kind, paths = l.Paths.Split('\n', StringSplitOptions.RemoveEmptyEntries), l.SortOrder, l.Visible, l.Adult,
                 l.Grouping, l.UseLocalMetadata, l.ImageFolders, l.FetchMetadata,
-                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.KeepBeside, l.BesideError, l.CoverKey, l.LastScanAt,
+                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.KeepBeside, l.BesideError, l.SagaPages, l.CoverKey, l.LastScanAt,
                 series = db.Series.Count(s => s.LibraryId == l.Id), items = db.Items.Count(i => i.LibraryId == l.Id),
             }).ToListAsync(ct));
 
@@ -41,14 +41,14 @@ public static class AdminEndpoints
             return Results.Ok(new { lib.Id });
         });
 
-        admin.MapPut("/libraries/{id:int}", async (int id, LibraryInput input, AppDb db, UserService users, ScanQueue queue, CancellationToken ct) =>
+        admin.MapPut("/libraries/{id:int}", async (int id, LibraryInput input, AppDb db, UserService users, ScanQueue queue, Metadata.MetadataService meta, CancellationToken ct) =>
         {
             var lib = await db.Libraries.FindAsync([id], ct);
             if (lib == null) return Results.NotFound();
             var missing = input.Paths.Where(p => !Directory.Exists(p)).ToList();
             if (missing.Count > 0) return Results.BadRequest(new { error = $"Dossier introuvable : {string.Join(", ", missing)}" });
             var kindChanged = lib.Kind != input.Kind;
-            var beside = lib.KeepBeside;
+            var beside = lib.KeepBeside; var sagas = lib.SagaPages;
             var pathsChanged = !lib.PathList.OrderBy(x => x).SequenceEqual(input.Paths.OrderBy(x => x));
             lib.Name = input.Name.Trim();
             lib.Kind = input.Kind;
@@ -63,6 +63,7 @@ public static class AdminEndpoints
             }
             users.Invalidate();
             if (kindChanged || pathsChanged) queue.Enqueue(lib.Id, kindChanged);
+            if (!kindChanged && lib.SagaPages != sagas) await meta.ShelveAsync(id, null, CancellationToken.None);
             if (lib.KeepBeside && !beside) Beside.RingAll();
             return Results.NoContent();
         });
@@ -243,7 +244,7 @@ public static class AdminEndpoints
             return Results.NoContent();
         });
 
-        admin.MapPut("/items/{id:int}", async (int id, ItemEditInput input, AppDb db, SettingsService settings, IMemoryCache cache, Metadata.CatalogService catalog, CancellationToken ct) =>
+        admin.MapPut("/items/{id:int}", async (int id, ItemEditInput input, AppDb db, SettingsService settings, IMemoryCache cache, Metadata.CatalogService catalog, Metadata.MetadataService meta, CancellationToken ct) =>
         {
             var i = await db.Items.Include(x => x.Series).ThenInclude(x => x!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (i == null) return Results.NotFound();
@@ -291,7 +292,9 @@ public static class AdminEndpoints
             if (rated && Metadata.MetadataService.PerItem(i.Series!.Library!.Kind)) await Metadata.RatingService.AverageAsync(db, i.SeriesId, ct);
             if (people) await catalog.IndexNowAsync(i.SeriesId, CancellationToken.None);
             cache.Remove($"item:{id}");
-            return Results.NoContent();
+            // Another saga is another page.
+            if (placed && i.Series.Library.Kind is LibraryKind.Book or LibraryKind.Audiobook) await meta.ShelveAsync(i.LibraryId, i.Saga, CancellationToken.None);
+            return Results.Ok(new { series = await db.Items.AsNoTracking().Where(x => x.Id == id).Select(x => x.SeriesId).FirstAsync(CancellationToken.None) });
         });
 
         admin.MapPost("/series/{id:int}/cover", async (int id, IFormFile file, AppDb db, ImageService images, CancellationToken ct) =>
@@ -357,6 +360,7 @@ public static class AdminEndpoints
         // An empty list (or none) means "the defaults of this kind".
         if (input.MetadataProviders != null) lib.MetadataProviders = input.MetadataProviders.Count == 0 ? null : string.Join(',', input.MetadataProviders.Distinct());
         if (input.KeepBeside != null) { if (input.KeepBeside == false) lib.BesideError = null; lib.KeepBeside = input.KeepBeside.Value; }
+        if (input.SagaPages != null) lib.SagaPages = input.SagaPages.Value;
         if (input.ReadingMode != null) lib.ReadingMode = Media.Reading.Clean(input.ReadingMode);
         if (input.MetadataLanguage != null) lib.MetadataLanguage = string.IsNullOrWhiteSpace(input.MetadataLanguage) ? null : input.MetadataLanguage.Trim();
     }

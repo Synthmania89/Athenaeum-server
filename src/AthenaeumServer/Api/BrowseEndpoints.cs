@@ -138,6 +138,8 @@ public static class BrowseEndpoints
         api.MapGet("/series/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, SettingsService settings, CancellationToken ct) =>
         {
             var s = await db.Series.AsNoTracking().Include(x => x.Library).Include(x => x.Items).FirstOrDefaultAsync(x => x.Id == id, ct);
+            // Its books went to the page of their saga, or came back from there.
+            if (s == null && SagaEndpoints.Went(id) is { } went) return Results.NotFound(new { error = "Cette série est maintenant ailleurs.", went });
             if (s == null || !users.CanOpen(ctx.User.UserId(), s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
             var uid = ctx.User.UserId();
             var progress = await db.Progress.AsNoTracking().Where(p => p.UserId == uid && p.SeriesId == id).ToDictionaryAsync(p => p.ItemId, ct);

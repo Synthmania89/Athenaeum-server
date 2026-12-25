@@ -191,11 +191,26 @@ of a trilogy stand next to each other on the shelf.
 
 - **⋮ › Edit metadata** begins with these three fields. The saga is chosen in the list of those that are on the server, or typed. Text and recordings
   share their sagas; comics and manga have theirs.
-- **⋮ › Sort into sagas**, on the page of a series, is for a folder that holds several trilogies: tick the books of one in the order they are
-  read, name it, and they are numbered. With Shift, everything between two books is ticked.
+- **⋮ › Saga or trilogy**, on the page of a book or of a series, makes or changes one: tick its books in the order they are read, name it, and they
+  are numbered. The number of each can be corrected. The list has the books of the folder and those by the same author; look for any other one above
+  it. With Shift, everything between two books is ticked.
 - The sources fill it in by themselves, and so do the `calibre:series` of an EPUB and the `series` of a `metadata.json`. A title that begins with its
   trilogy, *The Farseer Trilogy: Royal Assassin*, is taken apart.
 - Without a saga, the name of the folder is used when its books are numbered. A comic or a manga is called by its series.
+
+### The page of a saga
+
+In a library of books or audiobooks, a folder that holds several books is a series, and has a page. When the books of one saga are **each in a folder of
+their own**, or loose files, the saga gets that page itself: they are all on it, in their order, and it can be identified, have its own pictures and its
+own text like any other. An audiobook library makes its own pages, apart from those of the books.
+
+- It is made as soon as two of its books are here, whether the saga comes from a source, from the files, or from you.
+- From a source, the name alone is not enough: the books must be in the same language, and have an author in common or stand in neighbouring folders. What you write
+  is enough.
+- On the shelf of an author (*Jules Verne*, with all of his books), only the books that you put in a saga yourself leave it for their page.
+- A folder that holds several trilogies, such as *Realm of the Elderlings*, stays one page, with each trilogy in its place.
+- Take a book out of its saga, and it goes back to the page of its folder. No file is moved.
+- To have one page for each folder instead: **Administration › Libraries › Edit › One page for each saga**.
 
 ### What you change by hand
 

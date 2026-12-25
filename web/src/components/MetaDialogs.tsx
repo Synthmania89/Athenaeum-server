@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { Library, BookImage, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles, BellOff, ListPlus, Rss, Settings2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
@@ -51,6 +52,7 @@ export function AdminMenu({ target }: { target: Target }) {
   const [dialog, setDialog] = useState<null | 'delete' | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const refreshQueries = useRefresh(target)
+  const navigate = useNavigate()
   // Under its button when there is room; otherwise it moves up, so that its last line is on the screen too.
   const menu = useRef<HTMLDivElement>(null)
   const [up, setUp] = useState(0)
@@ -62,6 +64,14 @@ export function AdminMenu({ target }: { target: Target }) {
     return () => o.disconnect()
   }, [open])
   const flash = (text: string, tone?: 'ok' | 'error') => { setToast({ text, tone }); setTimeout(() => setToast(null), 3500) }
+
+  // The books of a saga have a page together: this one may not be there any more.
+  const follow = (went?: number) => {
+    refreshQueries()
+    if (target.type !== 'series' || went == null || went === target.data.id) return false
+    void navigate({ to: '/series/$id', params: { id: String(went) }, replace: true })
+    return true
+  }
 
   // A podcast has a subscription, or could have one.
   const cast = target.type === 'series' && target.data.kind === 'podcast' ? target.data : null
@@ -95,7 +105,7 @@ export function AdminMenu({ target }: { target: Target }) {
           {/* On a phone, from edge to edge at the foot of the screen; elsewhere under its button. */}
           <div ref={menu} style={up ? { marginTop: -up } : undefined} className="glass fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+.75rem)] z-50 max-h-[75svh] overflow-y-auto rounded-xl border border-line-dark p-2 text-start shadow-2xl fade-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-12 sm:max-h-[calc(100svh-6rem)] sm:w-72">
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
-            {target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1 && entry(<Library size={17} />, t('Ranger par sagas'), () => { setOpen(false); setDialog('sagas') })}
+            {(target.data.kind === 'book' || target.data.kind === 'audiobook' || (target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1)) && entry(<Library size={17} />, t('Saga ou trilogie'), () => { setOpen(false); setDialog('sagas') })}
             {entry(<Wand2 size={17} />, t('Identifier'), () => { setOpen(false); setDialog('identify') })}
             {entry(<Users size={17} />, target.data.kind === 'podcast' ? t('Animateurs et invités') : target.data.kind === 'audiobook' ? t('Auteurs et narrateurs') : t('Auteurs et artistes'), () => { setOpen(false); setDialog('people') })}
             {entry(<ImageIcon size={17} />, t('Images'), () => { setOpen(false); setDialog('images') })}
@@ -121,8 +131,8 @@ export function AdminMenu({ target }: { target: Target }) {
           </div>
         </>
       )}
-      {dialog === 'edit' && <EditDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
-      {dialog === 'sagas' && target.type === 'series' && <SagaSorter id={target.data.id} onClose={() => setDialog(null)} onSaved={refreshQueries} />}
+      {dialog === 'edit' && <EditDialog target={target} onClose={() => setDialog(null)} onSaved={went => { follow(went); flash(t('Enregistré.')) }} />}
+      {dialog === 'sagas' && <SagaSorter id={target.type === 'series' ? target.data.id : target.data.card.seriesId} onClose={() => setDialog(null)} onSaved={(went, pages) => { if (follow(went) || pages > 0) setDialog(null); flash(pages > 0 ? t('La saga a sa page.') : t('Enregistré.')) }} />}
       {dialog === 'reset' && <ResetDialog target={target} onClose={() => setDialog(null)} onDone={() => { refreshQueries(); flash(t('Les fichiers sont relus et les sources interrogées de nouveau.')) }} />}
       {dialog === 'identify' && <IdentifyDialog target={target} onClose={() => setDialog(null)} onApplied={() => { refreshQueries(); flash(t('Identifié.')) }} />}
       {dialog === 'people' && <PeopleDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
@@ -172,14 +182,14 @@ const text = (v: unknown) => (v == null ? '' : String(v))
 
 
 /** A book that is alone in its folder has one page: its own, with its trilogy, its volume and its title. */
-function EditDialog(p: { target: Target; onClose: () => void; onSaved: () => void }) {
+function EditDialog(p: { target: Target; onClose: () => void; onSaved: (went?: number) => void }) {
   const only = p.target.type === 'series' && (p.target.data.kind === 'book' || p.target.data.kind === 'audiobook') && p.target.data.items.length === 1 ? p.target.data.items[0].id : null
   const item = useQuery({ queryKey: ['item', only, 'edit'], queryFn: () => api.get<ItemDetail>(`api/items/${only}`), enabled: only != null, gcTime: 0 })
   if (only == null) return <EditForm {...p} />
   return item.data ? <EditForm {...p} target={{ type: 'item', data: item.data }} /> : <Modal title={t('Modifier les métadonnées')} onClose={p.onClose} wide>{item.isError ? <p className="py-10 text-center text-dim">{t('Erreur')}</p> : <Spinner />}</Modal>
 }
 
-function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () => void; onSaved: () => void }) {
+function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () => void; onSaved: (went?: number) => void }) {
   const kind = target.data.kind
   const fields = target.type === 'series' ? SERIES_FIELDS : kind === 'podcast' ? ITEM_FIELDS.filter(([k]) => k !== 'isbn') : ITEM_FIELDS
   // Its place among the books: of the page that is open, or of the only book of the series that is.
@@ -236,9 +246,11 @@ function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () =>
     if (custom && !keep) body.custom = false
     if (target.type === 'item') Object.assign(body, place, { lockedFields: [...locks] })
     try {
-      await api.put(base(target), body)
-      if (target.type === 'series' && card && Object.keys(place).length > 0) await api.put(`api/admin/items/${card.id}`, place)
-      await savePeople(target, people, written); void qc.invalidateQueries({ queryKey: ['admin', 'sagas'] }); onSaved(); onClose()
+      let went = (await api.put<{ series?: number } | undefined>(base(target), body))?.series
+      // The people first: the page itself may go with the saga.
+      await savePeople(target, people, written)
+      if (target.type === 'series' && card && Object.keys(place).length > 0) went = (await api.put<{ series?: number } | undefined>(`api/admin/items/${card.id}`, place))?.series
+      void qc.invalidateQueries({ queryKey: ['admin', 'sagas'] }); onSaved(went); onClose()
     }
     catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) }
     finally { setBusy(false) }

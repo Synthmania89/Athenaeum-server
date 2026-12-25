@@ -312,7 +312,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         await FollowItem(db, i, fill: false, ct);
         i.LockedFields = Kept(i.LockedFields, i.Series.Library, "title", i.Summary);
         await db.SaveChangesAsync(ct);
-        Later(i.SeriesId, Speaking(t => CompleteItemAsync(id, p!.Key, r, t)));
+        var home = i.LibraryId;
+        Later(i.SeriesId, Speaking(async t => { await CompleteItemAsync(id, p!.Key, r, t); await ShelveAsync(home, null, t); }));
         return true;
     }
 
@@ -336,6 +337,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                 Changed?.Invoke(id);
             }
             if (await db.Items.CountAsync(x => x.SeriesId == id, ct) > 1) { await MatchSagaAsync(db, s, s.Library, mode == RefreshMode.ReplaceAll, replaceImages, ct); await SaveAroundAsync(db, ct); }
+            await ShelveAsync(s.LibraryId, null, ct);
             return true;
         }
         return await MatchSeries(db, s, s.Library, mode, replaceImages, ct);
@@ -351,6 +353,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (i.Series.Library.Kind == LibraryKind.Podcast) return await RefreshEpisodes(db, i.Series, mode, replaceImages, ct, id) > 0;
         var ok = await MatchItem(db, i, i.Series.Library, mode, replaceImages, ct);
         await SaveAroundAsync(db, ct);
+        if (PerItem(i.Series.Library.Kind)) await ShelveAsync(i.LibraryId, null, ct);
         return ok;
     }
 
@@ -661,6 +664,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             status.Done++;
         }
 
+        // Now that their sagas are known, some have a page together.
+        if (PerItem(lib.Kind)) { db.ChangeTracker.Clear(); sagas = [.. sagas.Concat((await scanner.ArrangeSagasAsync(lib.Id, ct)).Pages).Distinct()]; }
         // After their books, which say who wrote them.
         foreach (var id in sagas)
         {

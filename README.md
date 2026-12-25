@@ -190,10 +190,13 @@ The kind of page that films have, for books and audiobooks:
 - **A book is called by its trilogy, its volume and its title**: *Extraordinary Voyages Volume.12 The Mysterious Island*. You decide which of the three
   is read first.
 - **The sources know most sagas.** For the others, choose one in the list, or type a new name.
-- **A folder with three trilogies?** Tick the books of one in the order they are read, name it, and they are numbered. Then
-  the next one.
+- **A saga has its page, wherever its files are.** Eight books in eight folders stand together on it, in their order. On paper and read aloud,
+  each has its own.
+- **Make one yourself**: tick the books in the order they are read, name it, and they are numbered. A folder with three trilogies? One after the other.
 - The end of a volume leads to the next, even when it is in another folder.
 - **What you change is yours.** No scan and no source touches it again, even when you rename or move the file.
+
+<img src="docs/images/saga.webp" alt="The Saga window: six books of one author are ticked, each with its place in the saga, and a seventh is not">
 
 ### The cover you want, from where you want
 

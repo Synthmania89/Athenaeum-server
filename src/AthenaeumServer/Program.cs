@@ -201,7 +201,7 @@ try
     app.MapBrowse();
     app.MapMedia();
     app.MapLinks();
-    app.MapAdmin();
+    app.MapAdmin(); app.MapSagas();
     app.MapMetadata();
     app.MapCatalog();
     app.MapThemes();

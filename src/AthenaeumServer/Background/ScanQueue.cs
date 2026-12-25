@@ -45,6 +45,7 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
     {
         _ = Task.Run(() => ScheduleLoop(ct), ct);
         SetupWatchers();
+        await SagaPagesOnceAsync(ct);
         await foreach (var (id, force) in queue.ReadAllAsync(ct))
         {
             try
@@ -61,6 +62,29 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) { log.LogError(ex, "Scan of library {Id} failed", id); }
         }
+    }
+
+    /// <summary>2.7.1: the books of a saga that are each in their own folder have a page together. Once, for what was here before.</summary>
+    private async Task SagaPagesOnceAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var db = await dbf.CreateDbContextAsync(ct);
+            if (await db.Settings.FindAsync(["upgrade.sagaPages"], ct) != null) return;
+            db.Settings.Add(new Setting { Key = "upgrade.sagaPages", Value = "2.7.1" });
+            await db.SaveChangesAsync(ct);
+            // "Dune Chronicles [07] - Hunters of Dune" is "Hunters of Dune", its seventh; and "Chapterhouse: Dune" had lost its end: its file is read again.
+            db.Settling = true; var again = new HashSet<int>();
+            foreach (var i in await db.Items.Where(i => !i.Custom && i.Saga != null && i.Title != null && (i.Series!.Library!.Kind == LibraryKind.Book || i.Series.Library.Kind == LibraryKind.Audiobook)).ToListAsync(ct))
+            {
+                Titles.Tidy(i);
+                if (Metadata.MetadataService.SagaKey(i.Saga) is { Length: > 1 } key && !key.Contains(' ') && NameParser.Normalize(i.Title) is var title && title != key && !$" {title} ".Contains($" {key} ") && NameParser.Normalize(i.FileName).Contains($"{title} {key} ")) { i.Signature = ""; again.Add(i.LibraryId); }
+            }
+            await db.SaveChangesAsync(ct);
+            foreach (var id in await db.Libraries.Where(l => l.Kind == LibraryKind.Book || l.Kind == LibraryKind.Audiobook).Select(l => l.Id).ToListAsync(ct)) await metadata.ShelveAsync(id, null, ct);
+            foreach (var id in again) queue.Enqueue(id, false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "The pages of the sagas could not be made"); }
     }
 
     private async Task ScheduleLoop(CancellationToken ct)

@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw, PencilLine } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { api, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
+import { useEffect, useState, type ReactNode } from 'react'
+import { api, ApiError, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
 import { useInLibrary } from '../here'
 import { useCardSize } from '../cardSize'
@@ -20,6 +20,7 @@ import type { DetailInfo } from '../ext'
 import { titleParts } from '../titles'
 import { Title } from '../components/Title'
 import { Img } from '../components/Img'
+import { Owl } from '../components/Logo'
 import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
 import { playItem, usePlayer } from '../player/Player'
@@ -38,11 +39,15 @@ export function SeriesPage() {
   const navigate = useNavigate()
   const player = usePlayer()
   const together = useReadAndListen()
-  const { data: s, isLoading } = useQuery({ queryKey: ['series', Number(id)], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
+  const { data: s, isLoading, error } = useQuery({ queryKey: ['series', Number(id)], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
+  // Its books are on the page of their saga now, or back in their folder.
+  const went = error instanceof ApiError ? error.went : undefined
+  useEffect(() => { if (went) void navigate({ to: '/series/$id', params: { id: String(went) }, replace: true }) }, [went, navigate])
   const [people, setPeople] = useState(false)
   useInLibrary(s?.libraryId)
   const about = useAbout('series', s?.id)
-  if (isLoading || !s) return <div className="pt-24"><Spinner /></div>
+  if (error instanceof ApiError && error.status === 404 && !went) return <div className="pt-28 text-center text-dim"><Owl pose="oops" size={260} className="mb-4" />{t('Page introuvable.')}</div>
+  if (isLoading || !s || went) return <div className="pt-24"><Spinner /></div>
 
   const makers: [Role, string | null][] = [[s.kind === 'podcast' ? 'host' : 'author', s.authors], ['artist', s.artists], ['narrator', s.narrators]]
   const detail: DetailInfo = { ...s, type: 'series' }

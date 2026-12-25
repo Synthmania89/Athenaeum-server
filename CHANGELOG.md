@@ -1,5 +1,21 @@
 # Changes
 
+## 2.7.1
+
+**A saga has its page, wherever its files are**
+- When the books of a saga were each in a folder of their own, giving them a saga only put its name on them: there was no page for it. Now they stand
+  together on one, in their order, with its own text and pictures. Books and audiobooks each have theirs.
+- It works for sagas that come from the files, from a source, or from you, and the ones that are here already get their page at the first start. Where everybody was in
+  their books does not change, and no file is moved.
+- **⋮ › Saga or trilogy** replaces *Sort into sagas*, on the page of any book or series: name the saga, tick its books, by the same author or found by their title, correct
+  their numbers, and all is done at once.
+- A folder that holds several trilogies stays one page. To have a page for each folder instead: *Administration › Libraries › Edit › One page for each
+  saga*. [How it works](docs/server.md#the-page-of-a-saga).
+
+**Also**
+- *Dune Chronicles [07] - Hunters of Dune* is called *Hunters of Dune*, seventh of its saga. *Chapterhouse: Dune* keeps its whole title.
+- The address of a series that is not there any more leads to its books, or says so, instead of waiting for ever.
+
 ## 2.7.0
 
 **Podcasts: every episode has its picture**

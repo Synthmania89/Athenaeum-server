@@ -113,6 +113,23 @@ Audiobooks/
 **Give each audiobook its own folder.** Two books in one folder are taken for the parts of a single one. The only exception is
 the top folder of the library, where each file is a book.
 
+## Sagas in several folders
+
+The books of a saga do not have to share a folder. These three stand on one page, *Tidewater*, once they are known to be of that saga:
+
+```text
+Books/
+└── Robin Marsh/
+    ├── 1. The Long Tide/
+    │   └── 1. The Long Tide by Robin Marsh.epub
+    ├── 2. Salt and Iron/
+    │   └── 2. Salt and Iron by Robin Marsh.epub
+    └── The Lantern Coast/
+        └── The Lantern Coast - Robin Marsh.epub
+```
+
+The saga comes from the file, from a source, or from you: **⋮ › Saga or trilogy**. [More about it](server.md#the-page-of-a-saga).
+
 ## Podcasts
 
 One folder for each show. Sub-folders, for seasons, are fine.

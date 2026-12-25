@@ -12,7 +12,7 @@ export type LibraryDraft = Omit<AdminLibrary, 'id' | 'series' | 'items' | 'cover
 
 export const emptyLib = (kind: LibraryKind = 'comic'): LibraryDraft => ({
   name: '', kind, paths: [], visible: true, adult: false, grouping: 'folder', useLocalMetadata: true, imageFolders: true, fetchMetadata: true,
-  metadataProviders: null, metadataLanguage: null, readingMode: null, keepBeside: true,
+  metadataProviders: null, metadataLanguage: null, readingMode: null, keepBeside: true, sagaPages: true,
 })
 
 /** What each content type reads, shown under the type picker. */
@@ -52,7 +52,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
   const save = useMutation({
     mutationFn: () => {
       const body = { name: v.name.trim(), kind: v.kind, paths: v.paths, visible: v.visible, adult: v.adult, grouping: v.grouping, useLocalMetadata: v.useLocalMetadata, imageFolders: v.imageFolders, fetchMetadata: v.fetchMetadata,
-        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '', readingMode: v.readingMode ?? '', keepBeside: v.keepBeside }
+        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '', readingMode: v.readingMode ?? '', keepBeside: v.keepBeside, sagaPages: v.sagaPages }
       if (!v.id) return api.post('api/admin/libraries', body)
       return api.put(`api/admin/libraries/${v.id}`, body).then(() => clear && !v.keepBeside ? api.del(`api/admin/libraries/${v.id}/beside`) : undefined)
     },
@@ -109,6 +109,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
           <Toggle checked={v.keepBeside} onChange={x => set('keepBeside', x)} label={t('Garder les fiches et les images dans les dossiers')} help={t('Un fichier .info et les images choisies, à côté de chaque livre. Une bibliothèque ajoutée de nouveau, ici ou sur un autre serveur, retrouve tout.')} />
           {!isNew && lib.keepBeside && !v.keepBeside && <div className="ps-14"><Toggle checked={clear} onChange={setClear} label={t('Effacer ce qui y est déjà')} help={t('Seulement les fichiers écrits par le serveur. Vos livres et vos images restent.')} /></div>}
           {(v.kind === 'book' || v.kind === 'audiobook') && <Toggle checked={v.grouping === 'embeddedMetadata'} onChange={x => set('grouping', x ? 'embeddedMetadata' : 'folder')} label={t('Regrouper par série des métadonnées')} help={t('La série écrite dans l\'OPF plutôt que le dossier.')} />}
+          {(v.kind === 'book' || v.kind === 'audiobook') && v.grouping === 'folder' && <Toggle checked={v.sagaPages} onChange={x => set('sagaPages', x)} label={t('Une page pour chaque saga')} help={t('Les livres d\'une même saga qui sont chacun dans leur dossier sont réunis sur une page.')} />}
           {visual && <Toggle checked={v.imageFolders} onChange={x => set('imageFolders', x)} label={t('Dossiers d\'images = un livre')} help={t('Un dossier d\'au moins 10 images devient un tome.')} />}
           {(v.kind === 'manga' || v.kind === 'comic') && (
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2">

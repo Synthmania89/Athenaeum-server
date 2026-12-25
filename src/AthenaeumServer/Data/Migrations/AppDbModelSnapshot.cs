@@ -574,6 +574,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<string>("ReadingMode")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("SagaPages")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("INTEGER");
 

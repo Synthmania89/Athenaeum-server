@@ -117,7 +117,9 @@ export class ApiError extends Error {
   status: number
   /** More about the error, untranslated (what another program answered). */
   detail?: string
-  constructor(status: number, message: string, detail?: string) { super(message); this.status = status; this.detail = detail }
+  /** A series that is not there any more: the one its books are in now. */
+  went?: number
+  constructor(status: number, message: string, detail?: string, went?: number) { super(message); this.status = status; this.detail = detail; this.went = went }
 }
 
 async function request<T>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -134,9 +136,9 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
   }
   if (!res.ok) {
     let message = res.statusText
-    let detail: string | undefined
-    try { const j = await res.json(); message = j.error ?? j.title ?? message; detail = j.detail } catch { /* not json */ }
-    throw new ApiError(res.status, tm(message), detail)
+    let detail: string | undefined, went: number | undefined
+    try { const j = await res.json(); message = j.error ?? j.title ?? message; detail = j.detail; went = j.went } catch { /* not json */ }
+    throw new ApiError(res.status, tm(message), detail, went)
   }
   if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T
   const type = res.headers.get('content-type') ?? ''

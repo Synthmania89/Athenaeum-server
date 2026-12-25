@@ -50,6 +50,7 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Start again | `DELETE …/metadata`: everything that was written, found or chosen is forgotten, the file is read and identified again. On a series, `?books=true` for its books too |
 | Edit | `PUT …` with the fields to change. For a book: `title`, `saga`, `sagaNumber`, `number`, `summary`, `lockedFields`… The entry is then `custom`, and nothing automatic changes it; `custom: false` hands it back |
 | Sagas on the server | `GET /api/admin/sagas?kind=book\|audiobook\|comic\|manga`: `name`, `books`, `volumes`, `authors` |
+| Make or change a saga | `GET /api/admin/sagas/books?series=&q=`: the books that could be in it. `POST /api/admin/sagas/books` `{name, books: [{id, number}]}`; an empty name takes them out. Answers `{series, pages}`: the page where the first one is now, and how many pages were made |
 
 | People | |
 |---|---|

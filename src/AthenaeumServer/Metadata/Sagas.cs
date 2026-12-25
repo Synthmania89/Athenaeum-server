@@ -79,6 +79,24 @@ public partial class MetadataService
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { log.LogDebug(ex, "Series {Id} at {Provider}", id, provider); MetadataContext.Miss(); return null; }
     }
 
+    /// <summary>The books of a saga stand together on its page, wherever their files are; a page that is new is looked for at the sources, when its library asks them.</summary>
+    public async Task<SagasArranged> ShelveAsync(int library, string? called, CancellationToken ct)
+    {
+        var done = await scanner.ArrangeSagasAsync(library, ct, called);
+        if (done.Touched.Count == 0) return done;
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        foreach (var id in done.Pages)
+        {
+            await RatingService.AverageAsync(db, id, ct);
+            // Until a source has a word on the whole, the first volume begins the story.
+            if (await db.Items.Where(i => i.SeriesId == id && i.Summary != null && i.Summary != "").OrderBy(i => i.SortKey).Select(i => i.Summary).FirstOrDefaultAsync(ct) is { } text)
+                await db.Series.Where(s => s.Id == id && (s.Summary == null || s.Summary == "") && !s.LockedFields.Contains("summary")).ExecuteUpdateAsync(u => u.SetProperty(s => s.Summary, text), ct);
+        }
+        if (await db.Libraries.AnyAsync(l => l.Id == library && l.FetchMetadata, ct))
+            foreach (var id in done.Pages) Later(id, t => { ByHand.Now = null; return RefreshSagaAsync(id, t); });
+        return done;
+    }
+
     /// <summary>What was chosen, completed by the same series at the other sources.</summary>
     public async Task<bool> ApplySagaAsync(int id, string provider, string externalId, IEnumerable<FoundAt>? also, CancellationToken ct, string? language = null)
     {

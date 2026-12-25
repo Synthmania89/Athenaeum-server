@@ -128,6 +128,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         await using (var db = await dbf.CreateDbContextAsync(ct))
         {
             if (gone.Count > 0) await db.Items.Where(i => gone.Contains(i.Id)).ExecuteDeleteAsync(ct);
+            await ShelveSagasAsync(db, lib, null, ct);
             await RefreshSeriesAsync(db, lib, ct);
             await db.Libraries.Where(l => l.Id == lib.Id).ExecuteUpdateAsync(s => s.SetProperty(l => l.LastScanAt, DateTime.UtcNow), ct);
         }
@@ -201,7 +202,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         {
             var to = g.Select(m => m.To).DistinctBy(c => c.GroupKey).ToList();
             var s = await db.Series.AsNoTracking().FirstOrDefaultAsync(x => x.Id == g.Key, ct);
-            if (s == null || to.Count != 1 || (to[0].GroupKey == s.GroupKey && s.LibraryId == lib.Id) || s.GroupKey.StartsWith("meta:") || lib.Grouping == GroupingMode.EmbeddedMetadata) continue;
+            if (s == null || to.Count != 1 || (to[0].GroupKey == s.GroupKey && s.LibraryId == lib.Id) || s.GroupKey.StartsWith("meta:") || s.GroupKey.StartsWith(SagaPrefix) || lib.Grouping == GroupingMode.EmbeddedMetadata) continue;
             var mine = g.Select(m => m.From.Id).ToHashSet();
             if ((await db.Items.AsNoTracking().Where(i => i.SeriesId == s.Id).Select(i => new { i.Id, i.Path }).ToListAsync(ct)).Any(i => !mine.Contains(i.Id) && (File.Exists(i.Path) || Directory.Exists(i.Path)))) continue;
             if (await db.Series.AnyAsync(x => x.LibraryId == lib.Id && x.GroupKey == to[0].GroupKey, ct)) continue;
@@ -243,7 +244,8 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             try { data.Add(Read(c, lib)); }
             catch (Exception ex) { log.LogWarning(ex, "Failed to read {Path}", c.Path); }
         if (data.Count > 0) await WriteAsync(lib, data, [], ct);
-        await RefreshSeriesAsync(db, lib, ct, [series]);
+        var done = await ShelveSagasAsync(db, lib, null, ct);
+        await RefreshSeriesAsync(db, lib, ct, [series, .. done.Touched]);
     }
 
     // ---------------------------------------------------------------- discovery
@@ -602,29 +604,15 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
 
         var series = await db.Series.Where(s => s.LibraryId == lib.Id).ToDictionaryAsync(s => s.GroupKey, ct);
         var credits = new List<(string Key, string Kind, BesidePicture Picture)>();
-        // The day it came to the collection, not that of this server.
-        static DateTime Earlier(DateTime? was) => was is { } day && day < DateTime.UtcNow && day.Year > 1990 ? DateTime.SpecifyKind(day, DateTimeKind.Utc) : DateTime.UtcNow;
+        // A book that stands with its saga stays there while its file is read again.
+        var sagas = HasSagaPages(lib) ? series.Values.Where(s => s.GroupKey.StartsWith(SagaPrefix)).ToDictionary(s => s.Id) : [];
         Series SeriesFor(ItemData d)
         {
             var key = d.Item.Series?.GroupKey ?? d.C.GroupKey;
             var name = d.Item.Series?.Name ?? d.C.SeriesName;
             if (!series.TryGetValue(key, out var s))
             {
-                s = new Series
-                {
-                    LibraryId = lib.Id, GroupKey = key, Name = name, SortName = NameParser.SortName(name), FolderPath = d.C.SeriesFolder,
-                    AddedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
-                };
-                if (lib.UseLocalMetadata && Beside.ForSeries(key, d.C, lib.Kind) is { } kept)
-                {
-                    Beside.Fill(s, kept.Info, kind =>
-                    {
-                        var t = Beside.Take(kept.Info, kept.Folder, kind, images);
-                        if (t != null) credits.Add((t.Key, kind, kept.Info.Pictures![kind]));
-                        return t;
-                    });
-                    s.AddedAt = Earlier(kept.Info.Added);
-                }
+                s = NewSeries(lib, key, name, d.C.SeriesFolder, lib.UseLocalMetadata ? Beside.ForSeries(key, d.C, lib.Kind) : null, credits);
                 db.Series.Add(s);
                 series[key] = s;
             }
@@ -640,10 +628,10 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         var n = 0;
         foreach (var d in data)
         {
-            var s = SeriesFor(d);
+            var s = existing.TryGetValue(d.C.Path, out var target) && sagas.TryGetValue(target.SeriesId, out var page) ? page : SeriesFor(d);
             var src = d.Item;
             src.Series = null;
-            if (!existing.TryGetValue(d.C.Path, out var target))
+            if (target == null)
             {
                 target = src;
                 if (lib.Kind is LibraryKind.Book or LibraryKind.Audiobook) Titles.Tidy(target);
@@ -675,12 +663,35 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             db.ChangeTracker.DetectChanges();
             if (++n % 250 == 0) await db.SaveChangesAsync(ct);
         }
-        foreach (var (key, kind, p) in credits.DistinctBy(c => c.Key))
-            if (p.Provider != null && !await db.Artworks.AnyAsync(a => a.Key == key, ct))
-                db.Artworks.Add(new Artwork { Key = key, Kind = Beside.KindOf(kind), Provider = p.Provider, Url = p.Url, Page = p.Page, Author = p.Author, License = p.License, LicenseUrl = p.LicenseUrl });
+        await CreditAsync(db, credits, ct);
         db.ChangeTracker.DetectChanges();
         await db.SaveChangesAsync(ct);
         return (added, updated);
+    }
+
+    /// <summary>The day it came to the collection, not that of this server.</summary>
+    private static DateTime Earlier(DateTime? was) => was is { } day && day < DateTime.UtcNow && day.Year > 1990 ? DateTime.SpecifyKind(day, DateTimeKind.Utc) : DateTime.UtcNow;
+
+    /// <summary>A series that is new here, with what was written next to its books when there is something.</summary>
+    private Series NewSeries(Library lib, string key, string name, string folder, (BesideInfo Info, string Folder)? kept, List<(string Key, string Kind, BesidePicture Picture)> credits)
+    {
+        var s = new Series { LibraryId = lib.Id, GroupKey = key, Name = name, SortName = NameParser.SortName(name), FolderPath = folder, AddedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        if (kept is not { } was) return s;
+        Beside.Fill(s, was.Info, kind =>
+        {
+            var t = Beside.Take(was.Info, was.Folder, kind, images);
+            if (t != null) credits.Add((t.Key, kind, was.Info.Pictures![kind]));
+            return t;
+        });
+        s.AddedAt = Earlier(was.Info.Added);
+        return s;
+    }
+
+    private static async Task CreditAsync(AppDb db, List<(string Key, string Kind, BesidePicture Picture)> credits, CancellationToken ct)
+    {
+        foreach (var (key, kind, p) in credits.DistinctBy(c => c.Key))
+            if (p.Provider != null && !await db.Artworks.AnyAsync(a => a.Key == key, ct))
+                db.Artworks.Add(new Artwork { Key = key, Kind = Beside.KindOf(kind), Provider = p.Provider, Url = p.Url, Page = p.Page, Author = p.Author, License = p.License, LicenseUrl = p.LicenseUrl });
     }
 
     /// <summary>Recomputes counts, ordering, covers and searchable text for every series of the library.</summary>
@@ -730,13 +741,15 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 foreach (var i in ordered) i.SearchText = NameParser.Normalize($"{i.Title} {i.Saga} {i.FileName} {i.Authors} {i.Artists} {i.Narrators}");
 
             // Music for the page: "theme.mp3" in the folder of the series, or in that of one book.
-            if (!locked.Contains("theme") && !Themes.Sent(s.Theme)) s.Theme = themes.In(s.FolderPath);
+            // The page of a saga has no folder of its own.
+            var saga = s.GroupKey.StartsWith(SagaPrefix);
+            if (!locked.Contains("theme") && !Themes.Sent(s.Theme)) s.Theme = saga ? null : themes.In(s.FolderPath);
             foreach (var i in ordered.Where(i => !Themes.Sent(i.Theme) && !i.LockedFields.Split(',').Contains("theme")))
                 i.Theme = (i.Format == ItemFormat.Audio && Path.GetExtension(i.Path).Length == 0 || i.Format == ItemFormat.ImageFolder ? i.Path : Path.GetDirectoryName(i.Path)) is { } own && !PathEquals(own, s.FolderPath) ? themes.In(own) : null;
 
             if (!s.CoverLocked)
             {
-                var folderCover = lib.Kind is LibraryKind.Audiobook && ordered.Count == 1 ? null : FindFolderImage(s.FolderPath, anyImage: false);
+                var folderCover = saga || (lib.Kind is LibraryKind.Audiobook && ordered.Count == 1) ? null : FindFolderImage(s.FolderPath, anyImage: false);
                 if (folderCover != null)
                 {
                     var fi = new FileInfo(folderCover);

@@ -117,7 +117,8 @@ public static partial class Beside
         // Loose files at the top of the library, grouped by their names or alone; or grouped by what is written inside them.
         if (groupKey.StartsWith("file:")) return new(Path.GetDirectoryName(book)!, Path.GetFileNameWithoutExtension(book) + ".series.");
         if (groupKey.StartsWith("name:")) return new(Path.GetDirectoryName(book)!, Name(groupKey) + ".series.");
-        if (groupKey.StartsWith("meta:")) return new(folder, Name(groupKey) + ".series.");
+        // The page of a saga whose books are each in their own folder is written in the one that holds them all.
+        if (groupKey.StartsWith("meta:") || groupKey.StartsWith(LibraryScanner.SagaPrefix)) return new(folder, Name(groupKey) + ".series.");
         // A folder of pictures holds pages, and nothing else.
         return format == ItemFormat.ImageFolder && Same(folder, book) ? new(Path.GetDirectoryName(folder)!, Path.GetFileName(folder) + ".series.") : new(folder, "series.");
     }

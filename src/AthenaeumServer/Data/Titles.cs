@@ -97,7 +97,7 @@ public static partial class Titles
             foreach (Match cut in Cut().Matches(text))
                 if (cut.Index > 0 && (Same(text[..cut.Index], saga, key) || (Counted().Match(text[..cut.Index]) is { Success: true, Index: > 0 } c && Same(text[..c.Index], saga, key)))) { text = text[(cut.Index + cut.Length)..].Trim(); break; }
             // "Royal Assassin: Book Two of the Farseer Trilogy"
-            if (text.IndexOf(": ", StringComparison.Ordinal) is > 1 and var at && Only(text[(at + 2)..], key) && !text[..at].All(char.IsAsciiDigit)) text = text[..at].TrimEnd();
+            if (text.IndexOf(": ", StringComparison.Ordinal) is > 1 and var at && Only(text[(at + 2)..], key) && !Bare(text[(at + 2)..], key) && !text[..at].All(char.IsAsciiDigit)) text = text[..at].TrimEnd();
             if (NameParser.Normalize(text) == NameParser.Normalize(saga)) return null;
             // "Farseer 2", when it is the second.
             if (number != null && Counted().Match(text) is { Success: true, Index: > 0 } last && last.Groups[1].Value.TrimStart('0') == number.TrimStart('0') && NameParser.Normalize(text[..last.Index]) == NameParser.Normalize(saga)) return null;
@@ -131,6 +131,9 @@ public static partial class Titles
         return words.Contains($" {key} ") && words.Replace($" {key} ", " ").Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w => Around.Contains(w) || w.All(char.IsAsciiDigit));
     }
 
+    /// <summary>"Chapterhouse: Dune" is a whole title: one word, and nothing that says it is a series.</summary>
+    private static bool Bare(string text, string key) => !key.Contains(' ') && NameParser.Normalize(text) == key;
+
     private static bool Same(string name, string saga, string key) => MetadataService.SagaKey(name) == key || NameParser.Normalize(name) == NameParser.Normalize(saga);
     private static bool Names(string inside, string key) => $" {NameParser.Normalize(inside)} ".Contains($" {key} ");
 
@@ -139,8 +142,8 @@ public static partial class Titles
         text.Length > saga.Length && text.StartsWith(saga, StringComparison.OrdinalIgnoreCase) && text[saga.Length..].TrimStart(' ', ',', ':', '-', '–', '—') is var rest && Numbered().IsMatch(rest) ? rest : null;
 
     [GeneratedRegex(@"\s*[\(\[]([^\)\]]+)[\)\]]\s*$")] private static partial Regex Brackets();
-    /// <summary>"Tawny Man Trilogy 01", before its " - ".</summary>
-    [GeneratedRegex(@"[\s,\-–—]+#?0*(\d{1,3}(?:\.\d+)?)\s*$")] private static partial Regex Counted();
+    /// <summary>"Tawny Man Trilogy 01" or "Dune Chronicles [07]", before its " - ".</summary>
+    [GeneratedRegex(@"[\s,\-–—]+[\[\(]?#?0*(\d{1,3}(?:\.\d+)?)[\]\)]?\s*$")] private static partial Regex Counted();
     [GeneratedRegex(@"\s*(?::|\s[-–—]\s|,(?=\s*(?:book|vol|tome|t\.|#|part|livre|band)))\s*", RegexOptions.IgnoreCase)] private static partial Regex Cut();
     [GeneratedRegex(@"^(?:vol(?:ume|umen|\.)?|tome|t|book|livre|libro|band|part|#|n°)[\s.]*0*(\d+(?:\.\d+)?)(?![\d\p{L}])", RegexOptions.IgnoreCase)] private static partial Regex Numbered();
 }
