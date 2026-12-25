@@ -14,7 +14,9 @@ import { useMe } from '../auth'
 import { useHere } from '../here'
 import { canKeep, useOffline } from '../offline'
 import { KeptPage } from '../pages/Kept'
-import { currentTheme, THEMES } from '../theme'
+import { getTheme, themeName, useCurrentTheme } from '../theme'
+import { ExtOutlet } from './ExtUi'
+import { ThemeSwatches } from './ThemePicker'
 import { LogoMark, Wordmark } from './Logo'
 import { PlayerBar } from '../player/Player'
 import { getLang, LANGUAGES, t, type Lang } from '../i18n'
@@ -39,6 +41,14 @@ export function Layout() {
   const path = useRouterState({ select: s => s.location.pathname })
   const libs = useLibraries()
   const libraries = libs.data?.filter(l => !l.hidden).map(l => l.library) ?? []
+  useExt()
+  const here = useHere()
+  const open = path.startsWith('/library/') ? Number(path.slice(9)) : here
+  // The libraries, then the pages of plugins that asked for a place there.
+  const tabs: Tab[] = [
+    ...libraries.map(l => { const Icon = kindIcon(l.kind); return { id: `l${l.id}`, to: `/library/${l.id}`, name: l.name, icon: <Icon />, on: l.id === open } }),
+    ...ext.pages().filter(p => p.tab).map(p => ({ id: p.path, to: p.path, name: p.title, icon: <Svg html={p.icon} />, on: path === p.path || tabOn(p.path, path) })),
+  ]
   // Out of reach of the server: the page on screen stays if it had time to come, the next ones are the books kept here.
   const { offline } = useOffline()
   const when = useRef<string | null>(null)
@@ -62,7 +72,7 @@ export function Layout() {
           <LogoMark size={44} />
           <Wordmark height={42} className="-ms-2 min-[400px]:block sm:hidden lg:block" />
         </Link>
-        <LibraryNav libraries={libraries} path={path} admin={me.isAdmin} />
+        <LibraryNav tabs={tabs} path={path} admin={me.isAdmin} />
         <div className="tray">
           {offline && <Link to="/kept" className="chip me-1 inline-flex items-center gap-1.5 whitespace-nowrap"><CloudOff size={15} />{t('Hors ligne')}</Link>}
           <ExtHeaderButtons />
@@ -75,29 +85,30 @@ export function Layout() {
       {drawer && <Drawer onClose={() => setDrawer(false)} libraries={libs.data?.map(x => x.library) ?? []} admin={me.isAdmin} path={path} />}
       <main>{offline && path !== when.current ? <KeptPage /> : <Outlet />}</main>
       <PlayerBar />
-      <Dock path={path} libraries={libraries} admin={me.isAdmin} onMenu={() => setDrawer(true)} />
+      <ExtOutlet />
+      <Dock path={path} tabs={tabs} admin={me.isAdmin} onMenu={() => setDrawer(true)} />
     </div>
   )
 }
 
+/** Another page of the same plugin: one collection, next to the page of all of them. */
+const tabOn = (mine: string, path: string) => path.startsWith(`${mine.split('/').slice(0, 3).join('/')}/`)
+interface Tab { id: string; to: string; name: string; icon: ReactNode; on: boolean }
+
 /** On a phone: where the thumb is. */
-function Dock({ path, libraries, admin, onMenu }: { path: string; libraries: Library[]; admin: boolean; onMenu: () => void }) {
-  const here = useHere()
+function Dock({ path, tabs, admin, onMenu }: { path: string; tabs: Tab[]; admin: boolean; onMenu: () => void }) {
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [path])
-  const inLibrary = path.startsWith('/library/') || here !== null
+  const inLibrary = tabs.some(x => x.on)
   return (
     <>
       {open && (
         <div className="fixed inset-0 z-[34] bg-black/50 fade-in sm:hidden" onClick={() => setOpen(false)}>
           <div className="pop absolute inset-x-2 max-h-[70vh] overflow-y-auto p-3" style={{ bottom: 'calc(var(--nav-h) + .5rem)' }} onClick={e => e.stopPropagation()}>
             <div className="grid grid-cols-2 gap-2">
-              {libraries.map(l => {
-                const Icon = kindIcon(l.kind)
-                return <Link key={l.id} to="/library/$id" params={{ id: String(l.id) }} className={`choice flex items-center gap-2.5 ${path === `/library/${l.id}` ? 'choice-on' : ''}`}><Icon size={19} className="shrink-0 text-accent" /><span className="min-w-0 [overflow-wrap:anywhere]">{l.name}</span></Link>
-              })}
+              {tabs.map(x => <Link key={x.id} to={x.to} className={`choice flex items-center gap-2.5 ${x.on ? 'choice-on' : ''}`}><span className="shrink-0 text-accent [&_svg]:h-[19px] [&_svg]:w-[19px]">{x.icon}</span><span className="min-w-0 truncate">{x.name}</span></Link>)}
             </div>
-            {libraries.length === 0 && <p className="p-3 text-center text-sm text-dim">{t('Aucune bibliothèque à afficher.')}</p>}
+            {tabs.length === 0 && <p className="p-3 text-center text-sm text-dim">{t('Aucune bibliothèque à afficher.')}</p>}
             {admin && <Link to="/admin/libraries" className="mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-dim"><Plus size={18} />{t('Gérer les bibliothèques')}</Link>}
           </div>
         </div>
@@ -116,14 +127,13 @@ function Dock({ path, libraries, admin, onMenu }: { path: string; libraries: Lib
  * Every library in the header, however many there are: with their icons when there is room, then the names alone,
  * and the ones that still do not fit go in a "More" menu. A ribbon hangs under the tab of the page on screen.
  */
-function LibraryNav({ libraries, path, admin }: { libraries: Library[]; path: string; admin: boolean }) {
+function LibraryNav({ tabs, path, admin }: { tabs: Tab[]; path: string; admin: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const measure = useRef<HTMLDivElement>(null)
-  const here = useHere()
-  const [layout, setLayout] = useState({ fit: libraries.length, icons: true })
+  const [layout, setLayout] = useState({ fit: tabs.length, icons: true })
   const [open, setOpen] = useState(false)
   const [mark, setMark] = useState<number | null>(null)
-  const key = libraries.map(l => `${l.id}:${l.name}`).join('|')
+  const key = tabs.map(x => `${x.id}:${x.name}`).join('|')
   useLayoutEffect(() => {
     const el = box.current, m = measure.current
     if (!el || !m) return
@@ -144,9 +154,9 @@ function LibraryNav({ libraries, path, admin }: { libraries: Library[]; path: st
   }, [key])
   useEffect(() => setOpen(false), [path])
   const { fit, icons } = layout
-  const current = path.startsWith('/library/') ? Number(path.slice(9)) : here
-  const rest = libraries.slice(fit)
-  const restActive = rest.some(l => l.id === current)
+  const rest = tabs.slice(fit)
+  const restActive = rest.some(x => x.on)
+  const lit = tabs.find(x => x.on)?.id
   // The ribbon goes to the tab that is lit.
   useLayoutEffect(() => {
     const el = box.current
@@ -157,20 +167,20 @@ function LibraryNav({ libraries, path, admin }: { libraries: Library[]; path: st
     ro.observe(el)
     for (const c of el.querySelectorAll('.tab')) ro.observe(c)
     return () => ro.disconnect()
-  }, [path, here, key, fit, icons])
+  }, [path, lit, key, fit, icons])
   const last = useRef(0)
   if (mark !== null) last.current = mark
-  const tab = (to: string, on: boolean, Icon: typeof Home, name: string) => <Link key={to} to={to} activeOptions={EXACT} className="tab" aria-current={on ? 'page' : undefined}>{icons && <Icon />}{name}</Link>
+  const tab = (to: string, on: boolean, icon: ReactNode, name: string) => <Link key={to} to={to} activeOptions={EXACT} className="tab" aria-current={on ? 'page' : undefined}>{icons && icon}{name}</Link>
   return (
     <div ref={box} className="relative flex h-full min-w-0 flex-1 items-center gap-0.5">
       {/* An invisible copy, to measure the names. */}
       <div ref={measure} aria-hidden className="pointer-events-none invisible absolute start-0 top-0 hidden sm:flex">
         <span className="tab">{t('Accueil')}</span>
-        {libraries.map(l => <span key={l.id} className="tab">{l.name}</span>)}
+        {tabs.map(x => <span key={x.id} className="tab">{x.name}</span>)}
       </div>
       <nav className="hidden items-center gap-0.5 sm:flex">
-        {tab('/', path === '/', Home, t('Accueil'))}
-        {libraries.slice(0, fit).map(l => tab(`/library/${l.id}`, l.id === current, kindIcon(l.kind), l.name))}
+        {tab('/', path === '/', <Home />, t('Accueil'))}
+        {tabs.slice(0, fit).map(x => tab(x.to, x.on, x.icon, x.name))}
       </nav>
       {rest.length > 0 && (
         <div className="hidden sm:block">
@@ -179,10 +189,7 @@ function LibraryNav({ libraries, path, admin }: { libraries: Library[]; path: st
             <>
               <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
               <div className="pop absolute end-0 top-[calc(100%+.5rem)] z-50 max-h-[70vh] w-64 overflow-y-auto p-2 fade-in">
-                {rest.map(l => {
-                  const Icon = kindIcon(l.kind)
-                  return <Link key={l.id} to="/library/$id" params={{ id: String(l.id) }} className={`entry ${l.id === current ? 'entry-on' : ''}`}><Icon size={18} />{l.name}</Link>
-                })}
+                {rest.map(x => <Link key={x.id} to={x.to} className={`entry [&_svg]:h-[18px] [&_svg]:w-[18px] ${x.on ? 'entry-on' : ''}`}>{x.icon}{x.name}</Link>)}
                 {admin && <><hr className="my-1.5 border-line-dark" /><Link to="/admin/libraries" className="entry text-dim"><Plus size={18} />{t('Gérer les bibliothèques')}</Link></>}
               </div>
             </>
@@ -216,7 +223,7 @@ function Drawer({ onClose, libraries, admin, path }: { onClose: () => void; libr
           {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
           {libraries.length > 0 && group(t('Bibliothèques'), <>{libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind)))}{item('/people', t('Auteurs et narrateurs'), Feather)}</>)}
           {pages.length > 0 && group(t('Plugins'), pages.map(p => (
-            <Link key={p.path} to={p.path} aria-current={path === p.path ? 'page' : undefined}>
+            <Link key={p.path} to={p.path} aria-current={path === p.path || (p.tab && tabOn(p.path, path)) ? 'page' : undefined}>
               <Svg html={p.icon} className="ath-header-icon" />{p.title}{!!p.badge && <span className="ms-auto rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent">{p.badge}</span>}
             </Link>
           )))}
@@ -260,11 +267,10 @@ function UserMenu() {
   const me = useMe()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
-  const [theme, setTheme] = useState(currentTheme)
+  const theme = useCurrentTheme()
   const [font, setFont] = useState(savedFont)
   const quickOn = qc.getQueryData<AuthState>(['auth'])?.quick !== false
   const [quick, setQuick] = useState(false)
-  const pick = (id: string) => { setTheme(id); saveTheme(id) }
   const logout = async () => { await api.post('api/auth/logout'); qc.clear(); location.reload() }
   const heading = (Icon: typeof Home, name: string, value?: string) => <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Icon size={15} className="text-accent" />{name}{value && <span className="ms-auto text-xs font-medium text-dim">{value}</span>}</div>
   return (
@@ -286,13 +292,8 @@ function UserMenu() {
             </div>
             <div className="space-y-4 border-y border-line-dark px-4 py-4">
               <div>
-                {heading(Palette, t('Thème'), t(THEMES.find(x => x.id === theme)?.name ?? ''))}
-                <div className="grid grid-cols-8 gap-2">
-                  {THEMES.map(th => (
-                    <button key={th.id} onClick={() => pick(th.id)} title={t(th.name)} aria-label={t(th.name)} aria-pressed={theme === th.id} className="swatch"
-                      style={{ background: `linear-gradient(135deg, ${th.accent} 50%, ${th.bg} 50%)` }} />
-                  ))}
-                </div>
+                {heading(Palette, t('Thème'), themeName(getTheme(theme)))}
+                <ThemeSwatches theme={theme} onPick={saveTheme} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <label>{heading(Languages, t('Langue'))}

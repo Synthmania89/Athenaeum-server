@@ -57,7 +57,8 @@ export function EpisodeList({ s, title, onPlay }: { s: SeriesDetail; title: stri
 /** Its picture is that of a video: wider than high. */
 const filmed = (i: ItemCard) => i.cover != null && i.aspect > 1.3
 
-function EpisodeRow({ e, s, onPlay }: { e: Episode; s: SeriesDetail; onPlay: (i: ItemCard) => void }) {
+/** `named`: with the name of its show, in a list of several. */
+export function EpisodeRow({ e, s, onPlay, named }: { e: Episode; s: Pick<SeriesDetail, 'id' | 'name' | 'kind' | 'cover' | 'blurhash' | 'rating'>; onPlay: (i: ItemCard) => void; named?: boolean }) {
   useExt()
   const i = e.item
   const name = itemLabel(i, { kind: 'podcast' })
@@ -82,6 +83,7 @@ function EpisodeRow({ e, s, onPlay }: { e: Episode; s: SeriesDetail; onPlay: (i:
       <div className="min-w-0">
         <h3 className="text-[1.05rem] font-bold leading-snug sm:text-[1.15rem]"><Link {...to} className="hover:text-accent line-clamp-2">{name}</Link></h3>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[.88rem] text-dim">
+          {named && <Link to="/series/$id" params={{ id: String(s.id) }} className="font-semibold text-accent hover:underline">{s.name}</Link>}
           {date && <span>{date}</span>}
           {i.duration > 0 && <span>{pct > 0 && pct < 1 ? t('{time} restantes', { time: formatHours(Math.max(0, i.duration - (i.progress?.position ?? 0))) }) : formatHours(i.duration)}</span>}
           {rating != null && <span className="flex items-center gap-1 font-semibold text-fg" title={e.rating == null ? t('Note du podcast') : t('Note de l\'épisode')}><Star size={14} className={`text-accent ${e.rating == null ? '' : 'fill-current'}`} />{rating.toFixed(1)}</span>}

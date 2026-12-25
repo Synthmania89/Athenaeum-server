@@ -34,8 +34,9 @@ public static partial class NameParser
     [GeneratedRegex(@"^(?<y>(?:19|20)\d{2})(?<s>[-_. ]?)(?<m>0[1-9]|1[0-2])\k<s>(?<d>0[1-9]|[12]\d|3[01])(?!\d)[\s\-–_.]*")] private static partial Regex LeadingDate();
     [GeneratedRegex(@"^(?<n>\d{1,4}(?:[.,]\d+)?)\s*[-–_]\s+|^(?<n>\d{1,4}(?:[.,]\d+)?)\s*[-–]\s*(?=\p{L})")] private static partial Regex LeadingOrder();
     [GeneratedRegex(@"^(?<n>\d{1,3})\s+(?=\p{L})")] private static partial Regex LeadingBareNumber();
-    [GeneratedRegex(@"(?<![\p{L}\d])(?<m>tomes?|vol(?:ume)?s?\.?|livres?|book|int(?:[ée]grale)?|t|v)\s*\.?\s*#?\s*(?<n>\d{1,4}(?:[.,]\d+)?)(?:\s*-\s*(?<n2>\d{1,4}))?(?![\p{L}\d])", RegexOptions.IgnoreCase)] private static partial Regex VolumeMarker();
-    [GeneratedRegex(@"(?<![\p{L}\d])(?<m>chapters?|chapitres?|chap|ch|c|episode|ep|[ée]pisode)\s*\.?\s*#?\s*(?<n>\d{1,4}(?:[.,]\d+)?)(?:\s*-\s*(?<n2>\d{1,4}))?(?![\p{L}\d])", RegexOptions.IgnoreCase)] private static partial Regex ChapterMarker();
+    // "T01-03" and "T1 - 3" are several volumes; in "T17 - 24 heures pour survivre" the 24 begins the title.
+    [GeneratedRegex(@"(?<![\p{L}\d])(?<m>tomes?|vol(?:ume)?s?\.?|livres?|book|int(?:[ée]grale)?|t|v)\s*\.?\s*#?\s*(?<n>\d{1,4}(?:[.,]\d+)?)(?:\s*-\s*(?<n2>\d{1,4})(?<!\s\d{1,4}(?=\s+\p{L})))?(?![\p{L}\d])", RegexOptions.IgnoreCase)] private static partial Regex VolumeMarker();
+    [GeneratedRegex(@"(?<![\p{L}\d])(?<m>chapters?|chapitres?|chap|ch|c|episode|ep|[ée]pisode)\s*\.?\s*#?\s*(?<n>\d{1,4}(?:[.,]\d+)?)(?:\s*-\s*(?<n2>\d{1,4})(?<!\s\d{1,4}(?=\s+\p{L})))?(?![\p{L}\d])", RegexOptions.IgnoreCase)] private static partial Regex ChapterMarker();
     [GeneratedRegex(@"(?<![\p{L}\d])#\s*(?<n>\d{1,4}(?:[.,]\d+)?)(?![\p{L}\d])")] private static partial Regex IssueMarker();
     [GeneratedRegex(@"\s[-–]\s(?<n>\d{1,4}(?:[.,]\d+)?)(?:\s[-–]\s|$)")] private static partial Regex DashNumberDash();
     [GeneratedRegex(@"(?<![\p{L}\d.])(?<n>\d{1,4}(?:[.,]\d+)?)(?![\p{L}\d])")] private static partial Regex BareNumber();

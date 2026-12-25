@@ -9,7 +9,7 @@ import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
 import { playItem, usePlayer } from '../player/Player'
 import { Backdrop, Details } from './Series'
-import { ExtActions, ExtSections } from '../components/ExtSlots'
+import { ExtActions, ExtMenu, ExtSections } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
 import { PeopleRow, peopleRows } from '../components/People'
 import { Rating } from '../components/Rating'
@@ -96,7 +96,7 @@ export function ItemPage() {
               {d.nextId && <Link to="/item/$id" params={{ id: String(d.nextId) }} className="btn btn-ghost btn-icon" title={t('Suivant')}><ChevronRight size={18} className="flip" /></Link>}
               <ThemeSong url={d.theme} />
               <ExtActions detail={detail} />
-              {me.isAdmin && <AdminMenu target={{ type: 'item', data: d }} />}
+              {me.isAdmin ? <AdminMenu target={{ type: 'item', data: d }} /> : <ExtMenu detail={detail} />}
             </div>
           </div>
         </div>

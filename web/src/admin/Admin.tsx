@@ -7,7 +7,8 @@ import { UpdateNotice } from './UpdateNotice'
 import { Coffee } from '../components/Coffee'
 import { OwlPicker } from '../components/OwlPicker'
 import { LOGO_STYLES, logoUrl, type LogoStyle, Owl } from '../components/Logo'
-import { THEMES } from '../theme'
+import { getTheme, logoPalette } from '../theme'
+import { ThemeSelect } from '../components/ThemePicker'
 import { useEffect, useState } from 'react'
 import { api, ApiError, kindLabel, type LibraryKind } from '../api'
 import { Title } from '../components/Title'
@@ -409,13 +410,13 @@ export function AdminSettings() {
 
 /** The three logos, in the colours of a theme. */
 export function LogoPicker({ theme, value, onPick }: { theme: string; value: LogoStyle; onPick: (s: LogoStyle) => void }) {
-  const bg = THEMES.find(x => x.id === theme)?.bg
+  const bg = getTheme(theme).bg, palette = logoPalette(theme)
   return (
     <div className="grid gap-2 sm:grid-cols-3">
       {LOGO_STYLES.map(s => (
         <button key={s.id} onClick={() => onPick(s.id)} className={`choice !p-2.5 !text-center text-sm ${value === s.id ? 'choice-on' : ''}`}>
           <span className="mb-1.5 flex h-16 items-center justify-center rounded-lg" style={{ background: bg }}>
-            <img src={logoUrl(theme, s.id, 'mark')} alt="" className="h-12 w-12" /><img src={logoUrl(theme, s.id, 'small')} alt="" className="h-9 min-w-0 object-contain" />
+            <img src={logoUrl(palette, s.id, 'mark')} alt="" className="h-12 w-12" /><img src={logoUrl(palette, s.id, 'small')} alt="" className="h-9 min-w-0 object-contain" />
           </span>{t(s.name)}
         </button>
       ))}
@@ -437,7 +438,7 @@ function Appearance({ values, onSaved }: { values: Record<string, string>; onSav
           <select className="input" value={font} onChange={e => setFont(e.target.value)}>{FONTS.map(f => <option key={f.id} value={f.id}>{f.name}{f.note ? ` (${t(f.note)})` : ''}</option>)}</select>
           <p className="mt-2 text-lg leading-snug" style={{ fontFamily: FONTS.find(f => f.id === font)?.family }}>{t('Il était une fois une chouette qui lisait toute la nuit.')}</p></div>
         <div><label className="label">{t('Thème')}</label>
-          <select className="input" value={theme} onChange={e => setTheme(e.target.value)}>{THEMES.map(th => <option key={th.id} value={th.id}>{t(th.name)}</option>)}</select></div>
+          <ThemeSelect value={theme} onChange={setTheme} /></div>
       </div>
       <label className="label mt-4">{t('Logo')}</label>
       <LogoPicker theme={theme} value={logo} onPick={setLogo} />

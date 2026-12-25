@@ -9,7 +9,7 @@ namespace AthenaeumServer.Api;
 public static class BrowseEndpoints
 {
     /// <summary>The first words of a text, on one line.</summary>
-    private static string? Beginning(string? text, int length)
+    internal static string? Beginning(string? text, int length)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         var one = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

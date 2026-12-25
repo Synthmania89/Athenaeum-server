@@ -7,5 +7,5 @@
   "category": "Social",
   "targetAbi": "2.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "A Configure button on the card of the plugin, and Linked accounts in the profile of each person (server 2.1.2)."
+  "changelog": "Buttons that can be read on every theme, the bright ones too."
 }

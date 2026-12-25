@@ -1,5 +1,7 @@
 import { useParams } from '@tanstack/react-router'
+import { MoreVertical } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import type { LibraryKind } from '../api'
 import { ext, useExt, type DetailInfo, type ExtAction, type SectionRenderer } from '../ext'
 import { t } from '../i18n'
 import { Spinner } from './Modal'
@@ -21,6 +23,48 @@ function ActionButton({ a }: { a: ExtAction }) {
 export function ExtActions({ detail }: { detail: DetailInfo }) {
   useExt()
   return <>{ext.actions(detail).map((a, i) => <ActionButton key={i} a={a} />)}</>
+}
+
+/** The lines that plugins add to the "⋮" menu of a series or a book. */
+export function useExtMenu(detail: DetailInfo) {
+  useExt()
+  return ext.menus(detail)
+}
+
+/** The "⋮" menu of somebody who does not run the server: only what plugins put in it. */
+export function ExtMenu({ detail }: { detail: DetailInfo }) {
+  const list = useExtMenu(detail)
+  const [open, setOpen] = useState(false)
+  if (list.length === 0) return null
+  return (
+    <div className="relative">
+      <button className="btn btn-ghost btn-icon" onClick={() => setOpen(v => !v)} title={t('Plus')} aria-label={t('Plus')} aria-expanded={open}><MoreVertical size={20} /></button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40 max-sm:bg-black/50" onClick={() => setOpen(false)} />
+          <div className="glass fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+.75rem)] z-50 rounded-xl border border-line-dark p-2 text-start shadow-2xl fade-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-12 sm:w-72">
+            <ExtMenuLines list={list} onPick={() => setOpen(false)} />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+export const ExtMenuLines = ({ list, onPick }: { list: ExtAction[]; onPick: () => void }) => <>{list.map((a, i) => (
+  <button key={i} title={a.title} onClick={() => { onPick(); a.run() }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm hover:bg-fg/10"><Svg html={a.icon} className="ath-menu-line" />{a.label}</button>
+))}</>
+
+/** Buttons that plugins add at the top of the page of a library. */
+export function ExtLibraryButtons({ library }: { library: { id: number; kind: LibraryKind; name: string } }) {
+  useExt()
+  return <>{ext.library(library).map((a, i) => <button key={i} className="btn btn-ghost h-[2.35rem]" title={a.title} onClick={() => a.run()}><Svg html={a.icon} className="ath-menu-line" />{a.label}</button>)}</>
+}
+
+/** A row of the home page drawn by a plugin. */
+export function ExtHomeSection({ id }: { id: string }) {
+  useExt()
+  const s = ext.home().find(x => x.id === id)
+  return s ? <Drawn dep={id} draw={s.render} className="ath-ext-home empty:hidden" /> : null
 }
 
 /** Info rows and links a plugin adds to the side panel of a series or book page. */
@@ -95,12 +139,12 @@ function Drawn({ draw, dep, className }: { draw: (el: HTMLElement) => void | (()
 /** /p/<plugin>/<page>. After a reload the plugin's script comes a moment after the page. */
 export function PluginPageView() {
   useExt()
-  const { plugin, page } = useParams({ strict: false }) as { plugin: string; page: string }
+  const { plugin, page, _splat: rest = '' } = useParams({ strict: false }) as { plugin: string; page: string; _splat?: string }
   const [late, setLate] = useState(false)
   useEffect(() => { const h = setTimeout(() => setLate(true), 8000); return () => clearTimeout(h) }, [])
   const p = ext.page(plugin, page)
   if (!p) return late ? <div className="pt-32 text-center text-dim">{t('Page introuvable.')}</div> : <div className="pt-24"><Spinner /></div>
-  return <Drawn key={`${plugin}/${page}`} dep={`${plugin}/${page}`} draw={p.render} className="ath-plugin-page page max-w-[78rem]" />
+  return <Drawn key={`${plugin}/${page}/${rest}`} dep={`${plugin}/${page}/${rest}`} draw={el => p.render(el, { rest })} className={`ath-plugin-page ${p.bleed ? '' : 'page max-w-[78rem]'}`} />
 }
 
 /** What plugins add under the search results. */

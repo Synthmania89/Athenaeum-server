@@ -34,6 +34,19 @@ export interface Theme {
   blur: string
   scanlines: boolean
   shadow: string
+  // Those of a plugin (server 2.8)
+  /** Its name in the languages it has been written in. */
+  names?: Record<string, string>
+  /** The shelf it is on in the picker: 'pastel', 'light', 'dark', 'vivid', 'mixed', or a name of its own. */
+  group?: string
+  /** Two themes of one family, a light one and a dark one, stand side by side in the picker. */
+  family?: string
+  /** A theme of several colours: the buttons, the bars and the marks go from one to the next. */
+  accent2?: string
+  accent3?: string
+  accentText?: string
+  /** The palette of the drawn logo that suits it. */
+  logo?: string
 }
 
 export const THEMES: Theme[] = [
@@ -474,6 +487,4 @@ export const THEMES: Theme[] = [
   },
 ]
 
-export function getTheme(id: string): Theme {
-  return THEMES.find(t => t.id === id) || THEMES[0]
-}
+export const builtInTheme = (id: string) => THEMES.find(t => t.id === id)

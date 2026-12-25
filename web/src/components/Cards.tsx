@@ -34,7 +34,7 @@ function BadgeView({ b }: { b: Badge }) {
   const tint = b.tint ?? b.bg
   const lit = dark(b.color)
   return (
-    <span className={`ath-badge ${b.icon && !b.text ? 'ath-badge-icon' : ''} ${b.label && !b.text ? 'ath-badge-more' : ''} ${lit ? 'ath-badge-lit' : ''} ${b.className ?? ''}`} title={b.title}
+    <span className={`ath-badge ${b.icon && !b.text ? 'ath-badge-icon' : ''} ${b.label && !b.text ? 'ath-badge-more' : ''} ${lit ? 'ath-badge-lit' : ''} ${lit && tint === 'var(--accent)' ? 'ath-badge-accent' : ''} ${b.className ?? ''}`} title={b.title}
       style={{ '--tint': tint, color: lit || !b.color || b.tint ? undefined : b.color } as CSSProperties}>
       {b.icon && <span className="ath-badge-svg" dangerouslySetInnerHTML={{ __html: b.icon }} />}
       {b.text && <span>{b.text}</span>}

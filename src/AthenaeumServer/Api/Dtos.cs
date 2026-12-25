@@ -42,6 +42,8 @@ public record ContinueDto(ItemCardDto Item, string SeriesName, int LibraryId, Li
     public DateTime? PublishedAt { get; init; }
     public string? SeriesCover { get; init; }
     public bool Alone { get; init; }
+    /// <summary>For the shelves of plugins.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Authors { get; init; }
 }
 
 public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, LibraryKind Kind, string Name, string? OriginalName,

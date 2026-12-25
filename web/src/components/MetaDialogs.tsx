@@ -6,6 +6,7 @@ import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, t
 import { FeedDialogs, useShowFeed } from '../podcasts/Podcasts'
 import { FromBooks, type ArtKind } from './BookPictures'
 import { DeleteDialog } from './DeleteDialog'
+import { ExtMenuLines, useExtMenu } from './ExtSlots'
 import { Modal, Spinner, Toast } from './Modal'
 import { OnlinePictures } from './OnlinePictures'
 import { namedOf, partName, partsOf, PeopleDialog, PeopleField, sameNames, savePeople, type Named, type Part } from './PeopleEditor'
@@ -52,6 +53,7 @@ export function AdminMenu({ target }: { target: Target }) {
   const [dialog, setDialog] = useState<null | 'delete' | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const refreshQueries = useRefresh(target)
+  const extra = useExtMenu({ ...target.data, type: target.type })
   const navigate = useNavigate()
   // Under its button when there is room; otherwise it moves up, so that its last line is on the screen too.
   const menu = useRef<HTMLDivElement>(null)
@@ -104,6 +106,7 @@ export function AdminMenu({ target }: { target: Target }) {
           <div className="fixed inset-0 z-40 max-sm:bg-black/50" onClick={() => setOpen(false)} />
           {/* On a phone, from edge to edge at the foot of the screen; elsewhere under its button. */}
           <div ref={menu} style={up ? { marginTop: -up } : undefined} className="glass fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+.75rem)] z-50 max-h-[75svh] overflow-y-auto rounded-xl border border-line-dark p-2 text-start shadow-2xl fade-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-12 sm:max-h-[calc(100svh-6rem)] sm:w-72">
+            {extra.length > 0 && <><ExtMenuLines list={extra} onPick={() => setOpen(false)} /><div className="my-1 border-t border-line-dark" /></>}
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
             {(target.data.kind === 'book' || target.data.kind === 'audiobook' || (target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1)) && entry(<Library size={17} />, t('Saga ou trilogie'), () => { setOpen(false); setDialog('sagas') })}
             {entry(<Wand2 size={17} />, t('Identifier'), () => { setOpen(false); setDialog('identify') })}

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using AthenaeumServer.Auth;
 using AthenaeumServer.Data;
 using AthenaeumServer.Plugins;
@@ -6,7 +7,7 @@ using AthenaeumServer.Scanning;
 
 namespace AthenaeumServer.Api;
 
-public static class SystemEndpoints
+public static partial class SystemEndpoints
 {
     private static readonly DateTime Started = DateTime.UtcNow;
     public static string Version => typeof(SystemEndpoints).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
@@ -38,6 +39,17 @@ public static class SystemEndpoints
         app.MapGet("/api/plugins/client", (PluginManager pm) =>
             Results.Ok(pm.Plugins.Where(p => p.Error == null).SelectMany(p => p.Plugin.ClientAssets))).RequireAuthorization();
 
+        // Their themes: for everybody, the sign-in page wears the one the administrator chose.
+        app.MapGet("/api/themes", (IEnumerable<Athenaeum.Plugins.IThemeSource> sources, HttpContext ctx, ILoggerFactory log) =>
+        {
+            ctx.Response.Headers.CacheControl = "no-cache";
+            var all = new Dictionary<string, Athenaeum.Plugins.InterfaceTheme>();
+            foreach (var source in sources)
+                try { foreach (var x in source.Themes.Where(Sound)) all.TryAdd(x.Id, x); }
+                catch (Exception e) { log.CreateLogger("Plugins").LogWarning(e, "The themes of {Source} cannot be read", source.GetType().FullName); }
+            return Results.Ok(all.Values);
+        }).AllowAnonymous();
+
         var admin = app.MapGroup("/api/admin/plugins").RequireAuthorization("admin");
         admin.MapGet("/", (PluginManager pm, PluginSettingsStore store, IEnumerable<Athenaeum.Plugins.IMetadataProvider> providers) =>
             Results.Ok(pm.Plugins.Select(p => new
@@ -56,6 +68,17 @@ public static class SystemEndpoints
             return Results.NoContent();
         });
     }
+
+    /// <summary>What a theme says goes into the stylesheet of the page: colours and gradients, and nothing else.</summary>
+    private static bool Sound(Athenaeum.Plugins.InterfaceTheme x)
+    {
+        static bool Colour(string? c) => c == null || Hex().IsMatch(c);
+        return Slug().IsMatch(x.Id) && Hex().IsMatch(x.Background) && Hex().IsMatch(x.Text) && Hex().IsMatch(x.Accent) && Colour(x.Surface) && Colour(x.Dim)
+            && Colour(x.AccentLight) && Colour(x.AccentDark) && Colour(x.Accent2) && Colour(x.Accent3) && (x.Gradient == null || Paint().IsMatch(x.Gradient));
+    }
+    [GeneratedRegex("^#[0-9a-fA-F]{6}$")] private static partial Regex Hex();
+    [GeneratedRegex("^[a-z0-9-]{1,60}$")] private static partial Regex Slug();
+    [GeneratedRegex(@"^(?!.*url)[-#\w\s(),.%/]{1,1200}$", RegexOptions.IgnoreCase)] private static partial Regex Paint();
 
     public static void SetCookie(HttpContext ctx, string token) =>
         ctx.Response.Cookies.Append(TokenService.CookieName, token, new CookieOptions

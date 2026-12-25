@@ -1,3 +1,4 @@
+import { ext, homeOrder } from '../ext'
 import { VersionState } from './UpdateNotice'
 import { Owl } from '../components/Logo'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -163,13 +164,15 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
   const [banner, setBanner] = useState(values['home.spotlightRequireBanner'] !== 'false')
   const [pool, setPool] = useState<number[]>(() => (values['home.spotlightLibraries'] ?? '').split(',').filter(Boolean).map(Number))
   const initial = (values['home.sections'] ?? 'continue,upNext,recentlyAdded,recentlyUpdated').split(',').filter(Boolean)
-  const [sections, setSections] = useState<string[]>(() => [...initial, ...SECTIONS.map(s => s[0]).filter(k => !initial.includes(k))])
-  const [on, setOn] = useState<Set<string>>(() => new Set(initial))
+  // Those of plugins too, where they stand until somebody moves them.
+  const shown = homeOrder(initial), rowNames = new Map([...SECTIONS.map(([k, n]) => [k, t(n)] as const), ...ext.home().map(s => [s.id, s.title] as const)])
+  const [sections, setSections] = useState<string[]>(() => [...shown, ...[...rowNames.keys()].filter(k => !shown.includes(k))].filter(k => rowNames.has(k)))
+  const [on, setOn] = useState<Set<string>>(() => new Set(shown))
   const move = (i: number, d: number) => { const n = [...sections]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setSections(n) }
   const save = async () => {
     await api.put('api/admin/settings', {
       'home.spotlight': source, 'home.spotlightCount': count, 'home.spotlightRequireBanner': String(banner),
-      'home.spotlightLibraries': pool.join(','), 'home.sections': sections.filter(s => on.has(s)).join(','),
+      'home.spotlightLibraries': pool.join(','), 'home.sections': sections.filter(s => on.has(s) || s.startsWith('plugin:')).map(s => (on.has(s) ? s : `-${s}`)).join(','),
     })
     void qc.invalidateQueries({ queryKey: ['home'] }); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }); onSaved()
   }
@@ -198,7 +201,7 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
           {sections.map((k, i) => (
             <div key={k} className="mb-1 flex items-center gap-2 rounded-lg bg-well px-2 py-1.5 text-sm">
               <input type="checkbox" className="accent-[var(--accent)]" checked={on.has(k)} onChange={e => setOn(s => { const n = new Set(s); if (e.target.checked) n.add(k); else n.delete(k); return n })} />
-              <span className={`flex-1 ${on.has(k) ? '' : 'text-dim line-through'}`}>{t(SECTIONS.find(s => s[0] === k)![1])}</span>
+              <span className={`flex-1 ${on.has(k) ? '' : 'text-dim line-through'}`}>{rowNames.get(k)}</span>
               <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
               <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === sections.length - 1} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
             </div>

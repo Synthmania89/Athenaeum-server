@@ -581,6 +581,8 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         it.Language = ci.LanguageISO ?? it.Language;
         it.Year = ci.Year ?? it.Year;
         it.PublishedAt = ci.Published ?? it.PublishedAt;
+        // Who may see it depends on this. "Unknown" and "Rating Pending" say nothing.
+        if (ci.AgeRating is { } age && !age.Equals("Unknown", StringComparison.OrdinalIgnoreCase) && !age.Contains("Pending", StringComparison.OrdinalIgnoreCase)) it.AgeRating = age;
         d.MetaSeries = ci.Series;
         if (it.Number == null)
         {
@@ -728,6 +730,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 s.Genres = string.Join(", ", ordered.SelectMany(i => (i.Genres ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     .GroupBy(g => g, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key)) is { Length: > 0 } gs ? gs : null;
             if (Free("publisher", s.Publisher)) s.Publisher = ordered.Select(i => i.Publisher).FirstOrDefault(p => p != null);
+            // One volume for adults makes the series one for adults.
+            if (Free("ageRating", s.AgeRating) && ordered.Select(i => i.AgeRating).Where(a => !string.IsNullOrWhiteSpace(a)).ToList() is { Count: > 0 } ages)
+                s.AgeRating = ages.FirstOrDefault(a => AdultContent.Is(a, null, null)) ?? ages.GroupBy(a => a).OrderByDescending(g => g.Count()).First().Key;
             if (Free("language", s.Language)) s.Language = ordered.Select(i => i.Language).FirstOrDefault(p => p != null);
             // The summary of the only volume, or the one that every volume repeats, is that of the series.
             if (!locked.Contains("summary") && !online && (ordered.Count == 1 || ordered.Select(i => i.Summary).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Count() == 1))
@@ -797,7 +802,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         src.Language = Pick("language", src.Language, target.Language);
         src.Isbn = Pick("isbn", src.Isbn, target.Isbn);
         src.Year = Pick("year", src.Year, target.Year);
-        src.Tags = target.Tags; src.AgeRating = target.AgeRating; src.Rating = target.Rating;
+        src.Tags = target.Tags; src.AgeRating = Pick("ageRating", src.AgeRating ?? target.AgeRating, target.AgeRating); src.Rating = target.Rating;
         // The place a saga gave to a file that says nothing of it.
         if (locked.Contains("number") || (src.Number == null && src.NumberLabel == null && target.Saga != null)) { src.Number = target.Number; src.NumberKind = target.NumberKind; src.NumberLabel = target.NumberLabel; }
         if (target.CoverLocked) { src.CoverKey = target.CoverKey; src.CoverBlurhash = target.CoverBlurhash; src.CoverAspect = target.CoverAspect; }

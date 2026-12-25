@@ -41,6 +41,7 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/sources', component: SourcesPage }),
     createRoute({ getParentRoute: () => shell, path: '/podcast/$id', component: PodcastPage }),
     createRoute({ getParentRoute: () => shell, path: '/p/$plugin/$page', component: PluginPageView }),
+    createRoute({ getParentRoute: () => shell, path: '/p/$plugin/$page/$', component: PluginPageView }),
     admin('/admin', AdminDashboard),
     admin('/admin/apikeys', AdminApiKeys),
     admin('/admin/libraries', AdminLibraries),

@@ -129,6 +129,7 @@ try
     s.AddSingleton<Athenaeum.Plugins.IPluginSettings>(sp => sp.GetRequiredService<PluginSettingsStore>());
     s.AddSingleton<Athenaeum.Plugins.IPluginStorage>(new PluginStorage(Path.Combine(options.DataDir, "plugin-data")));
     s.AddSingleton<Athenaeum.Plugins.ILibraryHost, LibraryHost>();
+    s.AddSingleton<Athenaeum.Plugins.IShelfHost, ShelfHost>();
     s.AddSingleton<ReadingHost>();
     s.AddSingleton<Athenaeum.Plugins.IReadingHost>(sp => sp.GetRequiredService<ReadingHost>());
     plugins.ConfigureServices(s);

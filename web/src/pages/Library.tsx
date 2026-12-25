@@ -7,6 +7,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { api, isSquare, kindLabel, type DrawnType, type LibraryKind, type PagedSeries } from '../api'
 import { useCardSize } from '../cardSize'
 import { SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
+import { ExtLibraryButtons } from '../components/ExtSlots'
 import { kindIcon, useLibraries } from '../components/Layout'
 import { Spinner } from '../components/Modal'
 import { SubscribeButton, WaitingShows } from '../podcasts/Podcasts'
@@ -60,6 +61,7 @@ export function LibraryPage() {
             <div className="mt-0.5 text-[.95rem] text-dim">{lib && lib.name !== kindLabel(lib.kind) && <span className="me-2.5">{kindLabel(lib.kind)}</span>}{data ? tn('{n} série', '{n} séries', data.total) : '\u00a0'}</div>
           </div>
         </div>
+        {lib && <ExtLibraryButtons library={lib} />}
         {lib?.kind === 'podcast' && <SubscribeButton library={lib.id} />}
         {(lib?.kind === 'book' || lib?.kind === 'audiobook') && <Link to="/people" className="btn btn-ghost h-[2.35rem]"><Feather size={16} />{t('Auteurs et narrateurs')}</Link>}
         <div className="flex w-full gap-2 sm:w-auto">

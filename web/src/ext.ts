@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { api, type ItemCard, type LibraryKind, type Me, type SeriesCard } from './api'
+import { api, type ContinueEntry, type Episode, type ItemCard, type LibraryKind, type Me, type SeriesCard } from './api'
 import { getLang, locale } from './i18n'
 import { savePref } from './userPrefs'
 
@@ -34,14 +34,40 @@ export interface Shortcut { id: string; keys: string; label: string; scope?: Sco
  */
 export interface Configures { configures?: string; todo?: string | null }
 export interface MenuEntry extends Configures { label: string; icon?: string; run: () => void; badge?: number }
-/** A page of its own at /p/<plugin>/<id>, drawn by the plugin into `el`; listed in the side menu unless `menu` is false. */
+/**
+ * A page of its own at /p/<plugin>/<id>, drawn by the plugin into `el`; listed in the side menu unless `menu` is false. Since server 2.8: what
+ * follows in the address (/p/<plugin>/<id>/<rest>) is in `at.rest`, and the page is drawn again when it changes; `tab` puts it next to the libraries
+ * in the bar at the top; `bleed` gives it the whole width, from the top of the screen, for a picture that goes from edge to edge.
+ */
 /** `account`: something each person links or arranges for themselves; it is listed in "Linked accounts", in their profile (server 2.1.2). */
-export interface PluginPage extends Configures { title: string; icon?: string; menu?: boolean; badge?: number; account?: { text: string; button: string; linked?: boolean } | null; render: (el: HTMLElement) => void | (() => void) }
+export interface PluginPage extends Configures { title: string; icon?: string; menu?: boolean; badge?: number; account?: { text: string; button: string; linked?: boolean } | null; tab?: boolean; bleed?: boolean; render: (el: HTMLElement, at: { rest: string }) => void | (() => void) }
 /** A section under the search results; `found` is how many the libraries gave. */
 export type SearchSection = (el: HTMLElement, search: { q: string; found: number }) => void | (() => void)
 export interface Marker { time: number; label?: string }
 /** A section of a detail page drawn by the plugin itself into `el`; may return a cleanup function. */
 export type SectionRenderer = (el: HTMLElement, detail: DetailInfo) => void | (() => void)
+
+/** A row of the home page (server 2.8). The administrator orders it with the others, or turns it off. `place`: where it stands until then. */
+export interface HomeSection { title: string; place?: 'first' | 'middle' | 'last'; render: (el: HTMLElement) => void | (() => void) }
+
+/**
+ * What the covers of the interface are drawn from (server 2.8): a series, or a book or an episode, as `api/...` and IShelfHost give them. `under`: a
+ * line under the title. `here`: on a shelf that already has the name of its series. `el`: anything else, drawn by the plugin.
+ */
+export type UiCard = { under?: string; here?: boolean } & (SeriesCard | ContinueEntry | { episode: Episode; show: Show } | { el: HTMLElement; key: string })
+export interface Show { id: number; name: string; kind: LibraryKind; cover: string | null; blurhash: string | null; rating: number | null }
+export interface UiDialog { title: string; wide?: boolean; render: (el: HTMLElement, close: () => void) => void | (() => void); foot?: (el: HTMLElement, close: () => void) => void; onClose?: () => void }
+export interface UiBridge {
+  /** A row that goes sideways, with a title and arrows. */
+  row: (el: HTMLElement, x: { title?: string; note?: string; to?: string; cards: UiCard[]; inside?: boolean }) => () => void
+  /** Covers that fill the width. */
+  grid: (el: HTMLElement, x: { cards: UiCard[]; square?: boolean }) => () => void
+  /** Episodes one under the other, of one show or of several. */
+  episodes: (el: HTMLElement, x: { cards: { episode: Episode; show: Show }[]; named?: boolean }) => () => void
+  dialog: (x: UiDialog) => { close: () => void }
+  /** True when the person said yes. */
+  confirm: (x: { title: string; text?: string; yes: string; danger?: boolean }) => Promise<boolean>
+}
 
 export interface PlayerBridge {
   state: () => { itemId: number | null; seriesId: number | null; title: string | null; playing: boolean; position: number; duration: number; rate: number; volume: number; chapters: { title: string; start: number; end: number }[]; kind: LibraryKind | null }
@@ -67,6 +93,9 @@ const registry = {
   markers: new Map<string, Fn<number, Marker[] | null | undefined>>(),
   pages: new Map<string, PluginPage>(),
   search: new Map<string, SearchSection>(),
+  menus: new Map<string, Fn<DetailInfo, ExtAction[] | null | undefined>>(),
+  home: new Map<string, HomeSection>(),
+  library: new Map<string, Fn<{ id: number; kind: LibraryKind; name: string }, ExtAction[] | null | undefined>>(),
 }
 let hideBuiltInBadges = false
 
@@ -106,6 +135,20 @@ export const ext = {
   page: (plugin: string, id: string) => registry.pages.get(`${plugin}:${id}`),
   search: () => [...registry.search.entries()],
   markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),
+  menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
+  library: (l: { id: number; kind: LibraryKind; name: string }) => collect(registry.library, l, 'library'),
+  /** Under the names they have in the setting `home.sections`. */
+  home: () => [...registry.home.entries()].map(([id, x]) => ({ id: `plugin:${id}`, ...x })),
+}
+/** The rows of the home page in their order: those of the setting, and the ones of plugins that it does not know yet. A row that was turned off is there with a "-". */
+export function homeOrder(saved: string[]) {
+  const order = saved.filter(k => !k.startsWith('-'))
+  for (const s of ext.home()) {
+    if (saved.includes(s.id) || saved.includes(`-${s.id}`)) continue
+    const at = s.place === 'first' ? 0 : s.place === 'last' ? order.length : Math.max(order.indexOf('continue'), order.indexOf('upNext')) + 1
+    order.splice(at, 0, s.id)
+  }
+  return order
 }
 
 // ------------------------------------------------------------------ events
@@ -132,6 +175,8 @@ let path = '/'
 export const bindMe = (m: Me) => { me = m }
 export const bindNavigate = (f: (path: string) => void) => { navigateFn = f }
 export const bindPlayer = (p: PlayerBridge) => { player = p }
+let ui: UiBridge | null = null
+export const bindUi = (u: UiBridge) => { ui = u }
 export function setReader(s: ReaderState | null) { reader = s; emit('reader', s) }
 export function setRoute(p: string) { if (p !== path) { path = p; emit('route', p) } }
 const scope = (): Scope => (path.startsWith('/read/') ? 'reader' : 'browse')
@@ -196,7 +241,9 @@ function makePublic(ns: string) {
   return {
     badges: { register: reg(registry.badges), hideBuiltIn: (on = true) => { hideBuiltInBadges = on; refresh() } },
     cards: { registerFilter: reg(registry.filters), registerActions: reg(registry.cardActions) },
-    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections) },
+    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections), registerMenu: reg(registry.menus) },
+    home: { register: reg(registry.home) },
+    library: { registerActions: reg(registry.library) },
     shortcuts: {
       register: (id: string, list: Shortcut[]) => { registry.shortcuts.set(`${ns}:${id}`, list); return () => registry.shortcuts.delete(`${ns}:${id}`) },
       keyName,
@@ -226,7 +273,7 @@ export function installGlobal() {
   if (w.Athenaeum) return
   window.addEventListener('keydown', onKey, true)
   w.Athenaeum = {
-    version: '2.2',
+    version: '2.8',
     /** One namespace per plugin: `const A = Athenaeum.plugin('enhanced')`. */
     plugin: (ns: string) => ({ ...base, ...makePublic(ns) }),
   }
@@ -242,5 +289,7 @@ export function installGlobal() {
     toast,
     refresh,
     on,
+    /** Covers, rows, episodes and windows drawn by the interface itself (server 2.8). Each takes an element of its own and gives a function that takes them away. */
+    get ui() { return ui },
   }
 }

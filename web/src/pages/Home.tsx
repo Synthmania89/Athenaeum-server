@@ -5,6 +5,8 @@ import { BookOpen, ChevronLeft, ChevronRight, Headphones, Plus, Star } from 'luc
 import { Fragment, useEffect, useState } from 'react'
 import { useMe } from '../auth'
 import { api, img, isSquare, itemLabel, kindLabel, type ContinueEntry, type Home as HomeData, type SeriesCard, type Spotlight } from '../api'
+import { homeOrder } from '../ext'
+import { ExtHomeSection } from '../components/ExtSlots'
 import { Img } from '../components/Img'
 import { binding, ContinueCard, itemInfo, ItemPoster, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { Spinner } from '../components/Modal'
@@ -49,7 +51,7 @@ export function HomePage() {
     <div className="pb-6">
       {data.spotlight.length > 0 ? <SpotlightHero items={data.spotlight} /> : <div style={{ height: 'var(--page-top)' }} />}
       <div className={data.spotlight.length > 0 ? 'relative z-10 -mt-14 sm:-mt-16' : ''}>
-        {sections.map(k => <Fragment key={k}>{rows[k]}</Fragment>)}
+        {homeOrder(sections).map(k => <Fragment key={k}>{k.startsWith('plugin:') ? <ExtHomeSection id={k} /> : rows[k]}</Fragment>)}
         {empty && (
           <div className="mx-auto max-w-lg px-6 py-20 text-center">
             <Owl pose="welcome" size={230} className="mb-4" />

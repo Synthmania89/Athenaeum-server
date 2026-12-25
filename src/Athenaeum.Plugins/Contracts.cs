@@ -409,3 +409,124 @@ public interface IReadingHost
     Task<HostPlace?> PlaceAsync(int userId, int itemId, CancellationToken ct);
     Task<HostReadingStats> StatsAsync(int userId, CancellationToken ct);
 }
+
+/// <summary>
+/// A theme of the interface, next to those of the server (server 2.8). A page colour, a text colour and an accent are enough: panels, lines, grey
+/// texts, buttons and the shades that keep it all readable are worked out from them. Colours are written "#rrggbb". A theme whose text is darker
+/// than its page is a light one.
+/// </summary>
+/// <param name="Id">Small letters, digits and dashes. Kept with the account of those who choose it, so do not change it later.</param>
+/// <param name="Name">What it is called where <see cref="Names"/> has nothing for the language in use.</param>
+public record InterfaceTheme(string Id, string Name, string Background, string Text, string Accent)
+{
+    /// <summary>Its name by language: "en", "fr", "es", "it", "pt", "de", "ru", "ja", "ar".</summary>
+    public IReadOnlyDictionary<string, string>? Names { get; init; }
+    /// <summary>The shelf of the picker it stands on: "pastel", "light", "dark", "vivid", "mixed", or a name of your own.</summary>
+    public string? Group { get; init; }
+    /// <summary>The same word on a light theme and on a dark one: they share a card, with a sun and a moon to go from one to the other.</summary>
+    public string? Family { get; init; }
+    /// <summary>The bar, the menus and the panels.</summary>
+    public string? Surface { get; init; }
+    public string? Dim { get; init; }
+    public string? AccentLight { get; init; }
+    public string? AccentDark { get; init; }
+    /// <summary>With a second colour, and a third, the buttons, the progress bars and the marks go from one to the next.</summary>
+    public string? Accent2 { get; init; }
+    public string? Accent3 { get; init; }
+    /// <summary>The background of the page as CSS gradients, the first on top. Without: from <c>Background</c> to <c>Surface</c>.</summary>
+    public string? Gradient { get; init; }
+    /// <summary>The theme of the server whose logo suits it ("ocean", "crimson"). Without: the nearest in colour.</summary>
+    public string? Logo { get; init; }
+}
+
+/// <summary>Optional: a plugin that brings themes. Register it with <c>services.AddSingleton&lt;IThemeSource, MyThemes&gt;()</c> (server 2.8).</summary>
+public interface IThemeSource
+{
+    /// <summary>Asked for at each visit, so that a setting can turn some of them on or off.</summary>
+    IReadOnlyList<InterfaceTheme> Themes { get; }
+}
+
+/// <summary>A book, a volume or an episode as a plugin puts it on a shelf of its own (server 2.8).</summary>
+public record ShelfItem(int Id, int SeriesId, int LibraryId, MediaKind Kind, string SeriesName, string Title)
+{
+    public string? Authors { get; init; }
+    public int? Year { get; init; }
+    /// <summary>The series of books it belongs to and its place there, whatever its folder.</summary>
+    public string? Saga { get; init; }
+    public double? SagaNumber { get; init; }
+    public string? Cover { get; init; }
+    public string? SeriesCover { get; init; }
+    public int Pages { get; init; }
+    /// <summary>Seconds, for audio.</summary>
+    public double Duration { get; init; }
+    /// <summary>18+. The account it was asked for may see it.</summary>
+    public bool Adult { get; init; }
+    /// <summary>The only book of its series.</summary>
+    public bool Alone { get; init; }
+    public DateTime? PublishedAt { get; init; }
+    public DateTime AddedAt { get; init; }
+    /// <summary>How far the person is in it, from 0 to 1, and when they last opened it.</summary>
+    public double Percent { get; init; }
+    public bool Finished { get; init; }
+    public DateTime? OpenedAt { get; init; }
+    /// <summary>Hand it over to the page as it is: <c>A.ui.row</c>, <c>A.ui.grid</c> and <c>A.ui.episodes</c> draw it.</summary>
+    public required object Card { get; init; }
+}
+
+/// <summary>A series, a saga or a show, with the books in it (server 2.8).</summary>
+public record ShelfSeries(int Id, int LibraryId, MediaKind Kind, string Name)
+{
+    public string? Authors { get; init; }
+    public string? Summary { get; init; }
+    public string? Genres { get; init; }
+    public int? Year { get; init; }
+    public double? Rating { get; init; }
+    public bool Adult { get; init; }
+    public string? Cover { get; init; }
+    /// <summary>A wide picture found by a source or chosen by somebody, a strip, and a tall one. Not those that the server draws from the cover.</summary>
+    public string? Backdrop { get; init; }
+    public string? Banner { get; init; }
+    public string? Poster { get; init; }
+    /// <summary>All its books or episodes; <see cref="Items"/> may have fewer.</summary>
+    public int Count { get; init; }
+    public DateTime AddedAt { get; init; }
+    /// <summary>In their order; for a show, the newest episodes first.</summary>
+    public IReadOnlyList<ShelfItem> Items { get; init; } = [];
+    public required object Card { get; init; }
+}
+
+/// <summary>What to look for in the libraries: every field that is filled must agree, with one of its values (server 2.8).</summary>
+public record ShelfQuery
+{
+    /// <summary>Words or phrases of the title, of the series or of the saga: "alien" finds "Aliens" too, accents do not count.</summary>
+    public IReadOnlyList<string> Words { get; init; } = [];
+    /// <summary>Authors, artists, narrators, hosts or guests.</summary>
+    public IReadOnlyList<string> People { get; init; } = [];
+    public IReadOnlyList<string> Genres { get; init; } = [];
+    public IReadOnlyList<MediaKind> Kinds { get; init; } = [];
+    public IReadOnlyList<int> Libraries { get; init; } = [];
+    public int? From { get; init; }
+    public int? To { get; init; }
+    public bool Empty => Words.Count == 0 && People.Count == 0 && Genres.Count == 0 && From == null && To == null;
+}
+/// <summary>Whole series when all of their books agree, and otherwise the books that do.</summary>
+public record ShelfMatches(IReadOnlyList<int> Series, IReadOnlyList<int> Items);
+
+/// <summary>
+/// The libraries as one person sees them, for a plugin that arranges books in its own way: what the account may not open, a library or 18+ content, is
+/// simply not in the answers (server 2.8).
+/// </summary>
+public interface IShelfHost
+{
+    /// <summary>May this account see 18+ content?</summary>
+    bool SeesAdult(int userId);
+    /// <summary>Those of them that this account may open, in the order asked for. At most <paramref name="episodes"/> episodes of each show.</summary>
+    Task<IReadOnlyList<ShelfSeries>> SeriesAsync(IReadOnlyCollection<int> ids, int userId, int episodes, CancellationToken ct);
+    Task<IReadOnlyList<ShelfItem>> ItemsAsync(IReadOnlyCollection<int> ids, int userId, CancellationToken ct);
+    Task<ShelfMatches> FindAsync(ShelfQuery query, int userId, CancellationToken ct);
+    /// <summary>
+    /// The series each of these books is in today, without those that are gone. Books move to the page of their saga and back, so a plugin that
+    /// keeps the number of a series keeps some of its books too, and finds it again by them. Not about what somebody may see.
+    /// </summary>
+    Task<IReadOnlyDictionary<int, int>> PlacesAsync(IReadOnlyCollection<int> items, CancellationToken ct);
+}

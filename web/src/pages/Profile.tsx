@@ -22,7 +22,8 @@ import { isPhoto, parseOwl } from '../owls'
 import { locale, t } from '../i18n'
 import { LogoPicker } from '../admin/Admin'
 import { savedLogo, type LogoStyle } from '../components/Logo'
-import { currentTheme, THEMES } from '../theme'
+import { useCurrentTheme } from '../theme'
+import { ThemeShelf } from '../components/ThemePicker'
 import { setThemeSong, setThemeSongVolume, themeSongOn, themeSongVolume } from '../themeSong'
 
 /** "My profile": language, look, password. */
@@ -30,7 +31,7 @@ export function ProfilePage() {
   const [spot, setSpot] = useState(() => { try { return localStorage.getItem('ath.home.spotlight') ?? '' } catch { return '' } })
   const me = useMe()
   const qc = useQueryClient()
-  const [theme, setTheme] = useState(currentTheme)
+  const theme = useCurrentTheme()
   const [font, setFont] = useState(savedFont)
   const [logo, setLogo] = useState<LogoStyle>(() => savedLogo() ?? ((qc.getQueryData<AuthState>(['auth'])?.ui.logo as LogoStyle | undefined) ?? 'rainbow'))
   const [current, setCurrent] = useState('')
@@ -92,19 +93,7 @@ export function ProfilePage() {
           </nav>
           <div ref={box} className="min-w-0">
             <Section id="look" icon={<Palette size={19} />} title={t('Thème')}>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-                {THEMES.map(th => (
-                  <button key={th.id} aria-pressed={theme === th.id} onClick={() => { setTheme(th.id); saveTheme(th.id) }} className={`choice overflow-hidden !p-0 ${theme === th.id ? 'choice-on' : ''}`}>
-                    {/* A small room in the colours of the theme. */}
-                    <span aria-hidden className="relative block h-20 overflow-hidden" style={{ background: `radial-gradient(6rem 3rem at 50% -1rem, ${th.accentAlpha}, transparent), ${th.backgroundGradient}` }}>
-                      <span className="absolute inset-x-2.5 top-2.5 h-3 rounded-full" style={{ background: th.headerColor, border: `1px solid ${th.border}` }} />
-                      <span className="absolute start-7 top-[1.35rem] h-2 w-1.5" style={{ background: th.accent }} />
-                      {[0, 1, 2, 3].map(n => <span key={n} className="absolute bottom-0 h-9 w-6 rounded-t-[3px]" style={{ insetInlineStart: `${.7 + n * 1.85}rem`, background: n === 0 ? th.accent : th.border, opacity: n === 0 ? 1 : .85 - n * .15 }} />)}
-                    </span>
-                    <span className="block px-3 py-2.5 text-[.9rem]">{t(th.name)}</span>
-                  </button>
-                ))}
-              </div>
+              <ThemeShelf theme={theme} onPick={saveTheme} />
             </Section>
 
             <Section id="font" icon={<Type size={19} />} title={t('Police')}>

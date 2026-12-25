@@ -1,5 +1,5 @@
 /*
- * Athenaeum Enhanced 1.2
+ * Athenaeum Enhanced 1.3
  * For books, comics, audiobooks and podcasts:
  * poster badges, keyboard shortcuts, random, hidden content, bookmarks, reviews, sleep timer, links.
  * Runs on window.Athenaeum (the plugin API of the web interface); ICONS comes from icons.js.
@@ -9,7 +9,7 @@
   if (!window.Athenaeum || window.__athEnhanced) return
   window.__athEnhanced = true
   const A = window.Athenaeum.plugin('enhanced')
-  const VERSION = '1.2.0'
+  const VERSION = '1.3.0'
 
   // ================================================================== text (French source, English below, the other languages in lang.js)
 
@@ -729,7 +729,7 @@
     const rows = [['new', 'tags.new', 'Nouveau'], ['read', 'tags.read', 'Lu'], ['format', 'tags.format', 'Format (EPUB, CBZ, M4B…)'], ['count', 'tags.count', 'Tomes non lus'],
       ['genre', 'tags.genre', 'Genres'], ['language', 'tags.language', 'Langue'], ['status', 'tags.status', 'Statut'], ['rating', 'tags.rating', 'Note'], ['age', 'tags.age', 'Âge']]
     // Each glass is shown on a cover of its own library when there is one.
-    const sample = `<span class="ath-badge ath-badge-lit" style="--tint:var(--accent)">${esc(tr('NOUVEAU'))}</span><span class="ath-badge" style="--tint:#10b981">EPUB</span><span class="ath-badge" style="--tint:#f97316">M4B</span>
+    const sample = `<span class="ath-badge ath-badge-lit ath-badge-accent" style="--tint:var(--accent)">${esc(tr('NOUVEAU'))}</span><span class="ath-badge" style="--tint:#10b981">EPUB</span><span class="ath-badge" style="--tint:#f97316">M4B</span>
       <span class="ath-badge ath-badge-icon" style="--tint:#38bdf8"><span class="ath-badge-svg">${icon('rocket')}</span></span><span class="ath-badge ath-badge-icon" style="--tint:#f472b6"><span class="ath-badge-svg">${icon('heart')}</span></span>`
     body.innerHTML = `
       <h3 class="ae-h3">${esc(tr('Verre des pastilles'))}</h3>

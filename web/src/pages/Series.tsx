@@ -7,7 +7,7 @@ import { useMe } from '../auth'
 import { useInLibrary } from '../here'
 import { useCardSize } from '../cardSize'
 import { binding, ItemPoster } from '../components/Cards'
-import { ExtActions, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
+import { ExtActions, ExtMenu, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
 import { EpisodeList } from '../components/Episodes'
 import { PeopleRow, peopleRows } from '../components/People'
@@ -121,7 +121,7 @@ export function SeriesPage() {
               </button>
               <ThemeSong url={s.theme} />
               <ExtActions detail={detail} />
-              {me.isAdmin && <AdminMenu target={{ type: 'series', data: s }} />}
+              {me.isAdmin ? <AdminMenu target={{ type: 'series', data: s }} /> : <ExtMenu detail={detail} />}
             </div>
             {s.items.length > 1 && started && (
               <div className="mx-auto mt-5 max-w-sm md:mx-0">

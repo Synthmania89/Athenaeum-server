@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { currentTheme } from '../theme'
+import { currentTheme, logoPalette } from '../theme'
 
 // The stained-glass owl. Every image is drawn once per interface theme by deploy/tools/logo (public/logo/<theme>-<style>-<part>.webp).
 export type LogoStyle = 'a' | 'b' | 'rainbow'
@@ -20,7 +20,7 @@ const subscribe = (cb: () => void) => {
   return () => { window.removeEventListener('ath:look', cb); window.removeEventListener('ath:prefs', cb) }
 }
 const useStyle = () => useSyncExternalStore(subscribe, () => savedLogo() ?? serverDefault)
-const useThemeId = () => useSyncExternalStore(subscribe, currentTheme)
+const useThemeId = () => logoPalette(useSyncExternalStore(subscribe, currentTheme))
 export const logoUrl = (theme: string, style: LogoStyle, part: 'mark' | 'word' | 'small') => `logo/${style === 'rainbow' ? 'rainbow-a' : `${theme}-${style}`}-${style === 'b' && part === 'small' ? 'word' : part}.webp`
 
 /** The owl in its round window, in the colours of the theme. */
