@@ -4,6 +4,14 @@
 
 A second security update, after reading everything once more. We recommend it to everybody.
 
+**New, in Administration › Users**
+- **Security alerts**: wrong passwords, accounts that were locked and tries with names that do not exist, with the device, the address and the
+  number of times. An account that needs a look has a mark next to its name, and the dashboard says so.
+- **Security**, on each account: the devices that signed in, and who changed a password or a right, for ninety days.
+- **A new password for somebody who lost theirs**: the server can suggest one that is easy to read out. The account is unlocked at once, and its
+  old sessions end. **Unlock** does only that, when the password was right after all.
+- Behind Cloudflare, the address is that of the visitor.
+
 **Fixed**
 - **Accounts**: deleting one left its sessions working for up to thirty days, and its API keys for good. Both stop at once. An API key has the
   rights that its owner has today, no longer those of an administrator whatever happens, and the number of a deleted account is not given again.

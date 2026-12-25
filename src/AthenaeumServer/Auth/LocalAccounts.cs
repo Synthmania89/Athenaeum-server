@@ -82,7 +82,7 @@ public static class LocalAccountEndpoints
             db.Users.Add(user);
             await db.SaveChangesAsync(ct);
             if (!string.IsNullOrWhiteSpace(input.ServerName)) settings.Save(new Dictionary<string, string> { ["site.name"] = input.ServerName.Trim() });
-            return SignIn(ctx, tokens, user);
+            return await SignInAsync(ctx, tokens, user);
         }).AllowAnonymous();
 
         // Members to pick from on the login page. Names and pictures only, and only while the setting is on.
@@ -107,7 +107,7 @@ public static class LocalAccountEndpoints
         app.MapPost("/api/auth/login", async (LoginInput input, HttpContext ctx, AccountCheck accounts, TokenService tokens, CancellationToken ct) =>
         {
             var answer = await accounts.CheckAsync(input.Username, input.Password, ct);
-            return answer.User is { } user ? SignIn(ctx, tokens, user) : Results.Json(new { error = answer.Error, portal = answer.Portal }, statusCode: answer.Status);
+            return answer.User is { } user ? await SignInAsync(ctx, tokens, user) : Results.Json(new { error = answer.Error, portal = answer.Portal }, statusCode: answer.Status);
         }).AllowAnonymous();
 
         // Local accounts management (portal users are managed in the portal).
@@ -130,7 +130,7 @@ public static class LocalAccountEndpoints
             users.Invalidate();
             return Results.Ok(new { user.Id });
         });
-        admin.MapPut("/{id:int}/password", async (int id, PasswordInput input, HttpContext ctx, AppDb db, AccountCheck accounts, UserService users, TokenService tokens, CancellationToken ct) =>
+        admin.MapPut("/{id:int}/password", async (int id, PasswordInput input, HttpContext ctx, AppDb db, AccountCheck accounts, SecurityLog security, UserService users, TokenService tokens, CancellationToken ct) =>
         {
             var user = await db.Users.FindAsync([id], ct);
             if (user?.PasswordHash == null) return Results.NotFound();
@@ -140,6 +140,9 @@ public static class LocalAccountEndpoints
             user.SessionsFrom = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
             users.Invalidate();
+            // Too many wrong ones is often why a password is changed.
+            accounts.Unlock(user);
+            await security.NoteAsync(id == ctx.User.UserId() ? SecurityLog.Password : SecurityLog.Reset, id, user.Username, ctx.User.Identity?.Name);
             if (id == ctx.User.UserId()) SignIn(ctx, tokens, user);
             return Results.NoContent();
         });
@@ -152,6 +155,8 @@ public static class LocalAccountEndpoints
             await db.UserLibraryAccess.Where(a => a.UserId == id).ExecuteDeleteAsync(ct);
             await db.KoreaderPlaces.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
             await db.ApiKeys.Where(k => k.UserId == id).ExecuteDeleteAsync(ct);
+            await db.SecurityEvents.Where(e => e.UserId == id).ExecuteDeleteAsync(ct);
+            accounts.Unlock(user);
             db.Users.Remove(user);
             await db.SaveChangesAsync(ct);
             if (id > settings.GetInt(LastId)) settings.Save(new Dictionary<string, string> { [LastId] = id.ToString() });
@@ -165,6 +170,13 @@ public static class LocalAccountEndpoints
         if (string.IsNullOrWhiteSpace(username) || username.Trim().Length < 2) return "Nom d'utilisateur trop court.";
         if (string.IsNullOrEmpty(password) || password.Length < 6) return "Mot de passe : 6 caractères minimum.";
         return null;
+    }
+
+    /// <summary>Somebody came in: the device is written down for the administrators.</summary>
+    internal static async Task<IResult> SignInAsync(HttpContext ctx, TokenService tokens, User user)
+    {
+        await ctx.RequestServices.GetRequiredService<SecurityLog>().NoteAsync(SecurityLog.Device, user.Id, user.Username);
+        return SignIn(ctx, tokens, user);
     }
 
     internal static IResult SignIn(HttpContext ctx, TokenService tokens, User user)

@@ -172,13 +172,15 @@ public static class AdminEndpoints
         });
 
         // ---------------- users and access
-        admin.MapGet("/users", async (AppDb db, CancellationToken ct) =>
+        admin.MapGet("/users", async (AppDb db, AccountCheck accounts, CancellationToken ct) =>
         {
+            var alerts = (await db.SecurityEvents.AsNoTracking().Where(e => !e.Seen && e.UserId != null).ToListAsync(ct)).Where(SecurityLog.IsAlert).ToLookup(e => e.UserId!.Value);
             var users = await db.Users.AsNoTracking().OrderBy(u => u.Username).ToListAsync(ct);
             var rules = await db.UserLibraryAccess.AsNoTracking().ToListAsync(ct);
             return Results.Ok(users.Select(u => new
             {
                 u.Id, u.Username, u.Role, u.FirstSeenAt, u.LastSeenAt, local = u.PasswordHash != null, u.Disabled, u.HiddenOnLogin, seesAdult = u.SeesAdult, u.AdultInBanner, avatar = Media.Owls.Of(u.AvatarUrl, u.Username),
+                lockedUntil = accounts.LockedUntil(u), alerts = alerts[u.Id].Count(),
                 access = rules.Where(r => r.UserId == u.Id).ToDictionary(r => r.LibraryId.ToString(), r => r.Allowed),
             }));
         });

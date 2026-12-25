@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Library as LibIcon, Check, Eye, EyeOff, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Library as LibIcon, Check, Eye, EyeOff, X, ShieldAlert, ShieldCheck, LockOpen } from 'lucide-react'
 import { FONTS } from '../fonts'
 import { Avatar } from '../components/Avatar'
 import { UpdateNotice } from './UpdateNotice'
@@ -20,6 +20,7 @@ import { locale, t } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
 import { BannersCard, DoublesCard, EngineCard, PictureOrders, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
+import { alertCount, SecurityCard, SecurityDialog, PasswordDialog, useSecurity } from './Security'
 import { CustomCss, HomeSettings, RestartBanner, ServerCard, ServerPaths } from './System'
 
 interface ScanResult { libraryId: number; libraryName: string; startedAt: string; seconds: number; found: number; added: number; updated: number; removed: number; unchanged: number; errors: number; message: string | null }
@@ -54,6 +55,7 @@ export function AdminDashboard() {
       actions={<><button className="btn btn-ghost" onClick={() => void scanLib(null, false)}><RefreshCw size={16} />{t('Scanner tout')}</button><Link to="/admin/libraries" className="btn btn-primary"><Plus size={16} />{t('Bibliothèque')}</Link></>}>
       <RestartBanner />
       <UpdateNotice />
+      <SecurityNotice />
       <ServerCard />
       <div className="grid gap-5 md:grid-cols-2">
         <Card title={t('Scan')}>
@@ -268,9 +270,20 @@ function TitleOrder({ value, flash }: { value: string; flash: (s: string) => voi
   )
 }
 
+/** On the dashboard, only when somebody may be trying to get in. */
+function SecurityNotice() {
+  const { data } = useSecurity()
+  if (!data?.alerts) return null
+  return (
+    <Link to="/admin/users" className="surface mb-5 flex items-center gap-3 p-4 ring-1 ring-amber-500/50 hover:ring-amber-500">
+      <ShieldAlert size={22} className="shrink-0 text-amber-500" /><b className="min-w-0 flex-1">{t('Alertes de sécurité')}</b><span className="chip bg-amber-500/25">{alertCount(data.alerts)}</span>
+    </Link>
+  )
+}
+
 // ------------------------------------------------------------------ users
 
-interface AdminUser { id: number; username: string; role: string; firstSeenAt: string; lastSeenAt: string; local: boolean; disabled: boolean; hiddenOnLogin: boolean; seesAdult: boolean; adultInBanner: boolean; avatar: string | null; access: Record<string, boolean> }
+interface AdminUser { id: number; username: string; role: string; firstSeenAt: string; lastSeenAt: string; local: boolean; disabled: boolean; hiddenOnLogin: boolean; seesAdult: boolean; adultInBanner: boolean; avatar: string | null; lockedUntil: string | null; alerts: number; access: Record<string, boolean> }
 
 export function AdminUsers() {
   const me = useMe()
@@ -292,10 +305,10 @@ export function AdminUsers() {
     try { await api.put(`api/admin/accounts/${u.id}`, body); reload(); flash(t('Enregistré.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
   }
   const setAccess = async (u: AdminUser, libId: number, value: boolean | null) => { await api.put(`api/admin/users/${u.id}/access`, { [libId]: value }); reload() }
-  const resetPw = async (u: AdminUser) => {
-    const pw = prompt(t('Nouveau mot de passe pour {name} (6 caractères min.)', { name: u.username }))
-    if (!pw) return
-    try { await api.put(`api/admin/accounts/${u.id}/password`, { password: pw }); flash(t('Mot de passe changé.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
+  const [changing, setChanging] = useState<AdminUser | null>(null)
+  const [watching, setWatching] = useState<AdminUser | null>(null)
+  const unlock = async (u: AdminUser) => {
+    try { await api.post(`api/admin/accounts/${u.id}/unlock`); reload(); void qc.invalidateQueries({ queryKey: ['admin', 'security'] }); flash(t('Compte débloqué.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
   }
   const remove = async (u: AdminUser) => {
     if (!confirm(t('Supprimer le compte local « {name} » et sa progression ?', { name: u.username }))) return
@@ -304,19 +317,24 @@ export function AdminUsers() {
   return (
     <Page title={t('Utilisateurs')} subtitle={t('Comptes de ce serveur et, si un portail est configuré, ceux qui s\'y connectent. Pour chacun : les bibliothèques ouvertes et le droit au contenu 18+.')}
       actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Plus size={16} />{t('Compte local')}</button>}>
+      <SecurityCard onSeen={reload} />
       {users.isLoading || !libs.data ? <Spinner /> : users.data?.map(u => (
         <section key={u.id} className={`surface mb-4 p-5 sm:p-6 ${u.disabled ? 'opacity-70' : ''}`}>
           <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-4">
             <button className="rounded-full ring-2 ring-transparent transition hover:ring-accent" title={t('Changer l\'avatar')} aria-label={t('Changer l\'avatar')} onClick={() => setPicking(u)}><Avatar name={u.username} k={u.avatar} size={60} /></button>
             <div className="min-w-0 flex-[1_1_12rem]">
-              <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold leading-tight">{u.username}{u.role === 'admin' && <span className="chip chip-accent h-6 text-xs">{t('Administrateur')}</span>}{u.disabled && <span className="chip h-6 text-xs">{t('désactivé')}</span>}</h2>
+              <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold leading-tight">{u.username}{u.role === 'admin' && <span className="chip chip-accent h-6 text-xs">{t('Administrateur')}</span>}{u.disabled && <span className="chip h-6 text-xs">{t('désactivé')}</span>}
+                {u.lockedUntil && <span className="chip h-6 bg-red-500/20 text-xs">{t('Bloqué jusqu\'à {time}', { time: new Date(u.lockedUntil).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })}</span>}
+                {u.alerts > 0 && <button className="chip h-6 gap-1 bg-amber-500/25 text-xs hover:bg-amber-500/40" onClick={() => setWatching(u)}><ShieldAlert size={13} />{alertCount(u.alerts)}</button>}</h2>
               <p className="mt-0.5 text-sm text-dim">{u.local ? t('compte local') : t('portail')}, {t('vu {when}', { when: ago(u.lastSeenAt) })}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {u.id !== me.id && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void update(u, { role: u.role === 'admin' ? 'user' : 'admin' })}>{u.role === 'admin' ? t('Retirer admin') : t('Rendre admin')}</button>}
               <button className="btn btn-ghost h-9 px-3.5 text-sm" title={t('Sur la page de connexion')} onClick={() => void update(u, { hiddenOnLogin: !u.hiddenOnLogin })}>{u.hiddenOnLogin ? <EyeOff size={15} /> : <Eye size={15} />}{u.hiddenOnLogin ? t('Caché à la connexion') : t('Visible à la connexion')}</button>
               {u.id !== me.id && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void update(u, { disabled: !u.disabled })}>{u.disabled ? t('Activer') : t('Désactiver')}</button>}
-              {u.local && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void resetPw(u)}>{t('Mot de passe')}</button>}
+              {u.lockedUntil && <button className="btn btn-primary h-9 px-3.5 text-sm" onClick={() => void unlock(u)}><LockOpen size={15} />{t('Débloquer')}</button>}
+              <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => setWatching(u)}><ShieldCheck size={15} />{t('Sécurité')}</button>
+              {u.local && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => setChanging(u)}><KeyRound size={15} />{t('Mot de passe')}</button>}
               {u.local && u.id !== me.id && <button className="btn btn-danger btn-icon h-9 w-9" title={t('Supprimer')} aria-label={t('Supprimer')} onClick={() => void remove(u)}><Trash2 size={15} /></button>}
             </div>
           </div>
@@ -345,6 +363,8 @@ export function AdminUsers() {
         </section>
       ))}
       {picking && <OwlPicker value={picking.avatar} onPick={owl => setOwl(picking, owl)} onPhoto={f => setAvatar(picking, f)} onClose={() => setPicking(null)} />}
+      {changing && <PasswordDialog id={changing.id} name={changing.username} onClose={() => setChanging(null)} onSaved={() => { reload(); flash(t('Mot de passe changé.')) }} />}
+      {watching && <SecurityDialog id={watching.id} name={watching.username} onClose={() => { setWatching(null); reload() }} />}
       {adding && <NewUserDialog onClose={() => setAdding(false)} onSaved={() => { reload(); flash(t('Compte créé.')) }} />}
       {node}
     </Page>

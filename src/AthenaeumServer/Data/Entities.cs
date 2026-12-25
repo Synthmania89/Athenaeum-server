@@ -490,3 +490,22 @@ public class ApiKey
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastUsedAt { get; set; }
 }
+
+/// <summary>One line of what happened to the accounts (Auth/SecurityLog.cs).</summary>
+public class SecurityEvent
+{
+    public int Id { get; set; }
+    /// <summary>The first and the last time, when it happened several times.</summary>
+    public DateTime FirstAt { get; set; }
+    public DateTime At { get; set; }
+    /// <summary>Null: nobody here has that name.</summary>
+    public int? UserId { get; set; }
+    public string Name { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public string? From { get; set; }
+    public string? Device { get; set; }
+    /// <summary>The administrator who did it.</summary>
+    public string? By { get; set; }
+    public int Count { get; set; }
+    public bool Seen { get; set; }
+}

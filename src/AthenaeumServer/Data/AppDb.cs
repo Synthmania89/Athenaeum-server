@@ -26,6 +26,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<BesideNote> BesideNotes => Set<BesideNote>();
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
 
     /// <summary>
     /// Every write of a series, whoever makes it (scan, provider, administrator), settles whether it is for adults; and new names, on a series or
@@ -162,6 +163,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<SecurityEvent>(e => { e.HasIndex(x => x.At); e.HasIndex(x => x.UserId); });
         b.Entity<Library>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(200);

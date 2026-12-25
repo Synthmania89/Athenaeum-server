@@ -4,6 +4,7 @@
 - [Command line](#command-line)
 - [Quiet installs](#quiet-installs)
 - [Behind a reverse proxy](#behind-a-reverse-proxy)
+- [Accounts and security](#accounts-and-security)
 - [Metadata sources](#metadata-sources)
 - [Speed](#speed)
 - [Deleting](#deleting)
@@ -90,6 +91,14 @@ To live under a path (`example.com/books`), set the Base URL `/books` in the ins
 
 A website that already has members can sign them in to Athenaeum without a second password:
 [sign in from another website](single-sign-on.md).
+
+## Accounts and security
+
+*Administration › Users* shows what happened to the accounts in the last ninety days: wrong passwords, locked accounts, devices that signed in,
+passwords and rights that changed. Five wrong passwords lock an account for fifteen minutes. **Unlock** opens it at once, and **Password** gives a
+new one to somebody who lost theirs. The password of a member of another website is changed on that website.
+
+What people type is never kept: not the passwords, nor the names that do not exist, as a password sometimes ends up in the wrong box.
 
 ## Metadata sources
 

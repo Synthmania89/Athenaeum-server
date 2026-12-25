@@ -13,7 +13,7 @@ public record CheckedAccount(User? User, string? Error = null, int Status = 401,
 /// Checks names and passwords, for the sign-in page and for the other apps (e-readers, comic readers) that send them with every request.
 /// An account of this server first, then a member of the portal. Five mistakes on a name lock it for a quarter of an hour.
 /// </summary>
-public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, UserService users, ILogger<AccountCheck> log)
+public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, UserService users, SecurityLog security, ILogger<AccountCheck> log)
 {
     private readonly ConcurrentDictionary<string, (int Count, DateTime Until)> _failures = new();
     /// <summary>An app asks for a hundred pages in a row: a password that has just been checked is not hashed again. Only a keyed digest is kept.</summary>
@@ -54,7 +54,7 @@ public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, User
         if (answer.Setup) return new(null, "Choisissez d'abord votre mot de passe sur le portail.", 409, true);
         if (answer.LockedMinutes > 0) return Lock;
         if (answer.Unreachable && user == null) return new(null, "Le portail ne répond pas. Réessayez dans un instant.", 502);
-        await Failed(key, ct);
+        await Failed(key, user ?? await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Username.ToLower() == key, ct), ct);
         return new(null, "Identifiant ou mot de passe invalide.");
     }
 
@@ -64,17 +64,27 @@ public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, User
         var key = $"own:{user.Id}";
         if (Locked(key)) return false;
         if (Passwords.Verify(password ?? "", user.PasswordHash)) { _failures.TryRemove(key, out _); return true; }
-        await Failed(key, ct);
+        await Failed(key, user, ct);
         return false;
     }
 
     private static readonly CheckedAccount Lock = new(null, "Compte temporairement verrouillé (15 min).", 429);
     private bool Locked(string key) => _failures.TryGetValue(key.Length > 100 ? key[..100] : key, out var f) && f.Count >= 5 && f.Until > DateTime.UtcNow;
-    private async Task Failed(string key, CancellationToken ct)
+    /// <summary>Until when nobody can sign in with this name; null: it is not locked.</summary>
+    public DateTime? LockedUntil(User user) => new[] { user.Username.ToLowerInvariant(), $"own:{user.Id}" }.Where(Locked).Select(k => (DateTime?)_failures[k].Until).Max();
+    /// <summary>An administrator let the person try again at once. True: it was locked.</summary>
+    public bool Unlock(User user)
+    {
+        var was = LockedUntil(user) != null;
+        _failures.TryRemove(user.Username.ToLowerInvariant(), out _); _failures.TryRemove($"own:{user.Id}", out _); _refused.Clear();
+        return was;
+    }
+    private async Task Failed(string key, User? user, CancellationToken ct)
     {
         // Names that were made up: those of the last quarter of an hour are enough.
         if (_failures.Count > 5000) foreach (var (k, v) in _failures) if (v.Until < DateTime.UtcNow || _failures.Count > 20_000) _failures.TryRemove(k, out _);
         _failures.AddOrUpdate(key.Length > 100 ? key[..100] : key, _ => (1, DateTime.UtcNow.AddMinutes(15)), (_, v) => (v.Until < DateTime.UtcNow ? 1 : v.Count + 1, DateTime.UtcNow.AddMinutes(15)));
+        await security.NoteAsync(user == null ? SecurityLog.Unknown : Locked(key) ? SecurityLog.Locked : SecurityLog.Failed, user?.Id, user?.Username ?? "");
         await Task.Delay(400, ct);
     }
 
@@ -102,9 +112,10 @@ public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, User
         {
             if (Locked(key)) return Lock;
             await using var db = await dbf.CreateDbContextAsync(ct);
-            foreach (var u in await db.Users.AsNoTracking().Where(u => u.KoreaderHash != null && u.Username.ToLower() == key).ToListAsync(ct))
+            var known = await db.Users.AsNoTracking().Where(u => u.KoreaderHash != null && u.Username.ToLower() == key).ToListAsync(ct);
+            foreach (var u in known)
                 if (Passwords.Verify(md5.ToLowerInvariant(), u.KoreaderHash)) { _failures.TryRemove(key, out _); return u.Disabled ? new(null, "Forbidden", 403) : new(u); }
-            await Failed(key, ct);
+            await Failed(key, known.FirstOrDefault(), ct);
             return new CheckedAccount(null, "Unauthorized");
         });
     }

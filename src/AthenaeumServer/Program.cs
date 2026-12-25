@@ -84,6 +84,8 @@ try
     s.AddMemoryCache();
     s.AddHttpClient();
     s.AddSingleton<PortalLogin>();
+    s.AddHttpContextAccessor();
+    s.AddSingleton<SecurityLog>();
     s.AddSingleton<AccountCheck>();
     s.AddSingleton<AthenaeumServer.OtherApps.KoreaderIndex>();
     s.AddScoped<AthenaeumServer.OtherApps.Shelf>();
@@ -180,6 +182,7 @@ try
     app.Services.GetRequiredService<ResponseCache>();
 
     app.UseForwardedHeaders();
+    app.UseRealVisitor();
     app.UseGuards();
     // Base URL: everything also answers under /srv (the IIS proxy keeps the prefix).
     if (!string.IsNullOrWhiteSpace(options.BaseUrl) && options.BaseUrl != "/") app.UsePathBase("/" + options.BaseUrl.Trim('/'));
@@ -199,6 +202,7 @@ try
     app.MapSystem();
     app.MapSystemAdmin();
     app.MapLocalAccounts();
+    app.MapSecurity();
     app.MapQuickSignIn();
     app.MapAccounts();
     app.MapBrowse();

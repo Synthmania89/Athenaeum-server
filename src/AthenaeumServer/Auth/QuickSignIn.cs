@@ -121,7 +121,7 @@ public static class QuickSignInEndpoints
             if (user == null || user.Disabled) return Results.Json(new { error = "Ce compte est désactivé." }, statusCode: 403);
             user.LastSeenAt = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
-            return LocalAccountEndpoints.SignIn(ctx, tokens, user);
+            return await LocalAccountEndpoints.SignInAsync(ctx, tokens, user);
         }
 
         // ---------------- on the new device, nobody signed in yet

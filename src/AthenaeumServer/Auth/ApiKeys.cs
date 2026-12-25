@@ -59,13 +59,14 @@ public static class AccountEndpoints
                 .ToListAsync(ct));
 
         // The key is returned once; only its hash is kept.
-        admin.MapPost("/apikeys", async (ApiKeyInput input, HttpContext ctx, AppDb db, CancellationToken ct) =>
+        admin.MapPost("/apikeys", async (ApiKeyInput input, HttpContext ctx, AppDb db, SecurityLog security, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Name)) return Results.BadRequest(new { error = "Nom requis." });
             var key = ApiKeyService.NewKey();
             var row = new ApiKey { Name = input.Name.Trim(), KeyHash = ApiKeyService.Hash(key), Prefix = key[..8], UserId = ctx.User.UserId() };
             db.ApiKeys.Add(row);
             await db.SaveChangesAsync(ct);
+            await security.NoteAsync(SecurityLog.Key, row.UserId, ctx.User.Identity?.Name ?? "", ctx.User.Identity?.Name);
             return Results.Ok(new { row.Id, row.Name, key });
         });
 
@@ -77,12 +78,13 @@ public static class AccountEndpoints
         });
 
         // Promote / demote a local account, disable any account.
-        admin.MapPut("/accounts/{id:int}", async (int id, AccountUpdateInput input, HttpContext ctx, AppDb db, UserService users, CancellationToken ct) =>
+        admin.MapPut("/accounts/{id:int}", async (int id, AccountUpdateInput input, HttpContext ctx, AppDb db, UserService users, SecurityLog security, CancellationToken ct) =>
         {
             var user = await db.Users.FindAsync([id], ct);
             if (user == null) return Results.NotFound();
             if (id == ctx.User.UserId() && (input.Disabled == true || input.Role == "user"))
                 return Results.BadRequest(new { error = "Impossible de retirer ses propres droits." });
+            var (wasAdmin, wasDisabled) = (user.IsAdmin, user.Disabled);
             if (input.Role != null)
             {
                 user.Role = input.Role == "admin" ? "admin" : "user";
@@ -94,6 +96,9 @@ public static class AccountEndpoints
             if (input.AdultInBanner != null) user.AdultInBanner = input.AdultInBanner.Value;
             await db.SaveChangesAsync(ct);
             users.Invalidate();
+            var by = ctx.User.Identity?.Name;
+            if (user.IsAdmin != wasAdmin) await security.NoteAsync(user.IsAdmin ? SecurityLog.MadeAdmin : SecurityLog.NotAdmin, id, user.Username, by);
+            if (user.Disabled != wasDisabled) await security.NoteAsync(user.Disabled ? SecurityLog.Disabled : SecurityLog.Enabled, id, user.Username, by);
             return Results.NoContent();
         });
 
@@ -121,7 +126,7 @@ public static class AccountEndpoints
         }).RequireAuthorization();
 
         // Users change their own password (local accounts).
-        app.MapPut("/api/me/password", async (OwnPasswordInput input, HttpContext ctx, AppDb db, AccountCheck accounts, UserService users, TokenService tokens, CancellationToken ct) =>
+        app.MapPut("/api/me/password", async (OwnPasswordInput input, HttpContext ctx, AppDb db, AccountCheck accounts, SecurityLog security, UserService users, TokenService tokens, CancellationToken ct) =>
         {
             var user = await db.Users.FindAsync([ctx.User.UserId()], ct);
             if (user?.PasswordHash == null) return Results.BadRequest(new { error = "Ce compte se connecte par le portail." });
@@ -133,6 +138,7 @@ public static class AccountEndpoints
             user.SessionsFrom = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
             users.Invalidate();
+            await security.NoteAsync(SecurityLog.Password, user.Id, user.Username);
             LocalAccountEndpoints.SignIn(ctx, tokens, user);
             return Results.NoContent();
         }).RequireAuthorization();

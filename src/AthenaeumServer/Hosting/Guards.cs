@@ -66,11 +66,27 @@ public static class Guards
         o.KnownProxies.Clear();
         var more = proxies.Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
         if (more.Contains("*")) return;
+        // One proxy in front, and as many as are named: each has to be one that is believed.
+        o.ForwardLimit = more.Count > 0 ? null : 1;
         foreach (var n in new[] { "127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10", "fc00::/7", "fe80::/10" }) o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(n));
         foreach (var p in more)
             if (System.Net.IPNetwork.TryParse(p, out var network)) o.KnownIPNetworks.Add(network);
             else if (IPAddress.TryParse(p, out var address)) o.KnownProxies.Add(address);
     }
+
+    // The addresses that Cloudflare publishes for its own machines (cloudflare.com/ips).
+    private static readonly System.Net.IPNetwork[] Cloudflare = [.. "173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32".Split(' ').Select(System.Net.IPNetwork.Parse)];
+
+    /// <summary>Behind Cloudflare, the visitor is not Cloudflare: it says who, and only it is believed.</summary>
+    public static void UseRealVisitor(this WebApplication app) => app.Use((ctx, next) =>
+    {
+        if (ctx.Connection.RemoteIpAddress is { } edge && ctx.Request.Headers["CF-Connecting-IP"] is { Count: 1 } said && IPAddress.TryParse(said[0], out var visitor))
+        {
+            if (edge.IsIPv4MappedToIPv6) edge = edge.MapToIPv4();
+            if (Cloudflare.Any(n => n.BaseAddress.AddressFamily == edge.AddressFamily && n.Contains(edge))) ctx.Connection.RemoteIpAddress = visitor;
+        }
+        return next(ctx);
+    });
 
     /// <summary>What every answer says to the browser: do not guess types, do not tell other sites which page was open, and who may show this server in a frame.</summary>
     public static void UseGuards(this WebApplication app)
