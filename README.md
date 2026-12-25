@@ -18,8 +18,44 @@
   <a href="#how-to-use-it"><b>How to use it</b></a>
 </p>
 
+<h2 align="center">Athenaeum has become the ultimate server for everything book</h2>
+
+<p align="center"><b>Every volume. Every voice. Every episode. Under one roof, and the roof is yours.</b></p>
+
+It began as a single shelf. It became a cathedral of stained glass, with an owl at the door and a place for every story you own.
+Books and comics, manga and manhwa, audiobooks and podcasts: they come in as files in a folder, and they wake up as a library, with
+their covers, their summaries, their sagas in the right order and a banner to walk in under.
+
+Press play in the kitchen, turn the page on the train, finish the chapter in bed. Give everyone at home their own key, their own
+colours and their own owl. **This is the library your collection was waiting for.**
+
+<table align="center">
+<tr>
+<td align="center"><img src="docs/images/glass-46.webp" width="92" alt="46"><br>sources of covers<br>and summaries</td>
+<td align="center"><img src="docs/images/glass-98.webp" width="92" alt="98"><br>themes,<br>light and dark</td>
+<td align="center"><img src="docs/images/glass-37.webp" width="92" alt="37"><br>holidays<br>to dress up for</td>
+<td align="center"><img src="docs/images/glass-26.webp" width="92" alt="26"><br>owls<br>to be your picture</td>
+<td align="center"><img src="docs/images/glass-9.webp" width="92" alt="9"><br>languages,<br>right to left too</td>
+<td align="center"><img src="docs/images/glass-6.webp" width="92" alt="6"><br>plugins,<br>and yours next</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="33%" align="center" valign="top"><img src="web/public/avatars/wizard-violet.webp" width="112" alt=""><br><b>One server for all of it</b><br><br>Books, comics, manga, manhwa, audiobooks and podcasts, together. One address, one account for each person, one look.</td>
+<td width="33%" align="center" valign="top"><img src="web/public/avatars/listener-emerald.webp" width="112" alt=""><br><b>Read it, hear it, or both</b><br><br>Open the text with the voice underneath it, and go from one to the other. Your place comes along, from the phone to the computer to the e-reader.</td>
+<td width="33%" align="center" valign="top"><img src="web/public/avatars/detective-wood.webp" width="112" alt=""><br><b>It does the tidying</b><br><br>Point it at your folders. Covers, summaries, genres, authors and sagas are found for you, and what you change by hand stays yours.</td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><img src="web/public/avatars/queen-rose.webp" width="112" alt=""><br><b>It is beautiful</b><br><br>Stained glass, banners, badges, light or dark, soft or neon. And an owl that puts on its costume for the holidays.</td>
+<td width="33%" align="center" valign="top"><img src="web/public/avatars/party-sun.webp" width="112" alt=""><br><b>Made for the whole house</b><br><br>See who is reading right now, get a bell when the next volume is in, and choose who opens what. The 18+ shelf stays out of sight for the others.</td>
+<td width="33%" align="center" valign="top"><img src="web/public/avatars/hero-blue.webp" width="112" alt=""><br><b>Free, open, and yours</b><br><br>It runs on your own machine, and you can open it from anywhere. Nothing to pay, no account to make somewhere else, and plugins for what comes next.</td>
+</tr>
+</table>
+
 <p align="center">
-  <a href="https://ko-fi.com/L8H62CY64I"><img width="420" src="docs/images/coffee-button.webp" alt="Buy this owl a coffee, on Ko-fi. Made late at night. Thank you!"></a>
+  <b><a href="#install-the-server">Install it on Windows, Linux or Docker</a></b>, then open it in any browser, or in
+  <a href="#get-the-apps">its apps</a> for Android, Windows and Linux. A few minutes, and your shelves are up.
 </p>
 
 ## In short
@@ -496,7 +532,7 @@ On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
 ```mermaid
 flowchart LR
   F["Your folders<br>books, comics, manga, audiobooks"] -->|scan, then watch| S
-  M["44 online sources"] -->|covers, summaries| S
+  M["46 online sources"] -->|covers, summaries| S
   P["Plugins"] --- S
   S["Athenaeum Server"] --> D[("Library<br>one SQLite file")]
   S --> W["Browser"]
