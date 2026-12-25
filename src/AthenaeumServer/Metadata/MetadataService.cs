@@ -119,7 +119,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         {
             var title = Key(c.Title);
             // One entry per source in a group: two at the same source are two different books, or two editions the administrator can choose from.
-            var home = title.Length == 0 ? null : groups.FirstOrDefault(g => g.All(x => x.Provider != c.Provider) && (Key(g[0].Title) == title || (sagas && c.Score >= .98 && g[0].Score >= .98)) && SameAuthor(g[0].Author, c.Author) switch
+            var home = title.Length == 0 ? null : groups.FirstOrDefault(g => g.All(x => x.Provider != c.Provider) && (Key(g[0].Title) == title || (sagas && c.Score >= .98 && g[0].Score >= .98)) && SamePerson(g[0].Author, c.Author) switch
             {
                 true => true, false => false, _ => g[0].Year == null || c.Year == null || Math.Abs(g[0].Year!.Value - c.Year.Value) <= 1,
             });
@@ -813,7 +813,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var score = c.Score;
         // A book about the book.
         if (About().IsMatch(c.Title) && !About().IsMatch(q.Title)) score -= 0.3;
-        if (q.Kind is MediaKind.Book or MediaKind.Audiobook && q.Isbn == null && SameAuthor(q.Author, c.Author) is { } same)
+        if (q.Kind is MediaKind.Book or MediaKind.Audiobook && q.Isbn == null && SamePerson(q.Author, c.Author) is { } same)
         {
             if (!same) score -= 0.25;
             else score = Math.Max(score, 0.96 * ProviderBase.TitleScore(Bare(q.Title), Bare(c.Title)));
@@ -829,7 +829,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     private static partial System.Text.RegularExpressions.Regex Form();
 
     /// <summary>Null when it cannot be told: no author on one side, or two alphabets.</summary>
-    internal static bool? SameAuthor(string? a, string? b)
+    internal static bool? SamePerson(string? a, string? b)
     {
         static HashSet<string> Words(string? s) => NameParser.Normalize(s).Split(' ').Where(w => w.Length > 2 && w.All(c => c is >= 'a' and <= 'z')).ToHashSet();
         var x = Words(a); var y = Words(b);
@@ -902,7 +902,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
                 var q = ItemQuery(i, i.Series, lib);
                 foreach (var ask in new[] { q.Isbn != null ? q : null, q.Author != null ? q with { Isbn = null, Title = Bare(q.Title) } : null }.OfType<MetadataQuery>())
                 {
-                    var best = (await SafeSearch(p, ask, ct)).Where(c => ask.Isbn != null || SameAuthor(ask.Author, c.Author) == true).OrderByDescending(c => Weigh(ask, c)).FirstOrDefault();
+                    var best = (await SafeSearch(p, ask, ct)).Where(c => ask.Isbn != null || SamePerson(ask.Author, c.Author) == true).OrderByDescending(c => Weigh(ask, c)).FirstOrDefault();
                     if (best != null && Weigh(ask, best) >= MinScore && (r = await SafeGet(p, best.ExternalId, ct)) != null) break;
                 }
             }
@@ -1059,7 +1059,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         else if (r.Summary != null && Can("summary", i.Summary)) i.Summary = r.Summary;
         // Shops name the translator, the narrator and the preface along with the author: when the file already knows the author, a longer list is not better.
         var names = r.Authors;
-        if (names.Count > 0 && !(SameAuthor(i.Authors, string.Join(' ', names)) == true && names.Count > i.Authors!.Split(',').Length) && (Can("authors", i.Authors) || Mixed("authors", i.Authors, r, locked))) { i.Authors = Join(names); origins.From("authors"); }
+        if (names.Count > 0 && !(SamePerson(i.Authors, string.Join(' ', names)) == true && names.Count > i.Authors!.Split(',').Length) && (Can("authors", i.Authors) || Mixed("authors", i.Authors, r, locked))) { i.Authors = Join(names); origins.From("authors"); }
         if (r.Artists.Count > 0 && Can("artists", i.Artists)) i.Artists = Join(r.Artists);
         if (r.Narrators.Count > 0 && Can("narrators", i.Narrators)) i.Narrators = Join(r.Narrators);
         if (r.Genres.Count > 0 && Can("genres", i.Genres)) i.Genres = Join(GenreNames.Clean(r.Genres).Take(6));
@@ -1100,7 +1100,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (SagaKey(name) is not { Length: > 1 } key) return name;
         var said = await db.Items.AsNoTracking().Where(x => x.Saga != null && x.Id != i.Id && x.Series!.Library!.Kind != LibraryKind.Comic && x.Series.Library.Kind != LibraryKind.Manga)
             .GroupBy(x => new { x.Saga, x.Authors }).Select(g => new { Name = g.Key.Saga!, g.Key.Authors, Books = g.Count(), Hand = g.Any(x => x.Custom) }).ToListAsync(ct);
-        if (said.Where(x => SagaKey(x.Name) == key && SameAuthor(x.Authors, i.Authors) != false).OrderByDescending(x => x.Hand).ThenByDescending(x => x.Books).ThenByDescending(x => x.Name.Length).FirstOrDefault() is { } here) return here.Name;
+        if (said.Where(x => SagaKey(x.Name) == key && SamePerson(x.Authors, i.Authors) != false).OrderByDescending(x => x.Hand).ThenByDescending(x => x.Books).ThenByDescending(x => x.Name.Length).FirstOrDefault() is { } here) return here.Name;
         return i.Series is { ItemCount: > 1 } folder && Titles.Shelf(folder.Name) is var shelf && SagaKey(shelf) == key ? shelf : name;
     }
 
@@ -1255,7 +1255,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     private async Task<MetadataResult?> SafeGet(IMetadataProvider p, string id, CancellationToken ct)
     {
         try { return await p.GetAsync(id, ct); }
-        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "{Provider} lookup of {Id} failed", p.Key, id); MetadataContext.Miss(); return null; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "{Provider} lookup of {Id} failed", p.Key, id.OneLine()); MetadataContext.Miss(); return null; }
     }
 
     private async Task<IReadOnlyList<MetadataCandidate>> SafeSearch(IMetadataProvider p, MetadataQuery q, CancellationToken ct)
@@ -1292,7 +1292,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            log.LogDebug(ex, "Image download failed: {Url}", url);
+            log.LogDebug(ex, "Image download failed: {Url}", url.OneLine());
             return null;
         }
     }

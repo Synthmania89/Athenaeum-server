@@ -1458,5 +1458,6 @@ const ar: Record<string, string> = {
   'Onglet Collections dans la barre du haut': 'تبويب المجموعات في الشريط العلوي',
   'Bouton Collections sur la page de chaque bibliothèque': 'زر المجموعات في صفحة كل مكتبة',
   'Collections dans les résultats de recherche': 'المجموعات في نتائج البحث',
+  'Ce zip est trop gros pour un plugin.': 'ملف zip هذا كبير جدًا بالنسبة إلى إضافة.',
 }
 export default ar

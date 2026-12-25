@@ -78,6 +78,7 @@ public static class SystemAdmin
 
         admin.MapPut("/paths", (PathsInput input, AppOptions o, PluginManager pm) =>
         {
+            if (new[] { input.DataDir, input.MetadataDir, input.CacheDir }.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && !SafePath.IsFolder(p.Trim())) is { } bad) return Results.BadRequest(new { error = $"Dossier introuvable : {bad}" });
             string? Norm(string? p) => string.IsNullOrWhiteSpace(p) ? null : System.IO.Path.GetFullPath(p.Trim());
             var data = Norm(input.DataDir) ?? o.DataDir;
             var meta = Norm(input.MetadataDir);
@@ -161,21 +162,21 @@ public static class SystemAdmin
         {
             restartRequired = pm.RestartRequired,
             folder = o.PluginsDir,
-            plugins = pm.Installed(o.PluginsDir),
+            plugins = pm.Installed(),
         }));
 
         admin.MapPost("/{folder}/enabled", (string folder, bool enabled, PluginManager pm, AppOptions o) =>
-            pm.SetEnabled(o.PluginsDir, folder, enabled) ? Results.NoContent() : Results.NotFound());
+            pm.SetEnabled(folder, enabled) ? Results.NoContent() : Results.NotFound());
 
         admin.MapGet("/{folder}/logo", (string folder, PluginManager pm, AppOptions o, HttpContext ctx) =>
         {
-            if (pm.LogoFile(o.PluginsDir, folder) is not { } file) return Results.NotFound();
+            if (pm.LogoOf(folder) is not { } file) return Results.NotFound();
             ctx.Response.Headers.CacheControl = "private, max-age=86400";
             return Results.File(file, System.IO.Path.GetExtension(file) switch { ".png" => "image/png", ".jpg" => "image/jpeg", _ => "image/webp" });
         });
 
         admin.MapDelete("/{folder}", (string folder, PluginManager pm, AppOptions o) =>
-            pm.Uninstall(o.PluginsDir, folder) ? Results.NoContent() : Results.NotFound());
+            pm.Uninstall(folder) ? Results.NoContent() : Results.NotFound());
 
         // A zip with the plugin DLL and its dependencies (what "dotnet publish" makes).
         admin.MapPost("/upload", async (IFormFile file, PluginManager pm, AppOptions o, CancellationToken ct) =>
@@ -183,7 +184,7 @@ public static class SystemAdmin
             if (!file.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return Results.BadRequest(new { error = "Envoyez un fichier .zip." });
             await using var s = file.OpenReadStream();
             var name = System.IO.Path.GetFileNameWithoutExtension(file.FileName);
-            return Installed(pm.InstallZip(o.PluginsDir, name, s, null));
+            return Installed(pm.InstallZip(name, s, null));
         }).DisableAntiforgery();
 
         admin.MapGet("/repositories", (SettingsService settings) => Results.Ok(Repositories(settings)));
@@ -206,9 +207,10 @@ public static class SystemAdmin
                 {
                     using var client = http.CreateClient();
                     client.Timeout = TimeSpan.FromMinutes(2);
+                    client.MaxResponseContentBufferSize = PluginManager.LargestZip;
                     client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Metadata.ProviderBase.UserAgent);
                     using var ms = new MemoryStream(await client.GetByteArrayAsync(url, ct));
-                    return Installed(pm.InstallZip(o.PluginsDir, System.IO.Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(url.Segments[^1])), ms, null));
+                    return Installed(pm.InstallZip(System.IO.Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(url.Segments[^1])), ms, null));
                 }
                 catch (HttpRequestException ex) { return Results.BadRequest(new { error = "Ce lien ne répond pas.", detail = ex.Message }); }
             }
@@ -247,7 +249,7 @@ public static class SystemAdmin
         // Every repository's manifest: [{ guid, name, description, overview, owner, category, imageUrl, versions: [...] }].
         admin.MapGet("/catalog", async (SettingsService settings, IHttpClientFactory http, PluginManager pm, AppOptions o, CancellationToken ct) =>
         {
-            var installed = pm.Installed(o.PluginsDir);
+            var installed = pm.Installed();
             var result = new List<object>();
             var errors = new List<object>();
             foreach (var repo in Repositories(settings))
@@ -291,7 +293,7 @@ public static class SystemAdmin
                 _found = (key, DateTime.UtcNow, all, errors);
             }
             var updates = new List<PluginUpdate>();
-            foreach (var mine in pm.Installed(o.PluginsDir).Where(i => !i.BuiltIn && !i.PendingRemoval))
+            foreach (var mine in pm.Installed().Where(i => !i.BuiltIn && !i.PendingRemoval))
             {
                 var have = mine.PendingVersion ?? mine.Version;
                 // The newest one that runs on this server; failing that, the newest, with the server version it asks for.
@@ -319,14 +321,17 @@ public static class SystemAdmin
             if (p == null || v == null || Str(v, "sourceUrl") is not { } source) return Results.BadRequest(new { error = "Version introuvable dans le dépôt." });
             using var client = http.CreateClient();
             client.Timeout = TimeSpan.FromMinutes(2);
+            client.MaxResponseContentBufferSize = PluginManager.LargestZip;
             client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Metadata.ProviderBase.UserAgent);
             var bytes = await client.GetByteArrayAsync(source, ct);
-            // The manifest carries the MD5 of the zip.
+            // The manifest carries the SHA-256 of the zip, or only its MD5 (older ones).
+            if (Str(v, "sha256") is { Length: > 0 } sha && !string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), sha, StringComparison.OrdinalIgnoreCase))
+                return Results.BadRequest(new { error = "Somme de contrôle incorrecte : téléchargement refusé." });
             if (Str(v, "checksum") is { Length: > 0 } sum && !string.Equals(Convert.ToHexString(MD5.HashData(bytes)), sum, StringComparison.OrdinalIgnoreCase))
                 return Results.BadRequest(new { error = "Somme de contrôle incorrecte : téléchargement refusé." });
             using var ms = new MemoryStream(bytes);
             var folder = $"{Safe(Str(p, "name") ?? input.Guid)}_{Safe(input.Version)}";
-            return Installed(pm.InstallZip(o.PluginsDir, folder, ms, new PluginMeta(input.Guid, Str(p, "name") ?? folder, input.Version, input.Repository, Str(p, "description"))));
+            return Installed(pm.InstallZip(folder, ms, new PluginMeta(input.Guid, Str(p, "name") ?? folder, input.Version, input.Repository, Str(p, "description"))));
         });
     }
 
@@ -349,6 +354,7 @@ public static class SystemAdmin
     {
         using var client = http.CreateClient();
         client.Timeout = TimeSpan.FromSeconds(20);
+        client.MaxResponseContentBufferSize = 20 << 20;
         client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Metadata.ProviderBase.UserAgent);
         var text = await client.GetStringAsync(url, ct);
         return JsonNode.Parse(text) is JsonArray arr ? arr.OfType<JsonObject>().ToList() : throw new InvalidDataException("Le manifeste n'est pas une liste JSON.");

@@ -1,5 +1,26 @@
 # Changes
 
+## 2.8.1
+
+A security and technical update. We recommend it to everybody.
+
+**Fixed**
+- **Plugins**: a zip with a trap for a name could make the server delete its own data folder, when an administrator installed it. Names are
+  checked now, a zip that unpacks to an enormous size is refused, and downloads are checked with SHA-256.
+- **EPUB**: the reader came with an old XML library that had 15 known flaws. It is up to date.
+- **The log**: a title or a name with a line break in it could write a line of its own there, which looked like one of the server.
+- **Folders**: one with a `;` in its name works as a data folder and in the libraries, and an address that climbs out of a folder with `..` is refused.
+- **Enhanced and Requests**: the same care, in Enhanced 1.3.1 and Requests 1.1.1. Update them in *Administration › Plugins*.
+
+**Changed**
+- **Changing a password signs the other devices out.** The one it was changed on goes on. The other accounts keep their sessions.
+- **Passwords** are kept with nearly three times the work for whoever would try to guess them. Yours is renewed at your next sign-in, by itself.
+  The time of an answer no longer tells whether a name exists.
+- **Browser**: other websites cannot show Athenaeum in a frame, a file is never taken for something else than what it is, and links do not
+  tell other sites which page you were on.
+- **Reverse proxy**: what it says about a visitor is believed from this machine and from private networks only. A proxy with a public address
+  goes in [`TrustedProxies`](docs/server.md#behind-a-reverse-proxy).
+
 ## 2.8.0
 
 **Collections, a new plugin**

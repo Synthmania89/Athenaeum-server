@@ -337,7 +337,7 @@ public static class BrowseEndpoints
         if (string.IsNullOrEmpty(i.Saga) || i.SagaNumber is not { } place) return default;
         var audio = i.Format == ItemFormat.Audio;
         var others = (await db.Items.AsNoTracking().Include(x => x.Series).Where(x => x.Saga == i.Saga && x.SagaNumber != null && x.Id != i.Id && (x.Format == ItemFormat.Audio) == audio && libs.Contains(x.LibraryId)).For(adult).ToListAsync(ct))
-            .Where(x => Metadata.MetadataService.SameAuthor(x.Authors ?? x.Series!.Authors, i.Authors ?? i.Series?.Authors) != false).ToList();
+            .Where(x => Metadata.MetadataService.SamePerson(x.Authors ?? x.Series!.Authors, i.Authors ?? i.Series?.Authors) != false).ToList();
         // Two copies of the same volume: the one of the same library.
         int? Nearest(IEnumerable<Item> side) => side.OrderBy(x => Math.Abs(x.SagaNumber!.Value - place)).ThenBy(x => x.LibraryId == i.LibraryId ? 0 : 1).ThenBy(x => x.Id).FirstOrDefault()?.Id;
         return (Nearest(others.Where(x => x.SagaNumber < place)), Nearest(others.Where(x => x.SagaNumber > place)));

@@ -209,11 +209,11 @@ public partial class MetadataService
             {
                 if (watch.Elapsed > TimeSpan.FromSeconds(9)) break;
                 var ask = q with { Title = SubjectOf(s.Lib, s.Series, b).Title, Isbn = null };
-                foreach (var c in (await SafeSearch(p, ask, ct)).Where(c => c.CoverUrl != null && c.Score >= .6 && SameAuthor(author, c.Author) != false).OrderByDescending(c => Weigh(ask, c)).Take(3)) AddHit(c, ask.Kind);
+                foreach (var c in (await SafeSearch(p, ask, ct)).Where(c => c.CoverUrl != null && c.Score >= .6 && SamePerson(author, c.Author) != false).OrderByDescending(c => Weigh(ask, c)).Take(3)) AddHit(c, ask.Kind);
             }
         }
         if (saga && kind == ImageKind.Cover)
-            foreach (var c in (await SafeSagas((IBookSeriesProvider)p, q, ct)).Where(c => c.Score >= .85 && SameAuthor(author, c.Author) != false && c.ExternalId != known).OrderByDescending(c => c.Score).Take(2))
+            foreach (var c in (await SafeSagas((IBookSeriesProvider)p, q, ct)).Where(c => c.Score >= .85 && SamePerson(author, c.Author) != false && c.ExternalId != known).OrderByDescending(c => c.Score).Take(2))
                 if (await GetSagaAsync(p.Key, c.ExternalId, ct) is { } r) Add(r.Entry.Images, c.Title);
 
         void AddHit(MetadataCandidate c, MediaKind asked)
@@ -226,7 +226,7 @@ public partial class MetadataService
 
         async Task Hits(MetadataQuery ask)
         {
-            var hits = (await SafeSearch(p, ask, ct)).Where(c => c.Score >= .35 && (!PerItem(s.Kind) || SameAuthor(author, c.Author) != false)).OrderByDescending(c => Weigh(ask with { Author = author }, c)).ToList();
+            var hits = (await SafeSearch(p, ask, ct)).Where(c => c.Score >= .35 && (!PerItem(s.Kind) || SamePerson(author, c.Author) != false)).OrderByDescending(c => Weigh(ask with { Author = author }, c)).ToList();
             if (kind == ImageKind.Cover)
                 foreach (var c in hits.Where(c => c.CoverUrl != null && c.ExternalId != known).Take(24)) AddHit(c, ask.Kind);
             // The best of them in full: every edition it has, and its wide pictures.
@@ -262,7 +262,7 @@ public partial class MetadataService
         if (own) { if (s.Ids.GetValueOrDefault("openlibrary") is { } one) works.Add(one); works.AddRange(s.Books.Select(b => ParseIds(b.ProviderIds).GetValueOrDefault("openlibrary")).OfType<string>().Take(6)); }
         if (works.Count == 0)
             foreach (var title in own && s.Saga ? s.Books.Where(b => !b.IsSpecial).Take(4).Select(b => SubjectOf(s.Lib, s.Series, b).Title) : [words])
-                works.AddRange((await SafeSearch((IMetadataProvider)library, new MetadataQuery(MediaKind.Book, title, author), ct)).Where(c => c.Score >= .8 && SameAuthor(author, c.Author) != false).OrderByDescending(c => c.Score).Take(own && s.Saga ? 1 : 2).Select(c => c.ExternalId));
+                works.AddRange((await SafeSearch((IMetadataProvider)library, new MetadataQuery(MediaKind.Book, title, author), ct)).Where(c => c.Score >= .8 && SamePerson(author, c.Author) != false).OrderByDescending(c => c.Score).Take(own && s.Saga ? 1 : 2).Select(c => c.ExternalId));
         var chosen = MetadataContext.Chosen.Value;
         foreach (var work in works.Distinct())
             foreach (var e in (await library.GetEditionsAsync(work, ct)).Where(e => e.Format != "audiobook" && (chosen == null || (Languages.Two(e.Language) ?? chosen) == chosen)).Take(own && s.Saga ? 6 : 24)) Take(e.Isbn);
@@ -323,7 +323,7 @@ public partial class MetadataService
     {
         var (found, wanted) = (NameParser.Normalize(NameWithoutNotes(label ?? "")), NameParser.Normalize(title));
         if (found == wanted) return true;
-        return author != null && found.StartsWith(wanted + " ") && found[(wanted.Length + 1)..] is var rest && SameAuthor(rest, author) == true && rest.Split(' ').Length <= NameParser.Normalize(author).Split(' ').Length + 1;
+        return author != null && found.StartsWith(wanted + " ") && found[(wanted.Length + 1)..] is var rest && SamePerson(rest, author) == true && rest.Split(' ').Length <= NameParser.Normalize(author).Split(' ').Length + 1;
     }
 
     /// <summary>The same for the wide picture of a page, at the sources that know the book itself. The films and the series made from it are looked for by <see cref="BannerService"/>.</summary>
@@ -352,7 +352,7 @@ public partial class MetadataService
             if (s.Ids.GetValueOrDefault(p.Key) is { } known) return await SafeGet(p, known, ct) is { } r ? [.. r.Images] : [];
             var q = s.Item != null ? ItemQuery(s.Item, s.Series, s.Lib) : SeriesQuery(s.Series, s.Lib);
             foreach (var ask in q.Isbn != null ? new[] { q, q with { Isbn = null, Title = s.Title } } : [q with { Title = s.Title }])
-                if ((await SafeSearch(p, ask, ct)).Where(c => ask.Isbn != null || !PerItem(s.Kind) || SameAuthor(ask.Author, c.Author) == true).OrderByDescending(c => Weigh(ask, c)).FirstOrDefault() is { } best && Weigh(ask, best) >= MinScore && await SafeGet(p, best.ExternalId, ct) is { } found)
+                if ((await SafeSearch(p, ask, ct)).Where(c => ask.Isbn != null || !PerItem(s.Kind) || SamePerson(ask.Author, c.Author) == true).OrderByDescending(c => Weigh(ask, c)).FirstOrDefault() is { } best && Weigh(ask, best) >= MinScore && await SafeGet(p, best.ExternalId, ct) is { } found)
                     return [.. found.Images];
         }
         catch (Exception ex) when (ex is not OperationCanceledException) { log.LogDebug(ex, "Cover at {Provider}", p.Key); }

@@ -79,6 +79,13 @@ location / {
 
 With IIS: Application Request Routing and URL Rewrite, one rule that rewrites `(.*)` to `http://192.168.0.10:8100/{R:1}`.
 
+The headers `X-Forwarded-For`, `-Proto` and `-Host` are believed when they come from the same machine or from a private network, which is
+where a proxy usually is. When yours has a public address, name it in the settings file: `"TrustedProxies": ["203.0.113.7"]`, or
+`Athenaeum__TrustedProxies__0=203.0.113.7` with Docker. Networks (`203.0.113.0/24`) and `*` for everybody work too.
+
+Another website cannot show Athenaeum inside one of its pages. The website that signs your members in can, once its address is in the
+settings.
+
 To live under a path (`example.com/books`), set the Base URL `/books` in the installer or in the settings file.
 
 A website that already has members can sign them in to Athenaeum without a second password:

@@ -15,6 +15,11 @@ public class AppOptions
     public string TokenSecret { get; set; } = "";
     /// <summary>Allows /api/auth/dev-login. Never enable on an exposed server.</summary>
     public bool AllowDevLogin { get; set; }
+    /// <summary>
+    /// Reverse proxies that are neither on this machine nor on a private network: addresses or networks ("203.0.113.7", "203.0.113.0/24"), "*" for all.
+    /// What others say about where a request comes from is not believed.
+    /// </summary>
+    public List<string> TrustedProxies { get; set; } = [];
     /// <summary>Full path to ffprobe; empty to look it up on PATH.</summary>
     public string? FfprobePath { get; set; }
     /// <summary>

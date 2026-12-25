@@ -28,11 +28,12 @@ public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, User
         if (Locked(key)) return Lock;
         await using var db = await dbf.CreateDbContextAsync(ct);
         var user = await db.Users.FirstOrDefaultAsync(u => u.PasswordHash != null && u.Username.ToLower() == key, ct);
-        if (user != null && Passwords.Verify(password ?? "", user.PasswordHash))
+        if (Passwords.Verify(password ?? "", user?.PasswordHash ?? Passwords.Nobody) && user != null)
         {
             _failures.TryRemove(key, out _);
             if (user.Disabled) return new(null, "Ce compte est désactivé.", 403);
             user.LastSeenAt = DateTime.UtcNow;
+            if (Passwords.IsOld(user.PasswordHash)) user.PasswordHash = Passwords.Hash(password!);
             Remember(user, password!);
             await db.SaveChangesAsync(ct);
             return new(user);
@@ -58,10 +59,12 @@ public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, User
     }
 
     private static readonly CheckedAccount Lock = new(null, "Compte temporairement verrouillé (15 min).", 429);
-    private bool Locked(string key) => _failures.TryGetValue(key, out var f) && f.Count >= 5 && f.Until > DateTime.UtcNow;
+    private bool Locked(string key) => _failures.TryGetValue(key.Length > 100 ? key[..100] : key, out var f) && f.Count >= 5 && f.Until > DateTime.UtcNow;
     private async Task Failed(string key, CancellationToken ct)
     {
-        _failures.AddOrUpdate(key, _ => (1, DateTime.UtcNow.AddMinutes(15)), (_, v) => (v.Until < DateTime.UtcNow ? 1 : v.Count + 1, DateTime.UtcNow.AddMinutes(15)));
+        // Names that were made up: those of the last quarter of an hour are enough.
+        if (_failures.Count > 5000) foreach (var (k, v) in _failures) if (v.Until < DateTime.UtcNow || _failures.Count > 20_000) _failures.TryRemove(k, out _);
+        _failures.AddOrUpdate(key.Length > 100 ? key[..100] : key, _ => (1, DateTime.UtcNow.AddMinutes(15)), (_, v) => (v.Until < DateTime.UtcNow ? 1 : v.Count + 1, DateTime.UtcNow.AddMinutes(15)));
         await Task.Delay(400, ct);
     }
 
@@ -115,7 +118,7 @@ public class AccountCheck(IDbContextFactory<AppDb> dbf, PortalLogin portal, User
         {
             if (_refused.Count > 2000) _refused.Clear();
             _refused[id] = DateTime.UtcNow.AddMinutes(15);
-            log.LogInformation("Refused sign-in of {Name} by an app ({Kind})", name, kind);
+            log.LogInformation("Refused sign-in of {Name} by an app ({Kind})", name.OneLine(), kind);
         }
         return result;
     }

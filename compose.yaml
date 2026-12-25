@@ -5,6 +5,7 @@ services:
     image: ghcr.io/synthmania89/athenaeum-server:latest
     container_name: athenaeum
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     ports:
       - "8100:8100"
     environment:

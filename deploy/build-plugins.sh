@@ -39,7 +39,7 @@ for p in sorted((root / 'plugins').glob('*/plugin.json')):
         info['imageUrl'] = f'{base}/{name}'
     info['versions'] = [{
         'version': version, 'changelog': changelog, 'targetAbi': info.pop('targetAbi'),
-        'sourceUrl': f'{base}/{zip_.name}', 'checksum': hashlib.md5(zip_.read_bytes()).hexdigest(),
+        'sourceUrl': f'{base}/{zip_.name}', 'checksum': hashlib.md5(zip_.read_bytes()).hexdigest(), 'sha256': hashlib.sha256(zip_.read_bytes()).hexdigest(),
         'timestamp': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     }]
     out.append(info)

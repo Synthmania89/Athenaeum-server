@@ -21,6 +21,9 @@ public record Result(string Key, string Title, string? Author, int? Year, string
 /// <summary>Everything the plugin does: search, requests, follow-up, scans when a book arrives.</summary>
 public class RequestDesk(RequestStore store, IPluginSettings settings, ILibraryHost library, IHttpClientFactory http, IMemoryCache cache, IServiceProvider services, ILogger<RequestDesk> log)
 {
+    /// <summary>One line, for the log: a title comes from outside.</summary>
+    private static string Line(string? text) => (text ?? "").Replace("\r", " ").Replace("\n", " ");
+
     private string Get(string key) => settings.Get(RequestsPlugin.PluginId, key)?.Trim() ?? "";
     public ILibraryHost Library => library;
     public RequestStore Store => store;
@@ -146,7 +149,7 @@ public class RequestDesk(RequestStore store, IPluginSettings settings, ILibraryH
     public async Task<BookRequest> SendAsync(BookRequest r, CancellationToken ct)
     {
         var (id, progress) = r.Service == "shelfarr" ? await Shelfarr().CreateAsync(r, ct) : await Readarr(r.Service).CreateAsync(r, ct);
-        log.LogInformation("{Title} ({Type}) asked by {User} sent to {Service}", r.Title, r.Type, r.UserName, r.Service);
+        log.LogInformation("{Title} ({Type}) asked by {User} sent to {Service}", Line(r.Title), Line(r.Type), Line(r.UserName), Line(r.Service));
         var after = store.Update(r.Id, x => x with { RemoteId = id, Status = progress.Status, Detail = progress.Detail })!;
         if (after.Status == Steps.Arrived) Arrive(after);
         Nudge();
@@ -233,7 +236,7 @@ public class RequestDesk(RequestStore store, IPluginSettings settings, ILibraryH
 
     private void Arrive(BookRequest r)
     {
-        log.LogInformation("{Title} ({Type}) arrived for {User}", r.Title, r.Type, r.UserName);
+        log.LogInformation("{Title} ({Type}) arrived for {User}", Line(r.Title), Line(r.Type), Line(r.UserName));
         store.Update(r.Id, x => x with { ArrivedAt = DateTime.UtcNow, Seen = false, Payload = null });
         ScanFor(r.Type);
     }

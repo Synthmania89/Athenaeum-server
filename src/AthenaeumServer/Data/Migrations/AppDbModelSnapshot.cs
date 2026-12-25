@@ -1075,6 +1075,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<bool>("RoleSetHere")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("SessionsFrom")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasColumnType("TEXT");

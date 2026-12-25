@@ -137,7 +137,7 @@ public partial class LibraryScanner
     private static bool OfAuthor(string name, IEnumerable<Shelved> books)
     {
         var bare = Titles.Shelf(name); var words = NameParser.Normalize(bare).Split(' ').Length;
-        return books.SelectMany(b => Names.Split(b.Authors, false)).Distinct().Any(a => MetadataService.SameAuthor(bare, a) == true && words <= NameParser.Normalize(a).Split(' ').Length);
+        return books.SelectMany(b => Names.Split(b.Authors, false)).Distinct().Any(a => MetadataService.SamePerson(bare, a) == true && words <= NameParser.Normalize(a).Split(' ').Length);
     }
 
     /// <summary>A folder is a saga by its name, or because all of its books are.</summary>

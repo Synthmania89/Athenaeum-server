@@ -456,7 +456,7 @@ public static class DataFolder
         try
         {
             dir = System.IO.Path.GetFullPath(dir.Trim());
-            if (!Directory.Exists(dir)) return new(dir, false, false, false, 0, 0, 0, 0, null);
+            if (!SafePath.IsFolder(dir) || !Directory.Exists(dir)) return new(dir, false, false, false, 0, 0, 0, 0, null);
             var db = System.IO.Path.Combine(dir, "athenaeum.db");
             var hasDb = File.Exists(db) && new FileInfo(db).Length > 0;
             int libs = 0, users = 0;
@@ -464,7 +464,7 @@ public static class DataFolder
             {
                 try
                 {
-                    using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={db};Mode=ReadOnly;Pooling=False");
+                    using var c = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = db, Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
                     c.Open();
                     libs = Count(c, "Libraries");
                     users = Count(c, "Users");

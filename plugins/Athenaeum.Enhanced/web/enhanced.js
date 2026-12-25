@@ -9,7 +9,7 @@
   if (!window.Athenaeum || window.__athEnhanced) return
   window.__athEnhanced = true
   const A = window.Athenaeum.plugin('enhanced')
-  const VERSION = '1.3.0'
+  const VERSION = '1.3.1'
 
   // ================================================================== text (French source, English below, the other languages in lang.js)
 
@@ -688,7 +688,7 @@
 
   const toggle = (key, label, help) => `<label class="ae-toggle"><input type="checkbox" data-key="${key}" ${get(key) ? 'checked' : ''}><span>${esc(tr(label))}${help ? `<small>${esc(help)}</small>` : ''}</span></label>`
   const select = (key, options) => `<select class="input ae-select" data-key="${key}">${options.map(([v, l]) => `<option value="${v}" ${String(get(key)) === String(v) ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select>`
-  const number = (key, min, max) => `<input class="input ae-number" type="number" min="${min}" max="${max}" data-key="${key}" value="${get(key)}">`
+  const number = (key, min, max) => `<input class="input ae-number" type="number" min="${min}" max="${max}" data-key="${key}" value="${Number(get(key)) || 0}">`
   function wire(body) {
     body.querySelectorAll('input[type=checkbox][data-key]').forEach(i => i.addEventListener('change', () => set(i.dataset.key, i.checked)))
     body.querySelectorAll('select[data-key]').forEach(s => s.addEventListener('change', () => set(s.dataset.key, s.value)))
@@ -734,7 +734,7 @@
     body.innerHTML = `
       <h3 class="ae-h3">${esc(tr('Verre des pastilles'))}</h3>
       <div class="ae-looks" role="radiogroup" aria-label="${esc(tr('Verre des pastilles'))}">${LOOKS.map(([id, label]) => `<button class="ae-look ${get('tags.look') === id ? 'on' : ''}" role="radio" aria-checked="${get('tags.look') === id}" data-look="${id}"><span class="ae-look-pic" data-badges="${id}">${sample}</span>${esc(tr(label))}</button>`).join('')}</div>
-      <div class="ae-inline"><span>${esc(tr('Taille des pastilles'))}</span><input type="range" class="slider ae-size" dir="ltr" min="80" max="160" step="5" value="${get('tags.size')}" aria-label="${esc(tr('Taille des pastilles'))}"><b class="ae-size-n">${get('tags.size')} %</b></div>
+      <div class="ae-inline"><span>${esc(tr('Taille des pastilles'))}</span><input type="range" class="slider ae-size" dir="ltr" min="80" max="160" step="5" value="${Number(get('tags.size')) || 100}" aria-label="${esc(tr('Taille des pastilles'))}"><b class="ae-size-n">${Number(get('tags.size')) || 100} %</b></div>
       ${toggle('tags.glint', 'Reflet quand on pointe une affiche')}
       <h3 class="ae-h3">${esc(tr('Pastilles sur les affiches'))}</h3>
       <div class="ae-grid">${rows.map(([p, key, label]) => `<div class="ae-tag-row">${toggle(key, label)}${select(`pos.${p}`, POS)}</div>`).join('')}</div>
@@ -786,12 +786,12 @@
       <h3 class="ae-h3">${esc(tr('Masqués'))} <span class="ae-dim">${list.length}</span></h3>
       ${list.length === 0 ? `<p class="ae-dim">${esc(tr('Aucune série masquée.'))}</p>` : `<div class="ae-list">${list.map(h => `
         <div class="ae-bm"><span class="ae-thumb">${h.cover ? `<img src="img/${esc(h.cover)}/200" alt="">` : ''}</span>
-          <a class="ae-bm-text ae-link" href="series/${h.id}" data-nav="/series/${h.id}">${esc(h.name)}</a>
-          <button class="btn btn-ghost ae-small" data-unhide="${h.id}">${icon('eye')}${esc(tr('Réafficher'))}</button></div>`).join('')}</div>`}
+          <a class="ae-bm-text ae-link" href="series/${Number(h.id)}" data-nav="/series/${Number(h.id)}">${esc(h.name)}</a>
+          <button class="btn btn-ghost ae-small" data-unhide="${Number(h.id)}">${icon('eye')}${esc(tr('Réafficher'))}</button></div>`).join('')}</div>`}
       <h3 class="ae-h3">${esc(tr('Retirés de « Continuer »'))} <span class="ae-dim">${cont.length}</span></h3>
       <p class="ae-dim ae-p">${esc(tr('Ils reviennent dès que vous reprenez la lecture.'))}</p>
       ${cont.length ? `<div class="ae-list">${cont.map(c => `<div class="ae-bm"><span class="ae-bm-text">${esc(c.name ?? `#${c.id}`)}</span>
-        <button class="btn btn-ghost ae-small" data-uncont="${c.id}">${icon('rotate-ccw')}${esc(tr('Réafficher'))}</button></div>`).join('')}</div>` : ''}`
+        <button class="btn btn-ghost ae-small" data-uncont="${Number(c.id)}">${icon('rotate-ccw')}${esc(tr('Réafficher'))}</button></div>`).join('')}</div>` : ''}`
     wire(body)
     body.querySelectorAll('[data-unhide]').forEach(b => b.addEventListener('click', () => { setHidden({ id: Number(b.dataset.unhide) }, false); drawPanel() }))
     body.querySelectorAll('[data-uncont]').forEach(b => b.addEventListener('click', () => {

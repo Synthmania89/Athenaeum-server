@@ -159,9 +159,9 @@ public class AudiobookDbProvider(IHttpClientFactory http, IPluginSettings settin
     public string? UrlFor(string id) => $"https://audiobookdb.org/books/{id.Split('.')[0]}";
     private bool Pictures => bool.TryParse(Setting("audiobookdb.pictures"), out var on) && on;
 
-    private Dictionary<string, string> Auth() => new() { ["X-API-Key"] = Setting("audiobookdb.apiKey")!.Trim() };
-    protected override HttpRequestMessage? CheckRequest() => PostJson($"{Services.AudiobookDb}/search", """{"q":"the martian","type":"books"}""", Auth());
-    private Task<JsonDocument?> Ask(string path, CancellationToken ct) => GetJsonAsync($"{Services.AudiobookDb}/{path}", ct, null, Auth());
+    private Dictionary<string, string> KeyHeaders() => new() { ["X-API-Key"] = Setting("audiobookdb.apiKey")!.Trim() };
+    protected override HttpRequestMessage? CheckRequest() => PostJson($"{Services.AudiobookDb}/search", """{"q":"the martian","type":"books"}""", KeyHeaders());
+    private Task<JsonDocument?> Ask(string path, CancellationToken ct) => GetJsonAsync($"{Services.AudiobookDb}/{path}", ct, null, KeyHeaders());
 
     private static IEnumerable<string> People(JsonElement e, string role) => Arr(e, "people").Where(p => string.Equals(Str(p, "role", "name"), role, StringComparison.OrdinalIgnoreCase)).Select(p => Str(p, "person", "name")).OfType<string>().Distinct();
     private static string? Picture(JsonElement e, params string[] path)
@@ -197,7 +197,7 @@ public class AudiobookDbProvider(IHttpClientFactory http, IPluginSettings settin
         }
         var text = q.Author != null ? $"{q.Title} {q.Author}" : q.Title;
         if (text.Length < 3) return [];
-        var doc = await GetJsonAsync($"{Services.AudiobookDb}/search", ct, new StringContent(new JsonObject { ["q"] = text, ["type"] = "books" }.ToJsonString(), System.Text.Encoding.UTF8, "application/json"), Auth());
+        var doc = await GetJsonAsync($"{Services.AudiobookDb}/search", ct, new StringContent(new JsonObject { ["q"] = text, ["type"] = "books" }.ToJsonString(), System.Text.Encoding.UTF8, "application/json"), KeyHeaders());
         return doc == null ? [] : Arr(doc.RootElement).Where(b => Str(b, "id") != null && !(b.TryGetProperty("hidden", out var h) && h.ValueKind == JsonValueKind.True))
             .Select(b => Candidate(b, Str(b, "id")!, Score(q with { Year = null }, Str(b, "title") ?? "?", null, [$"{Str(b, "title")} {Str(b, "subtitle")}"]))).ToList();
     }
@@ -243,7 +243,7 @@ public class AudiobookDbProvider(IHttpClientFactory http, IPluginSettings settin
         if (id == null && q.Role is "host" or "guest") return null;
         if (id == null)
         {
-            var doc = await GetJsonAsync($"{Services.AudiobookDb}/search", ct, new StringContent(new JsonObject { ["q"] = q.Name, ["type"] = "people" }.ToJsonString(), System.Text.Encoding.UTF8, "application/json"), Auth());
+            var doc = await GetJsonAsync($"{Services.AudiobookDb}/search", ct, new StringContent(new JsonObject { ["q"] = q.Name, ["type"] = "people" }.ToJsonString(), System.Text.Encoding.UTF8, "application/json"), KeyHeaders());
             var same = doc == null ? [] : Arr(doc.RootElement).Where(p => NameParser.Normalize(Str(p, "name")) == NameParser.Normalize(q.Name)).ToList();
             // Known for one of the books that are here, or the only one of that name.
             var titles = q.Titles.Select(NameParser.Normalize).ToHashSet();
@@ -279,11 +279,11 @@ public class TheBookDbProvider(IHttpClientFactory http, IPluginSettings settings
     public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Book };
     public string? UrlFor(string id) => $"https://www.thebookdb.net/book/{id}";
 
-    private Dictionary<string, string> Auth() => new() { ["X-API-Key"] = Setting("thebookdb.apiKey")!.Trim() };
-    protected override HttpRequestMessage? CheckRequest() => Get($"{Services.TheBookDb}/search?query=dune", Auth());
+    private Dictionary<string, string> KeyHeaders() => new() { ["X-API-Key"] = Setting("thebookdb.apiKey")!.Trim() };
+    protected override HttpRequestMessage? CheckRequest() => Get($"{Services.TheBookDb}/search?query=dune", KeyHeaders());
     private async Task<List<JsonElement>> Ask(string path, string list, CancellationToken ct)
     {
-        if (await GetJsonAsync($"{Services.TheBookDb}/{path}", ct, null, Auth()) is not { } doc) return [];
+        if (await GetJsonAsync($"{Services.TheBookDb}/{path}", ct, null, KeyHeaders()) is not { } doc) return [];
         var root = doc.RootElement;
         // The list is under its own name, or it is the answer.
         if (Arr(root, list).ToList() is { Count: > 0 } named) return named;
@@ -593,7 +593,7 @@ public class CommunityArtProvider(IHttpClientFactory http, IPluginSettings setti
             if (m.ValueKind != JsonValueKind.Object) return false;
             if (isbn != null && Arr(m, "isbn").Any(i => Isbn.Clean(i.GetString()) == isbn)) return true;
             foreach (var k in new[] { "wikidata", "openlibrary", "audiosilo", "bookbrainz", "anilist", "mangadex", "comicvine" }) if (Str(m, k) is { } v && ids.GetValueOrDefault(k) == v) return true;
-            return Str(m, "title") is { } t && NameParser.Normalize(t) == name && MetadataService.SameAuthor(author, Str(m, "author")) == true;
+            return Str(m, "title") is { } t && NameParser.Normalize(t) == name && MetadataService.SamePerson(author, Str(m, "author")) == true;
         }
         return Arr(doc.RootElement, "artwork").Where(a => a.TryGetProperty("match", out var m) && Fits(m)).Select(a =>
         {

@@ -227,16 +227,16 @@ public class MetronProvider(IHttpClientFactory http, IPluginSettings settings, I
     public override string? SignupUrl => "https://metron.cloud/accounts/signup/";
     public override IReadOnlyList<string> SettingKeys => ["metron.username", "metron.password"];
 
-    private Dictionary<string, string> Auth() => new()
+    private Dictionary<string, string> KeyHeaders() => new()
     {
         ["Authorization"] = "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Setting("metron.username")?.Trim()}:{Setting("metron.password")}")),
     };
-    protected override HttpRequestMessage? CheckRequest() => Get("https://metron.cloud/api/publisher/?page=1", Auth());
+    protected override HttpRequestMessage? CheckRequest() => Get("https://metron.cloud/api/publisher/?page=1", KeyHeaders());
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
         if (!IsConfigured) return [];
-        var doc = await GetJsonAsync($"https://metron.cloud/api/series/?name={EscapeDataString(q.Title)}", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://metron.cloud/api/series/?name={EscapeDataString(q.Title)}", ct, null, KeyHeaders());
         if (doc == null) return [];
         return Arr(doc.RootElement, "results").Take(10).Select(s =>
         {
@@ -250,10 +250,10 @@ public class MetronProvider(IHttpClientFactory http, IPluginSettings settings, I
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
         if (!IsConfigured) return null;
-        var doc = await GetJsonAsync($"https://metron.cloud/api/series/{EscapeDataString(id)}/", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://metron.cloud/api/series/{EscapeDataString(id)}/", ct, null, KeyHeaders());
         if (doc == null) return null;
         var s = doc.RootElement;
-        var issues = await GetJsonAsync($"https://metron.cloud/api/issue/?series_id={EscapeDataString(id)}", ct, null, Auth());
+        var issues = await GetJsonAsync($"https://metron.cloud/api/issue/?series_id={EscapeDataString(id)}", ct, null, KeyHeaders());
         var first = issues == null ? default : Arr(issues.RootElement, "results").FirstOrDefault();
         var cover = first.ValueKind == JsonValueKind.Object ? Str(first, "image") : null;
         var others = new Dictionary<string, string>();
@@ -355,7 +355,7 @@ public class HardcoverProvider(IHttpClientFactory http, IPluginSettings settings
     public override string? SignupUrl => "https://hardcover.app/account/api";
     public override IReadOnlyList<string> SettingKeys => ["hardcover.token"];
 
-    private Dictionary<string, string> Auth()
+    private Dictionary<string, string> KeyHeaders()
     {
         var token = Setting("hardcover.token")!.Trim();
         return new() { ["Authorization"] = token.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? token : $"Bearer {token}" };
@@ -365,14 +365,14 @@ public class HardcoverProvider(IHttpClientFactory http, IPluginSettings settings
         new(new JsonObject { ["query"] = query, ["variables"] = variables }.ToJsonString(), Encoding.UTF8, "application/json");
 
     protected override HttpRequestMessage? CheckRequest() =>
-        PostJson(Endpoint, new JsonObject { ["query"] = "query { me { username } }" }.ToJsonString(), Auth());
+        PostJson(Endpoint, new JsonObject { ["query"] = "query { me { username } }" }.ToJsonString(), KeyHeaders());
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
         if (!IsConfigured) return [];
         var term = q.Isbn ?? (q.Author != null ? $"{q.Title} {q.Author}" : q.Title);
         var doc = await GetJsonAsync(Endpoint, ct,
-            Query("query($q: String!) { search(query: $q, query_type: \"Book\", per_page: 10, page: 1) { results } }", new JsonObject { ["q"] = term }), Auth());
+            Query("query($q: String!) { search(query: $q, query_type: \"Book\", per_page: 10, page: 1) { results } }", new JsonObject { ["q"] = term }), KeyHeaders());
         if (doc == null || !doc.RootElement.TryGetProperty("data", out var data)) return [];
         var results = data.GetProperty("search").GetProperty("results");
         // "results" is a Typesense answer, sometimes sent as a JSON string.
@@ -392,7 +392,7 @@ public class HardcoverProvider(IHttpClientFactory http, IPluginSettings settings
         if (!IsConfigured || !int.TryParse(id, out var bookId)) return null;
         var doc = await GetJsonAsync(Endpoint, ct, Query(
             "query($id: Int!) { books_by_pk(id: $id) { id title subtitle description release_year rating slug image { url } cached_contributors cached_tags } }",
-            new JsonObject { ["id"] = bookId }), Auth());
+            new JsonObject { ["id"] = bookId }), KeyHeaders());
         if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("books_by_pk", out var b) || b.ValueKind != JsonValueKind.Object) return null;
         var contributors = Arr(b, "cached_contributors").ToList();
         var genres = b.TryGetProperty("cached_tags", out var tags) && tags.ValueKind == JsonValueKind.Object && tags.TryGetProperty("Genre", out var g)
@@ -414,7 +414,7 @@ public class HardcoverProvider(IHttpClientFactory http, IPluginSettings settings
     public async Task<IReadOnlyList<MetadataCandidate>> SearchSeriesAsync(MetadataQuery q, CancellationToken ct)
     {
         if (!IsConfigured) return [];
-        var doc = await GetJsonAsync(Endpoint, ct, Query("query($q: String!) { search(query: $q, query_type: \"Series\", per_page: 10, page: 1) { results } }", new JsonObject { ["q"] = q.Title }), Auth());
+        var doc = await GetJsonAsync(Endpoint, ct, Query("query($q: String!) { search(query: $q, query_type: \"Series\", per_page: 10, page: 1) { results } }", new JsonObject { ["q"] = q.Title }), KeyHeaders());
         if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("search", out var search) || !search.TryGetProperty("results", out var results)) return [];
         if (results.ValueKind == JsonValueKind.String) results = JsonDocument.Parse(results.GetString()!).RootElement;
         return Arr(results, "hits").Where(h => Str(h, "document", "id") != null && Str(h, "document", "name") != null).Select(h => h.GetProperty("document")).Select(d =>
@@ -425,7 +425,7 @@ public class HardcoverProvider(IHttpClientFactory http, IPluginSettings settings
     {
         if (!IsConfigured || !int.TryParse(id, out var seriesId)) return null;
         var doc = await GetJsonAsync(Endpoint, ct, Query("query($id: Int!) { series_by_pk(id: $id) { id name slug description primary_books_count author { name } book_series(order_by: {position: asc}, limit: 100) { position book { id title release_year users_count image { url } } } } }",
-            new JsonObject { ["id"] = seriesId }), Auth());
+            new JsonObject { ["id"] = seriesId }), KeyHeaders());
         if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("series_by_pk", out var s) || s.ValueKind != JsonValueKind.Object) return null;
         // Translations and boxes stand at the same place as the book: the one people read has the word.
         var books = Arr(s, "book_series").Where(b => Str(b, "book", "title") != null).Select(b => (At: Json.Number(Str(b, "position")), B: b.GetProperty("book"))).Where(b => b.At != null).GroupBy(b => b.At).Select(g => g.OrderByDescending(b => Int(b.B, "users_count") ?? 0).First()).OrderBy(b => b.At).ToList();
@@ -455,8 +455,8 @@ public class IsbnDbProvider(IHttpClientFactory http, IPluginSettings settings, I
     public override string? SignupUrl => "https://isbndb.com/isbn-database";
     public override IReadOnlyList<string> SettingKeys => ["isbndb.apiKey"];
 
-    private Dictionary<string, string> Auth() => new() { ["Authorization"] = Setting("isbndb.apiKey")!.Trim() };
-    protected override HttpRequestMessage? CheckRequest() => Get("https://api2.isbndb.com/book/9780441013593", Auth());
+    private Dictionary<string, string> KeyHeaders() => new() { ["Authorization"] = Setting("isbndb.apiKey")!.Trim() };
+    protected override HttpRequestMessage? CheckRequest() => Get("https://api2.isbndb.com/book/9780441013593", KeyHeaders());
 
     private MetadataCandidate Candidate(JsonElement b, MetadataQuery q)
     {
@@ -472,17 +472,17 @@ public class IsbnDbProvider(IHttpClientFactory http, IPluginSettings settings, I
         if (!IsConfigured) return [];
         if (q.Isbn != null)
         {
-            var one = await GetJsonAsync($"https://api2.isbndb.com/book/{EscapeDataString(q.Isbn)}", ct, null, Auth());
+            var one = await GetJsonAsync($"https://api2.isbndb.com/book/{EscapeDataString(q.Isbn)}", ct, null, KeyHeaders());
             return one != null && one.RootElement.TryGetProperty("book", out var b) ? [Candidate(b, q)] : [];
         }
-        var doc = await GetJsonAsync($"https://api2.isbndb.com/books/{EscapeDataString(q.Title)}?page=1&pageSize=10&column=title", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://api2.isbndb.com/books/{EscapeDataString(q.Title)}?page=1&pageSize=10&column=title", ct, null, KeyHeaders());
         return doc == null ? [] : Arr(doc.RootElement, "books").Select(b => Candidate(b, q)).ToList();
     }
 
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
         if (!IsConfigured) return null;
-        var doc = await GetJsonAsync($"https://api2.isbndb.com/book/{EscapeDataString(id)}", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://api2.isbndb.com/book/{EscapeDataString(id)}", ct, null, KeyHeaders());
         if (doc == null || !doc.RootElement.TryGetProperty("book", out var b)) return null;
         var cover = Str(b, "image");
         return new MetadataResult
@@ -565,11 +565,11 @@ public class TaddyProvider(IHttpClientFactory http, IPluginSettings settings, IL
     public override string? SignupUrl => "https://taddy.org/developers";
     public override IReadOnlyList<string> SettingKeys => ["taddy.userId", "taddy.apiKey"];
 
-    private Dictionary<string, string> Auth() => new() { ["X-USER-ID"] = Setting("taddy.userId")!.Trim(), ["X-API-KEY"] = Setting("taddy.apiKey")!.Trim() };
+    private Dictionary<string, string> KeyHeaders() => new() { ["X-USER-ID"] = Setting("taddy.userId")!.Trim(), ["X-API-KEY"] = Setting("taddy.apiKey")!.Trim() };
     private static StringContent Query(string query, JsonObject variables) =>
         new(new JsonObject { ["query"] = query, ["variables"] = variables }.ToJsonString(), Encoding.UTF8, "application/json");
     protected override HttpRequestMessage? CheckRequest() =>
-        PostJson(Endpoint, new JsonObject { ["query"] = "{ getPodcastSeries(name: \"Serial\") { uuid } }" }.ToJsonString(), Auth());
+        PostJson(Endpoint, new JsonObject { ["query"] = "{ getPodcastSeries(name: \"Serial\") { uuid } }" }.ToJsonString(), KeyHeaders());
 
     private static string Pretty(string genre) =>
         CultureInfo.InvariantCulture.TextInfo.ToTitleCase(genre.Replace("PODCASTSERIES_", "").Replace('_', ' ').ToLowerInvariant());
@@ -578,7 +578,7 @@ public class TaddyProvider(IHttpClientFactory http, IPluginSettings settings, IL
     {
         if (!IsConfigured) return [];
         var doc = await GetJsonAsync(Endpoint, ct, Query("query($t: String!) { search(term: $t, filterForTypes: [PODCASTSERIES], limitPerPage: 10) { podcastSeries { uuid name description imageUrl authorName } } }",
-            new JsonObject { ["t"] = q.Title }), Auth());
+            new JsonObject { ["t"] = q.Title }), KeyHeaders());
         if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("search", out var s) || s.ValueKind != JsonValueKind.Object) return [];
         return Arr(s, "podcastSeries").Select(p =>
         {
@@ -591,7 +591,7 @@ public class TaddyProvider(IHttpClientFactory http, IPluginSettings settings, IL
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
         if (!IsConfigured) return null;
-        var doc = await GetJsonAsync(Endpoint, ct, Query($"query($u: ID!) {{ getPodcastSeries(uuid: $u) {{ {Fields} }} }}", new JsonObject { ["u"] = id }), Auth());
+        var doc = await GetJsonAsync(Endpoint, ct, Query($"query($u: ID!) {{ getPodcastSeries(uuid: $u) {{ {Fields} }} }}", new JsonObject { ["u"] = id }), KeyHeaders());
         if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty("getPodcastSeries", out var p) || p.ValueKind != JsonValueKind.Object) return null;
         var others = new Dictionary<string, string>();
         if (Str(p, "rssUrl") is { Length: > 0 } rss) others["rss"] = rss;
@@ -624,13 +624,13 @@ public class ListenNotesProvider(IHttpClientFactory http, IPluginSettings settin
     public override string? SignupUrl => "https://www.listennotes.com/api/pricing/";
     public override IReadOnlyList<string> SettingKeys => ["listennotes.apiKey"];
 
-    private Dictionary<string, string> Auth() => new() { ["X-ListenAPI-Key"] = Setting("listennotes.apiKey")!.Trim() };
-    protected override HttpRequestMessage? CheckRequest() => Get("https://listen-api.listennotes.com/api/v2/genres", Auth());
+    private Dictionary<string, string> KeyHeaders() => new() { ["X-ListenAPI-Key"] = Setting("listennotes.apiKey")!.Trim() };
+    protected override HttpRequestMessage? CheckRequest() => Get("https://listen-api.listennotes.com/api/v2/genres", KeyHeaders());
 
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
         if (!IsConfigured) return [];
-        var doc = await GetJsonAsync($"https://listen-api.listennotes.com/api/v2/search?q={EscapeDataString(q.Title)}&type=podcast&page_size=10", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://listen-api.listennotes.com/api/v2/search?q={EscapeDataString(q.Title)}&type=podcast&page_size=10", ct, null, KeyHeaders());
         if (doc == null) return [];
         return Arr(doc.RootElement, "results").Select(p =>
         {
@@ -644,7 +644,7 @@ public class ListenNotesProvider(IHttpClientFactory http, IPluginSettings settin
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
         if (!IsConfigured) return null;
-        var doc = await GetJsonAsync($"https://listen-api.listennotes.com/api/v2/podcasts/{EscapeDataString(id)}?sort=recent_first", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://listen-api.listennotes.com/api/v2/podcasts/{EscapeDataString(id)}?sort=recent_first", ct, null, KeyHeaders());
         if (doc == null) return null;
         var p = doc.RootElement;
         var others = new Dictionary<string, string>();

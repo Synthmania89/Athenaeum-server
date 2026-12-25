@@ -434,7 +434,7 @@ public class InventaireProvider(IHttpClientFactory http, IPluginSettings setting
             var score = MetadataService.SagaScore(q, Labels(e.Value));
             // Another series of the same author: worth showing, never taken without asking.
             if (theirs.Contains(e.Key)) score = Math.Max(score, .4);
-            else if (q.Author != null && authors.Length > 0 && MetadataService.SameAuthor(authors, q.Author) == false) score *= .6;
+            else if (q.Author != null && authors.Length > 0 && MetadataService.SamePerson(authors, q.Author) == false) score *= .6;
             return new MetadataCandidate(Key, e.Key, Text(e.Value, "labels") ?? "?", Claims(e.Value, "wdt:P577").Select(YearOf).FirstOrDefault(), authors is { Length: > 0 } ? authors : null,
                 hits.TryGetValue(e.Key, out var h) ? Picture(Str(h, "image")) : pictures.GetValueOrDefault(e.Key)?.FirstOrDefault(), Text(e.Value, "descriptions"), UrlFor(e.Key), Math.Round(score, 3));
         }).Where(c => c.Score >= .4).ToList();

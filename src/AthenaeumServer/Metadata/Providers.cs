@@ -586,7 +586,7 @@ public class AudibleProvider(IHttpClientFactory http, IPluginSettings settings, 
                 return new MetadataCandidate(Key, g.Key, g.First().Title!, null, Arr(first, "authors").Select(a => Str(a, "name")).FirstOrDefault(), Image(first, "500"), null, SeriesUrlFor(g.Key), MetadataService.SagaScore(q, [g.First().Title!]) - less);
             })
             // The other series of the author are worth showing, as elsewhere; those of others are not.
-            .Select(c => c.Score < .4 && q.Author != null && MetadataService.SameAuthor(c.Author, q.Author) == true ? c with { Score = .4 } : c).Where(c => c.Score >= .4).ToList();
+            .Select(c => c.Score < .4 && q.Author != null && MetadataService.SamePerson(c.Author, q.Author) == true ? c with { Score = .4 } : c).Where(c => c.Score >= .4).ToList();
     }
 
     public string? SeriesUrlFor(string id) => $"https://www.audible.{Region}/series/{id}";
@@ -892,7 +892,7 @@ public class RssPodcastProvider(IHttpClientFactory http, IPluginSettings setting
     private async Task<System.Xml.Linq.XElement?> ChannelAsync(string url, CancellationToken ct)
     {
         try { return (await reader.ChannelAsync(url, null, null, ct)).Channel; }
-        catch (Podcasts.FeedException ex) { log.LogInformation("Feed {Url}: {Message}", url, ex.Message); MetadataContext.Miss(); return null; }
+        catch (Podcasts.FeedException ex) { log.LogInformation("Feed {Url}: {Message}", url.OneLine(), ex.Message); MetadataContext.Miss(); return null; }
     }
 
     private static DateTime? Date(string? s) => DateTimeOffset.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AllowWhiteSpaces, out var d)

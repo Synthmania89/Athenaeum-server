@@ -4,6 +4,7 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using Athenaeum.Plugins;
+using AthenaeumServer.Hosting;
 using AthenaeumServer.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,8 +37,13 @@ public record InstalledPlugin(string Id, string Name, string Version, string? De
 /// its own load context so their dependencies cannot clash; the contracts assembly and the framework
 /// are shared with the server.
 /// </summary>
-public class PluginManager
+public class PluginManager(string root)
 {
+    private readonly string _root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+    /// <summary>More than any plugin needs: a zip of a few kilobytes can unpack to a full disk.</summary>
+    private const long LargestUnpacked = 1L << 30;
+    public const int LargestZip = 300 << 20;
+
     private const string DisabledMarker = ".disabled";
     private const string DeleteMarker = ".delete";
     /// <summary>When the folder was installed: of two folders with the same plugin, the last one installed is the one wanted.</summary>
@@ -67,7 +73,7 @@ public class PluginManager
     /// <summary>logo.webp, logo.png or logo.jpg next to the DLL: the square picture on the plugin's card.</summary>
     public static string? LogoFile(string dir) => new[] { "logo.webp", "logo.png", "logo.jpg" }.Select(n => Path.Combine(dir, n)).FirstOrDefault(File.Exists);
 
-    public string? LogoFile(string pluginsDir, string folder) => ValidFolder(pluginsDir, folder, out var dir) ? LogoFile(dir) : null;
+    public string? LogoOf(string folder) => ValidFolder(folder, out var dir) ? LogoFile(dir) : null;
 
     private static string? LogoUrl(string dir, string? version) => LogoFile(dir) == null ? null
         : $"api/admin/plugins/{Uri.EscapeDataString(Path.GetFileName(dir))}/logo?v={Uri.EscapeDataString(version ?? "")}";
@@ -120,9 +126,9 @@ public class PluginManager
     /// An update is a second folder with the same plugin, as the DLL of the first one is in use until the server stops.
     /// At the next start, before anything is loaded, the older folder goes away.
     /// </summary>
-    private static void RemoveReplaced(string pluginsDir, ILogger log)
+    private void RemoveReplaced(ILogger log)
     {
-        var folders = Directory.GetDirectories(pluginsDir).Where(d => !File.Exists(Path.Combine(d, DeleteMarker)))
+        var folders = Directory.GetDirectories(_root).Where(d => !File.Exists(Path.Combine(d, DeleteMarker)))
             .Select(d => new { Dir = d, Has = Contents(d), Guid = ReadManifest(d)?.Guid ?? ReadMeta(d)?.Guid, At = InstalledAt(d) }).Where(f => f.Has.Count > 0)
             .OrderByDescending(f => f.At).ThenByDescending(f => f.Has.Max(h => h.Version)).ToList();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -139,18 +145,19 @@ public class PluginManager
         }
     }
 
-    private static bool ValidFolder(string pluginsDir, string folder, out string dir)
+    /// <summary>The folder of a plugin, found among those that are there: a name from outside is only compared with theirs.</summary>
+    private bool ValidFolder(string folder, out string dir)
     {
-        dir = Path.GetFullPath(Path.Combine(pluginsDir, folder));
-        return !folder.Contains("..") && Path.GetDirectoryName(dir) == Path.GetFullPath(pluginsDir).TrimEnd(Path.DirectorySeparatorChar) && Directory.Exists(dir);
+        dir = Directory.Exists(_root) ? Directory.GetDirectories(_root).FirstOrDefault(d => Path.GetFileName(d) == folder) ?? "" : "";
+        return dir.Length > 0;
     }
 
-    public List<InstalledPlugin> Installed(string pluginsDir)
+    public List<InstalledPlugin> Installed()
     {
         var list = _plugins.Where(p => p.Folder == null).Select(p => new InstalledPlugin(p.Plugin.Id.ToString(), p.Plugin.Name, Text(p.Plugin.Version),
             p.Plugin.Description, p.Source, null, true, true, true, false, p.Error, null, p.Plugin.Settings.Count > 0, null, "plugins/metadata.webp")).ToList();
-        if (!Directory.Exists(pluginsDir)) return list;
-        foreach (var dir in Directory.GetDirectories(pluginsDir).Order())
+        if (!Directory.Exists(_root)) return list;
+        foreach (var dir in Directory.GetDirectories(_root).Order())
         {
             var folder = Path.GetFileName(dir);
             var meta = ReadMeta(dir);
@@ -169,10 +176,10 @@ public class PluginManager
                     false, enabled, true, removal, p.Error, meta?.Repository ?? ReadManifest(dir)?.Repository, p.Plugin.Settings.Count > 0, null, LogoUrl(dir, Text(p.Plugin.Version))));
         }
         // A newer folder that waits for the restart: shown on the plugin it will replace, not as a second plugin.
-        var names = list.Where(p => p.Loaded && p.Folder != null).ToDictionary(p => p.Folder!, p => Identities(Path.Combine(pluginsDir, p.Folder!)).Append(p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
-        foreach (var w in list.Where(p => !p.Loaded && p.Enabled && !p.PendingRemoval).OrderBy(p => InstalledAt(Path.Combine(pluginsDir, p.Folder!))).ToList())
+        var names = list.Where(p => p.Loaded && p.Folder != null).ToDictionary(p => p.Folder!, p => Identities(Path.Combine(_root, p.Folder!)).Append(p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        foreach (var w in list.Where(p => !p.Loaded && p.Enabled && !p.PendingRemoval).OrderBy(p => InstalledAt(Path.Combine(_root, p.Folder!))).ToList())
         {
-            var i = list.FindIndex(p => p.Loaded && p.Folder != null && Identities(Path.Combine(pluginsDir, w.Folder!)).Any(names[p.Folder].Contains));
+            var i = list.FindIndex(p => p.Loaded && p.Folder != null && Identities(Path.Combine(_root, w.Folder!)).Any(names[p.Folder].Contains));
             if (i < 0) continue;
             list[i] = list[i] with { PendingVersion = w.Version };
             list.Remove(w);
@@ -180,9 +187,9 @@ public class PluginManager
         return list;
     }
 
-    public bool SetEnabled(string pluginsDir, string folder, bool enabled)
+    public bool SetEnabled(string folder, bool enabled)
     {
-        if (!ValidFolder(pluginsDir, folder, out var dir)) return false;
+        if (!ValidFolder(folder, out var dir)) return false;
         var marker = Path.Combine(dir, DisabledMarker);
         if (enabled) File.Delete(marker); else File.WriteAllText(marker, "");
         RestartRequired = true;
@@ -190,9 +197,9 @@ public class PluginManager
     }
 
     /// <summary>The DLLs are in use until the server stops: the folder is deleted at the next start.</summary>
-    public bool Uninstall(string pluginsDir, string folder)
+    public bool Uninstall(string folder)
     {
-        if (!ValidFolder(pluginsDir, folder, out var dir)) return false;
+        if (!ValidFolder(folder, out var dir)) return false;
         var loaded = _plugins.Any(p => p.Folder == folder);
         if (!loaded) { try { Directory.Delete(dir, true); return true; } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         File.WriteAllText(Path.Combine(dir, DeleteMarker), "");
@@ -201,14 +208,17 @@ public class PluginManager
     }
 
     /// <summary>Extracts a plugin zip into its own folder.</summary>
-    public PluginInstallResult InstallZip(string pluginsDir, string folder, Stream zip, PluginMeta? meta)
+    public PluginInstallResult InstallZip(string folder, Stream zip, PluginMeta? meta)
     {
         try
         {
-            Directory.CreateDirectory(pluginsDir);
-            var target = Path.GetFullPath(Path.Combine(pluginsDir, string.Concat(folder.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_'))));
+            Directory.CreateDirectory(_root);
+            folder = SafePath.ToName(folder, "plugin");
+            if (!SafePath.IsName(folder)) return new("Fichier zip illisible.");
+            var target = Path.Combine(_root, folder);
             using var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Read);
             if (!archive.Entries.Any(e => e.FullName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))) return new("Le zip ne contient aucune DLL.");
+            if (archive.Entries.Count > 20_000 || archive.Entries.Sum(e => e.Length) > LargestUnpacked) return new("Ce zip est trop gros pour un plugin.");
             PluginManifest? man = null;
             if (archive.Entries.Where(e => e.Name == "plugin.json").OrderBy(e => e.FullName.Length).FirstOrDefault() is { Length: < 1 << 20 } entry)
                 try { using var r = entry.Open(); man = System.Text.Json.JsonSerializer.Deserialize<PluginManifest>(r, MetaJson); }
@@ -226,7 +236,7 @@ public class PluginManager
             {
                 var rel = e.FullName[prefix.Length..];
                 var dest = Path.GetFullPath(Path.Combine(target, rel));
-                if (!dest.StartsWith(target + Path.DirectorySeparatorChar)) return new("Chemin invalide dans le zip.");
+                if (!dest.StartsWith(target + Path.DirectorySeparatorChar, StringComparison.Ordinal)) return new("Chemin invalide dans le zip.");
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 e.ExtractToFile(dest, true);
             }
@@ -246,11 +256,11 @@ public class PluginManager
 
     public void AddBuiltIn(IPlugin plugin) => _plugins.Add(new LoadedPlugin(plugin, "built-in", null));
 
-    public void LoadExternal(string pluginsDir, ILogger log)
+    public void LoadExternal(ILogger log)
     {
-        if (!Directory.Exists(pluginsDir)) { Directory.CreateDirectory(pluginsDir); return; }
-        RemoveReplaced(pluginsDir, log);
-        foreach (var dir in Directory.GetDirectories(pluginsDir))
+        if (!Directory.Exists(_root)) { Directory.CreateDirectory(_root); return; }
+        RemoveReplaced(log);
+        foreach (var dir in Directory.GetDirectories(_root))
         {
             if (File.Exists(Path.Combine(dir, DeleteMarker)))
             {
@@ -271,7 +281,7 @@ public class PluginManager
                     {
                         var plugin = (IPlugin)Activator.CreateInstance(t)!;
                         if (_plugins.Any(p => p.Plugin.Id == plugin.Id)) { log.LogWarning("Plugin {Name} skipped: duplicate id {Id}", plugin.Name, plugin.Id); continue; }
-                        _plugins.Add(new LoadedPlugin(plugin, Path.GetRelativePath(pluginsDir, dll), null, Path.GetFileName(dir)));
+                        _plugins.Add(new LoadedPlugin(plugin, Path.GetRelativePath(_root, dll), null, Path.GetFileName(dir)));
                         log.LogInformation("Plugin loaded: {Name} {Version} from {Dll}", plugin.Name, plugin.Version, dll);
                     }
                 }

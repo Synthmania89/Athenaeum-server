@@ -1458,5 +1458,6 @@ const ja: Record<string, string> = {
   'Onglet Collections dans la barre du haut': '上部バーに「コレクション」タブを表示',
   'Bouton Collections sur la page de chaque bibliothèque': '各ライブラリのページに「コレクション」ボタンを表示',
   'Collections dans les résultats de recherche': '検索結果にコレクションを表示',
+  'Ce zip est trop gros pour un plugin.': 'この zip はプラグインとしては大きすぎます。',
 }
 export default ja

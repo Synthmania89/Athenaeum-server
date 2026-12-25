@@ -1449,5 +1449,6 @@ const en: Record<string, string> = {
   'Onglet Collections dans la barre du haut': 'Collections tab in the bar at the top',
   'Bouton Collections sur la page de chaque bibliothèque': 'Collections button on the page of each library',
   'Collections dans les résultats de recherche': 'Collections in the search results',
+  'Ce zip est trop gros pour un plugin.': 'This zip is too big for a plugin.',
 }
 export default en

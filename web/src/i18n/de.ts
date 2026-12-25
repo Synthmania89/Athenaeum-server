@@ -1458,5 +1458,6 @@ const de: Record<string, string> = {
   'Onglet Collections dans la barre du haut': 'Reiter „Sammlungen“ in der oberen Leiste',
   'Bouton Collections sur la page de chaque bibliothèque': 'Schaltfläche „Sammlungen“ auf der Seite jeder Bibliothek',
   'Collections dans les résultats de recherche': 'Sammlungen in den Suchergebnissen',
+  'Ce zip est trop gros pour un plugin.': 'Diese Zip-Datei ist zu groß für ein Plugin.',
 }
 export default de

@@ -73,12 +73,13 @@ try
         .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Information)
         .MinimumLevel.Override("Microsoft.AspNetCore.DataProtection", Serilog.Events.LogEventLevel.Error)
         .MinimumLevel.Override("System.Net.Http.HttpClient", Serilog.Events.LogEventLevel.Warning)
+        .Enrich.With<OneLineEnricher>()
         .WriteTo.Console()
         .WriteTo.File(Path.Combine(options.LogDir, "athenaeum-.log"), rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14));
 
     var s = builder.Services;
     s.AddSingleton(options);
-    s.AddDbContextFactory<AppDb>(o => o.UseSqlite($"Data Source={options.DbPath};Cache=Shared;Pooling=True", x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+    s.AddDbContextFactory<AppDb>(o => o.UseSqlite(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = options.DbPath, Cache = Microsoft.Data.Sqlite.SqliteCacheMode.Shared, Pooling = true }.ToString(), x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
     s.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<AppDb>>().CreateDbContext());
     s.AddMemoryCache();
     s.AddHttpClient();
@@ -91,6 +92,7 @@ try
     s.AddSingleton<SettingsService>();
     s.AddSingleton<TokenService>();
     s.AddSingleton<UserService>();
+    s.AddSingleton<ThemeFiles>();
     s.AddSingleton<ApiKeyService>();
     s.AddSingleton<ImageService>();
     s.AddSingleton<Owls>();
@@ -121,9 +123,9 @@ try
     s.AddHostedService(sp => sp.GetRequiredService<AthenaeumServer.Podcasts.PodcastService>());
 
     // Plugins: built-in metadata providers first, then DLLs from data/plugins.
-    var plugins = new PluginManager();
+    var plugins = new PluginManager(options.PluginsDir);
     plugins.AddBuiltIn(new BuiltInMetadataPlugin());
-    using (var lf = LoggerFactory.Create(l => l.AddConsole())) plugins.LoadExternal(options.PluginsDir, lf.CreateLogger("Plugins"));
+    using (var lf = LoggerFactory.Create(l => l.AddConsole())) plugins.LoadExternal(lf.CreateLogger("Plugins"));
     s.AddSingleton(plugins);
     s.AddSingleton<PluginSettingsStore>();
     s.AddSingleton<Athenaeum.Plugins.IPluginSettings>(sp => sp.GetRequiredService<PluginSettingsStore>());
@@ -150,12 +152,7 @@ try
         o.MimeTypes = ["application/json", "text/plain", "text/html", "application/javascript", "text/javascript", "text/css", "image/svg+xml", "application/manifest+json", "application/xhtml+xml", "application/xml", "application/x-dtbncx+xml", "application/oebps-package+xml"];
     });
     s.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
-    s.Configure<ForwardedHeadersOptions>(o =>
-    {
-        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
-        o.KnownIPNetworks.Clear();
-        o.KnownProxies.Clear();
-    });
+    s.Configure<ForwardedHeadersOptions>(o => Guards.Trust(o, options.TrustedProxies));
 
     var app = builder.Build();
 
@@ -179,6 +176,7 @@ try
     app.Services.GetRequiredService<ResponseCache>();
 
     app.UseForwardedHeaders();
+    app.UseGuards();
     // Base URL: everything also answers under /srv (the IIS proxy keeps the prefix).
     if (!string.IsNullOrWhiteSpace(options.BaseUrl) && options.BaseUrl != "/") app.UsePathBase("/" + options.BaseUrl.Trim('/'));
     app.UseRouting();

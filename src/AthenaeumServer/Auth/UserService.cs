@@ -91,7 +91,8 @@ public class UserService(IDbContextFactory<AppDb> dbf)
     {
         using var db = dbf.CreateDbContext();
         var u = db.Users.AsNoTracking().FirstOrDefault(x => x.Id == id);
-        return new UserState(u?.Disabled ?? false, u != null && (u.PasswordHash != null || u.RoleSetHere) ? u.Role : null, u?.Username, u?.AvatarUrl, u?.SeesAdult ?? false, u is { SeesAdult: true, AdultInBanner: true });
+        return new UserState(u?.Disabled ?? false, u != null && (u.PasswordHash != null || u.RoleSetHere) ? u.Role : null, u?.Username, u?.AvatarUrl, u?.SeesAdult ?? false, u is { SeesAdult: true, AdultInBanner: true },
+            u is { PasswordHash: not null, SessionsFrom: { } from } ? new DateTimeOffset(DateTime.SpecifyKind(from, DateTimeKind.Utc)).ToUnixTimeSeconds() : null);
     });
 
     public static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -108,4 +109,4 @@ public class UserPreferences
     public Dictionary<string, JsonElement> Reader { get; set; } = [];
 }
 
-public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false);
+public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false, long? SessionsFrom = null);

@@ -33,7 +33,7 @@ public static class ThemeEndpoints
         foreach (var ofItem in new[] { false, true })
         {
             var root = ofItem ? "/items/{id:int}/theme" : "/series/{id:int}/theme";
-            admin.MapPost(root, async (int id, HttpRequest request, AppDb db, AppOptions options, CancellationToken ct) =>
+            admin.MapPost(root, async (int id, HttpRequest request, AppDb db, AppOptions options, ThemeFiles files, CancellationToken ct) =>
             {
                 if (request.ContentLength > Largest) return Results.BadRequest(new { error = "Ce fichier est trop gros pour un thème." });
                 var form = await request.ReadFormAsync(ct);
@@ -43,9 +43,8 @@ public static class ThemeEndpoints
                 await using (var look = file.OpenReadStream()) await look.ReadAtLeastAsync(head, 16, false, ct);
                 if (Themes.Extension(head) is not { } ext) return Results.BadRequest(new { error = "Ce fichier n'est pas de la musique (mp3, ogg, opus, wav, flac ou m4a)." });
                 if (await Find(db, ofItem, id, ct) is not { } x) return Results.NotFound();
-                Directory.CreateDirectory(options.ThemeDir);
-                var name = $"{(ofItem ? "item" : "series")}-{id}-{Guid.NewGuid().ToString("N")[..8]}{ext}";
-                await using (var to = File.Create(Path.Combine(options.ThemeDir, name))) await file.CopyToAsync(to, ct);
+                string name;
+                await using (var sent = file.OpenReadStream()) name = await files.KeepAsync(ofItem, id, ext, sent, ct);
                 Forget(x.Get(), options);
                 x.Set(Themes.Name(name), true);
                 await db.SaveChangesAsync(ct);
@@ -95,5 +94,20 @@ public static class ThemeEndpoints
         if (Themes.PathOf(theme, options.ThemeDir) is not { } path || !File.Exists(path)) return Results.NotFound();
         ctx.Response.Headers.CacheControl = "private, max-age=86400";
         return Results.File(path, Themes.Types.GetValueOrDefault(Path.GetExtension(path)) ?? "application/octet-stream", enableRangeProcessing: true);
+    }
+}
+
+/// <summary>The music that administrators sent. The name of the file is made here, never taken from what was sent.</summary>
+public class ThemeFiles(AppOptions options)
+{
+    private readonly string _dir = options.ThemeDir;
+
+    public async Task<string> KeepAsync(bool ofItem, int id, string ext, Stream sent, CancellationToken ct)
+    {
+        Directory.CreateDirectory(_dir);
+        var name = $"{(ofItem ? "item" : "series")}-{id}-{Guid.NewGuid().ToString("N")[..8]}{ext}";
+        await using var to = File.Create(Path.Combine(_dir, name));
+        await sent.CopyToAsync(to, ct);
+        return name;
     }
 }

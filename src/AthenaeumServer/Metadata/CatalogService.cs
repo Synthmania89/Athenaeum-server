@@ -466,7 +466,7 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         foreach (var e in all.OrderByDescending(e => (e.Isbn != null ? 2 : 0) + (e.Asin != null ? 2 : 0) + (e.Publisher != null ? 1 : 0) + (e.Year != null ? 1 : 0)))
         {
             var twin = kept.FirstOrDefault(k => k.Format == e.Format && ((e.Isbn != null && k.Isbn == e.Isbn) || (e.Asin != null && k.Asin == e.Asin)
-                || (e.Format == "audiobook" && e.Duration > 0 && k.Duration > 0 && Math.Abs(e.Duration.Value - k.Duration.Value) < Math.Max(120, k.Duration.Value * .01) && MetadataService.SameAuthor(e.Narrators, k.Narrators) == true)
+                || (e.Format == "audiobook" && e.Duration > 0 && k.Duration > 0 && Math.Abs(e.Duration.Value - k.Duration.Value) < Math.Max(120, k.Duration.Value * .01) && MetadataService.SamePerson(e.Narrators, k.Narrators) == true)
                 || (e.Format != "audiobook" && e.Isbn == null && k.Isbn == null && e.Year != null && e.Year == k.Year && string.Equals(e.Publisher, k.Publisher, StringComparison.OrdinalIgnoreCase) && e.Language == k.Language)));
             if (twin == null) { kept.Add(e); continue; }
             twin.Isbn ??= e.Isbn; twin.Asin ??= e.Asin; twin.Publisher ??= e.Publisher; twin.Language ??= e.Language; twin.Year ??= e.Year; twin.Pages ??= e.Pages; twin.Duration ??= e.Duration; twin.Narrators ??= e.Narrators;

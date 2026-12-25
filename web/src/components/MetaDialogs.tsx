@@ -544,8 +544,16 @@ function ImagesDialog({ target, onClose, onSet }: { target: Target; onClose: () 
 
 /** Before a picture is sent: who made it, and may it be shown? Both are written under it for everybody; neither is asked for. */
 function SendPicture({ file, ratio, busy, onCancel, onSend }: { file: File; ratio: string; busy: boolean; onCancel: () => void; onSend: (form: FormData) => void }) {
-  const [url, setUrl] = useState('')
-  useEffect(() => { const u = URL.createObjectURL(file); setUrl(u); return () => URL.revokeObjectURL(u) }, [file])
+  const seen = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let gone = false
+    createImageBitmap(file).then(b => {
+      const c = seen.current
+      if (c && !gone) { c.width = b.width; c.height = b.height; c.getContext('2d')?.drawImage(b, 0, 0) }
+      b.close()
+    }).catch(() => {})
+    return () => { gone = true }
+  }, [file])
   const [author, setAuthor] = useState('')
   const [license, setLicense] = useState('')
   const [page, setPage] = useState('')
@@ -556,7 +564,7 @@ function SendPicture({ file, ratio, busy, onCancel, onSend }: { file: File; rati
   }
   return (
     <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="card-img self-start" style={{ aspectRatio: ratio, maxHeight: '26rem' }}>{url && <img src={url} alt="" className="h-full w-full object-cover" />}</div>
+      <div className="card-img self-start" style={{ aspectRatio: ratio, maxHeight: '26rem' }}><canvas ref={seen} className="h-full w-full object-cover" /></div>
       <div className="space-y-4">
         <p className="text-sm text-dim">{t('Facultatif : ce que vous écrivez ici s\'affiche dans « Sources et crédits ».')}</p>
         <div><label className="label" htmlFor="up-author">{t('Auteur de l\'image')}</label><input id="up-author" className="input" value={author} onChange={e => setAuthor(e.target.value)} /></div>

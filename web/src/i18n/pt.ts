@@ -1458,5 +1458,6 @@ const pt: Record<string, string> = {
   'Onglet Collections dans la barre du haut': 'Aba Coleções na barra superior',
   'Bouton Collections sur la page de chaque bibliothèque': 'Botão Coleções na página de cada biblioteca',
   'Collections dans les résultats de recherche': 'Coleções nos resultados da busca',
+  'Ce zip est trop gros pour un plugin.': 'Este zip é grande demais para um plugin.',
 }
 export default pt

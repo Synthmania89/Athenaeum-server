@@ -34,7 +34,7 @@ public static class MetadataContext
     {
         var (length, readers) = Recording.Value;
         double Far(T x) => length > 0 && duration(x) > 0 ? Math.Abs(duration(x) - length) / length : .5;
-        return all.Select(x => (T?)x).OrderBy(x => MetadataService.SameAuthor(readers, string.Join(' ', narrators(x!.Value))) == true && Far(x.Value) < .6 ? 0 : 1)
+        return all.Select(x => (T?)x).OrderBy(x => MetadataService.SamePerson(readers, string.Join(' ', narrators(x!.Value))) == true && Far(x.Value) < .6 ? 0 : 1)
             .ThenBy(x => Far(x!.Value) switch { < .03 => 0, < .1 => 1, _ => 2 }).ThenBy(x => abridged(x!.Value) ? 1 : 0).ThenBy(x => picture(x!.Value) ? 0 : 1).ThenBy(x => Far(x!.Value)).FirstOrDefault();
     }
 }
@@ -262,14 +262,14 @@ public class PodcastIndexProvider(IHttpClientFactory http, IPluginSettings setti
     public override KeyNeed KeyNeed => KeyNeed.Required;
     public override string? SignupUrl => "https://api.podcastindex.org/signup";
     public override IReadOnlyList<string> SettingKeys => ["podcastindex.apiKey", "podcastindex.apiSecret"];
-    protected override HttpRequestMessage? CheckRequest() => Get("https://api.podcastindex.org/api/1.0/search/byterm?q=serial&max=1", Auth());
+    protected override HttpRequestMessage? CheckRequest() => Get("https://api.podcastindex.org/api/1.0/search/byterm?q=serial&max=1", KeyHeaders());
     public string Name => "Podcast Index";
     public string IdLabel => "Podcast Index feed id";
     public IReadOnlySet<MediaKind> Supports { get; } = new HashSet<MediaKind> { MediaKind.Podcast };
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Setting("podcastindex.apiKey")) && !string.IsNullOrWhiteSpace(Setting("podcastindex.apiSecret"));
     public string? UrlFor(string id) => $"https://podcastindex.org/podcast/{id}";
 
-    private Dictionary<string, string> Auth()
+    private Dictionary<string, string> KeyHeaders()
     {
         var key = Setting("podcastindex.apiKey")!; var secret = Setting("podcastindex.apiSecret")!;
         var date = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
@@ -280,7 +280,7 @@ public class PodcastIndexProvider(IHttpClientFactory http, IPluginSettings setti
     public async Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataQuery q, CancellationToken ct)
     {
         if (!IsConfigured) return [];
-        var doc = await GetJsonAsync($"https://api.podcastindex.org/api/1.0/search/byterm?q={EscapeDataString(q.Title)}&max=10", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://api.podcastindex.org/api/1.0/search/byterm?q={EscapeDataString(q.Title)}&max=10", ct, null, KeyHeaders());
         if (doc == null) return [];
         return Arr(doc.RootElement, "feeds").Select(f =>
         {
@@ -293,7 +293,7 @@ public class PodcastIndexProvider(IHttpClientFactory http, IPluginSettings setti
     public async Task<MetadataResult?> GetAsync(string id, CancellationToken ct)
     {
         if (!IsConfigured) return null;
-        var doc = await GetJsonAsync($"https://api.podcastindex.org/api/1.0/podcasts/byfeedid?id={EscapeDataString(id)}", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://api.podcastindex.org/api/1.0/podcasts/byfeedid?id={EscapeDataString(id)}", ct, null, KeyHeaders());
         if (doc == null || !doc.RootElement.TryGetProperty("feed", out var f) || f.ValueKind != JsonValueKind.Object) return null;
         var others = new Dictionary<string, string>();
         if (Str(f, "url") is { } url) others["rss"] = url;
@@ -314,7 +314,7 @@ public class PodcastIndexProvider(IHttpClientFactory http, IPluginSettings setti
     {
         if (!IsConfigured || (q.Feed == null && !q.ShowIds.ContainsKey(Key))) return [];
         var show = q.ShowIds.TryGetValue(Key, out var id) ? $"byfeedid?id={EscapeDataString(id)}" : $"byfeedurl?url={EscapeDataString(q.Feed!)}";
-        var doc = await GetJsonAsync($"https://api.podcastindex.org/api/1.0/episodes/{show}&max=1000&fulltext", ct, null, Auth());
+        var doc = await GetJsonAsync($"https://api.podcastindex.org/api/1.0/episodes/{show}&max=1000&fulltext", ct, null, KeyHeaders());
         if (doc == null) return [];
         static List<string> People(JsonElement e, bool guests) => Arr(e, "persons").Where(p => (Str(p, "role")?.ToLowerInvariant() == "guest") == guests).Select(p => Str(p, "name")).OfType<string>().Take(8).ToList();
         var file = Podcasts.EpisodeText.Read(q.Title, q.Show);

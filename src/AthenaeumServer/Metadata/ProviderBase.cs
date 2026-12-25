@@ -98,7 +98,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
                 }
                 if (!res.IsSuccessStatusCode)
                 {
-                    log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url);
+                    log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url.OneLine());
                     // "I do not have it" is an answer too, for a day.
                     if (res.StatusCode == HttpStatusCode.NotFound) kept?.Put(Source, request, null, TimeSpan.FromHours(20));
                     else { _trouble = ("http", (int)res.StatusCode, null); ResponseCache.Current?.Failed(Source, $"HTTP {(int)res.StatusCode}"); if ((int)res.StatusCode >= 500) MetadataContext.Miss(); }
@@ -113,7 +113,7 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
             catch (JsonException) { ResponseCache.Current?.Failed(Source, "JSON"); MetadataContext.Miss(); return null; }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
-                log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
+                log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url.OneLine());
                 // A line that is cut now and then: one more go. A source that takes twenty seconds would take them again.
                 if (ex is HttpRequestException && attempt == 0) { await Task.Delay(1200, ct); post = post == null ? null : await Clone(post); continue; }
                 _trouble = ("unreachable", null, ex is TaskCanceledException ? "timeout" : ex.Message); MetadataContext.Miss();
@@ -148,12 +148,12 @@ public abstract partial class ProviderBase(IHttpClientFactory http, IPluginSetti
                 req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
                 using var res = await client.SendAsync(req, ct);
                 if (res.IsSuccessStatusCode) return await res.Content.ReadAsStringAsync(ct);
-                log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url);
+                log.LogDebug("{Provider} {Status} for {Url}", GetType().Name, res.StatusCode, url.OneLine());
                 if (!TooFast(res.StatusCode) && (int)res.StatusCode < 500) return null;
             }
             catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException && !ct.IsCancellationRequested)
             {
-                log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url);
+                log.LogDebug(ex, "{Provider} request failed: {Url}", GetType().Name, url.OneLine());
             }
             if (attempt > 0) { log.LogInformation("{Provider}: {Url} cannot be read for now", GetType().Name, url); MetadataContext.Miss(); return null; }
             await Task.Delay(TimeSpan.FromSeconds(3), ct);

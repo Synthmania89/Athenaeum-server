@@ -30,7 +30,7 @@ public static class AdminEndpoints
 
         admin.MapPost("/libraries", async (LibraryInput input, AppDb db, UserService users, ScanQueue queue, CancellationToken ct) =>
         {
-            var missing = input.Paths.Where(p => !Directory.Exists(p)).ToList();
+            var missing = input.Paths.Where(p => !SafePath.FolderExists(p)).ToList();
             if (missing.Count > 0) return Results.BadRequest(new { error = $"Dossier introuvable : {string.Join(", ", missing)}" });
             var lib = new Library { Name = input.Name.Trim(), Kind = input.Kind, SortOrder = input.SortOrder ?? await db.Libraries.CountAsync(ct) };
             Apply(lib, input);
@@ -45,7 +45,7 @@ public static class AdminEndpoints
         {
             var lib = await db.Libraries.FindAsync([id], ct);
             if (lib == null) return Results.NotFound();
-            var missing = input.Paths.Where(p => !Directory.Exists(p)).ToList();
+            var missing = input.Paths.Where(p => !SafePath.FolderExists(p)).ToList();
             if (missing.Count > 0) return Results.BadRequest(new { error = $"Dossier introuvable : {string.Join(", ", missing)}" });
             var kindChanged = lib.Kind != input.Kind;
             var beside = lib.KeepBeside; var sagas = lib.SagaPages;

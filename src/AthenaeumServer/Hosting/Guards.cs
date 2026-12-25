@@ -1,0 +1,97 @@
+using System.Net;
+using Microsoft.AspNetCore.HttpOverrides;
+using Serilog.Core;
+using Serilog.Events;
+
+namespace AthenaeumServer.Hosting;
+
+/// <summary>What comes from outside, before it is used as the name of a file or a folder.</summary>
+public static class SafePath
+{
+    /// <summary>
+    /// The name of one file or folder: no way up, no other drive, nothing hidden. ".." as the name of a plugin would be the data folder itself,
+    /// and an empty name the folder of all the plugins.
+    /// </summary>
+    public static bool IsName(string? name) =>
+        name is { Length: > 0 and <= 200 } && name[0] != '.' && name[^1] != '.' && name.All(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or ' ' or '(' or ')' or '+');
+
+    /// <summary>The same, made out of any text: what cannot be in a name becomes "_".</summary>
+    public static string ToName(string? text, string otherwise)
+    {
+        var name = string.Concat((text ?? "").Take(120).Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_')).Trim('.');
+        return name.Length == 0 ? otherwise : name;
+    }
+
+    /// <summary>A folder that an administrator chose: any folder of the machine or of the network, written plainly. Not "..", not a device.</summary>
+    public static bool IsFolder(string? path) =>
+        !string.IsNullOrWhiteSpace(path) && path.Length < 4000 && !path.Any(char.IsControl) && !path.StartsWith(@"\\.\", StringComparison.Ordinal) && !path.StartsWith(@"\\?\", StringComparison.Ordinal)
+        && !path.Split('/', '\\').Contains("..");
+
+    public static bool FolderExists(string? path)
+    {
+        if (!IsFolder(path)) return false;
+        return Directory.Exists(path);
+    }
+}
+
+public static class LogText
+{
+    /// <summary>One line, for the log: a title with a line break in it would write a line of its own, which looks like one of the server.</summary>
+    public static string OneLine(this string? text) => (text ?? "").Replace("\r", " ").Replace("\n", " ");
+}
+
+/// <summary>The same for everything that is logged, by the plugins too.</summary>
+public class OneLineEnricher : ILogEventEnricher
+{
+    public void Enrich(LogEvent e, ILogEventPropertyFactory factory)
+    {
+        List<LogEventProperty>? changed = null;
+        foreach (var (name, value) in e.Properties)
+            if (value is ScalarValue { Value: string s } && s.Any(char.IsControl))
+                (changed ??= []).Add(new LogEventProperty(name, new ScalarValue(string.Concat(s.Select(c => char.IsControl(c) ? ' ' : c)))));
+        foreach (var p in changed ?? []) e.AddOrUpdateProperty(p);
+    }
+}
+
+public static class Guards
+{
+    /// <summary>
+    /// "X-Forwarded-For", "-Proto" and "-Host" say who asked the reverse proxy, and how. Anybody can write them: they are believed only from this machine
+    /// and from private networks, where the proxy is, and from the addresses in "TrustedProxies" ("*" for all).
+    /// </summary>
+    public static void Trust(ForwardedHeadersOptions o, IEnumerable<string> proxies)
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+        var more = proxies.Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        if (more.Contains("*")) return;
+        foreach (var n in new[] { "127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10", "fc00::/7", "fe80::/10" }) o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(n));
+        foreach (var p in more)
+            if (System.Net.IPNetwork.TryParse(p, out var network)) o.KnownIPNetworks.Add(network);
+            else if (IPAddress.TryParse(p, out var address)) o.KnownProxies.Add(address);
+    }
+
+    /// <summary>What every answer says to the browser: do not guess types, do not tell other sites which page was open, and who may show this server in a frame.</summary>
+    public static void UseGuards(this WebApplication app)
+    {
+        var settings = app.Services.GetRequiredService<Data.SettingsService>();
+        app.Use(async (ctx, next) =>
+        {
+            ctx.Response.OnStarting(() =>
+            {
+                var h = ctx.Response.Headers;
+                h.XContentTypeOptions = "nosniff";
+                h["Referrer-Policy"] = "same-origin";
+                if (h.ContentSecurityPolicy.Count == 0)
+                {
+                    // The portal that signs people in may show the server in a page of its own.
+                    var portal = Uri.TryCreate(settings.Get("auth.portalUrl"), UriKind.Absolute, out var u) && u.Scheme is "http" or "https" ? " " + u!.GetLeftPart(UriPartial.Authority) : "";
+                    h.ContentSecurityPolicy = $"object-src 'none'; base-uri 'self'; frame-ancestors 'self'{portal}";
+                }
+                return Task.CompletedTask;
+            });
+            await next();
+        });
+    }
+}

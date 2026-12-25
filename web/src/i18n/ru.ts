@@ -1458,5 +1458,6 @@ const ru: Record<string, string> = {
   'Onglet Collections dans la barre du haut': 'Вкладка «Коллекции» на верхней панели',
   'Bouton Collections sur la page de chaque bibliothèque': 'Кнопка «Коллекции» на странице каждой библиотеки',
   'Collections dans les résultats de recherche': 'Коллекции в результатах поиска',
+  'Ce zip est trop gros pour un plugin.': 'Этот zip слишком велик для плагина.',
 }
 export default ru

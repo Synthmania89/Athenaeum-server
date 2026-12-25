@@ -196,12 +196,12 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
             if (Source(key, lib) is { } p && (ids.TryGetValue(key, out var id) || (key == "audnexus" && ids.TryGetValue("audible", out id))) && (await p.GetAsync(id, ct))?.Rating is { } own) return (own, key);
         if (q.Author == null) return null;
         var saga = new[] { i.Saga, s.Name }.OfType<string>().ToList();
-        if (await ReadersAsync(q with { Kind = MediaKind.Book }, lib, t => t.OtherTitles.Prepend(t.Title).Any(n => SameBook(n, q.Title, saga)) && MetadataService.SameAuthor(t.Author, q.Author) == true, ct) is { } r) return r;
+        if (await ReadersAsync(q with { Kind = MediaKind.Book }, lib, t => t.OtherTitles.Prepend(t.Title).Any(n => SameBook(n, q.Title, saga)) && MetadataService.SamePerson(t.Author, q.Author) == true, ct) is { } r) return r;
         foreach (var key in audio ? new[] { "audible", "hardcover", "googlebooks", "fantlab" } : ["hardcover", "googlebooks", "fantlab", "audible"])
         {
             if (Source(key, lib) is not { } p) continue;
             var kind = key == "audible" ? MediaKind.Audiobook : MediaKind.Book;
-            var best = (await p.SearchAsync(q with { Kind = kind, Isbn = null, Title = MetadataService.Bare(q.Title) }, ct)).FirstOrDefault(c => SameBook(c.Title, q.Title, saga) && MetadataService.SameAuthor(c.Author, q.Author) == true);
+            var best = (await p.SearchAsync(q with { Kind = kind, Isbn = null, Title = MetadataService.Bare(q.Title) }, ct)).FirstOrDefault(c => SameBook(c.Title, q.Title, saga) && MetadataService.SamePerson(c.Author, q.Author) == true);
             if (best != null && (await p.GetAsync(best.ExternalId, ct))?.Rating is { } other) return (other, key);
         }
         return null;
@@ -223,8 +223,8 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
         // The opinion of a series is that of its volumes.
         var q = meta.SeriesQuery(s, lib, MetadataService.Bare(s.Name)) with { Kind = MediaKind.Comic };
         var people = new[] { s.Authors, s.Artists }.OfType<string>().ToList();
-        if (await ReadersAsync(q, lib, t => names.Any(n => IsVolumeOf(t.Title, MetadataService.Bare(n))) && (people.Count == 0 || people.Any(a => MetadataService.SameAuthor(t.Author, a) == true)), ct, alone: people.Count == 0) is { } r) return r;
-        if (people.Count > 0 && Source("hardcover", lib) is { } h && (await h.SearchAsync(q with { Kind = MediaKind.Book }, ct)).FirstOrDefault(c => names.Any(n => IsVolumeOf(c.Title, MetadataService.Bare(n))) && people.Any(a => MetadataService.SameAuthor(c.Author, a) == true)) is { } hit
+        if (await ReadersAsync(q, lib, t => names.Any(n => IsVolumeOf(t.Title, MetadataService.Bare(n))) && (people.Count == 0 || people.Any(a => MetadataService.SamePerson(t.Author, a) == true)), ct, alone: people.Count == 0) is { } r) return r;
+        if (people.Count > 0 && Source("hardcover", lib) is { } h && (await h.SearchAsync(q with { Kind = MediaKind.Book }, ct)).FirstOrDefault(c => names.Any(n => IsVolumeOf(c.Title, MetadataService.Bare(n))) && people.Any(a => MetadataService.SamePerson(c.Author, a) == true)) is { } hit
             && (await h.GetAsync(hit.ExternalId, ct))?.Rating is { } last) return (last, "hardcover");
         return null;
     }
@@ -273,7 +273,7 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
         {
             if (Source(key, lib) is not IRatingSource source) continue;
             var list = (await source.RatingsAsync(q, ct)).Where(t => t.Votes > 0 && t.Value > 0 && same(t)).ToList();
-            if (alone && list.Count > 0) { var first = list.MaxBy(t => t.Votes)!; if (list.Any(t => MetadataService.SameAuthor(t.Author, first.Author) != true)) continue; }
+            if (alone && list.Count > 0) { var first = list.MaxBy(t => t.Votes)!; if (list.Any(t => MetadataService.SamePerson(t.Author, first.Author) != true)) continue; }
             var votes = list.Sum(t => t.Votes);
             if (votes >= 5 && votes > (best?.Votes ?? 0)) best = (list.Sum(t => t.Value * t.Votes) / votes, key, votes);
             if (votes >= 100) break;

@@ -9,7 +9,11 @@ namespace AthenaeumServer.Auth;
 /// <summary>PBKDF2-SHA256 password hashes: "pbkdf2$iterations$salt$hash".</summary>
 public static class Passwords
 {
-    private const int Iterations = 210_000;
+    /// <summary>What OWASP asks for with SHA-256. Older hashes say how many they were made with, and are made again at the next sign-in.</summary>
+    private const int Iterations = 600_000;
+    /// <summary>Checked when a name does not exist, so that it takes as long as one that does.</summary>
+    public static readonly string Nobody = Hash(Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
+    public static bool IsOld(string? stored) => stored?.Split('$') is not { Length: 4 } parts || !int.TryParse(parts[1], out var it) || it < Iterations;
 
     public static string Hash(string password)
     {
@@ -120,14 +124,17 @@ public static class LocalAccountEndpoints
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { user.Id });
         });
-        admin.MapPut("/{id:int}/password", async (int id, PasswordInput input, AppDb db, AccountCheck accounts, CancellationToken ct) =>
+        admin.MapPut("/{id:int}/password", async (int id, PasswordInput input, HttpContext ctx, AppDb db, AccountCheck accounts, UserService users, TokenService tokens, CancellationToken ct) =>
         {
             var user = await db.Users.FindAsync([id], ct);
             if (user?.PasswordHash == null) return Results.NotFound();
             if (input.Password.Length < 6) return Results.BadRequest(new { error = "6 caractères minimum." });
             user.PasswordHash = Passwords.Hash(input.Password);
             AccountCheck.Remember(user, input.Password); accounts.Forget();
+            user.SessionsFrom = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
+            users.Invalidate();
+            if (id == ctx.User.UserId()) SignIn(ctx, tokens, user);
             return Results.NoContent();
         });
         admin.MapDelete("/{id:int}", async (int id, HttpContext ctx, AppDb db, UserService users, CancellationToken ct) =>
@@ -153,7 +160,7 @@ public static class LocalAccountEndpoints
 
     internal static IResult SignIn(HttpContext ctx, TokenService tokens, User user)
     {
-        var token = tokens.Issue(user.Id, user.Username, user.Role, TimeSpan.FromDays(30));
+        var token = tokens.Issue(user.Id, user.Username, user.Role, TokenService.Life);
         SystemEndpoints.SetCookie(ctx, token);
         return Results.Ok(new { token, user = new { id = user.Id, name = user.Username, isAdmin = user.IsAdmin } });
     }

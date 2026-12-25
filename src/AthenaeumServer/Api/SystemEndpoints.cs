@@ -83,7 +83,7 @@ public static partial class SystemEndpoints
     public static void SetCookie(HttpContext ctx, string token) =>
         ctx.Response.Cookies.Append(TokenService.CookieName, token, new CookieOptions
         {
-            HttpOnly = true, Secure = ctx.Request.IsHttps, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = TimeSpan.FromDays(30),
+            HttpOnly = true, Secure = ctx.Request.IsHttps, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = TokenService.Life,
         });
 
     private static bool IsSecret(Athenaeum.Plugins.IPlugin p, string key) => p.Settings.Any(s => s.Key == key && s.Type == Athenaeum.Plugins.SettingType.Password);

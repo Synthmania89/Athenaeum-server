@@ -163,7 +163,7 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
         if (!ids.TryGetValue("wikidata", out var q))
         {
             var query = only != null ? meta.ItemQuery(only, s, s.Library) with { Isbn = null } : meta.SeriesQuery(s, s.Library);
-            var sure = (await wiki.SearchAsync(query, ct)).Where(c => c.Score >= .9).Select(c => (c, Same: MetadataService.SameAuthor(query.Author, c.Author))).Where(x => x.Same != false).ToList();
+            var sure = (await wiki.SearchAsync(query, ct)).Where(c => c.Score >= .9).Select(c => (c, Same: MetadataService.SamePerson(query.Author, c.Author))).Where(x => x.Same != false).ToList();
             // With the author it is this one. Without, only when nothing else has that name.
             q = sure.FirstOrDefault(x => x.Same == true).c?.ExternalId ?? (query.Author == null && sure.Count == 1 ? sure[0].c.ExternalId : null);
             if (q == null || await wiki.GetAsync(q, ct) is not { } entry) return false;

@@ -330,6 +330,8 @@ public class User
     public string Preferences { get; set; } = "{}";
     /// <summary>Local accounts (created on this server) have a password; portal users do not.</summary>
     public string? PasswordHash { get; set; }
+    /// <summary>The password was changed then: whoever signed in before signs in again.</summary>
+    public DateTime? SessionsFrom { get; set; }
     /// <summary>KOReader signs in with the MD5 of the password: this is a hash of that, made when the person types the password here.</summary>
     public string? KoreaderHash { get; set; }
     /// <summary>A disabled account cannot sign in or use the API.</summary>

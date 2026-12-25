@@ -9,7 +9,8 @@ using Microsoft.Extensions.Options;
 
 namespace AthenaeumServer.Auth;
 
-public record TokenPayload(int Uid, string Name, string Role, long Exp);
+/// <summary>Iat: when it was given. The tokens of a portal and those from before 2.8.1 do not say.</summary>
+public record TokenPayload(int Uid, string Name, string Role, long Exp, long? Iat = null);
 
 /// <summary>
 /// Signed tokens: base64url(json) + "." + base64url(HMAC-SHA256). Another website that has the same key can sign
@@ -18,12 +19,13 @@ public record TokenPayload(int Uid, string Name, string Role, long Exp);
 public class TokenService(AppOptions options)
 {
     public const string CookieName = "ath_token";
+    public static readonly TimeSpan Life = TimeSpan.FromDays(30);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private byte[] Key => Encoding.UTF8.GetBytes(options.TokenSecret);
 
     public string Issue(int uid, string name, string role, TimeSpan ttl)
     {
-        var payload = B64(JsonSerializer.SerializeToUtf8Bytes(new { uid, name, role, exp = DateTimeOffset.UtcNow.Add(ttl).ToUnixTimeSeconds() }, Json));
+        var payload = B64(JsonSerializer.SerializeToUtf8Bytes(new { uid, name, role, exp = DateTimeOffset.UtcNow.Add(ttl).ToUnixTimeSeconds(), iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds() }, Json));
         return payload + "." + B64(HMACSHA256.HashData(Key, Encoding.ASCII.GetBytes(payload)));
     }
 
@@ -93,6 +95,8 @@ public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, IL
         if (p == null) return AuthenticateResult.Fail("invalid token");
         var state = users.State(p.Uid);
         if (state.Disabled) return AuthenticateResult.Fail("disabled");
+        // The tokens of this server live thirty days: that tells when an old one was given.
+        if (state.SessionsFrom is { } from && (p.Iat ?? p.Exp - (long)TokenService.Life.TotalSeconds) < from) return AuthenticateResult.Fail("password changed");
         await users.TouchAsync(p);
         return Success(p.Uid, p.Name, state.LocalRole ?? p.Role);
     }

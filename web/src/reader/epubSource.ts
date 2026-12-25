@@ -89,7 +89,7 @@ function parse(text: string, kind: 'xml' | 'page'): Document {
   }
   return doc
 }
-const escape = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
+const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const NO_CONTENTS = '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"/>'
 /** In the place of a chapter that cannot be shown, so that the others can. */
 const note = (text: string) => parse(`<html xmlns="http://www.w3.org/1999/xhtml"><head><title></title></head><body><p style="text-align:center;margin:30% 8% 0;opacity:.7">${escape(text)}</p></body></html>`, 'page')

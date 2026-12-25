@@ -42,7 +42,7 @@ public partial class MetadataService
         }
         // "Robin Hobb - Farseer"
         var parts = Regex.Split(name, @"\s+[-–—]\s+");
-        if (parts.Length == 2 && who != null) name = SameAuthor(parts[0], who) == true ? parts[1] : SameAuthor(parts[1], who) == true ? parts[0] : name;
+        if (parts.Length == 2 && who != null) name = SamePerson(parts[0], who) == true ? parts[1] : SamePerson(parts[1], who) == true ? parts[0] : name;
         return new(KindOf(lib.Kind), name.Trim(), who, null, null, lib.MetadataLanguage, null, null);
     }
 
@@ -76,7 +76,7 @@ public partial class MetadataService
     {
         if (providers.FirstOrDefault(p => p.Key == provider && p.IsConfigured && Allowed(p)) is not IBookSeriesProvider p) return null;
         try { return await p.GetSeriesAsync(id, ct); }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { log.LogDebug(ex, "Series {Id} at {Provider}", id, provider); MetadataContext.Miss(); return null; }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { log.LogDebug(ex, "Series {Id} at {Provider}", id.OneLine(), provider.OneLine()); MetadataContext.Miss(); return null; }
     }
 
     /// <summary>The books of a saga stand together on its page, wherever their files are; a page that is new is looked for at the sources, when its library asks them.</summary>
@@ -257,13 +257,13 @@ public partial class MetadataService
         {
             var q = SagaQuery(s, lib);
             // "Jules Verne": the shelf of an author.
-            if (q.Author != null && SameAuthor(q.Title, q.Author) == true && NameParser.Normalize(q.Title).Split(' ').Length <= NameParser.Normalize(q.Author).Split(' ').Length) return false;
-            foreach (var c in (await SearchSagasAsync(lib, q, null, ct)).Where(c => c.Score >= .9 && (q.Author == null || c.Author == null || SameAuthor(c.Author, q.Author) != false)).GroupBy(c => c.Provider).Select(g => g.First()).Take(3))
+            if (q.Author != null && SamePerson(q.Title, q.Author) == true && NameParser.Normalize(q.Title).Split(' ').Length <= NameParser.Normalize(q.Author).Split(' ').Length) return false;
+            foreach (var c in (await SearchSagasAsync(lib, q, null, ct)).Where(c => c.Score >= .9 && (q.Author == null || c.Author == null || SamePerson(c.Author, q.Author) != false)).GroupBy(c => c.Provider).Select(g => g.First()).Take(3))
             {
                 if (await GetSagaAsync(c.Provider, c.ExternalId, ct) is not { } r) continue;
                 // The name is not enough: "Foundation" or "Millennium" are the name of more than one.
                 var same = Volumes([r], books).Count(v => v.Book != null);
-                if (same == 0 || (same == 1 && SameAuthor(string.Join(", ", r.Entry.Authors), q.Author) != true && books.Count > 1)) continue;
+                if (same == 0 || (same == 1 && SamePerson(string.Join(", ", r.Entry.Authors), q.Author) != true && books.Count > 1)) continue;
                 if (first == null) first = r; else more.Add(r);
             }
         }
