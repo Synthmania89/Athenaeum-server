@@ -18,42 +18,54 @@
   <a href="#how-to-use-it"><b>How to use it</b></a>
 </p>
 
-## Athenaeum has become the ultimate server for everything book
+<h2 align="center">Athenaeum has become the ultimate server for everything book</h2>
 
-Books, comics, manga, manhwa, audiobooks and podcasts, in one library that you host yourself. Athenaeum brings together what usually
-takes several servers, and does each part properly. It is one of the most complete book servers that you can run at home today.
+<p align="center">
+  Books, comics, manga, manhwa, audiobooks and podcasts, in one library that you host yourself.<br>
+  Athenaeum brings together what usually takes several servers, and does each part properly.<br>
+  <b>It is one of the most complete book servers that you can run at home today.</b>
+</p>
+
+<p align="center"><img src="docs/images/rule.svg" width="100%" alt=""></p>
 
 ### Why choose Athenaeum
 
-- **One server for everything.** Six kinds of media, one address, one account for each person, one search.
-- **Reading and listening, together.** Open a book with its audiobook underneath. The place where you stopped follows you to every device.
-- **A library that organises itself.** Titles, covers, summaries, authors, genres and series are filled in for you, and what you correct by hand is never overwritten.
-- **Fast, even from outside.** Pages are sized for your screen, cached and prepared ahead. An EPUB is sent one chapter at a time.
-- **Serious about security.** Strong password hashing, automatic lockout, sessions that can be ended, and alerts for the administrator.
-- **Made to be shared.** Rights for each library, separate access to 18+ content, and a live view of who is reading.
-- **Available offline.** The Android app keeps books, comics and audiobooks on the phone, and sends your progress back later.
-- **Yours to extend.** Themes, plugins, custom CSS and a documented API.
-- **Free and independent.** Open source, no subscription, no account elsewhere. Your files, your accounts and your progress stay on your machine.
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Strength | What it gives you |
+|:-:|:--|:--|
+| <img src="docs/images/icons/library.svg" width="22" align="absmiddle" alt=""> | **One&nbsp;server&nbsp;for&nbsp;everything** | Six kinds of media, one address, one account for each person, one search. |
+| <img src="docs/images/icons/headphones.svg" width="22" align="absmiddle" alt=""> | **Reading&nbsp;and&nbsp;listening,&nbsp;together** | Open a book with its audiobook underneath. The place where you stopped follows you to every device. |
+| <img src="docs/images/icons/wand-sparkles.svg" width="22" align="absmiddle" alt=""> | **A&nbsp;library&nbsp;that&nbsp;organises&nbsp;itself** | Titles, covers, summaries, authors, genres and series are filled in for you, and what you correct by hand is never overwritten. |
+| <img src="docs/images/icons/gauge.svg" width="22" align="absmiddle" alt=""> | **Fast,&nbsp;even&nbsp;from&nbsp;outside** | Pages are sized for your screen, cached and prepared ahead. An EPUB is sent one chapter at a time. |
+| <img src="docs/images/icons/shield-check.svg" width="22" align="absmiddle" alt=""> | **Serious&nbsp;about&nbsp;security** | Strong password hashing, automatic lockout, sessions that can be ended, and alerts for the administrator. |
+| <img src="docs/images/icons/users.svg" width="22" align="absmiddle" alt=""> | **Made&nbsp;to&nbsp;be&nbsp;shared** | Rights for each library, separate access to 18+ content, and a live view of who is reading. |
+| <img src="docs/images/icons/plane.svg" width="22" align="absmiddle" alt=""> | **Available&nbsp;offline** | The Android app keeps books, comics and audiobooks on the phone, and sends your progress back later. |
+| <img src="docs/images/icons/blocks.svg" width="22" align="absmiddle" alt=""> | **Yours&nbsp;to&nbsp;extend** | Themes, plugins, custom CSS and a documented API. |
+| <img src="docs/images/icons/lock-open.svg" width="22" align="absmiddle" alt=""> | **Free&nbsp;and&nbsp;independent** | Open source, no subscription, no account elsewhere. Your files, your accounts and your progress stay on your machine. |
 
 ### Technical specifications
 
-| Component | Details |
-|---|---|
-| **Media** | Books, comics, manga, manhwa, audiobooks and podcasts |
-| **File types** | **20**, among them EPUB, PDF, CBZ, CBR, CB7, M4B, MP3, M4A, AAC, FLAC, OGG, OPUS and WAV |
-| **Metadata** | **46 sources**, with a main one and fallbacks for each library. Reads ComicInfo.xml, OPF, metadata.json and audio tags |
-| **Server** | .NET 10, one process, one port, SQLite built in. **No database to install** |
-| **Systems** | Windows 10, 11 and Server, Debian, Ubuntu, any Linux with systemd, Docker on **x64 and ARM64** |
-| **Clients** | Any modern browser, apps for Android, Windows and Linux, and OPDS readers |
-| **API** | REST, **more than 200 endpoints**, with API keys |
-| **Extensions** | **6 official plugins**, a catalogue to install and update them, and your own in C# and JavaScript |
-| **Passwords** | Salted PBKDF2-SHA256, **600,000 iterations**. Lockout after five failed attempts |
-| **Accounts** | **90 days** of security history, sign-in with a code or a QR code, single sign-on |
-| **Network** | Works behind a reverse proxy with HTTPS, and under its own path |
-| **Interface** | **98 themes** (15 built in, 83 with the Enhanced plugin), **9 languages**, right-to-left support |
-| **Licence** | GPL-3.0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Component | Details |
+|:-:|:--|:--|
+| <img src="docs/images/icons/book-open.svg" width="22" align="absmiddle" alt=""> | **Media** | Books, comics, manga, manhwa, audiobooks and podcasts |
+| <img src="docs/images/icons/file-stack.svg" width="22" align="absmiddle" alt=""> | **File&nbsp;types** | **20**, among them EPUB, PDF, CBZ, CBR, CB7, M4B, MP3, M4A, AAC, FLAC, OGG, OPUS and WAV |
+| <img src="docs/images/icons/tags.svg" width="22" align="absmiddle" alt=""> | **Metadata** | **46 sources**, with a main one and fallbacks for each library. Reads ComicInfo.xml, OPF, metadata.json and audio tags |
+| <img src="docs/images/icons/server.svg" width="22" align="absmiddle" alt=""> | **Server** | .NET 10, one process, one port, SQLite built in. **No database to install** |
+| <img src="docs/images/icons/monitor.svg" width="22" align="absmiddle" alt=""> | **Systems** | Windows 10, 11 and Server, Debian, Ubuntu, any Linux with systemd, Docker on **x64 and ARM64** |
+| <img src="docs/images/icons/tablet-smartphone.svg" width="22" align="absmiddle" alt=""> | **Clients** | Any modern browser, apps for Android, Windows and Linux, and OPDS readers |
+| <img src="docs/images/icons/braces.svg" width="22" align="absmiddle" alt=""> | **API** | REST, **more than 200 endpoints**, with API keys |
+| <img src="docs/images/icons/puzzle.svg" width="22" align="absmiddle" alt=""> | **Extensions** | **6 official plugins**, a catalogue to install and update them, and your own in C# and JavaScript |
+| <img src="docs/images/icons/key-round.svg" width="22" align="absmiddle" alt=""> | **Passwords** | Salted PBKDF2-SHA256, **600,000 iterations**. Lockout after five failed attempts |
+| <img src="docs/images/icons/user-check.svg" width="22" align="absmiddle" alt=""> | **Accounts** | **90 days** of security history, sign-in with a code or a QR code, single sign-on |
+| <img src="docs/images/icons/network.svg" width="22" align="absmiddle" alt=""> | **Network** | Works behind a reverse proxy with HTTPS, and under its own path |
+| <img src="docs/images/icons/palette.svg" width="22" align="absmiddle" alt=""> | **Interface** | **98 themes** (15 built in, 83 with the Enhanced plugin), **9 languages**, right-to-left support |
+| <img src="docs/images/icons/scale.svg" width="22" align="absmiddle" alt=""> | **Licence** | GPL-3.0 |
 
-**[Install the server](#install-the-server)** on Windows, Linux or Docker, or **[get the apps](#get-the-apps)** for Android, Windows and Linux.
+<p align="center">
+  <b><a href="#install-the-server">Install the server</a></b> on Windows, Linux or Docker, or
+  <b><a href="#get-the-apps">get the apps</a></b> for Android, Windows and Linux.
+</p>
+
+<p align="center"><img src="docs/images/rule.svg" width="100%" alt=""></p>
 
 ## In short
 
