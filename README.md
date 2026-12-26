@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.webp" alt="Athenaeum. Your books, comics, manga and audiobooks, on your own server.">
+  <img src="docs/images/banner.webp" alt="Athenaeum. Your books, comics, manga, audiobooks and podcasts, on your own server.">
 </p>
 
 <p align="center">
