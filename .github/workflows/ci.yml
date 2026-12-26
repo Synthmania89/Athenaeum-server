@@ -24,6 +24,11 @@ jobs:
         working-directory: web
       - run: dotnet build src/AthenaeumServer -c Release
       - run: deploy/build-plugins.sh
+      - name: The blank plugin
+        run: |
+          unzip -q dist/Athenaeum-plugin-template.zip -d "$RUNNER_TEMP" && cd "$RUNNER_TEMP/my-plugin"
+          dotnet run --file make.cs name "Moon Phase" "Nobody"
+          dotnet run --file make.cs pack https://example.com
       - name: Pictures of the community
         run: python3 artwork/check.py
 
@@ -69,7 +74,7 @@ jobs:
       - run: deploy/build-installers.sh
       - run: deploy/build-plugins.sh "https://example.com"
       - uses: actions/upload-artifact@v7
-        with: { name: installers, path: "dist/*setup.exe\ndist/*.run\ndist/*.deb\ndist/Athenaeum.Collections-*.zip", retention-days: 3, if-no-files-found: error }
+        with: { name: installers, path: "dist/*setup.exe\ndist/*.run\ndist/*.deb\ndist/Athenaeum.Collections-*.zip\ndist/Athenaeum-plugin-template.zip", retention-days: 3, if-no-files-found: error }
 
   # On real machines: a new install, and an update of the version that people have.
   windows:
@@ -89,6 +94,20 @@ jobs:
           $new = (Get-ChildItem dist/AthenaeumServer-*setup.exe).FullName; $old = ''
           if ($env:FROM -eq 'update') { gh release download --pattern 'AthenaeumServer-*setup.exe' --dir old; $old = (Get-ChildItem old/*.exe).FullName }
           ./deploy/test/windows.ps1 -Setup $new -Before $old
+      # The way somebody who makes a plugin does it, in the PowerShell that comes with Windows.
+      - if: matrix.from == 'new install'
+        uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - name: The blank plugin
+        if: matrix.from == 'new install'
+        shell: powershell
+        run: |
+          Expand-Archive dist/Athenaeum-plugin-template.zip $env:RUNNER_TEMP
+          cd "$env:RUNNER_TEMP/my-plugin"
+          dotnet run --file make.cs name "Moon Phase" "Nobody"; if ($LASTEXITCODE) { exit 1 }
+          dotnet run --file make.cs pack https://example.com; if ($LASTEXITCODE) { exit 1 }
+          $said = (Get-Content dist/manifest.json -Raw | ConvertFrom-Json)[0].versions[0].sha256
+          if ((Get-FileHash dist/MoonPhase-1.0.0.zip).Hash -ne $said) { throw 'The SHA-256 of the list is not the one of the zip.' }
 
   linux:
     name: Linux, ${{ matrix.from }}

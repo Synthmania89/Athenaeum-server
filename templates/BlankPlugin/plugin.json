@@ -1,0 +1,11 @@
+{
+  "guid": "00000000-0000-0000-0000-000000000000",
+  "name": "Blank Plugin",
+  "overview": "One short line, for the catalogue.",
+  "description": "What it does, in a sentence or two.",
+  "owner": "Your name",
+  "category": "Other",
+  "targetAbi": "2.8.0",
+  "repository": "",
+  "changelog": "First version."
+}

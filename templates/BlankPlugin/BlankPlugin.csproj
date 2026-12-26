@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The version of your plugin, written only here. Raise it each time you publish: 1.0.0, 1.0.1, 1.1.0... -->
+    <Version>1.0.0</Version>
+    <!-- The libraries that you add with "dotnet add package" travel in your zip. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- So that the folders of your computer are not written in the DLL that you give to others. -->
+    <PathMap>$(MSBuildProjectDirectory)=/_</PathMap>
+    <!-- The empty functions do not use everything they are given yet. -->
+    <NoWarn>$(NoWarn);CS1998;CS9113</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Part of the server: nothing of it goes into your zip. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- What a plugin can use. In the source of Athenaeum it is built with you; in the zip of the template it is in lib/. -->
+    <ProjectReference Include="../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj" Private="false" ExcludeAssets="runtime" Condition="Exists('../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj')" />
+    <Reference Include="Athenaeum.Plugins" HintPath="lib/Athenaeum.Plugins.dll" Private="false" Condition="!Exists('../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj')" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The files of web/ travel inside the DLL. -->
+    <EmbeddedResource Include="web/**" LogicalName="%(Filename)%(Extension)" />
+    <!-- The tool that names and packs the plugin is not part of it. -->
+    <Compile Remove="make.cs;bin/**;obj/**;dist/**" />
+  </ItemGroup>
+  <Target Name="NeedsTheContracts" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj') And !Exists('lib/Athenaeum.Plugins.dll')">
+    <Error Text="lib/Athenaeum.Plugins.dll is missing. Take it from Athenaeum-plugin-template.zip, or from the folder of an installed Athenaeum Server." />
+  </Target>
+</Project>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the plugins of this repository into dist/: one zip each, and manifest.json, the list the server's catalogue
-# reads (Administration > Plugins > Repositories).
+# reads (Administration > Plugins > Repositories). Also Athenaeum-plugin-template.zip, the blank plugin.
 #   deploy/build-plugins.sh [address of the folder where the zips will be]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,7 +10,7 @@ for project in "$ROOT"/plugins/*/*.csproj; do
   name="$(basename "$project" .csproj)"
   version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$project" | head -n 1)"
   echo "== $name $version"
-  dotnet build "$project" -c Release -nologo -v quiet
+  dotnet build "$project" -c Release -nologo -v quiet "-p:PathMap=$ROOT=/_"
   zip="$ROOT/dist/$name-$version.zip"
   rm -f "$zip"
   here="$(dirname "$project")"
@@ -23,6 +23,17 @@ for project in "$ROOT"/plugins/*/*.csproj; do
   (cd "$stage" && zip -q "$zip" ./*)
   rm -r "${stage:?}"
 done
+# The blank plugin, for those who make their own, with the contracts that it is built against.
+echo "== Athenaeum-plugin-template"
+stage="$(mktemp -d)"
+mkdir "$stage/my-plugin"
+(cd "$ROOT/templates/BlankPlugin" && tar c --exclude=./bin --exclude=./obj --exclude=./dist --exclude=./lib .) | tar x -C "$stage/my-plugin"
+dotnet build "$ROOT/src/Athenaeum.Plugins" -c Release -nologo -v quiet -p:GenerateDocumentationFile=true "-p:NoWarn=CS1591%3BCS1573" "-p:PathMap=$ROOT=/_" -o "$stage/lib"
+mkdir "$stage/my-plugin/lib"
+cp "$stage"/lib/Athenaeum.Plugins.{dll,xml} "$stage/my-plugin/lib/"
+rm -f "$ROOT/dist/Athenaeum-plugin-template.zip"
+(cd "$stage" && zip -qr "$ROOT/dist/Athenaeum-plugin-template.zip" my-plugin)
+rm -r "${stage:?}"
 python3 - "$ROOT" "$BASE" <<'PY'
 import datetime, hashlib, json, pathlib, shutil, sys
 root, base = pathlib.Path(sys.argv[1]), sys.argv[2].rstrip('/')

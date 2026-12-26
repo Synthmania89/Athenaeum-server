@@ -454,7 +454,8 @@ https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manife
 ```
 
 **Add plugins from someone else:** Administration › Plugins › Catalog › *Add by link*. Paste the link of their `manifest.json`, of
-their GitHub project, or of a `.zip`.
+their GitHub project, or of a `.zip`. The server checks the SHA-256 of each download against the list of its author. Something does not show up?
+[Here is why](docs/plugins.md#it-does-not-show-up-or-it-is-refused).
 
 **Install one from its file:** Administration › Plugins › *Install a .zip*, then *Restart*.
 
@@ -465,6 +466,17 @@ puts an **Update** button on the card when a newer one is out, with what is new.
 
 [Make your own plugin](docs/plugins.md) takes you from an empty folder to a plugin in the catalog, with a
 complete example and its source code.
+
+**The blank plugin** has every function there is, empty and explained: badges, buttons, pages, menus, keys, the player, the reader, themes, a source of
+covers, work in the background. Take [Athenaeum-plugin-template.zip](../../releases/latest/download/Athenaeum-plugin-template.zip), and:
+
+```sh
+dotnet run --file make.cs name "Moon Phase" "Your name"             # its name and its id
+dotnet run --file make.cs pack https://github.com/you/moon-phase    # the zip, and manifest.json with its SHA-256
+dotnet run --file make.cs check https://github.com/you/moon-phase   # is it well published?
+```
+
+People paste the address of your project in *Add by link*, and they get your updates.
 
 ## Install the server
 
@@ -673,7 +685,7 @@ What is not there yet, so that nothing takes you by surprise:
 | **[Your files](docs/folders.md)** | how to name and arrange them, with an example of each kind |
 | **[Your library in other apps](docs/other-apps.md)** | Mihon, KOReader, OPDS readers |
 | [The server in detail](docs/server.md) | folders, command line, quiet installs, reverse proxy, sources |
-| [Make your own plugin](docs/plugins.md) | a guide, with an example and its source code |
+| [Make your own plugin](docs/plugins.md) | a guide, with a [blank plugin](templates/BlankPlugin) to fill in, an example and its source code |
 | [API](docs/api.md) | keys, routes, metadata |
 | [Sign in from another website](docs/single-sign-on.md) | for a portal that already has members |
 | [The apps](apps/README.md) | how they are built |

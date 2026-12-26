@@ -19,6 +19,11 @@ A small update for the readers: look at a page as closely as you like, and move 
 - **Kapowarr, Mylar3, Suwayomi, Uchiyomi and KamiYomu** can be connected, next to Shelfarr and Readarr. The series is asked for in Athenaeum,
   and the application takes care of it with the sources that you gave it.
 
+**New, for those who make plugins**
+- **A blank plugin**, `Athenaeum-plugin-template.zip`: every function there is, empty and explained. Its small tool gives it its name and its id, packs
+  it, writes the `manifest.json` with the SHA-256 of the zip, and checks what is published.
+- The guide says how to publish a plugin, how to add the one of somebody else, and what to do when it does not show up.
+
 **Fixed**
 - A page larger than the window, with the fit *Width* or *Original*, lost its top or its left side: there was no way to reach it.
 - The mouse could not move a page, nor a long strip.

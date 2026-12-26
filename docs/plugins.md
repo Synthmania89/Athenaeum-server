@@ -3,9 +3,13 @@
 A plugin can add a page, a button, badges on the covers, a source of metadata, a theme, or work that runs in the background.
 It is a small .NET project and, if it shows something, a file of plain JavaScript.
 
-The best way to start is to copy one that works. **[Book of the Day](../plugins/Athenaeum.BookOfTheDay)** was written for
-that: 90 lines of C#, 60 of JavaScript, every one of them explained. It picks a book from your shelves each day, with a
-button, a page and a badge.
+Two ways to start:
+
+- **[The blank plugin](../templates/BlankPlugin)**: every function there is, empty, with a line that says what it does and an example. It
+  comes with a small tool that gives it its name, packs it and writes the list that servers read. Download
+  [Athenaeum-plugin-template.zip](https://github.com/Synthmania89/Athenaeum-server/releases/latest/download/Athenaeum-plugin-template.zip).
+- **[Book of the Day](../plugins/Athenaeum.BookOfTheDay)**, one that works, to read or to copy: 90 lines of C#, 60 of JavaScript, every
+  one of them explained. It picks a book from your shelves each day, with a button, a page and a badge.
 
 <img src="images/plugin-example.webp" alt="The page of the Book of the Day plugin">
 
@@ -16,11 +20,49 @@ button, a page and a badge.
 - [In the interface](#in-the-interface)
 - [A source of metadata](#a-source-of-metadata)
 - [Give it to others](#give-it-to-others)
+- [Add a plugin made by somebody else](#add-a-plugin-made-by-somebody-else)
+- [It does not show up, or it is refused](#it-does-not-show-up-or-it-is-refused)
 - [Good manners](#good-manners)
 
 ## Your first plugin, in ten minutes
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), Git, and an Athenaeum Server to try it on.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), and an Athenaeum Server to try it on. The commands are the same on
+Windows, Linux and a Mac.
+
+**1. Take the blank plugin.** Unzip
+[Athenaeum-plugin-template.zip](https://github.com/Synthmania89/Athenaeum-server/releases/latest/download/Athenaeum-plugin-template.zip),
+and open a terminal in its folder `my-plugin`.
+
+**2. Give it its name.** This makes its id too, for life, and puts both everywhere they belong:
+
+```sh
+dotnet run --file make.cs name "Moon Phase" "Your name"
+```
+
+**3. Pack it.**
+
+```sh
+dotnet run --file make.cs pack
+```
+
+**4. Try it.** The zip is in `dist`. In Athenaeum: **Administration › Plugins › Install a .zip**, then **Restart**. Your plugin is
+in the side menu, and says *It works.*
+
+**5. Fill it in.** Open `web/moon-phase.js` and find `badges`:
+
+```js
+/** Small marks on a cover. For example: [{ pos: 'tr', text: 'NEW', tint: '#c2410c' }]; pos is tl, tr, bl or br. */
+function badges(card) { return [] }
+```
+
+Make it `return [{ pos: 'tr', text: 'MOON', tint: '#4c5fd5' }]`, raise `<Version>` in `MoonPhase.csproj` to 1.0.1, `pack`, install the new
+zip: it takes the place of the old one, and every cover has your badge.
+
+Ready to share it? [Give it to others](#give-it-to-others).
+
+### Or copy one that works
+
+You need Git too.
 
 **1. Copy the example.** In PowerShell on Windows, or in a terminal on Linux:
 
@@ -60,6 +102,7 @@ My.Plugin/
   logo.webp             its square picture, 320 x 320 (.png and .jpg work too)
   MyPlugin.cs           the server's half
   web/my-plugin.js      the browser's half, if it shows something
+  make.cs               in the blank plugin: the tool that names, packs and checks. It is not part of the plugin
 ```
 
 The heart of it is one class:
@@ -305,13 +348,45 @@ shown under the picture, and `Kind` can be a `Banner`, a `Poster`, an `Audiobook
 
 **A file.** Send the zip, that is enough.
 
-**A repository**, so that people get updates. It is a JSON file somewhere on the web, a `manifest.json`. `deploy/build-plugins.sh <address>` writes it for you, as `dist/manifest.json`:
+**A repository**, so that people find it in their catalogue and get the updates. It is a `manifest.json` somewhere on the web: the list of your
+plugins, with the address of each zip and its **SHA-256**, a number that only that zip has. The server downloads the zip, works
+out the number again, and refuses it when the two are not the same.
+
+### With the blank plugin
+
+**1. Pack it for its address.** Make a project on GitHub, and give its address once. It is kept in `plugin.json`:
+
+```sh
+dotnet run --file make.cs pack https://github.com/you/moon-phase
+```
+
+`dist` now has `MoonPhase-1.0.0.zip`, `manifest.json` with the right SHA-256, and the picture. Not on GitHub? Give the address of
+the folder where the files will be.
+
+**2. Publish.** On GitHub: **Releases › Draft a new release**, tag `v1.0.0`, drop in those three files, **Publish release**. The tag must be
+the version, with a `v` in front.
+
+**3. Check.** This reads what you published as a server does, and says what is wrong:
+
+```sh
+dotnet run --file make.cs check https://github.com/you/moon-phase
+```
+
+**4. Tell people.** Give them `https://github.com/you/moon-phase`.
+
+**A new version**: raise `<Version>`, write what is new in `changelog`, `pack`, and make a new release with the new tag. Three things go together and
+come from the same `pack`: the **version**, the **zip** and the **manifest.json**. A new zip with the old `manifest.json` is an update that no server sees.
+
+### By hand
+
+A `manifest.json` looks like this. It is a list, so it starts with `[`, even for one plugin:
 
 ```json
 [{
   "guid": "d3a0c5e7-41b9-4f6e-8c2d-9b7f15e6a840",
   "name": "Book of the Day",
   "overview": "One book from your shelves, picked each morning.",
+  "description": "One book from your own library, picked each day.",
   "owner": "Synthmania",
   "category": "Example",
   "imageUrl": "https://example.com/Athenaeum.BookOfTheDay.webp",
@@ -320,21 +395,84 @@ shown under the picture, and `Kind` can be a `Banner`, a `Poster`, an `Audiobook
     "targetAbi": "2.0.0",
     "changelog": "First version.",
     "sourceUrl": "https://example.com/Athenaeum.BookOfTheDay-1.1.0.zip",
-    "checksum": "the MD5 of the zip",
+    "sha256": "231057e2641c4e9f4297f9838e7839a2583801071f1f46a89ee47496670a82ab",
     "timestamp": "2026-12-22T00:00:00Z"
   }]
 }]
 ```
 
+| | |
+|---|---|
+| `guid` | the id of the plugin: the same as in its `plugin.json` and in its code |
+| `versions` | the newest **first**. Older ones can stay, for older servers |
+| `version` | the one in the zip |
+| `targetAbi` | the oldest Athenaeum Server that it runs on |
+| `sourceUrl` | the address of the **zip itself**, not of a page about it |
+| `sha256` | the SHA-256 of **that** zip. Capitals or small letters, it does not matter |
+| `checksum` | the MD5, for servers and lists from before `sha256`. You can leave it out |
+| `imageUrl`, `overview`, `description`, `category`, `owner`, `changelog`, `timestamp` | what people see. You can leave them out |
+
+The SHA-256 of a file:
+
+```powershell
+(Get-FileHash .\MoonPhase-1.0.0.zip).Hash        # Windows
+```
+```sh
+sha256sum MoonPhase-1.0.0.zip                    # Linux
+```
+
+Built again, a zip can have another number, even when nothing changed: take the number of the file that you publish.
+
+A GitHub release is a fine place for these files: `https://github.com/<you>/<project>/releases/latest/download/manifest.json` always
+gives the newest one. A `manifest.json` in the main branch of the project works too. Several plugins? Put them in the same list, one after the other.
+
+`SHA256SUMS.txt`, in the releases of this project, is for people who download a file and want to check it themselves. The server does not read
+it: for a plugin, only the `sha256` of the `manifest.json` counts.
+
+In this project, `deploy/build-plugins.sh <address>` builds every plugin and their list, `dist/manifest.json`. They come out in the same
+[releases](../../../releases/latest) as the server and the apps, and every server knows that repository from the start.
+
+## Add a plugin made by somebody else
+
 <img src="images/admin-catalog.webp" alt="The Catalog, with the field to add plugins by link">
 
-People paste its link in **Administration › Plugins › Catalog › Add by link**, and your plugins show up right below. The
-address of your GitHub project is enough, if its latest release or its main branch has a `manifest.json`. A GitHub release
-is a fine place for these files: the address `https://github.com/<you>/<project>/releases/latest/download/manifest.json` always
-gives the newest one. New versions go at the top of `versions`.
+**1.** In **Administration › Plugins › Catalog**, paste a link in *Add by link*, and press **Add**. Any of these:
 
-The plugins of this project come out that way, in the same [releases](../../../releases/latest) as the server and the apps. Every
-server knows that repository from the start.
+| Link | What happens |
+|---|---|
+| `https://…/manifest.json` | the repository is added, and its plugins show up right below |
+| `https://github.com/somebody/their-plugin` | the same: the server looks for a `manifest.json` in the latest release, then in the main branch |
+| `https://…/their-plugin-1.0.0.zip` | the plugin is installed at once, without its repository: add that one too, to get the updates |
+
+**2.** Press **Install** on the card of the plugin, then **Restart** the server.
+
+**3.** When its author publishes a newer version, the card of the plugin has an **Update** button. The server remembers the lists for an hour;
+**Check for updates** reads them right away. It takes the updates of a plugin only from the repository that it came from. The repositories that you added are in the tab **Repositories**, where you
+can take one away.
+
+A plugin runs inside the server, with all its rights: add only those of people that you trust. The SHA-256 proves that the zip is the one that its
+author put in the list, not that the author means well.
+
+Before you add one, you can see whether it is well made, with the tool of the blank plugin:
+
+```sh
+dotnet run --file make.cs check https://github.com/somebody/their-plugin
+```
+
+## It does not show up, or it is refused
+
+| What you see | Why | What to do |
+|---|---|---|
+| The new zip is in the release, and the server still offers the old version | the `manifest.json` is the old one. The server reads only that | publish the `manifest.json` of the same pack too |
+| It is up to date in the release, and the server does not see it yet | it remembers the list for an hour | **Check for updates** |
+| *Wrong checksum: download refused.* | the zip is not the one of the `sha256` | publish the zip and the `manifest.json` of the same pack |
+| *Nothing at this address (404)* | the release is a draft or a pre-release, the project is private, or the file has another name | publish the release, and call the file `manifest.json` |
+| *What is at this address is not a list of plugins.* | the link is a page about the file, or the list does not start with `[` | take the address of the file itself |
+| *Version not found in the repository.* | `sourceUrl` or `version` is missing | fill them in |
+| *This plugin needs a newer version of Athenaeum Server.* | its `targetAbi` is above your server | update the server |
+| *This repository is made for another server* | every `targetAbi` is 10 or more: another program uses the same kind of list | its plugins do not run here |
+| Two cards for one plugin, or an update that makes a second one | the `guid` changed between two versions | keep the same id for life |
+| Installed, but nothing happens | the server was not restarted, or the plugin stopped on an error | restart, then look for its name in the log |
 
 ## Good manners
 

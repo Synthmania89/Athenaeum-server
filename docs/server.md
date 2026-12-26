@@ -370,7 +370,8 @@ page mutes it for that account, and **My profile › Page music** has the volume
 | `src/Athenaeum.Plugins` | what a plugin can use |
 | `web` | the interface (React 19, Vite, TanStack, Tailwind), built into the server's `wwwroot` |
 | `apps` | Android (Kotlin), Windows and Linux (Tauri) |
-| `plugins` | Enhanced, Requests, Discord, Seasons, and Book of the Day, the example |
+| `plugins` | Enhanced, Collections, Requests, Discord, Seasons, and Book of the Day, the example |
+| `templates` | the blank plugin, to start your own from |
 | `deploy` | installers: NSIS and MSI for Windows, `.run` and `.deb` for Linux |
 
 The owl and the letters are drawn by `deploy/tools/logo` : one picture per theme, in `web/public/logo`. The owls that people pick as their picture come from `avatars.js`
@@ -383,7 +384,7 @@ cd web && npm ci && npm run build && cd ..
 dotnet run --project src/AthenaeumServer          # http://localhost:8100
 
 deploy/build-installers.sh                        # every installer, into dist/ (Linux: nsis, msitools, wixl, python3)
-deploy/build-plugins.sh                           # the plugins' zips, into dist/
+deploy/build-plugins.sh                           # the plugins' zips and the blank plugin, into dist/
 apps/desktop/build.sh                             # the Windows and Linux apps
 ```
 
