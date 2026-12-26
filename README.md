@@ -559,7 +559,7 @@ On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
 
 ```mermaid
 flowchart LR
-  F["Your folders<br>books, comics, manga, audiobooks"] -->|scan, then watch| S
+  F["Your folders<br>books, comics, manga, audiobooks, podcasts"] -->|scan, then watch| S
   M["46 online sources"] -->|covers, summaries| S
   P["Plugins"] --- S
   S["Athenaeum Server"] --> D[("Library<br>one SQLite file")]
