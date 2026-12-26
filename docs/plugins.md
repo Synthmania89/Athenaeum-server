@@ -15,6 +15,7 @@ Two ways to start:
 
 - [Your first plugin, in ten minutes](#your-first-plugin-in-ten-minutes)
 - [What is in it](#what-is-in-it)
+- [Its logo](#its-logo)
 - [Identity and versions](#identity-and-versions)
 - [In the server](#in-the-server)
 - [In the interface](#in-the-interface)
@@ -58,7 +59,7 @@ function badges(card) { return [] }
 Make it `return [{ pos: 'tr', text: 'MOON', tint: '#4c5fd5' }]`, raise `<Version>` in `MoonPhase.csproj` to 1.0.1, `pack`, install the new
 zip: it takes the place of the old one, and every cover has your badge.
 
-Ready to share it? [Give it to others](#give-it-to-others).
+Then give it [its logo](#its-logo). Ready to share it? [Give it to others](#give-it-to-others).
 
 ### Or copy one that works
 
@@ -148,6 +149,27 @@ A.pages.register('today', { title: 'Book of the Day', icon: SUN, render: async e
 
 The whole of it: [BookOfTheDayPlugin.cs](../plugins/Athenaeum.BookOfTheDay/BookOfTheDayPlugin.cs) and
 [book-of-the-day.js](../plugins/Athenaeum.BookOfTheDay/web/book-of-the-day.js).
+
+## Its logo
+
+<img src="images/guide-logos.webp" alt="The logos of our six plugins: an owl in stained glass, a gold frame, and a small sign">
+
+The logo is what people see in the catalogue and on the card of your plugin. **The logo maker** draws one like ours, in a minute. It is a page
+that you open in your browser: nothing to install, no Internet needed, and nothing leaves it.
+
+<img src="images/guide-maker.webp" width="760" alt="The logo maker: a large preview, thirty-two owls, the colours of the glass and the signs">
+
+**Get it**: open [logo-maker.html](../artwork/logo-maker.html), press the button **Download raw file** (the arrow, at the top right of the file), then open
+what you downloaded with a double click. If you have a copy of this project, it is there already: `artwork/logo-maker.html`.
+
+1. **The owl**: one of the thirty-two, or **Use a mascot of mine** for a picture with a transparent background.
+2. **The glass**: a colour that no other plugin has. *Cut the glass otherwise* changes the pattern.
+3. **The sign**: what your plugin does. Another one: on [lucide.dev](https://lucide.dev), **Copy SVG**, and paste it.
+4. **Look at the small ones**: the sign must still be readable.
+5. **Download logo.webp**, and put it next to `plugin.json`, in place of the one that is there. `pack` puts it in the zip.
+
+Rather a fox than an owl? [Logos and mascots](maintaining.md#logos-and-mascots) has our colours, and a text to give to an AI that makes pictures, so that yours
+is one of the family. Please, no known character, no brand, and nobody else's picture.
 
 ## Identity and versions
 
