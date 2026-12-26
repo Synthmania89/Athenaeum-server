@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, ImagePlus, Maximize, MonitorSmartphone, RectangleVertical, Settings2 } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, ImagePlus, Maximize, Minus, MonitorSmartphone, Plus, RectangleVertical, Settings2, X } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { itemLabel, pageUrl, type ItemDetail } from '../api'
 import { useMe } from '../auth'
 import { PageAsPicture } from '../components/BookPictures'
@@ -15,6 +15,7 @@ import { setReader } from '../ext'
 import { Owl } from '../components/Logo'
 import { offlineState } from '../offline'
 import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
+import { useZoom, type Zoom } from './zoom'
 
 const EpubReader = lazy(() => import('./EpubReader'))
 
@@ -111,6 +112,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const reading = choice?.way ?? auto
   const mode = reading === 'vertical' ? 'strip' : 'paged'
   const dir = reading === 'rtl' ? 'rtl' : 'ltr'
+  const zoom = useZoom(mode)
   const [fit, setFit] = useState<Fit>('height')
   const [stripWidth, setStripWidth] = useState(() => Math.min(100, Math.max(30, Number(pref<string>('ath.reader.strip.width', '100')) || 100)))
   const [spreadMode, setSpreadMode] = useState<Spread>('single')
@@ -121,6 +123,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const [jump, setJump] = useState<{ page: number } | null>(null)
   const [ui, setUi] = useState(true)
   const [settings, setSettings] = useState(false)
+  useEffect(() => { zoom.look.moved = () => setUi(false); return () => { zoom.look.moved = () => {} } }, [zoom.look])
   // An administrator can make a cover or a backdrop of the page on screen.
   const me = useMe()
   const qc = useQueryClient()
@@ -177,6 +180,8 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const spreadIndex = Math.max(0, spreads.findIndex(sp => sp.includes(page)))
   const shown = spreads[spreadIndex] ?? [page]
   const lastShown = shown[shown.length - 1]
+  // The next page keeps the zoom, and starts at its first corner.
+  useLayoutEffect(() => { if (mode === 'paged') zoom.look.turned(dir) }, [shown[0], mode, dir, fit, double, zoom.look])
   const width = useMemo(() => pageWidth(fit, double, mode === 'strip' ? 9 * stripWidth : null), [fit, double, mode, stripWidth])
   const url = useCallback((n: number) => (item ? pageUrl(item.card.id, n, item.version, width) : ''), [item, width])
 
@@ -248,6 +253,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
       const fwd = dir === 'ltr' ? 'ArrowRight' : 'ArrowLeft', bwd = dir === 'ltr' ? 'ArrowLeft' : 'ArrowRight'
       if (e.key === fwd || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(1) }
       if (e.key === bwd || e.key === 'PageUp') { e.preventDefault(); go(-1) }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const b = zoom.box.current; b?.scrollBy({ top: b.clientHeight * (e.key === 'ArrowDown' ? 0.35 : -0.35), behavior: 'smooth' }) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -266,20 +272,23 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
     <>
     <div dir="ltr" className="fixed inset-x-0 top-0 z-50 select-none bg-black text-white" style={{ bottom: 'var(--reader-audio, 0px)' }}>
       {mode === 'paged' ? (
-        <div className={`absolute inset-0 flex items-center justify-center overflow-auto ${dir === 'rtl' ? 'flex-row-reverse' : ''}`} onClick={tap}>
-          {shown.map(n => (
-            <Page key={url(n)} src={url(n)} alt={t('Page {n}', { n: n + 1 })}
-              onLoad={im => { measured(n, im.naturalWidth, im.naturalHeight); setHere(h => [...h.slice(-7), url(n)]); if (im.naturalWidth > im.naturalHeight * 1.1 && !wide.has(n)) setWide(w => new Set(w).add(n)) }}
-              className={fit === 'height' ? `max-h-full object-contain ${shown.length > 1 ? 'max-w-[50%]' : 'max-w-full'}`
-                : fit === 'width' ? (shown.length > 1 ? 'w-1/2' : 'w-full') : 'max-w-none'} />
-          ))}
+        <div ref={zoom.box} className="reader-box absolute inset-0 overflow-auto" onClick={tap}>
+          {/* It grows with a page larger than the window: a page centred in the window itself would lose its top and its left side. */}
+          <div ref={zoom.stage} className={`relative flex origin-top-left items-center justify-center ${fit === 'height' ? 'h-full w-full' : fit === 'width' ? 'min-h-full w-full' : 'min-h-full w-max min-w-full'} ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+            {shown.map(n => (
+              <Page key={url(n)} src={url(n)} alt={t('Page {n}', { n: n + 1 })}
+                onLoad={im => { zoom.look.arrived(); measured(n, im.naturalWidth, im.naturalHeight); setHere(h => [...h.slice(-7), url(n)]); if (im.naturalWidth > im.naturalHeight * 1.1 && !wide.has(n)) setWide(w => new Set(w).add(n)) }}
+                className={fit === 'height' ? `max-h-full object-contain ${shown.length > 1 ? 'max-w-[50%]' : 'max-w-full'}`
+                  : fit === 'width' ? (shown.length > 1 ? 'w-1/2' : 'w-full') : 'max-w-none shrink-0'} />
+            ))}
+          </div>
         </div>
       ) : (
-        <Strip count={count} url={url} width={stripWidth} start={page} inside={insideOf(item, page)} jump={jump} onPlace={scrolled} onTap={() => setUi(v => !v)}
+        <Strip zoom={zoom} count={count} url={url} width={stripWidth} start={page} inside={insideOf(item, page)} jump={jump} onPlace={scrolled} onTap={() => setUi(v => !v)}
           next={item.nextId ? () => void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true }) : undefined} back={back} name={itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone })} />
       )}
 
-      <div className={`absolute inset-x-0 top-0 flex items-center gap-3 bg-gradient-to-b from-black/85 to-transparent px-4 pb-8 pt-3 transition-opacity ${ui ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      <div className={`absolute inset-x-0 top-0 flex items-center gap-3 bg-gradient-to-b from-black/85 to-transparent px-4 pb-8 pt-3 pointer-events-none transition-opacity ${ui ? 'opacity-100 [&>button]:pointer-events-auto' : 'opacity-0'}`}>
         <button className="btn btn-icon hover:bg-white/10" onClick={back} title={t('Retour')}><ArrowLeft /></button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{item.seriesName}</div>
@@ -290,6 +299,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
         <button className="btn btn-icon hover:bg-white/10" onClick={() => setSettings(v => !v)} title={t('Réglages')}><Settings2 size={20} /></button>
       </div>
 
+      <ZoomPill zoom={zoom} />
       {settings && ui && (
         <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-4 top-16 max-h-[80vh] w-72 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm shadow-2xl">
           <div>
@@ -327,6 +337,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
             </>
           )}
           {mode === 'paged' && <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />}
+          <ZoomChoice zoom={zoom} />
           {mode === 'paged' && <SoundToggle />}
           {me.isAdmin && (mode === 'paged' ? shown : [page]).map((n, _, all) => (
             <button key={n} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-white/10" onClick={() => { setSettings(false); setTaken(n) }}><ImagePlus size={16} className="shrink-0" />{all.length > 1 ? t('Prendre la page {n} comme image', { n: n + 1 }) : t('Prendre cette page comme image')}</button>
@@ -341,7 +352,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
       )}
       {said && <Toast text={said} />}
 
-      <div className={`absolute inset-x-0 bottom-0 flex items-center gap-3 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-10 transition-opacity ${ui ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      <div className={`absolute inset-x-0 bottom-0 flex items-center gap-3 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-10 pointer-events-none transition-opacity ${ui ? 'opacity-100 [&>button]:pointer-events-auto [&>input]:pointer-events-auto' : 'opacity-0'}`}>
         <button className="btn btn-icon hover:bg-white/10" disabled={dir === 'ltr' ? !item.prevId : !item.nextId}
           onClick={() => { const t = dir === 'ltr' ? item.prevId : item.nextId; if (t) void navigate({ to: '/read/$id', params: { id: String(t) }, replace: true }) }}
           title={dir === 'ltr' ? t('Tome précédent') : t('Tome suivant')}><ChevronLeft /></button>
@@ -407,11 +418,12 @@ function insideOf(item: ItemDetail, page: number) {
  * One long strip for manhwa and webtoons: the pictures follow each other without a gap, and load as they come near the screen.
  * The place is the picture in the middle of the screen, and how far into it: one picture can be ten screens tall.
  */
-function Strip({ count, url, width, start, inside, jump, onPlace, onTap, next, back, name }: {
-  count: number; url: (n: number) => string; width: number; start: number; inside: number; jump: { page: number } | null
+function Strip({ zoom, count, url, width, start, inside, jump, onPlace, onTap, next, back, name }: {
+  zoom: Zoom; count: number; url: (n: number) => string; width: number; start: number; inside: number; jump: { page: number } | null
   onPlace: (page: number, inside: number, end: boolean) => void; onTap: () => void; next?: () => void; back: () => void; name: string
 }) {
-  const box = useRef<HTMLDivElement>(null)
+  const { box, stage } = zoom
+  const z = () => zoom.look.z
   // Where to go once the picture is there: before that, its height is not known.
   const goal = useRef<{ page: number; inside: number } | null>({ page: start, inside })
   const hold = useRef(true)
@@ -422,7 +434,7 @@ function Strip({ count, url, width, start, inside, jump, onPlace, onTap, next, b
     if (!root || !g) return
     const el = root.querySelector<HTMLImageElement>(`[data-page="${g.page}"]`)
     if (!el) return
-    root.scrollTop = Math.max(0, el.offsetTop + (g.inside > 0 ? el.offsetHeight * g.inside - root.clientHeight / 2 : 0))
+    root.scrollTop = Math.max(0, z() * (el.offsetTop + (g.inside > 0 ? el.offsetHeight * g.inside : 0)) - (g.inside > 0 ? root.clientHeight / 2 : 0))
     if (el.complete && el.naturalHeight > 0) requestAnimationFrame(() => { goal.current = null; hold.current = false })
   }, [])
   useEffect(() => { box.current?.focus({ preventScroll: true }); settle() }, [settle])
@@ -436,7 +448,7 @@ function Strip({ count, url, width, start, inside, jump, onPlace, onTap, next, b
       waiting.current = false
       const root = box.current
       if (!root || goal.current || hold.current) return
-      const middle = root.scrollTop + root.clientHeight / 2
+      const middle = (root.scrollTop + root.clientHeight / 2) / z()
       const list = pages()
       // The first picture that ends below the middle of the screen.
       let a = 0, b = list.length - 1
@@ -444,7 +456,7 @@ function Strip({ count, url, width, start, inside, jump, onPlace, onTap, next, b
       const el = list[a]
       if (!el) return
       const last = list[list.length - 1]
-      const end = last.complete && last.naturalHeight > 0 && root.scrollTop + root.clientHeight >= last.offsetTop + last.offsetHeight - 8
+      const end = last.complete && last.naturalHeight > 0 && (root.scrollTop + root.clientHeight) / z() >= last.offsetTop + last.offsetHeight - 8
       onPlace(a, Math.min(0.99, Math.max(0, (middle - el.offsetTop) / Math.max(1, el.offsetHeight))), end)
     })
   }
@@ -463,7 +475,8 @@ function Strip({ count, url, width, start, inside, jump, onPlace, onTap, next, b
   const free = () => { goal.current = null; hold.current = false }
 
   return (
-    <div ref={box} tabIndex={-1} className="absolute inset-0 overflow-y-auto outline-none" onClick={onTap} onScroll={look} onWheel={free} onTouchMove={free} onPointerDown={free}>
+    <div ref={box} tabIndex={-1} className="reader-box absolute inset-0 overflow-auto outline-none" onClick={onTap} onScroll={look} onWheel={free} onTouchMove={free} onPointerDown={free}>
+      <div ref={stage} className="relative origin-top-left">
       <div className="mx-auto" style={{ maxWidth: `${9 * width}px` }}>
         {Array.from({ length: count }, (_, n) => (
           <img key={n} data-page={n} src={url(n)} loading={n === start ? 'eager' : 'lazy'} fetchPriority={n === start ? 'high' : 'auto'} alt="" className="strip-wait block min-h-[70vh] w-full" draggable={false}
@@ -475,7 +488,32 @@ function Strip({ count, url, width, start, inside, jump, onPlace, onTap, next, b
           {next ? <button className="btn btn-primary" onClick={next}>{t('Continuer avec la suite')}<ArrowRight size={17} className="rtl:rotate-180" /></button> : <button className="btn btn-ghost" onClick={back}>{t('Retour')}</button>}
         </div>
       </div>
+      </div>
     </div>
+  )
+}
+
+/** How close the page is: closer, farther, and how to do it without the buttons. */
+function ZoomChoice({ zoom: { level, look } }: { zoom: Zoom }) {
+  return (
+    <div>
+      <div className="label">{t('Zoom')}</div>
+      <div className="flex items-center gap-2">
+        <button className="btn btn-ghost btn-icon h-8 w-8" disabled={level <= 1} onClick={() => look.by(0.8)} aria-label={t('Voir de plus loin')}><Minus size={15} /></button>
+        <button className="flex-1 text-center tabular-nums" onClick={look.reset} title={t('Revenir à la page entière')}>{Math.round(level * 100)} %</button>
+        <button className="btn btn-ghost btn-icon h-8 w-8" onClick={() => look.by(1.25)} aria-label={t('Voir de plus près')}><Plus size={15} /></button>
+      </div>
+      <p className="mt-2 px-1 text-xs leading-relaxed text-white/65">{t('Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.')}</p>
+    </div>
+  )
+}
+
+/** While the page is seen closely: how much, and the way back. */
+export function ZoomPill({ zoom: { level, look } }: { zoom: Zoom }) {
+  if (level <= 1) return null
+  return (
+    <button className="absolute bottom-16 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-xs font-semibold tabular-nums text-white shadow-lg backdrop-blur"
+      onClick={look.reset} title={t('Revenir à la page entière')}>{Math.round(level * 100)} %<X size={14} /></button>
   )
 }
 

@@ -1494,5 +1494,9 @@ const es: Record<string, string> = {
   'admins': 'Administradores',
   'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Quién está aquí y qué lee o escucha, una campana para las novedades de las series que sigues. 83 temas más (suaves, claros, oscuros, vivos, de varios colores), insignias en los pósteres (formato, géneros, idioma, nota, novedad), atajos de teclado, botón Al azar, contenido oculto, marcadores, opiniones, temporizador de sueño y enlaces externos.',
   'Cloche des nouveautés dans le menu du haut': 'Campana de novedades en el menú superior',
+  'Voir de plus près': 'Más cerca',
+  'Voir de plus loin': 'Más lejos',
+  'Revenir à la page entière': 'Volver a la página entera',
+  'Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.': 'Con dos dedos, o Ctrl y la rueda. Después arrastre la página en cualquier dirección.',
 }
 export default es

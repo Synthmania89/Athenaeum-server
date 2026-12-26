@@ -1,5 +1,21 @@
 # Changes
 
+## 2.8.3
+
+A small update for the readers: look at a page as closely as you like, and move it around.
+
+**New, for comics, manga, manhwa, PDF and EPUB**
+- **Zoom**: two fingers on a phone or a tablet; Ctrl and the wheel, or the keys + and -, on a computer. A double click in the middle of a comic
+  page works too, and the settings of the reader have the two buttons.
+- **Drag the page in any direction**, with a finger or with the mouse, up to its very edges. The bars go out of the way.
+- What you look at is asked for again at the right size, so the small print of a comic is sharp.
+- The next page keeps the zoom and starts at its first corner. The small button with the percentage goes back to the whole page.
+
+**Fixed**
+- A page larger than the window, with the fit *Width* or *Original*, lost its top or its left side: there was no way to reach it.
+- The mouse could not move a page, nor a long strip.
+- A new page started in the middle when the one before it had been scrolled.
+
 ## 2.8.2
 
 A second security update, after reading everything once more. We recommend it to everybody.

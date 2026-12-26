@@ -1485,5 +1485,9 @@ const en: Record<string, string> = {
   'admins': 'Administrators',
   'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Who is here and what they read or listen to, a bell for what is new in the series you follow. 83 more themes (soft, light, dark, vivid, of several colours), badges on the posters (format, genres, language, rating, new), keyboard shortcuts, Random button, hidden content, bookmarks, reviews, sleep timer and external links.',
   'Cloche des nouveautés dans le menu du haut': 'Bell for what is new, in the top menu',
+  'Voir de plus près': 'Closer',
+  'Voir de plus loin': 'Farther',
+  'Revenir à la page entière': 'Back to the whole page',
+  'Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.': 'With two fingers, or Ctrl and the wheel. Then drag the page in any direction.',
 }
 export default en

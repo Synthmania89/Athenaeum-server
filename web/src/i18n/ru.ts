@@ -1494,5 +1494,9 @@ const ru: Record<string, string> = {
   'admins': 'Администраторы',
   'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Кто сейчас здесь и что читает или слушает, колокольчик для новинок в сериях, за которыми вы следите. Ещё 83 темы (мягкие, светлые, тёмные, яркие, многоцветные), значки на постерах (формат, жанры, язык, оценка, новизна), горячие клавиши, кнопка «Случайно», скрытое содержимое, закладки, отзывы, таймер сна и внешние ссылки.',
   'Cloche des nouveautés dans le menu du haut': 'Колокольчик новинок в верхнем меню',
+  'Voir de plus près': 'Ближе',
+  'Voir de plus loin': 'Дальше',
+  'Revenir à la page entière': 'Вернуться ко всей странице',
+  'Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.': 'Двумя пальцами или Ctrl и колёсиком. Затем двигайте страницу в любую сторону.',
 }
 export default ru

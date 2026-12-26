@@ -1494,5 +1494,9 @@ const de: Record<string, string> = {
   'admins': 'Administratoren',
   'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'Wer da ist und was gelesen oder gehört wird, eine Glocke für Neues in gefolgten Reihen. 83 weitere Themen (sanft, hell, dunkel, kräftig, mehrfarbig), Plaketten auf den Postern (Format, Genres, Sprache, Bewertung, Neues), Tastenkürzel, Zufallsschaltfläche, ausgeblendete Inhalte, Lesezeichen, Rezensionen, Schlaftimer und externe Links.',
   'Cloche des nouveautés dans le menu du haut': 'Glocke für Neues im oberen Menü',
+  'Voir de plus près': 'Näher',
+  'Voir de plus loin': 'Weiter weg',
+  'Revenir à la page entière': 'Zurück zur ganzen Seite',
+  'Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.': 'Mit zwei Fingern oder Strg und Mausrad. Danach lässt sich die Seite in alle Richtungen ziehen.',
 }
 export default de

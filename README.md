@@ -112,6 +112,7 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 - **Your place is kept**, down to the line, and follows you from one device to the next.
 - **Quick, even from far away.** A book opens at your chapter without waiting for the rest of it, and a page comes at the size of
   your screen, the next ones ready behind it.
+- **Look closely**: zoom with two fingers, or with Ctrl and the wheel, then drag the page in any direction. It stays sharp.
 - **Right to left** for manga, and for books in Arabic and Hebrew.
 - Even the sound of a page being turned, if you like it. It is real paper.
 

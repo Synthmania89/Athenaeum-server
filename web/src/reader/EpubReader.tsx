@@ -19,7 +19,8 @@ import { isRtl, t } from '../i18n'
 import { playPageTurn } from './pageSound'
 import { setReader } from '../ext'
 import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
-import { SoundToggle, typingOrDialog, useLeaveReader } from './Reader'
+import { SoundToggle, typingOrDialog, useLeaveReader, ZoomPill } from './Reader'
+import { useZoom } from './zoom'
 import type { Mark } from './sync'
 
 type Spread = 'single' | 'double' | 'auto'
@@ -134,6 +135,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   /** Books in Arabic or Hebrew, and some Japanese ones, turn the other way. */
   const [rtlBook, setRtlBook] = useState(false)
   const back = useRef(false)
+  const zoom = useZoom('text', false)
+  const { look } = zoom
 
   const close = useLeaveReader(item.card.seriesId)
   const go = useCallback((target: string | undefined) => { turned.current = true; return rendition.current?.display(target) }, [])
@@ -147,9 +150,10 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     }
     playPageTurn(back.current ? 1 : -1)
     turned.current = true
+    look.turned(back.current ? 'rtl' : 'ltr')
     void r.next()
-  }, [item.nextId, navigate])
-  const prev = useCallback(() => { const r = rendition.current; if (!r) return; playPageTurn(back.current ? -1 : 1); turned.current = true; void r.prev() }, [])
+  }, [item.nextId, navigate, look])
+  const prev = useCallback(() => { const r = rendition.current; if (!r) return; playPageTurn(back.current ? -1 : 1); turned.current = true; look.turned(back.current ? 'rtl' : 'ltr'); void r.prev() }, [look])
 
   // Open the book once.
   useEffect(() => {
@@ -200,12 +204,15 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
         locator: anchor.current ?? loc.start.cfi, percent: place.current.percent, chapter: inside.current || null })
     })
     r.hooks.content.register((c: Contents) => dress(c.document, worn.current))
+    r.hooks.content.register((c: Contents) => look.within(c.document))
     // Links inside the text (notes, table of contents pages) are page turns too.
     r.hooks.content.register((c: Contents) => { (c as unknown as { on: (e: string, f: () => void) => void }).on('linkClicked', () => { turned.current = true }) })
     // Taps in the middle of the page show or hide the bars; swipes turn the page.
     let touchX = 0
     r.on('touchstart', (e: TouchEvent) => { touchX = e.changedTouches[0]?.clientX ?? 0 })
     r.on('touchend', (e: TouchEvent) => {
+      // Seen closely, the finger moves the page; the arrows below turn it.
+      if (look.busy()) return
       const dx = (e.changedTouches[0]?.clientX ?? 0) - touchX
       if (Math.abs(dx) > 50) { if (dx < 0 !== back.current) next(); else prev() }
     })
@@ -393,14 +400,19 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     <>
     <div dir="ltr" className="fixed inset-x-0 top-0 z-50 select-none" style={{ background: c.bg, color: c.fg, bottom: 'var(--reader-audio, 0px)' }}>
       {/* One page keeps a readable line length; two pages use the width. */}
-      <div className={`absolute inset-x-0 bottom-12 top-12 mx-auto px-2 sm:px-10 ${spread === 'single' ? 'max-w-[880px]' : 'max-w-[1400px]'}`}>
-        {/* Measured by the layout, so without padding: it would push the text off to the right. */}
-        <div ref={host} className="h-full w-full overflow-hidden" />
+      <div ref={zoom.box} className="reader-box absolute inset-x-0 bottom-12 top-12 overflow-auto">
+        <div ref={zoom.stage} className="relative h-full w-full origin-top-left">
+          <div className={`mx-auto h-full px-2 sm:px-10 ${spread === 'single' ? 'max-w-[880px]' : 'max-w-[1400px]'}`}>
+            {/* Measured by the layout, so without padding: it would push the text off to the right. */}
+            <div ref={host} className="h-full w-full overflow-hidden" />
+          </div>
+        </div>
       </div>
       {/* Edge zones turn the page; the middle is left to the text (selection, links). */}
-      <button aria-label={t(rtlBook ? 'Page suivante' : 'Page précédente')} className="absolute bottom-12 left-0 top-12 z-10 w-[12%] cursor-w-resize" onClick={rtlBook ? next : prev} />
-      <button aria-label={t(rtlBook ? 'Page précédente' : 'Page suivante')} className="absolute bottom-12 right-0 top-12 z-10 w-[12%] cursor-e-resize" onClick={rtlBook ? prev : next} />
+      <button aria-label={t(rtlBook ? 'Page suivante' : 'Page précédente')} className={`absolute bottom-12 left-0 top-12 z-10 w-[12%] cursor-w-resize ${zoom.level > 1 ? 'hidden' : ''}`} onClick={rtlBook ? next : prev} />
+      <button aria-label={t(rtlBook ? 'Page précédente' : 'Page suivante')} className={`absolute bottom-12 right-0 top-12 z-10 w-[12%] cursor-e-resize ${zoom.level > 1 ? 'hidden' : ''}`} onClick={rtlBook ? prev : next} />
 
+      <ZoomPill zoom={zoom} />
       {!ready && !error && <div className="absolute inset-0 grid place-items-center text-sm"><span className="flex items-center gap-3 opacity-60"><span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />{t('Ouverture du livre…')}</span></div>}
       {error && (
         <div className="absolute inset-0 z-10 grid place-items-center p-6 text-center">

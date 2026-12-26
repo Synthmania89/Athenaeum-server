@@ -1494,5 +1494,9 @@ const ar: Record<string, string> = {
   'admins': 'المديرون',
   'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': 'من هنا الآن وماذا يقرأ أو يسمع، وجرس لجديد السلاسل التي تتابعها. 83 سمة إضافية (ناعمة، فاتحة، داكنة، زاهية، متعددة الألوان)، شارات على الملصقات (الصيغة والأنواع واللغة والتقييم والجديد)، واختصارات لوحة المفاتيح، وزر «عشوائي»، ومحتوى مخفي، وإشارات مرجعية، ومراجعات، ومؤقت نوم، وروابط خارجية.',
   'Cloche des nouveautés dans le menu du haut': 'جرس الجديد في القائمة العلوية',
+  'Voir de plus près': 'تقريب',
+  'Voir de plus loin': 'إبعاد',
+  'Revenir à la page entière': 'العودة إلى الصفحة كاملة',
+  'Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.': 'بإصبعين، أو بمفتاح Ctrl والعجلة. ثم اسحب الصفحة في أي اتجاه.',
 }
 export default ar

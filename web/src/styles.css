@@ -118,6 +118,10 @@ img { user-select: none; -webkit-user-drag: none; }
 .no-cover { position: absolute; inset: 0; container-type: inline-size; display: grid; place-items: center; background: linear-gradient(90deg, rgba(0,0,0,.38) 0 5%, rgba(255,255,255,.07) 5% 6.5%, transparent 6.5%), color-mix(in srgb, var(--accent) 26%, var(--bg)); }
 .no-cover span { max-width: 78%; margin-left: 5%; text-align: center; font-weight: 700; font-size: clamp(.7rem, 10cqi, 2rem); line-height: 1.2; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 @container (max-width: 80px) { .no-cover span { display: none; } }
+/* The window of the readers: two fingers zoom the page (reader/zoom.ts), one finger moves it. */
+.reader-box { touch-action: pan-x pan-y; overscroll-behavior: contain; scrollbar-width: none; }
+.reader-box::-webkit-scrollbar { display: none; }
+
 /* Horizontal rows: no scrollbar, snap to cards. */
 .row-scroll { display: flex; gap: 1.1rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: .25rem; }
 .row-scroll::-webkit-scrollbar { display: none; }

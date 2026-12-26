@@ -1494,5 +1494,9 @@ const ja: Record<string, string> = {
   'admins': '管理者',
   'Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.': '今いる人と読んでいる・聴いているもの、フォロー中のシリーズの新着を知らせるベル。83種類の追加テーマ（やわらか、明るい、暗い、鮮やか、多色）、ポスターのバッジ（形式、ジャンル、言語、評価、新着）、キーボードショートカット、ランダムボタン、非表示の作品、しおり、レビュー、スリープタイマー、外部リンク。',
   'Cloche des nouveautés dans le menu du haut': '上のメニューに新着のベルを表示',
+  'Voir de plus près': '拡大',
+  'Voir de plus loin': '縮小',
+  'Revenir à la page entière': 'ページ全体に戻す',
+  'Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.': '2本の指、または Ctrl とホイールで。そのあとページを好きな方向にドラッグできます。',
 }
 export default ja
