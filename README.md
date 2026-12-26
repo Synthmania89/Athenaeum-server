@@ -394,7 +394,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 46 sources of covers, summaries, genres, portraits and banners. |
 | <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Who is here and what they read, a bell for what is new in the series that you follow, 83 more themes. Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Collections/logo.webp" width="84" alt=""> | **[Collections](plugins/Athenaeum.Collections)**<br>`Athenaeum.Collections-….zip` | Books, audiobooks, comics and manga of every library on one page, each saga in its section, with a cover, a banner and its years. It can fill itself. Podcasts have collections of their own. |
-| <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book that is missing. [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr) or Readarr looks for it, the library updates itself when it arrives, and the person who asked is told. |
+| <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book, an audiobook, a comic or a manga that is missing: the library updates itself when it arrives, and the person who asked is told. Follow a catalogue or a web comic like a podcast. Works with [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr), Readarr, Kapowarr, Mylar3, Suwayomi, Uchiyomi and KamiYomu. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
 | <img src="plugins/Athenaeum.Seasons/logo.webp" width="84" alt=""> | **[Seasons](plugins/Athenaeum.Seasons)**<br>`Athenaeum.Seasons-….zip` | Snow that settles on the covers at Christmas, pumpkins, lanterns, petals, confetti: thirty-seven holidays from around the world. No sound, nothing in the readers. Each person picks theirs, and the days around them. |
 | <img src="plugins/Athenaeum.BookOfTheDay/logo.webp" width="84" alt=""> | **[Book of the Day](plugins/Athenaeum.BookOfTheDay)**<br>`Athenaeum.BookOfTheDay-….zip` | One book from your shelves, picked each day. Also the example to start your own plugin from. |
@@ -417,7 +417,13 @@ or [everything it does](plugins/Athenaeum.Collections).
 
 <img src="docs/images/requests.webp" alt="The Requests page, with three books to ask for">
 
-A book is missing? Anybody can ask for it, the administrator says yes, and the person is told when it arrives. [Everything it does](plugins/Athenaeum.Requests).
+A book is missing? Anybody can ask for it, the administrator says yes, and the person is told when it arrives. The free books of
+Project Gutenberg and LibriVox arrive at once. For the others, the application that you already use looks for them, with the sources that you gave it.
+
+<img src="docs/images/requests-subscriptions.webp" alt="The Subscriptions page: two that are followed with what they brought, and three to begin with">
+
+Follow an OPDS catalogue or a web comic like a podcast: what comes out goes to the library by itself. The pictures of a web comic become
+a `.cbz` that the reader opens like any other. [Everything it does](plugins/Athenaeum.Requests).
 
 ### Discord
 
@@ -655,8 +661,8 @@ What is not there yet, so that nothing takes you by surprise:
   Commons (they refused our test machine, which shares its address with many others), and those that want a key: AudiobookDB, TheBookDB,
   TMDB, fanart.tv, Podchaser, and YouTube with its key. Openverse too, which had enough of our test machine. Tell us when a real one frowns.
 - The Discord plugin was tested against a stand-in that imitates Discord, and uses a way that Discord does not document. Tell us how it goes.
-- Requests was tested with a real Shelfarr. Readarr has only been tried against a stand-in that imitates it: tell us how
-  yours behaves.
+- Requests was tested with a real Shelfarr, Kapowarr and Mylar3. Readarr, Suwayomi, Uchiyomi, KamiYomu, and the sites of its free books
+  and web comics, have only been tried against stand-ins that imitate them: tell us how yours behave.
 - Books protected by DRM cannot be opened.
 
 ## More

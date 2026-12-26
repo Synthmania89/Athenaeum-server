@@ -11,6 +11,14 @@ A small update for the readers: look at a page as closely as you like, and move 
 - What you look at is asked for again at the right size, so the small print of a comic is sharp.
 - The next page keeps the zoom and starts at its first corner. The small button with the percentage goes back to the whole page.
 
+**New, with Requests 2.0**
+- **Subscriptions**: follow an OPDS catalogue, an RSS feed or a web comic like a podcast. What comes out goes to the library by itself, and the
+  pictures of a web comic become a `.cbz`. You choose the library, how often to look, and the words that a title must have.
+- **Free books**: a search also finds Project Gutenberg and LibriVox. They arrive at once.
+- **Manga** can be asked for too, next to books, audiobooks and comics.
+- **Kapowarr, Mylar3, Suwayomi, Uchiyomi and KamiYomu** can be connected, next to Shelfarr and Readarr. The series is asked for in Athenaeum,
+  and the application takes care of it with the sources that you gave it.
+
 **Fixed**
 - A page larger than the window, with the fit *Width* or *Original*, lost its top or its left side: there was no way to reach it.
 - The mouse could not move a page, nor a long strip.

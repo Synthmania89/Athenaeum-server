@@ -8,9 +8,9 @@ namespace Athenaeum.Requests;
 /// <summary>What is asked for. Shelfarr calls them "ebook", "audiobook" and "comicbook".</summary>
 public static class Types
 {
-    public const string Ebook = "ebook", Audiobook = "audiobook", Comic = "comicbook";
-    public static readonly string[] All = [Ebook, Audiobook, Comic];
-    public static MediaKind Kind(string type) => type switch { Audiobook => MediaKind.Audiobook, Comic => MediaKind.Comic, _ => MediaKind.Book };
+    public const string Ebook = "ebook", Audiobook = "audiobook", Comic = "comicbook", Manga = "manga";
+    public static readonly string[] All = [Ebook, Audiobook, Comic, Manga];
+    public static MediaKind Kind(string type) => type switch { Audiobook => MediaKind.Audiobook, Comic => MediaKind.Comic, Manga => MediaKind.Manga, _ => MediaKind.Book };
 }
 
 /// <summary>Steps of a request, in the words of the interface.</summary>
@@ -37,7 +37,7 @@ public record BookRequest
     public string? Author { get; init; }
     public int? Year { get; init; }
     public string? Cover { get; init; }
-    /// <summary>"shelfarr", "readarr" or "readarrAudio" (a second Readarr).</summary>
+    /// <summary>"shelfarr", "readarr", "readarrAudio" (a second Readarr), an application of <see cref="LinkStore.Known"/>, or "free".</summary>
     public string Service { get; init; } = "";
     /// <summary>Id of the book at the source (work_id, foreignBookId).</summary>
     public string Work { get; init; } = "";
@@ -45,6 +45,10 @@ public record BookRequest
     public JsonElement? Payload { get; init; }
     /// <summary>Id of the request in Shelfarr, or of the book in Readarr.</summary>
     public int? RemoteId { get; init; }
+    /// <summary>What the applications for comics and manga call the series: not always a number.</summary>
+    public string? RemoteKey { get; init; }
+    /// <summary>The library where the plugin itself puts the book; null: the first of its kind.</summary>
+    public int? Into { get; init; }
     public string Status { get; init; } = Steps.Waiting;
     /// <summary>What the service says when something is wrong.</summary>
     public string? Detail { get; init; }

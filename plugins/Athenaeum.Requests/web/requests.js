@@ -1,5 +1,5 @@
 /*
- * Athenaeum Requests 1.0: the request page (/p/requests/list), "ask for it" under the search results,
+ * Athenaeum Requests: the request page (/p/requests/list), "ask for it" under the search results,
  * and the header button. Runs on window.Athenaeum 1.4; ICONS comes from icons.js.
  */
 'use strict'
@@ -88,8 +88,9 @@ const busy = work => async ev => {
   try { await work() } catch (e) { fail(e) } finally { b.disabled = false }
 }
 const spinner = text => h('div', { class: 'rq-wait', role: 'status' }, h('span', { class: 'rq-spin' }), text)
-const TYPES = { ebook: ['Livre', 'book-text'], audiobook: ['Livre audio', 'headphones'], comicbook: ['BD ou manga', 'layers'] }
-const typeName = t => tr(TYPES[t][0])
+const TYPES = { ebook: ['Livre', 'book-text'], audiobook: ['Livre audio', 'headphones'], comicbook: ['BD ou manga', 'layers'], manga: ['Manga', 'layers'] }
+/** Once an application looks for manga, "comic" means only comics. */
+const typeName = t => tr(t === 'comicbook' && state?.types.includes('manga') ? 'BD' : TYPES[t][0])
 const STATUS = {
   waiting: ['Attend un administrateur', 'hourglass', 'warn'], searching: ['Recherche en cours', 'search', ''], notfound: ['Pas encore trouvé, la recherche continue', 'clock', ''],
   attention: ['À vérifier', 'triangle-alert', 'warn'], downloading: ['Téléchargement', 'download', 'on'], importing: ['Rangement', 'download', 'on'],
@@ -140,13 +141,14 @@ function resultCard(result) {
   const box = h('div', { class: 'rq-act' })
   const draw = () => box.replaceChildren(...Object.keys(TYPES).filter(t => result.offers[t]).map(t => {
     const have = result.have[t]
-    if (have?.itemId) return h('button', { class: 'rq-chip rq-good', svg: 'book-open', onclick: () => A.navigate(`/item/${have.itemId}`) }, `${typeName(t)} : ${tr('Ouvrir')}`)
+    if (have?.itemId || have?.seriesId) return h('button', { class: 'rq-chip rq-good', svg: 'book-open', onclick: () => A.navigate(have.itemId ? `/item/${have.itemId}` : `/series/${have.seriesId}`) }, `${typeName(t)} : ${tr('Ouvrir')}`)
     if (have?.status) return chip(have.status, have.by ? tr('par {name}', { name: have.by }) : null, `${typeName(t)} : ${tr(STATUS[have.status][0])}`)
     return h('button', { class: 'btn btn-ghost rq-ask', svg: TYPES[t][1], 'aria-label': tr('Demander : {type}', { type: typeName(t) }) + ` (${result.title})`, onclick: busy(() => ask(result, t, draw)) }, typeName(t))
   }))
   draw()
   return h('article', { class: 'surface rq-card' }, cover(result.cover, Object.keys(result.offers)[0]),
-    h('div', { class: 'rq-text' }, h('h3', {}, result.title), h('p', {}, [result.author, result.year].filter(Boolean).join(', ')), result.series && h('p', { class: 'rq-series' }, result.series), box))
+    h('div', { class: 'rq-text' }, h('h3', {}, result.title), h('p', {}, [result.author, result.year].filter(Boolean).join(', ')), result.series && h('p', { class: 'rq-series' }, result.series),
+      (result.parts || result.source && Object.keys(result.offers).some(t => t === 'manga' || t === 'comicbook' || result.offers[t].service === 'free')) && h('p', { class: 'rq-from' }, [result.source, result.parts && tr(result.parts === 1 ? '1 numéro' : '{n} numéros', { n: result.parts })].filter(Boolean).join(', ')), box))
 }
 
 /** Asks the services for `q` and draws the cards into `el`. */
@@ -190,12 +192,12 @@ function page(root) {
   const drawHead = () => {
     const ready = state?.types.length > 0
     head.replaceChildren(ready && state.canAsk ? h('div', {}, form, results)
-      : h('p', { class: 'surface rq-note' }, tr(!ready && admin ? 'Rien n\'est encore relié. Donnez l\'adresse et la clé de Shelfarr ou de Readarr dans Administration › Plugins › Athenaeum Requests › Réglages.'
+      : h('p', { class: 'surface rq-note' }, tr(!ready && admin ? 'Rien n\'est encore relié. Ouvrez Connexions, ci-dessous, pour choisir où chercher.'
         : ready ? 'Les demandes ne sont pas ouvertes pour votre compte.' : 'Les demandes ne sont pas encore disponibles.'),
-        !ready && admin && h('button', { class: 'btn btn-primary', onclick: () => A.navigate('/admin/plugins') }, tr('Ouvrir les réglages'))))
+        !ready && admin && h('button', { class: 'btn btn-primary', svg: 'plug', onclick: () => { tab = 'links'; drawTabs(); void drawBody(true) } }, tr('Connexions'))))
   }
   const drawTabs = () => {
-    const list = admin ? [['mine', 'Mes demandes'], ['all', 'Toutes les demandes', state?.waiting], ['links', 'Connexions']] : [['mine', 'Mes demandes']]
+    const list = admin ? [['mine', 'Mes demandes'], ['all', 'Toutes les demandes', state?.waiting], ['feeds', 'Abonnements'], ['links', 'Connexions']] : [['mine', 'Mes demandes']]
     tabs.replaceChildren(...list.map(([k, label, n]) => h('button', { class: `rq-tab ${tab === k ? 'on' : ''}`, role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; drawTabs(); void drawBody(true) } }, tr(label), n ? h('span', { class: 'rq-count' }, n) : null)))
   }
   let shown = ''
@@ -204,7 +206,8 @@ function page(root) {
     const now = tab
     if (wait) { shown = ''; body.replaceChildren(spinner('')) }
     try {
-      if (now === 'links') { const c = await A.api.get(`${API}/connect`); if (on && tab === now) body.replaceChildren(connections(c, () => drawBody(true))); return }
+      if (now === 'feeds') { const f = await A.api.get(`${API}/feeds`); if (on && tab === now) body.replaceChildren(feedsTab(f, alive, () => { if (on && tab === 'feeds') void drawBody() })); return }
+      if (now === 'links') { const c = await A.api.get(`${API}/connect`); if (on && tab === now) body.replaceChildren(connections(c, async () => { await drawBody(true); await refreshState(); drawHead() })); return }
       const list = await A.api.get(`${API}/${now === 'all' ? '?all=true' : ''}`)
       if (!on || tab !== now) return
       // Redrawn only when something changed, so a button never moves under a finger.
@@ -220,7 +223,7 @@ function page(root) {
   }
 
   root.append(h('div', { class: 'rq-page' }, h('h1', { class: 'rq-h1' }, tr('Demandes')), head, tabs, body))
-  const onChange = () => { if (tab !== 'links') void drawBody() }
+  const onChange = () => { if (tab === 'mine' || tab === 'all') void drawBody() }
   listeners.add(onChange)
   drawHead(); drawTabs(); void drawBody(true)
   void refreshState().then(() => { if (on) { if (!form.isConnected || !state?.types.length) drawHead(); drawTabs() } })
@@ -229,7 +232,7 @@ function page(root) {
 
 function row(r, everyone, admin, reload) {
   const act = (method, path, text, ic, kind = 'btn-ghost') => h('button', { class: `btn ${kind} rq-small`, svg: ic, onclick: busy(async () => { await A.api[method](`${API}/${r.id}${path}`); await reload() }) }, text)
-  const words = { deleted: tr('supprimée là-bas'), awaiting_purchase: tr('à acheter') }
+  const words = { deleted: tr('supprimée là-bas'), awaiting_purchase: tr('à acheter'), unwanted: tr('Mylar3 ne cherche que les numéros voulus : dans ses réglages, faites-lui vouloir tous les numéros d\'une nouvelle série.'), source: tr('la source ne répond pas') }
   const date = new Date(/Z$/.test(r.createdAt) ? r.createdAt : `${r.createdAt}Z`).toLocaleDateString(A.locale?.() ?? (A.lang() === 'fr' ? 'fr-CA' : 'en-CA'), { day: 'numeric', month: 'long' })
   const buttons = []
   if (r.itemId) buttons.push(h('button', { class: 'btn btn-primary rq-small', svg: 'book-open', onclick: () => A.navigate(`/item/${r.itemId}`) }, tr('Ouvrir')))
@@ -243,14 +246,14 @@ function row(r, everyone, admin, reload) {
   }) }))
   return h('article', { class: 'surface rq-row' }, cover(r.cover, r.type),
     h('div', { class: 'rq-text' }, h('h3', {}, r.title), h('p', {}, [r.author, typeName(r.type), date, everyone && tr('par {name}', { name: r.userName })].filter(Boolean).join(', ')),
-      h('div', { class: 'rq-state' }, chip(r.status, null, r.status === 'arrived' && !r.itemId ? tr('Arrivé, pas encore dans une bibliothèque') : null), r.detail && h('span', { class: 'rq-detail' }, words[r.detail] || r.detail))),
+      h('div', { class: 'rq-state' }, chip(r.status, null, r.status === 'arrived' && !r.itemId ? tr('Arrivé, pas encore dans une bibliothèque') : null), r.detail && h('span', { class: 'rq-detail' }, words[r.detail] || tr(r.detail)))),
     h('div', { class: 'rq-buttons' }, buttons))
 }
 
 // ================================================================== connections (administrators)
 
 function connections(c, reload) {
-  const NAMES = { shelfarr: 'Shelfarr', readarr: 'Readarr', readarrAudio: tr('Deuxième Readarr (livres audio)') }
+  const NAMES = { shelfarr: 'Shelfarr', readarr: 'Readarr', readarrAudio: tr('Deuxième Readarr (livres audio)'), ...Object.fromEntries(c.known.map(a => [a.id, a.name])) }
   const copyRow = (label, value) => h('div', { class: 'rq-copy' }, h('span', { class: 'rq-copy-l' }, label), h('code', {}, value),
     h('button', { class: 'btn btn-ghost btn-icon rq-small', svg: 'copy', title: tr('Copier'), 'aria-label': `${tr('Copier')} : ${label}`, onclick: () => copy(value) }))
   const card = s => h('section', { class: 'surface rq-box' },
@@ -259,17 +262,19 @@ function connections(c, reload) {
     s.ok && s.hook === true && h('p', {}, tr('Readarr prévient Athenaeum dès qu\'un livre arrive.')),
     s.ok && s.hook === false && [h('button', { class: 'btn btn-primary rq-small', svg: 'plug', onclick: busy(async () => { await A.api.post(`${API}/connect/${s.id}`); A.toast(tr('Readarr est relié.'), 'ok'); await reload() }) }, tr('Prévenir Athenaeum à chaque livre')),
       h('p', { class: 'rq-detail' }, tr('Sans cela, Athenaeum le remarque quand même, un peu plus tard.'))])
-  const kinds = { ebook: 'Livre', audiobook: 'Livre audio', comicbook: 'BD ou manga' }
+  const kinds = { ebook: 'Livre', audiobook: 'Livre audio', comicbook: 'BD', manga: 'Manga' }
   return h('div', { class: 'rq-connect' },
     h('div', { class: 'rq-bar' }, h('button', { class: 'btn btn-ghost rq-small', svg: 'refresh-cw', onclick: busy(reload) }, tr('Vérifier de nouveau')), h('button', { class: 'btn btn-ghost rq-small', onclick: () => A.navigate('/admin/plugins') }, tr('Ouvrir les réglages'))),
-    h('div', { class: 'rq-boxes' }, c.services.filter(s => s.id !== 'readarrAudio' || s.set).map(card),
-      h('section', { class: 'surface rq-box' }, h('h3', {}, tr('Qui cherche quoi')), Object.keys(kinds).map(k => h('p', {}, `${tr(kinds[k])} : ${NAMES[c.types[k]] || tr('personne')}`)))),
-    h('section', { class: 'surface rq-box' }, h('h3', {}, tr('Athenaeum comme bibliothèque de Shelfarr')),
+    h('div', { class: 'rq-boxes' }, c.services.filter(s => s.set).map(card),
+      h('section', { class: 'surface rq-box' }, h('h3', {}, tr('Qui cherche quoi')), Object.keys(kinds).map(k => whoLooks(k, tr(kinds[k]), c, NAMES, reload)))),
+    freeBox(c, reload), appsBox(c, reload),
+    h('details', { class: 'surface rq-box rq-more' }, h('summary', {}, tr('Shelfarr et Readarr : livres et livres audio')),
+     h('p', {}, tr('Donnez l\'adresse et la clé de Shelfarr ou de Readarr dans Administration › Plugins › Athenaeum Requests › Réglages.')), h('h3', {}, tr('Athenaeum comme bibliothèque de Shelfarr')),
       h('p', {}, tr('Shelfarr sait alors quels livres vous avez déjà et fait mettre la bibliothèque à jour après chaque arrivée. Dans Shelfarr : Settings › Library Platform › Audiobookshelf, collez ceci :')),
       copyRow(tr('Adresse'), c.address), copyRow(tr('Clé'), c.key), h('p', {}, tr('Choisissez ensuite, dans Shelfarr, la bibliothèque de chaque sorte de livre.')),
       h('h4', {}, tr('Dossiers donnés à Shelfarr')), h('p', { class: 'rq-detail' }, tr('Ils doivent être ceux que Shelfarr voit. S\'il est dans Docker, faites correspondre les dossiers dans les réglages du plugin.')),
-      c.libraries.length ? h('ul', { class: 'rq-folders' }, c.libraries.map(l => h('li', {}, h('strong', {}, l.name), l.folders.map(f => h('code', {}, f))))) : h('p', {}, tr('Aucune bibliothèque.'))),
-    h('section', { class: 'surface rq-box' }, h('h3', {}, tr('Shelfarr prévient Athenaeum')), h('p', {}, tr('Dans Shelfarr : Settings › Webhook Notifications, activez-les et collez ceci :')),
+      c.libraries.length ? h('ul', { class: 'rq-folders' }, c.libraries.map(l => h('li', {}, h('strong', {}, l.name), l.folders.map(f => h('code', {}, f))))) : h('p', {}, tr('Aucune bibliothèque.')),
+     h('h3', {}, tr('Shelfarr prévient Athenaeum')), h('p', {}, tr('Dans Shelfarr : Settings › Webhook Notifications, activez-les et collez ceci :')),
       copyRow('URL', c.shelfarrHook), copyRow(tr('Jeton'), c.key),
       h('button', { class: 'btn btn-ghost rq-small', svg: 'refresh-cw', onclick: busy(async () => {
         if (!confirm(tr('Faire une nouvelle clé ? L\'ancienne cesse de fonctionner : il faudra la remplacer dans Shelfarr et relier Readarr de nouveau.'))) return

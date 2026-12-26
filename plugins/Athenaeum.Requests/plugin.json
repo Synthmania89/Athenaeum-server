@@ -1,11 +1,11 @@
 {
   "guid": "b2c7e0d4-53fa-4c1e-8f26-7d9a41c6e35b",
   "name": "Athenaeum Requests",
-  "overview": "Ask for a missing book: Shelfarr or Readarr looks for it.",
-  "description": "Ask for a book, an audiobook or a comic that is missing. Shelfarr and Readarr look for it, Athenaeum follows the download, updates the library when it arrives and tells the person who asked.",
+  "overview": "Ask for what is missing, and follow catalogues and web comics like podcasts.",
+  "description": "Ask for a book, an audiobook, a comic or a manga that is missing: free books arrive at once, and the application that you already use looks for the others (Shelfarr, Readarr, Kapowarr, Mylar3, Suwayomi, Uchiyomi, KamiYomu). Follow a catalogue or a web comic like a podcast: what comes out goes to the library by itself.",
   "owner": "Synthmania",
   "category": "Requests",
-  "targetAbi": "2.0.0",
+  "targetAbi": "2.8.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "In nine languages, and in the new look of server 2.0."
+  "changelog": "Subscriptions to catalogues and web comics, free books that arrive at once, manga requests, and connections to Kapowarr, Mylar3, Suwayomi, Uchiyomi and KamiYomu."
 }

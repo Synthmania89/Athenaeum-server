@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Requests: ask for a missing book from Athenaeum; Shelfarr and Readarr find it. Build: dotnet build -c Release,
-    then zip the DLL (plugins/build.ps1 does both) and install it from Administration > Plugins. Needs Athenaeum Server 1.6.
+    Requests: ask for a missing book from Athenaeum; the applications connected to it find it, and it follows feeds itself. Build: dotnet build -c Release,
+    then zip the DLL (plugins/build.ps1 does both) and install it from Administration > Plugins. Needs Athenaeum Server 2.8.0.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.1.1</Version>
+    <Version>2.0.0</Version>
     <RootNamespace>Athenaeum.Requests</RootNamespace>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
@@ -25,6 +25,7 @@
     <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
     <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
     <EmbeddedResource Include="web/requests.js" LogicalName="requests.js" />
+    <EmbeddedResource Include="web/feeds.js" LogicalName="feeds.js" />
     <EmbeddedResource Include="web/requests.css" LogicalName="requests.css" />
   </ItemGroup>
 </Project>

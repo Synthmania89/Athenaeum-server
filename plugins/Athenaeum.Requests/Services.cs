@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -13,7 +12,11 @@ public class ServiceException(string message, string? detail = null) : Exception
 }
 
 /// <summary>A book found by a service. <see cref="Payload"/> stays on the server.</summary>
-public record Found(string Service, string Work, string Title, string? Author, int? Year, string? Cover, string? Series, string? Source, string[] Types, JsonElement? Payload);
+public record Found(string Service, string Work, string Title, string? Author, int? Year, string? Cover, string? Series, string? Source, string[] Types, JsonElement? Payload)
+{
+    /// <summary>A whole series: how many volumes or chapters it has, when the service says so.</summary>
+    public int? Parts { get; init; }
+}
 
 /// <summary>Where a request stands at the service.</summary>
 public record Progress(string Status, string? Detail = null);
@@ -24,6 +27,25 @@ public abstract class ServiceClient(IHttpClientFactory http, string name, string
     public string Name => name;
     protected static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     protected abstract void Sign(HttpRequestMessage m);
+    /// <summary>An answer that is not JSON and still means "done".</summary>
+    protected virtual bool Fine(string text) => false;
+
+    /// <summary>A picture that the browser could not ask for itself. Null: there is none.</summary>
+    protected async Task<(byte[] Data, string Type)?> Picture(string path, CancellationToken ct)
+    {
+        using var client = http.CreateClient("requests");
+        client.Timeout = TimeSpan.FromSeconds(20);
+        client.MaxResponseContentBufferSize = 12_000_000;
+        using var m = new HttpRequestMessage(HttpMethod.Get, url.TrimEnd('/') + path);
+        Sign(m);
+        try
+        {
+            using var r = await client.SendAsync(m, ct);
+            return r.IsSuccessStatusCode && r.Content.Headers.ContentType?.MediaType is "image/jpeg" or "image/png" or "image/webp" or "image/avif" or "image/gif"
+                ? (await r.Content.ReadAsByteArrayAsync(ct), r.Content.Headers.ContentType!.MediaType!) : null;
+        }
+        catch (HttpRequestException) { return null; }
+    }
 
     protected async Task<JsonNode?> Send(HttpMethod method, string path, object? body, CancellationToken ct, int seconds = 60)
     {
@@ -34,7 +56,8 @@ public abstract class ServiceClient(IHttpClientFactory http, string name, string
         using var m = new HttpRequestMessage(method, uri);
         m.Headers.Accept.ParseAdd("application/json");
         Sign(m);
-        if (body != null) m.Content = body is JsonNode n ? new StringContent(n.ToJsonString(), Encoding.UTF8, "application/json") : JsonContent.Create(body, options: Json);
+        // As text, so that its length is said: not every small server takes a body that comes in pieces.
+        if (body != null) m.Content = new StringContent(body is JsonNode n ? n.ToJsonString() : JsonSerializer.Serialize(body, Json), Encoding.UTF8, "application/json");
         HttpResponseMessage r;
         string text;
         try { r = await client.SendAsync(m, ct); text = await r.Content.ReadAsStringAsync(ct); }
@@ -44,6 +67,7 @@ public abstract class ServiceClient(IHttpClientFactory http, string name, string
         {
             if (r.StatusCode is HttpStatusCode.Unauthorized) throw new ServiceException($"{name} refuse la clé.");
             JsonNode? json = null;
+            if (r.IsSuccessStatusCode && Fine(text.Trim())) return null;
             try { json = text.Length > 0 ? JsonNode.Parse(text) : null; }
             catch (JsonException) when (!r.IsSuccessStatusCode) { }
             catch (JsonException) { throw new ServiceException($"Ce n'est pas {name} qui répond à cette adresse.", url); }
@@ -64,6 +88,8 @@ public abstract class ServiceClient(IHttpClientFactory http, string name, string
             if (json is not JsonObject o) return null;
             if (o["errors"] is JsonArray errors) return Join(errors.Select(x => x is JsonValue ? x.ToString() : null));
             if (o["errors"] is JsonObject fields) return Join(fields.Select(f => f.Value?.ToJsonString()));
+            // Kapowarr names the setting it lacks beside its error.
+            if (o["result"] is JsonObject about && about["key"] is JsonValue key) return $"{o["error"]}: {key}";
             return (string?)o["message"] ?? (string?)o["error"] ?? (string?)o["title"];
         }
         catch (InvalidOperationException) { return null; }
