@@ -478,6 +478,10 @@ dotnet run --file make.cs check https://github.com/you/moon-phase   # is it well
 
 People paste the address of your project in *Add by link*, and they get your updates.
 
+<img src="docs/images/guide-logos.webp" alt="The logos of six plugins: an owl in stained glass, a gold frame and a small sign">
+
+**Its logo**: open [`artwork/logo-maker.html`](artwork/logo-maker.html) in a browser, and choose the owl, the glass and the sign. Or [draw a mascot of your own](docs/maintaining.md#logos-and-mascots).
+
 ## Install the server
 
 Everything is in the [latest release](../../releases/latest). Take the file for your system, run it, then open
@@ -689,6 +693,7 @@ What is not there yet, so that nothing takes you by surprise:
 | [API](docs/api.md) | keys, routes, metadata |
 | [Sign in from another website](docs/single-sign-on.md) | for a portal that already has members |
 | [The apps](apps/README.md) | how they are built |
+| [Looking after Athenaeum](docs/maintaining.md) | for those who keep the project: change, publish, repair, draw a logo. [As a PDF](docs/Athenaeum-guide.pdf) |
 | [Changes](CHANGELOG.md) | what is new in each version |
 
 ### Build it yourself

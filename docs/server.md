@@ -385,6 +385,7 @@ dotnet run --project src/AthenaeumServer          # http://localhost:8100
 
 deploy/build-installers.sh                        # every installer, into dist/ (Linux: nsis, msitools, wixl, python3)
 deploy/build-plugins.sh                           # the plugins' zips and the blank plugin, into dist/
+dotnet run --file deploy/publish.cs               # a new version number, a plugin alone, SHA256SUMS.txt: see maintaining.md
 apps/desktop/build.sh                             # the Windows and Linux apps
 ```
 

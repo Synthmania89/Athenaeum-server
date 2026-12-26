@@ -6,6 +6,7 @@
 | [SQLite](https://sqlite.org) | public domain |
 | [React](https://react.dev), [TanStack](https://tanstack.com) Router, Query and Virtual, [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com) | MIT |
 | [epub.js](https://github.com/futurepress/epub.js) | BSD 2-Clause |
+| [Literata](https://github.com/googlefonts/literata), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), in the PDF guide | OFL 1.1 |
 | [Lucide](https://lucide.dev) icons | ISC |
 | [uqr](https://github.com/unjs/uqr), QR codes | MIT |
 | [Tauri](https://tauri.app) (Windows and Linux apps) | MIT or Apache 2.0 |

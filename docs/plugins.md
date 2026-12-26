@@ -99,7 +99,7 @@ Change something, raise `<Version>` in the `.csproj`, build, install the new zip
 My.Plugin/
   My.Plugin.csproj      the project, and the version
   plugin.json           who it is: id, name, description
-  logo.webp             its square picture, 320 x 320 (.png and .jpg work too)
+  logo.webp             its square picture, 320 x 320 (.png and .jpg work too). artwork/logo-maker.html draws one like ours
   MyPlugin.cs           the server's half
   web/my-plugin.js      the browser's half, if it shows something
   make.cs               in the blank plugin: the tool that names, packs and checks. It is not part of the plugin

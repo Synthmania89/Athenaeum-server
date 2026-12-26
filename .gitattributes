@@ -8,3 +8,4 @@ deploy/linux/** text eol=lf
 *.webp binary
 *.woff2 binary
 *.ico binary
+*.pdf binary

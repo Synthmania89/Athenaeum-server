@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo maker for Athenaeum plugins</title>
+<!-- Made by deploy/tools/logo-maker/build.mjs: change page.html there, not this file. Icons: Lucide (lucide.dev, ISC licence). -->
+<style>
+/*FONT*/
+:root { --night:#120b1c; --panel:#1d1430; --line:#3a2b57; --text:#f2ecfb; --dim:#b4a6cc; --gold:#e3b95b; color-scheme:dark }
+* { box-sizing:border-box; margin:0 }
+body { background:var(--night); color:var(--text); font:400 16px/1.5 Outfit,system-ui,sans-serif; padding:28px clamp(16px,4vw,56px) 60px }
+h1 { font-size:1.9rem; font-weight:700; line-height:1.2 }
+header p { color:var(--dim); max-width:62ch; margin-top:6px }
+main { display:grid; grid-template-columns:minmax(300px,380px) 1fr; gap:44px; margin-top:30px; align-items:start }
+.stage { position:sticky; top:24px }
+#big { width:100%; max-width:360px; display:block }
+.sizes { display:flex; align-items:center; gap:14px; margin-top:18px }
+.sizes span { display:grid; place-items:center; width:92px; height:92px; border-radius:14px; background:#1a2130 }
+.sizes span:nth-child(n+3) { background:#f4f1ea }
+.sizes + p { color:var(--dim); font-size:.87rem; margin-top:8px }
+.get { display:flex; gap:10px; margin-top:20px; flex-wrap:wrap }
+button, .file { font:600 .95rem Outfit,system-ui,sans-serif; color:var(--text); background:#2a1d44; border:1px solid var(--line); border-radius:11px; padding:10px 16px; cursor:pointer }
+button:hover, .file:hover { border-color:var(--gold) }
+button.main { background:linear-gradient(#f0cd78,#d3a03c); color:#1d1206; border-color:#f3d68e }
+:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+section { border-top:1px solid var(--line); padding:20px 0 24px }
+section:first-child { border:0; padding-top:0 }
+h2 { font-size:1.1rem; font-weight:650; margin-bottom:12px }
+.grid { display:grid; gap:8px }
+#owls { grid-template-columns:repeat(auto-fill,minmax(70px,1fr)) }
+#owls button { padding:4px; aspect-ratio:1; display:grid; place-items:center; background:var(--panel) }
+#owls img { width:100%; height:100%; object-fit:contain }
+#icons { grid-template-columns:repeat(auto-fill,minmax(46px,1fr)) }
+#icons button { padding:0; height:46px; display:grid; place-items:center; background:var(--panel) }
+#icons svg { width:23px; height:23px }
+[aria-pressed=true] { border-color:var(--gold)!important; box-shadow:0 0 0 2px var(--gold) }
+#colours { display:flex; flex-wrap:wrap; gap:10px }
+#colours button { width:44px; height:44px; padding:0; border-radius:50% }
+.row { display:flex; flex-wrap:wrap; gap:16px 26px; align-items:center; margin-top:14px }
+label { color:var(--dim); font-size:.92rem; display:flex; gap:10px; align-items:center }
+input[type=range] { width:180px; accent-color:var(--gold) }
+textarea { width:100%; background:var(--panel); border:1px solid var(--line); border-radius:11px; color:var(--text); padding:10px 12px; font:13px/1.45 ui-monospace,Consolas,monospace; margin-top:12px }
+.hint { color:var(--dim); font-size:.87rem; margin-top:8px; max-width:68ch }
+input[type=file] { position:absolute; opacity:0; width:1px; height:1px }
+input[type=file]:focus-visible + .file { outline:3px solid var(--gold); outline-offset:2px }
+@media (max-width:860px) { main { grid-template-columns:1fr } .stage { position:static } }
+</style>
+</head>
+<body>
+<header><h1 data-t="title">Logo maker</h1><p data-t="intro">Draws the logo of an Athenaeum plugin: an owl, glass, a gold frame and a small sign that says what the plugin does. Nothing leaves this page.</p></header>
+<main>
+  <div class="stage">
+    <canvas id="big" width="640" height="640"></canvas>
+    <div class="sizes"><span><canvas data-s="72"></canvas></span><span><canvas data-s="40"></canvas></span><span><canvas data-s="72"></canvas></span><span><canvas data-s="40"></canvas></span></div>
+    <p data-t="sizes">As it is seen in the server. The sign must still be readable in the small ones.</p>
+    <div class="get"><button class="main" id="webp" data-t="webp">Download logo.webp</button><button id="png" data-t="png">Large PNG</button></div>
+  </div>
+  <div>
+    <section><h2 data-t="owl">The owl</h2><div class="grid" id="owls"></div>
+      <div class="row"><span><input type="file" id="own" accept="image/png,image/webp,image/svg+xml"><label class="file" for="own" data-t="own">Use a mascot of mine…</label></span>
+        <label><span data-t="size">Size</span><input type="range" id="scale" min="60" max="150" value="100"></label><label><span data-t="height">Height</span><input type="range" id="up" min="-80" max="80" value="0"></label></div>
+      <p class="hint" data-t="ownhint">A picture with a transparent background, square, 1024 by 1024 or more. It gets the same glass, frame and sign as the others.</p></section>
+    <section><h2 data-t="glass">The glass</h2><div id="colours"></div>
+      <div class="row"><label><span data-t="hue">Colour</span><input type="range" id="hue" min="0" max="359" value="268"></label><button id="cut" data-t="cut">Cut the glass otherwise</button></div></section>
+    <section><h2 data-t="sign">The sign</h2><div class="grid" id="icons"></div>
+      <textarea id="svg" rows="2" spellcheck="false" aria-label="SVG"></textarea>
+      <p class="hint" data-t="signhint">Another one? On lucide.dev, choose an icon, press Copy SVG, and paste it above.</p></section>
+  </div>
+</main>
+<script>
+/*OWLS*/
+/*ICONS*/
+const FR = { title: 'Fabrique de logos', intro: 'Dessine le logo d\'un plugin d\'Athenaeum : un hibou, du vitrail, un cadre doré et un petit signe qui dit ce que fait le plugin. Rien ne sort de cette page.', sizes: 'Comme on le voit dans le serveur. Le signe doit rester lisible en petit.',
+  webp: 'Télécharger logo.webp', png: 'Grand PNG', owl: 'Le hibou', own: 'Prendre ma mascotte…', size: 'Taille', height: 'Hauteur', ownhint: 'Une image au fond transparent, carrée, de 1024 sur 1024 ou plus. Elle reçoit le même vitrail, le même cadre et le même signe que les autres.',
+  glass: 'Le vitrail', hue: 'Couleur', cut: 'Tailler le verre autrement', sign: 'Le signe', signhint: 'Un autre ? Sur lucide.dev, choisissez une icône, cliquez sur Copy SVG, et collez-la ci-dessus.' }
+if (navigator.language.startsWith('fr')) { document.documentElement.lang = 'fr'; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = FR[e.dataset.t] }) }
+const $ = s => document.querySelector(s)
+const state = { owl: 'welcome', own: null, hue: 268, seed: 23, icon: 'puzzle', svg: null, scale: 1, up: 0 }
+
+// ---------------------------------------------------------------- the drawing, 512 by 512
+let sd = 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647
+function glass(hue, seed) {
+  sd = seed; const cx = 256, cy = 262, N = 14, rings = [0, 92, 178, 268, 420], hues = [hue, hue + 16, hue + 32, hue - 18]
+  const A = rings.map(() => Array.from({ length: N }, (_, i) => (i + (r() - .5) * .5) / N * Math.PI * 2 - Math.PI / 2))
+  const R = rings.map((v, k) => Array.from({ length: N }, () => v * (k && k < rings.length - 1 ? .9 + r() * .22 : 1)))
+  const pt = (k, i) => { const j = i % N, a = A[k][j] + (i >= N ? Math.PI * 2 : 0); return `${(cx + Math.cos(a) * R[k][j]).toFixed(1)} ${(cy + Math.sin(a) * R[k][j]).toFixed(1)}` }
+  let o = ''
+  for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < N; i++) {
+    const h = hues[Math.floor(r() * 4)] + (r() - .5) * 14, l = (k === 0 ? 62 : 52 - k * 6) + (r() - .5) * 14
+    o += `<path d="M${pt(k, i)}L${pt(k + 1, i)}L${pt(k + 1, i + 1)}L${pt(k, i + 1)}Z" fill="hsl(${h.toFixed(1)},74%,${l.toFixed(1)}%)"/>`
+  }
+  return o
+}
+function drawing() {
+  // An owl with its wings is in the middle; a portrait is cut at the shoulders, so it stands on the frame.
+  const s = state, bust = !s.own && !['welcome', 'bravo', 'listening', 'searching', 'asleep', 'oops'].includes(s.owl)
+  const big = (bust ? 430 : 368) * s.scale, x = 256 - big / 2, y = (bust ? 502 - big : 248 - big / 2) - s.up
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><defs>
+<clipPath id="c"><rect x="14" y="14" width="484" height="484" rx="96"/></clipPath>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b8"/><stop offset=".35" stop-color="#d9a441"/><stop offset=".6" stop-color="#8f5a17"/><stop offset="1" stop-color="#f3cf74"/></linearGradient>
+<radialGradient id="l" cx=".5" cy=".5" r=".6"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#120b1c"/><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity=".65"/></filter></defs>
+<g clip-path="url(#c)"><rect width="512" height="512" fill="#120b1c"/><g stroke="#170f22" stroke-width="8" stroke-linejoin="round">${glass(s.hue, s.seed)}</g><rect width="512" height="512" fill="url(#l)"/>
+<image href="${s.own ?? OWLS[s.owl]}" x="${x}" y="${y}" width="${big}" height="${big}" preserveAspectRatio="xMidYMid meet" filter="url(#s)"/></g>
+<rect x="14" y="14" width="484" height="484" rx="96" fill="none" stroke="#120b1c" stroke-width="28"/><rect x="14" y="14" width="484" height="484" rx="96" fill="none" stroke="url(#g)" stroke-width="16"/>
+<g transform="translate(392 392)"><circle r="74" fill="#120b1c"/><circle r="66" fill="hsl(${s.hue},68%,38%)" stroke="url(#g)" stroke-width="10"/><g transform="translate(-40 -40) scale(3.33)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${s.svg ?? ICONS[s.icon]}</g></g></svg>`
+}
+const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src })
+const into = (c, img, n) => { c.width = c.height = n; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, n, n) }
+let last = 0
+async function draw() {
+  const mine = ++last
+  const img = await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawing())).catch(() => null)
+  if (!img || mine !== last) return
+  into($('#big'), img, 640)
+  document.querySelectorAll('[data-s]').forEach(c => { into(c, img, c.dataset.s * 2); c.style.width = c.style.height = c.dataset.s + 'px' })
+}
+
+// ---------------------------------------------------------------- the choices
+const press = (box, on) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === on))
+for (const [id, src] of Object.entries(OWLS)) {
+  const b = document.createElement('button'); b.title = id; b.setAttribute('aria-label', id); const i = new Image(); i.src = src; i.alt = ''; b.append(i)
+  b.onclick = () => { state.owl = id; state.own = null; press($('#owls'), b); draw() }
+  $('#owls').append(b); if (id === state.owl) press($('#owls'), b)
+}
+for (const [id, body] of Object.entries(ICONS)) {
+  const b = document.createElement('button'); b.title = id; b.setAttribute('aria-label', id)
+  b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
+  b.onclick = () => { state.icon = id; state.svg = null; $('#svg').value = ''; press($('#icons'), b); draw() }
+  $('#icons').append(b); if (id === state.icon) press($('#icons'), b)
+}
+for (const h of [268, 318, 348, 12, 34, 48, 96, 150, 178, 200, 226, 246]) {
+  const b = document.createElement('button'); b.style.background = `linear-gradient(135deg,hsl(${h - 14},74%,56%),hsl(${h + 20},74%,40%))`; b.setAttribute('aria-label', `${h}°`)
+  b.onclick = () => { state.hue = h; $('#hue').value = h; press($('#colours'), b); draw() }
+  $('#colours').append(b); if (h === state.hue) press($('#colours'), b)
+}
+$('#hue').oninput = e => { state.hue = +e.target.value; press($('#colours'), null); draw() }
+$('#cut').onclick = () => { state.seed = 1 + Math.floor(Math.random() * 9999); draw() }
+$('#scale').oninput = e => { state.scale = e.target.value / 100; draw() }
+$('#up').oninput = e => { state.up = +e.target.value; draw() }
+$('#own').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { state.own = rd.result; press($('#owls'), null); draw() }; rd.readAsDataURL(f) }
+// Only the shapes of a pasted icon are kept.
+$('#svg').oninput = e => {
+  const d = new DOMParser().parseFromString(e.target.value.trim(), 'image/svg+xml'), n = d.documentElement
+  if (n.nodeName !== 'svg') { state.svg = null; draw(); return }
+  const box = (n.getAttribute('viewBox') ?? '0 0 24 24').split(/[\s,]+/).map(Number), solid = n.getAttribute('fill') && n.getAttribute('fill') !== 'none'
+  const shapes = [...n.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse')].map(x => `<${x.nodeName} ${[...x.attributes].filter(a => /^(d|cx|cy|r|rx|ry|x|y|x1|y1|x2|y2|width|height|points|transform)$/.test(a.name)).map(a => `${a.name}="${a.value.replace(/[<>"&]/g, '')}"`).join(' ')}/>`).join('')
+  if (shapes) { state.svg = `<g transform="scale(${24 / (box[2] || 24)}) translate(${-box[0] || 0} ${-box[1] || 0})"${solid ? ' fill="#fff" stroke="none"' : ''}>${shapes}</g>`; press($('#icons'), null); draw() }
+}
+async function save(n, type, name) {
+  const c = document.createElement('canvas'); into(c, await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawing())), n)
+  const blob = await new Promise(ok => c.toBlob(ok, type, .9))
+  // A browser that cannot write WebP gives a PNG: plugins take both.
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = blob.type === 'image/webp' ? name : name.replace('.webp', '.png'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+$('#webp').onclick = () => save(320, 'image/webp', 'logo.webp')
+$('#png').onclick = () => save(1024, 'image/png', 'logo-large.png')
+draw()
+</script>
+</body>
+</html>

@@ -4,6 +4,9 @@ Thank you for looking under the hood. French or English, both are fine, in issue
 
 **Before a big change**, open an issue so we can agree on it first.
 
+**The whole picture**: [Looking after Athenaeum](docs/maintaining.md) says where everything is, how a version comes out, and what to do when something breaks.
+Working with an AI? Give it [AGENTS.md](AGENTS.md) first.
+
 **Set up**: .NET 10 SDK and Node.js 22, then
 
 ```sh

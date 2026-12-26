@@ -22,7 +22,7 @@ Then **Administration › Plugins › Install a .zip**, and restart the server. 
 | `Themes.cs` | themes |
 | `plugin.json` | its name, description and changelog |
 | `BlankPlugin.csproj` | its version |
-| `logo.webp` | its picture, a square of 320 by 320 (`.png` and `.jpg` work too) |
+| `logo.webp` | its picture, a square of 320 by 320 (`.png` and `.jpg` work too). [The logo maker](https://github.com/Synthmania89/Athenaeum-server/blob/main/docs/maintaining.md#the-logo-maker) draws one like ours |
 
 `Worker.cs`, `Source.cs` and `Themes.cs` are turned off: take away the `//` in front of them in `Plugin.cs`, in `ConfigureServices`.
 A plugin without them? Delete the files.

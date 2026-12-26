@@ -23,6 +23,8 @@ A small update for the readers: look at a page as closely as you like, and move 
 - **A blank plugin**, `Athenaeum-plugin-template.zip`: every function there is, empty and explained. Its small tool gives it its name and its id, packs
   it, writes the `manifest.json` with the SHA-256 of the zip, and checks what is published.
 - The guide says how to publish a plugin, how to add the one of somebody else, and what to do when it does not show up.
+- **A logo maker**, `artwork/logo-maker.html`: choose an owl, or a mascot of your own, the colour of the glass and a sign.
+- **[Looking after Athenaeum](docs/maintaining.md)**: the whole project explained, to change it, publish it and repair it. Also [as a PDF](docs/Athenaeum-guide.pdf).
 
 **Fixed**
 - A page larger than the window, with the fit *Width* or *Original*, lost its top or its left side: there was no way to reach it.

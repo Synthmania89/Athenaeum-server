@@ -1,0 +1,71 @@
+/* The pages of the guide. Dark glass for the cover and the top of each chapter, white paper for the text: it is made to be printed too. */
+:root { --ink:#221a2e; --soft:#655a76; --rule:#ddd4ea; --tint:#f6f2fc; --violet:#5b2bc0; --gold:#a8741c }
+* { box-sizing:border-box; margin:0; padding:0 }
+@page { margin:19mm 19mm 20mm; @bottom-right { content:counter(page); font:600 9pt Outfit; color:#5b2bc0 } @bottom-left { font:400 8.5pt Outfit; color:#655a76 } }
+@page cover { margin:0; background:#120b1c; @bottom-right { content:none } }
+html { -webkit-print-color-adjust:exact; print-color-adjust:exact }
+body { font:400 10.6pt/1.52 Literata,serif; color:var(--ink) }
+
+.cover { page:cover; position:relative; height:100vh; background:#120b1c; color:#fff; text-align:center; overflow:hidden; break-after:page }
+.cover .rose, .cover .shade { position:absolute; inset:0; width:100%; height:100% }
+.cover .shade { background:radial-gradient(circle at 50% 37%,transparent 0 24%,#120b1c55 44%,#120b1ce6 78%),linear-gradient(180deg,transparent 45%,#120b1cf2 66%) }
+.cover > * { position:relative }
+.cover > .rose, .cover > .shade { position:absolute }
+.cover .mark { width:74mm; margin-top:66mm }
+.cover .word { display:block; height:25mm; margin:7mm auto 0 }
+.cover h1 { font:700 25pt/1.2 Outfit; margin-top:12mm }
+.cover .sub { font:400 13.5pt/1.45 Outfit; color:#e9ddfb; margin:3mm auto 0; max-width:130mm }
+.cover .for { font:400 11pt Outfit; color:#c4b3dd; margin-top:9mm }
+.cover > .foot.foot { position:absolute; inset:auto 19mm 14mm; display:flex; justify-content:space-between; font:500 10pt Outfit; color:#e3b95b }
+
+.front { break-after:page }
+.intro p:first-child { font-size:12pt; line-height:1.5 }
+.toc-title { font:700 17pt Outfit; margin:9mm 0 3mm }
+.toc { list-style:none }
+.toc a { display:flex; align-items:center; gap:4mm; padding:1.1mm 0; border-bottom:.3mm solid var(--rule); color:var(--ink); text-decoration:none; font:500 11pt Outfit }
+.toc img { width:8.6mm; height:8.6mm; object-fit:contain; border-radius:50%; background:hsl(var(--h) 60% 30%); padding:.4mm .4mm 0 }
+.toc .p { margin-left:auto; font-weight:650; color:var(--violet) }
+
+.chapter { break-before:page }
+.chapter > header { position:relative; height:38mm; border-radius:6mm; overflow:hidden; background:#120b1c; margin-bottom:7mm; box-shadow:inset 0 0 0 1mm #0f0819 }
+.chapter > header .glass { position:absolute; inset:0; width:100%; height:100% }
+.chapter > header::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#0f0819cc 0 30%,#0f081980 62%,transparent 84%) }
+.chapter > header img { position:absolute; right:9mm; bottom:-.6mm; height:36mm; z-index:2 }
+.chapter > header div { position:absolute; left:9mm; bottom:6.5mm; right:52mm; z-index:2; color:#fff }
+.chapter > header p { font:600 10.5pt Outfit; color:#f1cf7f }
+.chapter > header h2 { font:700 21pt/1.15 Outfit }
+
+p, ul, ol { margin:0 0 2.9mm; orphans:3; widows:3 }
+ul, ol { padding-left:6mm }
+li { margin-bottom:1.2mm }
+li::marker { color:var(--gold); font-family:Outfit; font-weight:650 }
+p:has(+ pre), p:has(+ ul), p:has(+ ol), p:has(+ table), p:has(+ .flow) { break-after:avoid }
+h3 { font:700 14pt/1.25 Outfit; margin:7mm 0 2.4mm; break-after:avoid }
+a { color:var(--violet); text-decoration-color:#5b2bc066; text-underline-offset:.7mm }
+b, strong { font-weight:680 }
+code { font:500 .84em Mono,monospace; background:var(--tint); border-radius:1mm; padding:.15em .32em; overflow-wrap:anywhere }
+pre.code { font:400 8.7pt/1.55 Mono,monospace; background:#1b1229; color:#efe8fb; border-radius:2.4mm; padding:3.4mm 4.2mm; margin:0 0 4mm; white-space:pre-wrap; overflow-wrap:anywhere; break-inside:avoid }
+pre.code .l { display:block; padding-left:4mm; text-indent:-4mm }
+pre.code i { color:#e3b95b; font-style:normal }
+.flow { margin:3mm 0 5mm; text-align:center; break-inside:avoid }
+.flow svg { max-width:100%!important; height:auto }
+.chapter > p > img { display:block; max-width:100%; max-height:106mm; margin:2mm auto 4mm; border-radius:2.4mm }
+
+table { width:100%; border-collapse:collapse; margin:0 0 4.6mm; font-size:9.7pt; line-height:1.42 }
+th { font:650 9.6pt Outfit; text-align:left; color:var(--violet); border-bottom:.5mm solid var(--violet); padding:1mm 3mm 1.2mm 0 }
+td { vertical-align:top; padding:1.6mm 3mm 1.6mm 0; border-bottom:.25mm solid var(--rule) }
+td:last-child, th:last-child { padding-right:0 }
+tr { break-inside:avoid }
+thead { display:table-header-group }
+table.c2 td:first-child { width:36% }
+td:first-child { font-weight:500 }
+
+aside { display:flex; gap:4mm; background:var(--tint); border-radius:2.4mm; padding:3.4mm 4.4mm; margin:0 0 4.4mm; break-inside:avoid }
+aside svg { flex:none; width:7mm; height:7mm; fill:none; stroke:var(--violet); stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
+aside b:first-child { font:700 10.4pt Outfit; color:var(--violet) }
+aside p:last-child { margin-bottom:0 }
+aside.tip { background:#fdf6e3 } aside.tip svg { stroke:var(--gold) } aside.tip b:first-child { color:#7d5410 }
+aside.warning, aside.caution { background:#fdeeee } aside.warning svg, aside.caution svg { stroke:#b3203a } aside.warning b:first-child, aside.caution b:first-child { color:#b3203a }
+.flow { --mermaid-fontFamily:Outfit; --mermaid-mainBkg:#f3eefc; --mermaid-nodeBorder:#6b35d9; --mermaid-nodeTextColor:#1f1530; --mermaid-lineColor:#a8741c; --mermaid-dropShadow:none }
+.flow rect { rx:9px }
+.flow tspan:first-child { font-weight:650 }

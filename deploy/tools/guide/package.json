@@ -1,0 +1,1 @@
+{ "private": true, "type": "module", "dependencies": { "@fontsource-variable/jetbrains-mono": "^6.0.0", "@fontsource-variable/literata": "^5.3.1", "@fontsource-variable/outfit": "^5.3.1", "@fontsource/uncial-antiqua": "^5.2.8", "marked": "^18.0.0", "mermaid": "^13.0.0", "pdfjs-dist": "^6.5.0", "playwright": "^1.57.0" } }

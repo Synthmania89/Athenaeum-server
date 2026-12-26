@@ -29,6 +29,7 @@ jobs:
           unzip -q dist/Athenaeum-plugin-template.zip -d "$RUNNER_TEMP" && cd "$RUNNER_TEMP/my-plugin"
           dotnet run --file make.cs name "Moon Phase" "Nobody"
           dotnet run --file make.cs pack https://example.com
+          cd "$GITHUB_WORKSPACE" && dotnet run --file deploy/publish.cs sums dist && (cd dist && sha256sum -c SHA256SUMS.txt)
       - name: Pictures of the community
         run: python3 artwork/check.py
 
@@ -108,6 +109,18 @@ jobs:
           dotnet run --file make.cs pack https://example.com; if ($LASTEXITCODE) { exit 1 }
           $said = (Get-Content dist/manifest.json -Raw | ConvertFrom-Json)[0].versions[0].sha256
           if ((Get-FileHash dist/MoonPhase-1.0.0.zip).Hash -ne $said) { throw 'The SHA-256 of the list is not the one of the zip.' }
+          # What docs/maintaining.md says to do on Windows: a new number, a plugin alone, the list of checksums with and without our tool.
+          cd $env:GITHUB_WORKSPACE
+          (Get-Content plugins/Athenaeum.BookOfTheDay/Athenaeum.BookOfTheDay.csproj -Raw) -replace '<Version>.*?</Version>', '<Version>99.0.0</Version>' | Set-Content plugins/Athenaeum.BookOfTheDay/Athenaeum.BookOfTheDay.csproj
+          dotnet run --file deploy/publish.cs plugin Athenaeum.BookOfTheDay; if ($LASTEXITCODE) { exit 1 }
+          dotnet run --file deploy/publish.cs version 99.0.0; if ($LASTEXITCODE) { exit 1 }
+          dotnet run --file deploy/publish.cs sums dist/upload; if ($LASTEXITCODE) { exit 1 }
+          cd dist/upload
+          $ours = [IO.File]::ReadAllText("$PWD\SHA256SUMS.txt")
+          $lines = Get-ChildItem -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name |
+            ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)" }
+          [IO.File]::WriteAllText("$PWD\SHA256SUMS.txt", ($lines -join "`n") + "`n")
+          $ours; if (Compare-Object ($ours.Trim() -split "`n") ([IO.File]::ReadAllText("$PWD\SHA256SUMS.txt").Trim() -split "`n")) { throw 'The two lists are not the same.' }
 
   linux:
     name: Linux, ${{ matrix.from }}
