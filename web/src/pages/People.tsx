@@ -142,7 +142,7 @@ function PersonMenu({ p }: { p: PersonData }) {
   const entry = (icon: ReactNode, label: string, act: () => void) => <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm hover:bg-fg/10" onClick={act}>{icon}{label}</button>
   return (
     <div className="relative shrink-0">
-      <button className="btn btn-ghost btn-icon" onClick={() => setOpen(v => !v)} title={t('Plus')} aria-label={t('Plus')}><MoreVertical size={20} /></button>
+      <button className="btn btn-ghost btn-icon" onClick={() => setOpen(v => !v)} title={t('Plus')} aria-label={t('Plus')} aria-expanded={open}><MoreVertical size={20} /></button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />

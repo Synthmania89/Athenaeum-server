@@ -1518,7 +1518,12 @@ const en: Record<string, string> = {
   'Les pages reviennent comme elles étaient avant ce changement.': 'The pages come back as they were before this change.',
   'Lecture des dossiers…': 'Reading the folders…',
   'Aucune page ne change.': 'No page changes.',
-  '{made} nouvelles pages, {changed} changées, {gone} de moins.': '{made} new pages, {changed} changed, {gone} fewer.',
+  '{n} nouvelle page': '{n} new page',
+  '{n} nouvelles pages': '{n} new pages',
+  '{n} page changée': '{n} page changed',
+  '{n} pages changées': '{n} pages changed',
+  '{n} page de moins': '{n} page fewer',
+  '{n} pages de moins': '{n} pages fewer',
   'Appliquer': 'Apply',
   'Appliquer à « {name} » ?': 'Apply to “{name}”?',
   'Rangement…': 'Arranging…',
@@ -1770,5 +1775,8 @@ const en: Record<string, string> = {
   'Demande inconnue.': 'Unknown request.',
   'Écrivez le nom de la bibliothèque pour confirmer.': 'Type the name of the library to confirm.',
   'Seules deux séries de livres d\'une même bibliothèque peuvent être réunies.': 'Only two series of books of the same library can be joined.',
+  'Pages réunies.': 'Pages joined.',
+  'Deux pages réunies': 'Two pages joined',
+  'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'To part them again: Administration, Libraries, Folders.',
 }
 export default en

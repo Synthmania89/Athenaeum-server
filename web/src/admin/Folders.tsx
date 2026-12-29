@@ -13,7 +13,7 @@ import { Card, Page, Toggle, useFlash } from './ui'
 type Role = 'auto' | 'collection' | 'author' | 'studio' | 'artist' | 'series' | 'pass'
 interface Layout { levels: Role[]; smart: boolean; depth: number; collections: boolean; people: boolean; loose: 'alone' | 'series'; audio: 'auto' | 'folder' | 'file'; names: Record<string, Role>; folders: Record<string, Role>; classic: boolean }
 interface Said { id: number; name: string; kind: LibraryKind; category: Category | null; layout: Layout; usual: Layout; changed: boolean; scanned: string | null; before: { id: number; at: string; why: string }[] }
-interface Line { name: string; within: string | null; books: number; was: number; alone: boolean }
+interface Line { name: string; within: string | null; books: number; was: number; alone: boolean; /** The page of an author, a studio, a collection. */ role?: Role | null; wasRole?: Role | null }
 interface Dir { path: string; name: string; role: Role; sure: number; why: string; books: number; direct: number; holds: number }
 interface Trial {
   books: number; moves: number; counts: Record<'authors' | 'artists' | 'studios' | 'collections' | 'series' | 'alone' | 'unknown', number>; folders: Dir[]; doubts: string[]; more: number
@@ -30,7 +30,7 @@ const ROLES: Record<Role, { name: string; Icon: LucideIcon; help: string }> = {
   pass: { name: 'Rien', Icon: CornerDownRight, help: 'Un simple rangement : ce qu\'il contient compte pour le dossier au-dessus.' },
 }
 const FLOORS: Role[] = ['collection', 'author', 'studio', 'artist', 'auto']
-const WHY: Record<string, string> = { layout: 'Autres étages choisis', folder: 'Un dossier corrigé', upgrade: 'Passage à la version 3', scan: 'Scan' }
+const WHY: Record<string, string> = { layout: 'Autres étages choisis', folder: 'Un dossier corrigé', upgrade: 'Passage à la version 3', merge: 'Deux pages réunies', scan: 'Scan' }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 export function AdminFolders() {
@@ -105,14 +105,14 @@ export function AdminFolders() {
       )}
       {dirty && (
         <div className="save-bar" role="status">
-          <span className="me-auto min-w-0">{r && (r.totals.made + r.totals.changed + r.totals.gone === 0 ? t('Aucune page ne change.') : t('{made} nouvelles pages, {changed} changées, {gone} de moins.', r.totals))}</span>
+          <span className="me-auto min-w-0">{r && difference(r.totals)}</span>
           <button className="btn btn-ghost" onClick={() => setV(s.layout)}>{t('Annuler')}</button>
           <button className="btn btn-primary" disabled={!r || trial.isFetching} onClick={() => setSure(true)}><Check size={16} />{t('Appliquer')}</button>
         </div>
       )}
       {sure && r && (
         <Modal title={t('Appliquer à « {name} » ?', { name: s.name })} onClose={() => setSure(false)} footer={<><button className="btn btn-ghost" onClick={() => setSure(false)}>{t('Annuler')}</button><button className="btn btn-primary" disabled={busy} onClick={() => void run(() => api.put(`api/admin/libraries/${id}/layout`, v))}>{busy ? t('Rangement…') : t('Appliquer')}</button></>}>
-          <p className="text-[1.02rem]">{t('{made} nouvelles pages, {changed} changées, {gone} de moins.', r.totals)}</p>
+          <p className="text-[1.02rem]">{difference(r.totals)}</p>
           <p className="mt-3 text-dim">{t('Vos fichiers ne sont ni déplacés, ni renommés, ni supprimés. Les lectures en cours, les favoris et ce que vous avez corrigé à la main sont gardés, et vous pourrez revenir en arrière.')}</p>
         </Modal>
       )}
@@ -208,7 +208,7 @@ function Outcome({ r, v, set, busy, dirty }: { r: Trial; v: Layout; set: (x: Par
       {tab === 'tree' && <Tree list={r.folders} more={r.more} doubts={doubts} hand={v.folders} say={say} />}
       {tab === 'doubts' && (r.doubts.length === 0 ? <Empty text={t('Rien à vérifier : le serveur est sûr de tout.')} /> : <><p className="mb-3 text-sm text-dim">{t('Le serveur hésite sur ces dossiers. Choisissez ce qu\'ils sont, ou laissez-les.')}</p><Tree flat list={r.folders.filter(f => doubts.has(f.path))} more={0} doubts={doubts} hand={v.folders} say={say} /></>)}
       {tab === 'changes' && (changes === 0 ? <Empty text={t('Rien ne change.')} /> : (
-        <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+        <div className={`grid gap-x-8 gap-y-6 ${[r.totals.made, r.totals.changed, r.totals.gone].filter(Boolean).length > 1 ? 'md:grid-cols-2' : ''}`}>
           <Lines title={t('Nouvelles pages')} list={r.made} total={r.totals.made} />
           <Lines title={t('Pages qui changent')} list={r.changed} total={r.totals.changed} was />
           <Lines title={t('Pages qui s\'en vont')} list={r.gone} total={r.totals.gone} gone />
@@ -218,6 +218,11 @@ function Outcome({ r, v, set, busy, dirty }: { r: Trial; v: Layout; set: (x: Par
     </Card>
   )
 }
+/** "2 new pages, 1 page changed": only what there is. */
+function difference({ made, changed, gone }: Trial['totals']) {
+  const parts = [made > 0 && tn('{n} nouvelle page', '{n} nouvelles pages', made), changed > 0 && tn('{n} page changée', '{n} pages changées', changed), gone > 0 && tn('{n} page de moins', '{n} pages de moins', gone)].filter(Boolean)
+  return parts.length ? parts.join(', ') : t('Aucune page ne change.')
+}
 const Empty = ({ text }: { text: string }) => <p className="py-8 text-center text-dim">{text}</p>
 
 function Lines({ title, list, total, was, gone }: { title: string; list: Line[]; total: number; was?: boolean; gone?: boolean }) {
@@ -226,7 +231,7 @@ function Lines({ title, list, total, was, gone }: { title: string; list: Line[];
     <section><h3 className="mb-2 font-semibold">{title}<small className="ms-2 font-normal text-dim tabular-nums">{total}</small></h3>
       <ul className="max-h-96 space-y-1 overflow-y-auto pe-2">{list.map((l, n) => (
         <li key={n} className="flex items-baseline gap-2"><span className="min-w-0 flex-1 truncate">{l.name}{l.within && <span className="ms-2 text-sm text-dim">{l.within}</span>}</span>
-          <span className="shrink-0 text-sm tabular-nums text-dim">{was ? `${l.was} → ${l.books}` : l.alone && !gone ? t('livre seul') : tn('{n} livre', '{n} livres', gone ? l.was : l.books)}</span></li>
+          <span className="flex shrink-0 items-center gap-1.5 text-sm tabular-nums text-dim">{l.role || l.wasRole ? <>{l.wasRole && (was || gone) && <Mark role={l.wasRole} />}{was && '→'}{l.role && <Mark role={l.role} />}</> : was ? `${l.was} → ${l.books}` : l.alone && !gone ? t('livre seul') : tn('{n} livre', '{n} livres', gone ? l.was : l.books)}</span></li>
       ))}</ul>
       {total > list.length && <p className="mt-2 text-sm text-dim">{t('et {n} de plus', { n: total - list.length })}</p>}
     </section>

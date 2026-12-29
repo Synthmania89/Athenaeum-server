@@ -152,6 +152,7 @@ public static class ArrangeEndpoints
             if (id == input.Into || !two.TryGetValue(id, out var from) || !two.TryGetValue(input.Into, out var to)) return Results.NotFound();
             if (from.LibraryId != to.LibraryId || from.Library!.Kind is not (LibraryKind.Book or LibraryKind.Audiobook)) return Results.BadRequest(new { error = "Seules deux séries de livres d'une même bibliothèque peuvent être réunies." });
             var name = Titles.Shelf(to.Name);
+            await LibraryScanner.RememberPagesAsync(db, from.Library, id, input.Into, ct);
             var before = ByHand.Now; ByHand.Now = null;
             // Those of the other page too: from now on somebody says that they are all of that saga.
             foreach (var i in await db.Items.Where(i => i.SeriesId == id || i.SeriesId == input.Into).ToListAsync(ct))

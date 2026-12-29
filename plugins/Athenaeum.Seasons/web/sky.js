@@ -109,7 +109,7 @@ const Sky = (() => {
   function loop(now) {
     frame = requestAnimationFrame(loop)
     // How often the browser comes back tells how busy it is.
-    if (before && now - started > 4000) { const d = now - (loop.last ?? now); if (d > 0 && d < 250) { tickTime += d; ticks++ } if (ticks >= 120) weigh() }
+    if (before && now - started > 4000) { const d = now - (loop.last ?? now); if (d > 0 && d < 250) { tickTime += d; ticks++ } if (ticks >= 120) { weigh(); if (!ctx) return } }
     loop.last = now
     if (now - before < STEP) return
     const dt = Math.min(.08, (now - before) / 1000); before = now

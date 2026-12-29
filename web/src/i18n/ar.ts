@@ -1527,7 +1527,12 @@ const ar: Record<string, string> = {
   'Les pages reviennent comme elles étaient avant ce changement.': 'تعود الصفحات كما كانت قبل هذا التغيير.',
   'Lecture des dossiers…': 'جارٍ قراءة المجلدات…',
   'Aucune page ne change.': 'لا تتغيّر أي صفحة.',
-  '{made} nouvelles pages, {changed} changées, {gone} de moins.': 'صفحات جديدة: {made}، متغيّرة: {changed}، مختفية: {gone}.',
+  '{n} nouvelle page': 'صفحات جديدة: {n}',
+  '{n} nouvelles pages': 'صفحات جديدة: {n}',
+  '{n} page changée': 'متغيّرة: {n}',
+  '{n} pages changées': 'متغيّرة: {n}',
+  '{n} page de moins': 'مختفية: {n}',
+  '{n} pages de moins': 'مختفية: {n}',
   'Appliquer': 'تطبيق',
   'Appliquer à « {name} » ?': 'التطبيق على «{name}»؟',
   'Rangement…': 'جارٍ الترتيب…',
@@ -1779,5 +1784,8 @@ const ar: Record<string, string> = {
   'Demande inconnue.': 'طلب غير معروف.',
   'Écrivez le nom de la bibliothèque pour confirmer.': 'اكتب اسم المكتبة للتأكيد.',
   'Seules deux séries de livres d\'une même bibliothèque peuvent être réunies.': 'لا يمكن ضم إلا سلسلتين من كتب المكتبة نفسها.',
+  'Pages réunies.': 'ضُمّت الصفحتان.',
+  'Deux pages réunies': 'ضم صفحتين',
+  'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'لفصلها من جديد: الإدارة، المكتبات، المجلدات.',
 }
 export default ar

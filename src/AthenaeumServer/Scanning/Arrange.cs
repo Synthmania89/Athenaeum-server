@@ -10,7 +10,7 @@ namespace AthenaeumServer.Scanning;
 /// <summary>What another way to read the folders would change. Nothing is done.</summary>
 public sealed record ArrangeTrial(FolderPlan Plan, int Books, int Moves, List<TrialLine> Made, List<TrialLine> Changed, List<TrialLine> Gone);
 /// <summary>A series that comes, changes or goes. Books: how many it has then; Was: how many it had.</summary>
-public sealed record TrialLine(string Name, string? Within, int Books, int Was, bool Alone);
+public sealed record TrialLine(string Name, string? Within, int Books, int Was, bool Alone, FolderRole? Role = null, FolderRole? WasRole = null);
 
 /// <summary>
 /// Puts the books of a library where its folders say (<see cref="Folders"/>), without reading any file again: series are made, joined or parted, and the
@@ -258,16 +258,35 @@ public partial class LibraryScanner
         var called = plan.Books.GroupBy(c => c.GroupKey).ToDictionary(g => g.Key, g => (g.First().SeriesName, g.First().Within));
         TrialLine Line(string key) => new(names.GetValueOrDefault(key)?.Name ?? called.GetValueOrDefault(key).SeriesName ?? key, called.GetValueOrDefault(key).Within, now.GetValueOrDefault(key), was.GetValueOrDefault(key), now.GetValueOrDefault(key) == 1 && !key.StartsWith("dir:", StringComparison.Ordinal));
         static List<TrialLine> Sorted(IEnumerable<TrialLine> l) => [.. l.OrderBy(x => x.Alone).ThenBy(x => NameParser.SortName(x.Name), NaturalComparer.Instance)];
-        return new(plan, plan.Books.Count, strays.Count, Sorted(now.Keys.Where(k => !was.ContainsKey(k)).Select(Line)), Sorted(now.Where(k => was.TryGetValue(k.Key, out var n) && n != k.Value).Select(k => Line(k.Key))), Sorted(was.Keys.Where(k => !now.ContainsKey(k)).Select(Line)));
+        // The pages of authors, studios and collections come, go, or become something else too.
+        var groups = lib.Kind == LibraryKind.Podcast ? [] : await db.Groups.AsNoTracking().Where(g => g.LibraryId == lib.Id).ToDictionaryAsync(g => g.Key, ct);
+        var holders = plan.Holders.ToDictionary(h => h.Rel);
+        TrialLine Holder(FolderNode h) { var n = h.All().Count(); return new(groups.GetValueOrDefault(h.Rel)?.Name ?? h.Name, h.Holder?.Name, n, n, false, h.Role, groups.GetValueOrDefault(h.Rel)?.Role); }
+        return new(plan, plan.Books.Count, strays.Count,
+            Sorted(now.Keys.Where(k => !was.ContainsKey(k)).Select(Line).Concat(holders.Values.Where(h => !groups.ContainsKey(h.Rel)).Select(Holder))),
+            Sorted(now.Where(k => was.TryGetValue(k.Key, out var n) && n != k.Value).Select(k => Line(k.Key)).Concat(holders.Values.Where(h => groups.TryGetValue(h.Rel, out var g) && g.Role != h.Role).Select(Holder))),
+            Sorted(was.Keys.Where(k => !now.ContainsKey(k)).Select(Line).Concat(groups.Values.Where(g => !holders.ContainsKey(g.Key)).Select(g => new TrialLine(g.Name, null, 0, 0, false, null, g.Role)))));
     }
 
-    private sealed record Kept(List<Series> Series, Dictionary<int, int> Books, List<Group> Groups);
+    /// <param name="Sagas">What the books said of their saga, when somebody joined two pages. Null: the folders moved them, and nothing was written on them.</param>
+    private sealed record Kept(List<Series> Series, Dictionary<int, int> Books, List<Group> Groups, Dictionary<int, SagaOf>? Sagas = null);
+    private sealed record SagaOf(string? Name, double? Number, bool ByHand);
     private static readonly JsonSerializerOptions Plain = new() { ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles };
 
-    private static async Task RememberAsync(AppDb db, Library lib, List<(Placed Book, Candidate To)> strays, string why, string? before, CancellationToken ct)
+    private static Task RememberAsync(AppDb db, Library lib, List<(Placed Book, Candidate To)> strays, string why, string? before, CancellationToken ct) =>
+        RememberAsync(db, lib, strays.ToDictionary(x => x.Book.Id, x => x.Book.SeriesId), null, why, before, ct);
+
+    /// <summary>Two pages are about to be joined: they can be parted again, with what was written on each.</summary>
+    public static async Task RememberPagesAsync(AppDb db, Library lib, int one, int other, CancellationToken ct)
     {
-        var ids = strays.Select(x => x.Book.SeriesId).Distinct().ToHashSet();
-        var kept = new Kept((await db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).ToListAsync(ct)).Where(s => ids.Contains(s.Id)).ToList(), strays.ToDictionary(x => x.Book.Id, x => x.Book.SeriesId), await db.Groups.AsNoTracking().Where(g => g.LibraryId == lib.Id).ToListAsync(ct));
+        var books = await db.Items.AsNoTracking().Where(i => i.SeriesId == one || i.SeriesId == other).Select(i => new { i.Id, i.SeriesId, i.Saga, i.SagaNumber, i.LockedFields }).ToListAsync(ct);
+        await RememberAsync(db, lib, books.ToDictionary(b => b.Id, b => b.SeriesId), books.ToDictionary(b => b.Id, b => new SagaOf(b.Saga, b.SagaNumber, ByHand.Locks(b.LockedFields).Contains("saga"))), "merge", lib.Layout, ct);
+    }
+
+    private static async Task RememberAsync(AppDb db, Library lib, Dictionary<int, int> books, Dictionary<int, SagaOf>? sagas, string why, string? before, CancellationToken ct)
+    {
+        var ids = books.Values.ToHashSet();
+        var kept = new Kept((await db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).ToListAsync(ct)).Where(s => ids.Contains(s.Id)).ToList(), books, await db.Groups.AsNoTracking().Where(g => g.LibraryId == lib.Id).ToListAsync(ct), sagas);
         using var bytes = new MemoryStream();
         await using (var zip = new BrotliStream(bytes, CompressionLevel.Fastest, true)) await JsonSerializer.SerializeAsync(zip, kept, Plain, ct);
         db.Arrangements.Add(new Arrangement { LibraryId = lib.Id, Layout = before, Why = why, Data = bytes.ToArray() });
@@ -310,6 +329,13 @@ public partial class LibraryScanner
                     await db.SaveChangesAsync(ct);
                     Went.TryRemove(s.Id, out _);
                 }
+                foreach (var i in kept.Sagas is { } sagas ? await db.Items.Where(i => i.LibraryId == libraryId && sagas.Keys.Contains(i.Id)).ToListAsync(ct) : [])
+                {
+                    var was = kept.Sagas![i.Id];
+                    (i.Saga, i.SagaNumber) = (was.Name, was.Number);
+                    i.LockedFields = string.Join(',', ByHand.Locks(i.LockedFields).Where(l => l != "saga").Concat(was.ByHand ? ["saga"] : []));
+                }
+                await db.SaveChangesAsync(ct);
                 await db.Arrangements.Where(x => x.LibraryId == libraryId && x.Id >= arrangement).ExecuteDeleteAsync(ct);
                 await once.CommitAsync(ct);
             }

@@ -115,7 +115,8 @@ public class ArrangeTests(Server s)
         // One floor only: each folder at the top is a series. Trying it changes nothing.
         var layout = new { levels = new[] { "series" }, smart = false };
         var trial = (await s.Post($"api/admin/libraries/{lib}/layout/try", layout))!;
-        Assert.Equal((6, 2, 3), ((int)trial["moves"]!, trial["made"]!.AsArray().Count, trial["gone"]!.AsArray().Count));
+        // Three series go, and the two collections with them.
+        Assert.Equal((6, 2, 5), ((int)trial["moves"]!, trial["made"]!.AsArray().Count, trial["gone"]!.AsArray().Count));
         Assert.Equal(was, await s.Rows("SELECT Id, SeriesId FROM Items WHERE LibraryId = $id ORDER BY Id", lib));
 
         Assert.Equal(6, (int)(await s.Put($"api/admin/libraries/{lib}/layout", layout))!["moved"]!);
@@ -132,7 +133,10 @@ public class ArrangeTests(Server s)
         Assert.Equal(["Written by hand."], await s.Rows("SELECT Summary FROM Series WHERE Id = $id", cone));
         Assert.Equal(["Harbour: Collection", "Pine Studio: Collection"], await s.Groups(lib));
 
-        // One folder, by hand; and it stays so after a scan.
+        // One folder, by hand: no book moves, but its page is another one. And it stays so after a scan.
+        trial = (await s.Post($"api/admin/libraries/{lib}/layout/try", new { folders = new Dictionary<string, string> { ["Pine Studio"] = "studio" } }))!;
+        Assert.Equal((0, 0, 0, 1), ((int)trial["moves"]!, (int)trial["totals"]!["made"]!, (int)trial["totals"]!["gone"]!, (int)trial["totals"]!["changed"]!));
+        Assert.Equal(("Pine Studio", "collection", "studio"), ((string)trial["changed"]![0]!["name"]!, (string)trial["changed"]![0]!["wasRole"]!, (string)trial["changed"]![0]!["role"]!));
         await s.Put($"api/admin/libraries/{lib}/layout/folder", new { path = "Pine Studio", role = "studio" });
         await s.Scan(lib);
         Assert.Equal(["Harbour: Collection", "Pine Studio: Studio"], await s.Groups(lib));
@@ -174,11 +178,21 @@ public class ArrangeTests(Server s)
         for (var n = 1; n <= 2; n++) { s.Epub($"Merge/Ana King/Glass Sea/Glass {n}.epub", $"Glass {n}", "Ana King"); s.Epub($"Merge/Ana King/Sea of Glass/Deep {n}.epub", $"Deep {n}", "Ana King"); }
         var lib = await s.Library("Merge", "book");
         var from = await s.SeriesId(lib, "Sea of Glass"); var into = await s.SeriesId(lib, "Glass Sea");
+        await s.Put($"api/admin/series/{from}", new { summary = "Written by hand." });
+        var said = await s.Rows("SELECT Id, SeriesId, Saga, SagaNumber, LockedFields FROM Items WHERE LibraryId = $id ORDER BY Id", lib);
         Assert.Equal(into, (int)(await s.Post($"api/admin/series/{from}/merge", new { into }))!["series"]!);
         Assert.Equal(["Glass Sea (4) in Ana King"], await s.Shelves(lib));
         // What somebody put together stays together.
         await s.Scan(lib);
         Assert.Equal(["Glass Sea (4) in Ana King"], await s.Shelves(lib));
+        // Unless they change their mind: two pages again, with what was written on each, and a scan leaves them so.
+        var before = (await s.Get($"api/admin/libraries/{lib}/layout"))!["before"]!.AsArray();
+        Assert.Equal("merge", (string)before[0]!["why"]!);
+        await s.Post($"api/admin/libraries/{lib}/layout/back/{(int)before[0]!["id"]!}");
+        Assert.Equal(said, await s.Rows("SELECT Id, SeriesId, Saga, SagaNumber, LockedFields FROM Items WHERE LibraryId = $id ORDER BY Id", lib));
+        await s.Scan(lib);
+        Assert.Equal(["Glass Sea (2) in Ana King", "Sea of Glass (2) in Ana King"], await s.Shelves(lib));
+        Assert.Equal(["Written by hand."], await s.Rows("SELECT Summary FROM Series WHERE Id = $id", from));
     }
 
     [Fact]

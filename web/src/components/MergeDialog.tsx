@@ -25,7 +25,7 @@ export function MergeDialog({ s, onClose, onDone }: { s: SeriesDetail; onClose: 
     <Modal title={t('Réunir « {name} » avec…', { name: s.name })} onClose={onClose}
       head={<div className="find"><ListFilter size={16} /><input className="input" autoFocus value={text} onChange={e => setText(e.target.value)} placeholder={t('Une série, une saga, un auteur…')} aria-label={t('Une série, une saga, un auteur…')} /></div>}
       footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-primary" disabled={!into || busy} onClick={() => void run()}><Combine size={16} />{t('Réunir')}</button></>}>
-      <p className="mb-4 text-sm text-dim">{t('Les {books} de cette page iront sur l\'autre, qui garde son nom et sa fiche. Les prochains scans ne les sépareront plus.', { books: countBooks(s.items.length, s.kind) })}</p>
+      <p className="mb-4 text-sm text-dim">{t('Les {books} de cette page iront sur l\'autre, qui garde son nom et sa fiche. Les prochains scans ne les sépareront plus.', { books: countBooks(s.items.length, s.kind) })} {t('Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.')}</p>
       {list.isLoading ? <Spinner /> : others.length === 0 ? <p className="py-8 text-center text-dim">{t('Aucun résultat.')}</p> : (
         <div className="grid gap-1.5" role="radiogroup" aria-label={t('Pages')}>{others.map(x => (
           <button key={x.id} type="button" role="radio" aria-checked={into?.id === x.id} onClick={() => setInto(x)} className={`flex items-center gap-3 rounded-xl px-3 py-2 text-start ${into?.id === x.id ? 'bg-accent-soft ring-1 ring-accent' : 'hover:bg-fg/6'}`}>

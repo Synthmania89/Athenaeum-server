@@ -1527,7 +1527,12 @@ const ru: Record<string, string> = {
   'Les pages reviennent comme elles étaient avant ce changement.': 'Страницы станут такими, какими были до этого изменения.',
   'Lecture des dossiers…': 'Чтение папок…',
   'Aucune page ne change.': 'Ни одна страница не меняется.',
-  '{made} nouvelles pages, {changed} changées, {gone} de moins.': 'Новых страниц: {made}, изменённых: {changed}, исчезнувших: {gone}.',
+  '{n} nouvelle page': 'Новых страниц: {n}',
+  '{n} nouvelles pages': 'Новых страниц: {n}',
+  '{n} page changée': 'Изменённых: {n}',
+  '{n} pages changées': 'Изменённых: {n}',
+  '{n} page de moins': 'Исчезнувших: {n}',
+  '{n} pages de moins': 'Исчезнувших: {n}',
   'Appliquer': 'Применить',
   'Appliquer à « {name} » ?': 'Применить к «{name}»?',
   'Rangement…': 'Раскладка…',
@@ -1779,5 +1784,8 @@ const ru: Record<string, string> = {
   'Demande inconnue.': 'Неизвестный запрос.',
   'Écrivez le nom de la bibliothèque pour confirmer.': 'Напишите название библиотеки, чтобы подтвердить.',
   'Seules deux séries de livres d\'une même bibliothèque peuvent être réunies.': 'Объединить можно только две серии книг одной библиотеки.',
+  'Pages réunies.': 'Страницы объединены.',
+  'Deux pages réunies': 'Объединены две страницы',
+  'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'Чтобы снова разделить: Управление, Библиотеки, Папки.',
 }
 export default ru

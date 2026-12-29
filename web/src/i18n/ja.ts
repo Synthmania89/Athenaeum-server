@@ -1527,7 +1527,12 @@ const ja: Record<string, string> = {
   'Les pages reviennent comme elles étaient avant ce changement.': 'ページはこの変更の前の状態に戻ります。',
   'Lecture des dossiers…': 'フォルダーを読んでいます…',
   'Aucune page ne change.': '変わるページはありません。',
-  '{made} nouvelles pages, {changed} changées, {gone} de moins.': '新しいページ {made}、変更 {changed}、減少 {gone}。',
+  '{n} nouvelle page': '新しいページ {n}',
+  '{n} nouvelles pages': '新しいページ {n}',
+  '{n} page changée': '変更 {n}',
+  '{n} pages changées': '変更 {n}',
+  '{n} page de moins': '減少 {n}',
+  '{n} pages de moins': '減少 {n}',
   'Appliquer': '適用',
   'Appliquer à « {name} » ?': '「{name}」に適用しますか？',
   'Rangement…': '整理しています…',
@@ -1779,5 +1784,8 @@ const ja: Record<string, string> = {
   'Demande inconnue.': '不明なリクエストです。',
   'Écrivez le nom de la bibliothèque pour confirmer.': '確認のため、ライブラリの名前を入力してください。',
   'Seules deux séries de livres d\'une même bibliothèque peuvent être réunies.': 'まとめられるのは、同じライブラリの本のシリーズ2つだけです。',
+  'Pages réunies.': 'ページをまとめました。',
+  'Deux pages réunies': '2つのページをまとめた',
+  'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'もう一度分けるには：管理、ライブラリ、フォルダー。',
 }
 export default ja

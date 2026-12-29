@@ -1527,7 +1527,12 @@ const pt: Record<string, string> = {
   'Les pages reviennent comme elles étaient avant ce changement.': 'As páginas voltam a ser como eram antes desta mudança.',
   'Lecture des dossiers…': 'Lendo as pastas…',
   'Aucune page ne change.': 'Nenhuma página muda.',
-  '{made} nouvelles pages, {changed} changées, {gone} de moins.': '{made} páginas novas, {changed} alteradas, {gone} a menos.',
+  '{n} nouvelle page': '{n} página nova',
+  '{n} nouvelles pages': '{n} páginas novas',
+  '{n} page changée': '{n} página alterada',
+  '{n} pages changées': '{n} páginas alteradas',
+  '{n} page de moins': '{n} página a menos',
+  '{n} pages de moins': '{n} páginas a menos',
   'Appliquer': 'Aplicar',
   'Appliquer à « {name} » ?': 'Aplicar a “{name}”?',
   'Rangement…': 'Organizando…',
@@ -1779,5 +1784,8 @@ const pt: Record<string, string> = {
   'Demande inconnue.': 'Pedido desconhecido.',
   'Écrivez le nom de la bibliothèque pour confirmer.': 'Escreva o nome da biblioteca para confirmar.',
   'Seules deux séries de livres d\'une même bibliothèque peuvent être réunies.': 'Só é possível juntar duas séries de livros da mesma biblioteca.',
+  'Pages réunies.': 'Páginas juntadas.',
+  'Deux pages réunies': 'Duas páginas juntadas',
+  'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'Para separá-los de novo: Administração, Bibliotecas, Pastas.',
 }
 export default pt

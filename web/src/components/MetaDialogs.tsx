@@ -74,9 +74,9 @@ export function AdminMenu({ target }: { target: Target }) {
 
   // The books of a saga have a page together: this one may not be there any more.
   const follow = (went?: number) => {
-    refreshQueries()
-    if (target.type !== 'series' || went == null || went === target.data.id) return false
-    void navigate({ to: '/series/$id', params: { id: String(went) }, replace: true })
+    if (target.type !== 'series' || went == null || went === target.data.id) { refreshQueries(); return false }
+    // This page is gone: the other one first, then everything is read again.
+    void navigate({ to: '/series/$id', params: { id: String(went) }, replace: true }).then(refreshQueries)
     return true
   }
 
@@ -105,7 +105,7 @@ export function AdminMenu({ target }: { target: Target }) {
 
   return (
     <div className="relative">
-      <button className="btn btn-ghost btn-icon" onClick={() => setOpen(v => !v)} title={t('Plus')}><MoreVertical size={20} /></button>
+      <button className="btn btn-ghost btn-icon" onClick={() => setOpen(v => !v)} title={t('Plus')} aria-label={t('Plus')} aria-expanded={open}><MoreVertical size={20} /></button>
       {open && (
         <>
           <div className="fixed inset-0 z-40 max-sm:bg-black/50" onClick={() => setOpen(false)} />
@@ -143,7 +143,7 @@ export function AdminMenu({ target }: { target: Target }) {
       {dialog === 'edit' && <EditDialog target={target} onClose={() => setDialog(null)} onSaved={went => { follow(went); flash(t('Enregistré.')) }} />}
       {dialog === 'sagas' && <SagaSorter id={target.type === 'series' ? target.data.id : target.data.card.seriesId} onClose={() => setDialog(null)} onSaved={(went, pages) => { if (follow(went) || pages > 0) setDialog(null); flash(pages > 0 ? t('La saga a sa page.') : t('Enregistré.')) }} />}
       {dialog === 'reset' && <ForgetDialog target={target} onClose={() => setDialog(null)} onDone={again => { refreshQueries(); flash(again ? t('Les fichiers sont relus et les sources interrogées de nouveau.') : t('Enregistré.')) }} />}
-      {dialog === 'merge' && target.type === 'series' && <MergeDialog s={target.data} onClose={() => setDialog(null)} onDone={into => { if (!follow(into)) refreshQueries() }} />}
+      {dialog === 'merge' && target.type === 'series' && <MergeDialog s={target.data} onClose={() => setDialog(null)} onDone={into => { follow(into); flash(t('Pages réunies.')) }} />}
       {dialog === 'identify' && <IdentifyDialog target={target} onClose={() => setDialog(null)} onApplied={() => { refreshQueries(); flash(t('Identifié.')) }} />}
       {dialog === 'people' && <PeopleDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
       {dialog === 'theme' && <ThemeDialog target={target} onClose={() => setDialog(null)} onSaved={text => { refreshQueries(); flash(text) }} />}

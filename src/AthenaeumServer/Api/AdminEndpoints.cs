@@ -303,7 +303,7 @@ public static class AdminEndpoints
             if (people) await catalog.IndexNowAsync(i.SeriesId, CancellationToken.None);
             cache.Remove($"item:{id}");
             // Another saga is another page.
-            if (placed && i.Series.Library.Kind is LibraryKind.Book or LibraryKind.Audiobook) await meta.ShelveAsync(i.LibraryId, i.Saga, CancellationToken.None);
+            if (placed && i.Series!.Library!.Kind is LibraryKind.Book or LibraryKind.Audiobook) await meta.ShelveAsync(i.LibraryId, i.Saga, CancellationToken.None);
             return Results.Ok(new { series = await db.Items.AsNoTracking().Where(x => x.Id == id).Select(x => x.SeriesId).FirstAsync(CancellationToken.None) });
         });
 

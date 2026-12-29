@@ -1527,7 +1527,12 @@ const it: Record<string, string> = {
   'Les pages reviennent comme elles étaient avant ce changement.': 'Le pagine tornano com\'erano prima di questa modifica.',
   'Lecture des dossiers…': 'Lettura delle cartelle…',
   'Aucune page ne change.': 'Nessuna pagina cambia.',
-  '{made} nouvelles pages, {changed} changées, {gone} de moins.': '{made} pagine nuove, {changed} cambiate, {gone} in meno.',
+  '{n} nouvelle page': '{n} pagina nuova',
+  '{n} nouvelles pages': '{n} pagine nuove',
+  '{n} page changée': '{n} pagina cambiata',
+  '{n} pages changées': '{n} pagine cambiate',
+  '{n} page de moins': '{n} pagina in meno',
+  '{n} pages de moins': '{n} pagine in meno',
   'Appliquer': 'Applica',
   'Appliquer à « {name} » ?': 'Applicare a «{name}»?',
   'Rangement…': 'Riordino…',
@@ -1779,5 +1784,8 @@ const it: Record<string, string> = {
   'Demande inconnue.': 'Richiesta sconosciuta.',
   'Écrivez le nom de la bibliothèque pour confirmer.': 'Scrivi il nome della libreria per confermare.',
   'Seules deux séries de livres d\'une même bibliothèque peuvent être réunies.': 'Si possono unire solo due serie di libri della stessa libreria.',
+  'Pages réunies.': 'Pagine unite.',
+  'Deux pages réunies': 'Due pagine unite',
+  'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'Per separarli di nuovo: Amministrazione, Librerie, Cartelle.',
 }
 export default it

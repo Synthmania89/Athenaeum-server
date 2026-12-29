@@ -1,20 +1,40 @@
 import { X } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '../i18n'
 
+/** The windows that are open, one over the other. */
+const OPEN: HTMLElement[] = []
+
 export function Modal({ title, onClose, children, wide, head, footer }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; head?: ReactNode; footer?: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), leave = useRef(onClose), before = useRef(document.activeElement as HTMLElement | null)
+  leave.current = onClose
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const el = box.current!, from = before.current
+    OPEN.push(el)
+    // The keyboard goes into the window, stays in it, and comes back to where it was. Of several windows, the last one answers.
+    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (OPEN.at(-1) !== el) return
+      if (e.key === 'Escape') { leave.current(); return }
+      if (e.key !== 'Tab') return
+      const all = [...el.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex="0"]')].filter(x => !(x as HTMLButtonElement).disabled && x.tabIndex >= 0 && x.offsetParent !== null)
+      const at = document.activeElement as HTMLElement, out = !el.contains(at) || at === el
+      if (!all.length) e.preventDefault()
+      else if (e.shiftKey ? out || at === all[0] : out || at === all.at(-1)) { e.preventDefault(); all.at(e.shiftKey ? -1 : 0)!.focus() }
+    }
     window.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
-  }, [onClose])
+    return () => {
+      OPEN.splice(OPEN.indexOf(el), 1); window.removeEventListener('keydown', onKey); document.body.style.overflow = prev
+      if (from?.isConnected && (el.contains(document.activeElement) || document.activeElement === document.body)) from.focus({ preventScroll: true })
+    }
+  }, [])
   // On the body: a bar with a blurred background would otherwise trap the window inside itself.
   return createPortal(
     <div data-modal className="fixed inset-0 z-[60] flex text-fg items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-6 fade-in" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-line-dark shadow-2xl sm:rounded-2xl ${wide ? 'sm:max-w-5xl' : 'sm:max-w-xl'}`} style={{ background: 'var(--drawer)' }}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`flex max-h-[92vh] w-full flex-col outline-none overflow-hidden rounded-t-2xl border border-line-dark shadow-2xl sm:rounded-2xl ${wide ? 'sm:max-w-5xl' : 'sm:max-w-xl'}`} style={{ background: 'var(--drawer)' }}>
         <div className="flex items-center justify-between border-b border-line-dark px-5 py-3.5">
           <h2 className="text-base font-bold">{title}</h2>
           <button className="btn btn-icon h-8 w-8 hover:bg-fg/10" onClick={onClose} aria-label={t('Fermer')}><X size={18} /></button>

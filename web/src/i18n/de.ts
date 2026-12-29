@@ -1527,7 +1527,12 @@ const de: Record<string, string> = {
   'Les pages reviennent comme elles étaient avant ce changement.': 'Die Seiten werden wieder wie vor dieser Änderung.',
   'Lecture des dossiers…': 'Ordner werden gelesen …',
   'Aucune page ne change.': 'Keine Seite ändert sich.',
-  '{made} nouvelles pages, {changed} changées, {gone} de moins.': '{made} neue Seiten, {changed} geändert, {gone} weniger.',
+  '{n} nouvelle page': '{n} neue Seite',
+  '{n} nouvelles pages': '{n} neue Seiten',
+  '{n} page changée': '{n} Seite geändert',
+  '{n} pages changées': '{n} Seiten geändert',
+  '{n} page de moins': '{n} Seite weniger',
+  '{n} pages de moins': '{n} Seiten weniger',
   'Appliquer': 'Anwenden',
   'Appliquer à « {name} » ?': 'Auf „{name}“ anwenden?',
   'Rangement…': 'Wird eingeordnet …',
@@ -1779,5 +1784,8 @@ const de: Record<string, string> = {
   'Demande inconnue.': 'Unbekannte Anfrage.',
   'Écrivez le nom de la bibliothèque pour confirmer.': 'Schreib den Namen der Bibliothek, um zu bestätigen.',
   'Seules deux séries de livres d\'une même bibliothèque peuvent être réunies.': 'Nur zwei Buchreihen derselben Bibliothek lassen sich verbinden.',
+  'Pages réunies.': 'Seiten verbunden.',
+  'Deux pages réunies': 'Zwei Seiten verbunden',
+  'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'Zum erneuten Trennen: Verwaltung, Bibliotheken, Ordner.',
 }
 export default de
