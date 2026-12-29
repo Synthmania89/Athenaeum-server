@@ -63,13 +63,15 @@ public static class ArrangeEndpoints
                 made = t.Made.Take(some), changed = t.Changed.Take(some), gone = t.Gone.Take(some), totals = new { made = t.Made.Count, changed = t.Changed.Count, gone = t.Gone.Count },
             });
         });
-        admin.MapPut("/libraries/{id:int}/layout", async (int id, Layout input, AppDb db, UserService users, LibraryScanner scanner, CancellationToken ct) =>
+        admin.MapPut("/libraries/{id:int}/layout", async (int id, Layout input, AppDb db, UserService users, LibraryScanner scanner, Background.ScanQueue queue, CancellationToken ct) =>
         {
             if (await db.Libraries.FindAsync([id], ct) is not { } lib) return Results.NotFound();
-            var before = lib.Layout;
+            var before = lib.Layout; var recordings = Layout.Of(lib).Audio;
             lib.Layout = input.Text(lib.Kind);
             await db.SaveChangesAsync(ct);
             users.Invalidate(); scanner.ForgetPlan(id);
+            // One book for each file, or one for the folder: other books, that have to be read.
+            if (lib.Kind == LibraryKind.Audiobook && Layout.Of(lib).Audio != recordings) { queue.Enqueue(id, false); return Results.Ok(new { running = true }); }
             return await Doing(scanner.ArrangeAsync(id, "layout", before, CancellationToken.None));
         });
         // One folder, without touching the rest: "this is an author".

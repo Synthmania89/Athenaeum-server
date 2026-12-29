@@ -61,30 +61,34 @@ public static class ShelvesEndpoints
         {
             var uid = ctx.User.UserId();
             if (!users.AllowedLibraryIds(uid).Contains(id) || users.Libraries().FirstOrDefault(l => l.Id == id) is not { } lib) return Results.NotFound();
-            var view = LibraryView.Of(lib);
-            by = by != null && LibraryView.Ways.Contains(by) ? by : view.By;
-            var all = await LightAsync(Visible(db, users, uid, id), ct);
-            var groups = await db.Groups.AsNoTracking().Where(g => g.LibraryId == id).ToDictionaryAsync(g => g.Id, ct);
-            var reversed = lib.Kind is LibraryKind.Book or LibraryKind.Audiobook;
-            var words = NameParser.Normalize(q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var shown = words.Length == 0 ? all : all.Where(s => words.All(w => s.SearchText.Contains(w) || s.SortName.Contains(w))).ToList();
+            return Results.Ok(await PageAsync(db, users, uid, lib, LibraryView.Of(lib), new(by, sort, q, letter, offset, limit), ct));
+        });
+        // Before it is kept: the shelves as they would be with these choices. "key" asks for those of one author.
+        app.MapGroup("/api/admin").RequireAuthorization("admin").MapPost("/libraries/{id:int}/view/try", async (int id, LibraryView input, HttpContext ctx, UserService users, AppDb db, CancellationToken ct, string? key = null, string? by = null) =>
+            users.Libraries().FirstOrDefault(l => l.Id == id) is { } lib
+                ? Results.Ok(await PageAsync(db, users, ctx.User.UserId(), lib, LibraryView.Of(new Library { Kind = lib.Kind, View = input.Text(lib.Kind) }), new(by ?? input.By, "name", null, null, 0, 3) { Key = key }, ct))
+                : Results.NotFound());
 
-            var blocks = by switch
+        // The page of somebody: their shelves in each library, with the series they had a hand in even when they are not the first on the cover.
+        api.MapGet("/people/{id:int}/shelves", async (int id, HttpContext ctx, UserService users, AppDb db, CancellationToken ct) =>
+        {
+            var uid = ctx.User.UserId();
+            if (await db.People.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct) is not { } who) return Results.NotFound();
+            var allowed = users.AllowedLibraryIds(uid); var shown = new List<object>();
+            foreach (var lib in users.Libraries().Where(l => allowed.Contains(l.Id) && l.Kind != LibraryKind.Podcast))
             {
-                "series" => BySeries(shown, groups),
-                "collection" => ByCollection(shown, groups),
-                _ => ByMaker(shown, groups, by, reversed),
-            };
-            if (letter is { Length: 1 }) { var l = char.ToLowerInvariant(letter[0]); blocks = blocks.Where(b => b.Name != null && (l == '#' ? b.Sort.Length == 0 || !char.IsAsciiLetter(b.Sort[0]) : b.Sort.StartsWith(l))).ToList(); }
-            blocks = Sorted(blocks, sort);
-            limit = Math.Clamp(limit, 1, 60); offset = Math.Max(0, offset);
-            var page = await FillAsync(db, users, uid, lib, view, blocks.Skip(offset).Take(limit).ToList(), groups, ct);
-            return Results.Ok(new
-            {
-                by, view.Mode, view.Rows, view.Backdrop, total = blocks.Count, blocks = page,
-                ways = Ways(all, groups, lib.Kind), kinds = blocks.Where(b => b.Type is not ("alone" or "unknown")).GroupBy(b => b.Type).ToDictionary(g => g.Key, g => g.Count()),
-                top = offset == 0 && words.Length == 0 && string.IsNullOrEmpty(letter) ? await TopAsync(db, users, uid, lib, view, ct) : null,
-            });
+                var here = await db.Credits.AsNoTracking().Where(c => c.PersonId == id && (c.Role == CreditRole.Author || c.Role == CreditRole.Artist || c.Role == CreditRole.Studio)).Join(db.Series.Where(s => s.LibraryId == lib.Id), c => c.SeriesId, s => s.Id, (c, s) => new { c.SeriesId, c.Role }).ToListAsync(ct);
+                if (here.Count == 0) continue;
+                var ids = here.Select(c => c.SeriesId).Distinct().ToList();
+                var groups = await db.Groups.AsNoTracking().Where(g => g.LibraryId == lib.Id).ToDictionaryAsync(g => g.Id, ct);
+                var some = await LightAsync(Visible(db, users, uid, lib.Id).Where(s => ids.Contains(s.Id)), ct);
+                if (some.Count == 0) continue;
+                // What they mostly are here: a mangaka writes and draws, and has one set of shelves.
+                var by = here.GroupBy(c => c.Role).OrderByDescending(g => g.Select(c => c.SeriesId).Distinct().Count()).ThenBy(g => g.Key).First().Key.ToString().ToLowerInvariant();
+                if ((await FillAsync(db, users, uid, lib, LibraryView.Of(lib), [new(who.Key, by, id, who.Name, who.SortName, some)], groups, ct, most: 200)).FirstOrDefault() is { } block)
+                    shown.Add(new { library = lib.Id, lib.Name, lib.Kind, lib.Category, block });
+            }
+            return Results.Ok(shown);
         });
 
         // The page of a collection, or of the folder of an author: its series with their volumes, and the books that stand alone in it.
@@ -101,7 +105,10 @@ public static class ShelvesEndpoints
             var order = parts.Select((p, n) => (p.Key, n)).ToDictionary(p => p.Key, p => p.n);
             var blocks = some.Where(s => !s.Alone).Select(s => Of(s, groups)).OrderBy(b => order.GetValueOrDefault(b.Form!, 9)).ThenBy(b => b.All[0].Year ?? int.MaxValue).ThenBy(b => b.Sort, StringComparer.Ordinal).ToList();
             if (some.Where(s => s.Alone).ToList() is { Count: > 0 } alone) blocks.Add(new("alone", "alone", null, null, "", [.. alone.OrderBy(s => s.Year ?? int.MaxValue).ThenBy(s => s.SortName, StringComparer.Ordinal)]));
-            var filled = await FillAsync(db, users, uid, lib, view with { Rows = rows, Makers = [] }, blocks, groups, ct, most: 200);
+            var own = view with { Parts = parts, Rows = rows, Makers = [] };
+            var filled = await FillAsync(db, users, uid, lib, own, blocks, groups, ct, most: 200);
+            // All of them at a glance: each series as one card, with its first volumes behind it.
+            var shelf = (await FillAsync(db, users, uid, lib, own, [new($"g{id}", "collection", id, g.Name, g.SortName, some)], groups, ct, most: 200)).FirstOrDefault();
             var seriesIds = some.Select(s => s.Id).ToList();
             var items = await db.Items.AsNoTracking().Where(i => seriesIds.Contains(i.SeriesId)).Select(i => new { i.Id, i.Year, i.Duration, i.PageCount }).ToListAsync(ct);
             var next = await db.Progress.AsNoTracking().Where(p => p.UserId == uid && seriesIds.Contains(p.SeriesId) && !p.Finished && p.Percent > 0).OrderByDescending(p => p.UpdatedAt).Select(p => (int?)p.ItemId).FirstOrDefaultAsync(ct);
@@ -110,11 +117,11 @@ public static class ShelvesEndpoints
             var wide = await db.Series.AsNoTracking().Where(s => seriesIds.Contains(s.Id) && s.BackdropKey != null && (s.BackdropSource == null || !s.BackdropSource.StartsWith("glass"))).OrderByDescending(s => s.Rating).Select(s => new { s.BackdropKey, s.PosterKey }).FirstOrDefaultAsync(ct);
             return Results.Ok(new
             {
-                g.Id, g.Name, role = link.Role, link.PersonId, g.Summary, g.LibraryId, libraryName = lib.Name, lib.Kind, cover = g.CoverKey, backdrop = g.BackdropKey ?? wide?.BackdropKey, poster = g.BackdropKey == null ? wide?.PosterKey : null,
+                g.Id, g.Name, role = link.Role, link.PersonId, g.Summary, g.LibraryId, libraryName = lib.Name, lib.Kind, lib.Category, cover = g.CoverKey, backdrop = g.BackdropKey ?? wide?.BackdropKey, poster = g.BackdropKey == null ? wide?.PosterKey : null,
                 hand = some.Where(s => s.Cover != null).OrderBy(s => s.Alone).ThenByDescending(s => s.ItemCount).Select(s => s.Cover).Distinct().Take(4).ToList(),
                 within = g.ParentId is { } up && groups.ContainsKey(up) ? (await LinksAsync(db, [up], groups, ct))[up] : null,
                 series = some.Count(s => !s.Alone), books = items.Count, from = items.Min(i => i.Year), to = items.Max(i => i.Year), duration = items.Sum(i => i.Duration), pages = items.Sum(i => (long)i.PageCount),
-                finished = await db.Progress.CountAsync(p => p.UserId == uid && seriesIds.Contains(p.SeriesId) && p.Finished, ct), nextItemId = next, rows, blocks = filled,
+                finished = await db.Progress.CountAsync(p => p.UserId == uid && seriesIds.Contains(p.SeriesId) && p.Finished, ct), nextItemId = next, rows, blocks = filled, shelf,
                 folder = ctx.User.IsAdmin() ? g.FolderPath : null, lockedFields = ctx.User.IsAdmin() ? g.LockedFields : null,
             });
         });
@@ -123,6 +130,36 @@ public static class ShelvesEndpoints
     // ------------------------------------------------------------------ who has what
 
     internal sealed record Block(string Key, string Type, int? Id, string? Name, string Sort, List<Light> All) { public string? Form { get; init; } public string? Portrait { get; init; } }
+
+    private sealed record Asked(string? By, string Sort, string? Q, string? Letter, int Offset, int Limit) { public string? Key { get; init; } }
+
+    private static async Task<object> PageAsync(AppDb db, UserService users, int uid, Library lib, LibraryView view, Asked x, CancellationToken ct)
+    {
+        var by = x.By != null && LibraryView.Ways.Contains(x.By) ? x.By : view.By;
+        var all = await LightAsync(Visible(db, users, uid, lib.Id), ct);
+        var groups = await db.Groups.AsNoTracking().Where(g => g.LibraryId == lib.Id).ToDictionaryAsync(g => g.Id, ct);
+        var reversed = lib.Kind is LibraryKind.Book or LibraryKind.Audiobook;
+        var words = NameParser.Normalize(x.Q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var shown = words.Length == 0 ? all : all.Where(s => words.All(w => s.SearchText.Contains(w) || s.SortName.Contains(w))).ToList();
+
+        var blocks = by switch
+        {
+            "series" => BySeries(shown, groups),
+            "collection" => ByCollection(shown, groups),
+            _ => ByMaker(shown, groups, by, reversed),
+        };
+        if (x.Letter is { Length: 1 } letter) { var l = char.ToLowerInvariant(letter[0]); blocks = blocks.Where(b => b.Name != null && (l == '#' ? b.Sort.Length == 0 || !char.IsAsciiLetter(b.Sort[0]) : b.Sort.StartsWith(l))).ToList(); }
+        if (x.Key != null) blocks = blocks.Where(b => b.Key == x.Key).ToList();
+        blocks = Sorted(blocks, x.Sort);
+        var (limit, offset) = (Math.Clamp(x.Limit, 1, 60), Math.Max(0, x.Offset));
+        var page = await FillAsync(db, users, uid, lib, view, blocks.Skip(offset).Take(limit).ToList(), groups, ct);
+        return new
+        {
+            by, view.Mode, view.Rows, view.Backdrop, total = blocks.Count, blocks = page,
+            ways = Ways(all, groups, lib.Kind), kinds = blocks.Where(b => b.Type is not ("alone" or "unknown")).GroupBy(b => b.Type).ToDictionary(g => g.Key, g => g.Count()),
+            top = offset == 0 && words.Length == 0 && string.IsNullOrEmpty(x.Letter) && x.Key == null ? await TopAsync(db, users, uid, lib, view, ct) : null,
+        };
+    }
 
     private static Block Of(Light s, Dictionary<int, Group> groups) => new($"s{s.Id}", "series", s.Id, s.Name, s.SortName, [s]) { Form = Forms.Of(s.Form, s.Name) };
 

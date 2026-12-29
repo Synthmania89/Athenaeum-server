@@ -120,6 +120,12 @@ public static partial class Upgrades
             }
             db.Settings.Add(new Setting { Key = "upgrade.paperCovers", Value = "2.5.0" });
         }
+        // 3.0: a book that is alone opens on its own page. The scan that follows reads the folders and says it of the comics and the manga too.
+        if (await db.Settings.FindAsync("upgrade.alone") == null)
+        {
+            await db.Series.Where(s => s.ItemCount == 1 && s.Form == null && (s.Library!.Kind == LibraryKind.Book || s.Library.Kind == LibraryKind.Audiobook)).ExecuteUpdateAsync(u => u.SetProperty(s => s.Alone, true));
+            db.Settings.Add(new Setting { Key = "upgrade.alone", Value = "3.0.0" });
+        }
         await db.SaveChangesAsync();
         // 1.6.2: a podcast has episodes, not volumes.
         await db.Items.Where(i => i.NumberKind != NumberKind.None && i.NumberKind != NumberKind.Episode && db.Libraries.Any(l => l.Id == i.LibraryId && l.Kind == LibraryKind.Podcast))

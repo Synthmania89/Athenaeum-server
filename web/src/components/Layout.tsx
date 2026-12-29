@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Feather, Info, BookOpen, ChevronDown, CloudOff, Headphones, Home, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Palette, Plus, Search, Settings, Smartphone, Type, UserCog, X, BookText, Layers } from 'lucide-react'
+import { Feather, Info, BookOpen, ChevronDown, CloudOff, Headphones, Home, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Palette, Plus, Search, Settings, ScrollText, Smartphone, Type, UserCog, X, BookText, Layers } from 'lucide-react'
 import { FONTS, savedFont } from '../fonts'
 import { saveFont, saveLanguage, saveTheme } from '../userPrefs'
 import { Avatar } from './Avatar'
@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { ExtHeaderButtons, ExtMenuEntries, Svg } from './ExtSlots'
 import { ext, useExt } from '../ext'
 import { ADMIN_LINKS } from '../admin/links'
-import { api, type AuthState, type Library, type LibraryKind } from '../api'
+import { api, type AuthState, type Category, type Library, type LibraryKind } from '../api'
 import { useMe } from '../auth'
 import { useHere } from '../here'
 import { canKeep, useOffline } from '../offline'
@@ -24,7 +24,7 @@ import { getLang, LANGUAGES, t, type Lang } from '../i18n'
 /** Only the page itself is "current", not the ones above it. */
 export const EXACT = { exact: true }
 
-export const kindIcon = (k: LibraryKind) => ({ comic: Layers, manga: BookOpen, book: BookText, audiobook: Headphones, podcast: Mic }[k] ?? LibIcon)
+export const kindIcon = (k: LibraryKind, category?: Category | null) => (category === 'manhwa' ? ScrollText : ({ comic: Layers, manga: BookOpen, book: BookText, audiobook: Headphones, podcast: Mic }[k] ?? LibIcon))
 
 export function useLibraries() {
   return useQuery({ queryKey: ['libraries'], queryFn: () => api.get<{ library: Library; hidden: boolean }[]>('api/libraries'), staleTime: 60_000 })
@@ -46,7 +46,7 @@ export function Layout() {
   const open = path.startsWith('/library/') ? Number(path.slice(9)) : here
   // The libraries, then the pages of plugins that asked for a place there.
   const tabs: Tab[] = [
-    ...libraries.map(l => { const Icon = kindIcon(l.kind); return { id: `l${l.id}`, to: `/library/${l.id}`, name: l.name, icon: <Icon />, on: l.id === open } }),
+    ...libraries.map(l => { const Icon = kindIcon(l.kind, l.category); return { id: `l${l.id}`, to: `/library/${l.id}`, name: l.name, icon: <Icon />, on: l.id === open } }),
     ...ext.pages().filter(p => p.tab).map(p => ({ id: p.path, to: p.path, name: p.title, icon: <Svg html={p.icon} />, on: path === p.path || tabOn(p.path, path) })),
   ]
   // Out of reach of the server: the page on screen stays if it had time to come, the next ones are the books kept here.
@@ -221,7 +221,7 @@ function Drawer({ onClose, libraries, admin, path }: { onClose: () => void; libr
         <nav className="side side-tall">
           {item('/', t('Accueil'), Home)}
           {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
-          {libraries.length > 0 && group(t('Bibliothèques'), <>{libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind)))}{item('/people', t('Auteurs et narrateurs'), Feather)}</>)}
+          {libraries.length > 0 && group(t('Bibliothèques'), <>{libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind, l.category)))}{item('/people', t('Auteurs et narrateurs'), Feather)}</>)}
           {pages.length > 0 && group(t('Plugins'), pages.map(p => (
             <Link key={p.path} to={p.path} aria-current={path === p.path || (p.tab && tabOn(p.path, path)) ? 'page' : undefined}>
               <Svg html={p.icon} className="ath-header-icon" />{p.title}{!!p.badge && <span className="ms-auto rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent">{p.badge}</span>}

@@ -18,7 +18,7 @@ public record PersonInput(string? Name, string? Summary, int? Born, int? Died, D
 /// <summary>People, editions, series of books, and the credits of what is shown.</summary>
 public static class CatalogEndpoints
 {
-    private static readonly string[] Roles = ["author", "artist", "narrator", "host", "guest"];
+    private static readonly string[] Roles = ["author", "artist", "studio", "narrator", "host", "guest"];
 
     public static void MapCatalog(this IEndpointRouteBuilder app)
     {

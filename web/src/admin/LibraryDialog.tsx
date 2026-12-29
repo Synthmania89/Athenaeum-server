@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { AlertTriangle, Folder, FolderOpen, Globe, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { api, ApiError, kindLabel, type LibraryKind } from '../api'
+import { api, ApiError, kindLabel, type Category, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Modal } from '../components/Modal'
 import { LANGUAGES, t } from '../i18n'
@@ -11,7 +11,7 @@ import { FolderPicker, KINDS, Toggle, type AdminLibrary } from './ui'
 export type LibraryDraft = Omit<AdminLibrary, 'id' | 'series' | 'items' | 'coverKey' | 'lastScanAt' | 'sortOrder' | 'besideError'> & { id?: number }
 
 export const emptyLib = (kind: LibraryKind = 'comic'): LibraryDraft => ({
-  name: '', kind, paths: [], visible: true, adult: false, grouping: 'folder', useLocalMetadata: true, imageFolders: true, fetchMetadata: true,
+  name: '', kind, category: kind === 'manga' ? 'manga' : null, paths: [], visible: true, adult: false, grouping: 'folder', useLocalMetadata: true, imageFolders: true, fetchMetadata: true,
   metadataProviders: null, metadataLanguage: null, readingMode: null, keepBeside: true, sagaPages: true,
 })
 
@@ -28,12 +28,12 @@ export const KIND_HELP: Record<LibraryKind, string> = {
 const ADULT_NAME = /hentai|porn|\bxxx\b|erotic|érotique|erotique|(?<!young[\s_-]*)\badults?\b|(?<!jeunes?[\s_-]*)\badultes?\b|18\s*\+/i
 
 /** Default name for a new library of this type: the type itself, until the name is typed. */
-const defaultName = (k: LibraryKind) => kindLabel(k)
+const defaultName = (k: LibraryKind, c?: Category | null) => kindLabel(k, c)
 
 /** Add or edit a library: content type, display name, folders, options, metadata sources. */
 export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; onClose: () => void; onSaved: (msg: string) => void }) {
   const isNew = lib.id == null
-  const [v, setV] = useState<LibraryDraft>(() => (isNew && !lib.name ? { ...lib, name: defaultName(lib.kind) } : lib))
+  const [v, setV] = useState<LibraryDraft>(() => (isNew && !lib.name ? { ...lib, name: defaultName(lib.kind, lib.category) } : lib))
   const [named, setNamed] = useState(!isNew || !!lib.name)
   const [adultChosen, setAdultChosen] = useState(!isNew)
   const [error, setError] = useState<string | null>(null)
@@ -43,15 +43,19 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
   const prov = useProviders()
   const set = <K extends keyof LibraryDraft>(k: K, value: LibraryDraft[K]) => setV(o => ({ ...o, [k]: value }))
   const pickKind = (k: LibraryKind) => setV(o => ({
-    ...o, kind: k, name: named ? o.name : defaultName(k),
+    ...o, kind: k, category: k !== 'manga' ? null : o.kind === 'manga' ? o.category : 'manga', name: named ? o.name : defaultName(k, k === 'manga' ? 'manga' : null),
     // Another type has other sources: back to that type's defaults.
     metadataProviders: o.kind === k ? o.metadataProviders : null,
     imageFolders: k === 'audiobook' || k === 'podcast' ? false : o.imageFolders,
   }))
+  const pickCategory = (c: Category) => {
+    setV(o => ({ ...o, category: c, name: named ? o.name : defaultName('manga', c), adult: c === 'hentai' ? true : adultChosen ? o.adult : false }))
+    if (c === 'hentai') setAdultChosen(true)
+  }
   const kindChanged = !isNew && lib.kind !== v.kind
   const save = useMutation({
     mutationFn: () => {
-      const body = { name: v.name.trim(), kind: v.kind, paths: v.paths, visible: v.visible, adult: v.adult, grouping: v.grouping, useLocalMetadata: v.useLocalMetadata, imageFolders: v.imageFolders, fetchMetadata: v.fetchMetadata,
+      const body = { name: v.name.trim(), kind: v.kind, category: v.category ?? '', paths: v.paths, visible: v.visible, adult: v.adult, grouping: v.grouping, useLocalMetadata: v.useLocalMetadata, imageFolders: v.imageFolders, fetchMetadata: v.fetchMetadata,
         metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '', readingMode: v.readingMode ?? '', keepBeside: v.keepBeside, sagaPages: v.sagaPages }
       if (!v.id) return api.post('api/admin/libraries', body)
       return api.put(`api/admin/libraries/${v.id}`, body).then(() => clear && !v.keepBeside ? api.del(`api/admin/libraries/${v.id}/beside`) : undefined)
@@ -75,13 +79,19 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
               <button key={k} type="button" onClick={() => pickKind(k)} className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-xs ${v.kind === k ? 'border-accent bg-accent-soft text-accent' : 'border-line-dark hover:bg-fg/5'}`}><Icon size={20} />{kindLabel(k)}</button>
             ) })}
           </div>
+          {v.kind === 'manga' && (
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t('Sorte de mangas')}>
+              {(['manga', 'manhwa', 'hentai'] as Category[]).map(c => <button key={c} type="button" role="radio" aria-checked={v.category === c} className={`chip h-9 px-4 text-[.88rem] ${v.category === c ? 'chip-accent' : ''}`} onClick={() => pickCategory(c)}>{kindLabel('manga', c)}</button>)}
+              <span className="text-xs text-dim">{t(v.category === 'manhwa' ? 'Se lit vers le bas.' : v.category === 'hentai' ? 'Réservé aux comptes qui ont le droit au 18+.' : 'Se lit de droite à gauche.')}</span>
+            </div>
+          )}
           <p className="mt-2 text-xs leading-relaxed text-dim">{t(KIND_HELP[v.kind])}</p>
           {kindChanged && <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-300"><AlertTriangle size={14} className="mt-px shrink-0" />{t('Changer le type relit toute la bibliothèque : séries et progression de lecture de cette bibliothèque sont recréées.')}</p>}
         </div>
 
         <div>
           <label className="label">{t('Nom d\'affichage')}</label>
-          <input className="input" value={v.name} onChange={e => { setNamed(true); if (!adultChosen) set('adult', ADULT_NAME.test(e.target.value)); set('name', e.target.value) }} placeholder={defaultName(v.kind)} />
+          <input className="input" value={v.name} onChange={e => { setNamed(true); if (!adultChosen) set('adult', ADULT_NAME.test(e.target.value)); set('name', e.target.value) }} placeholder={defaultName(v.kind, v.category)} />
           <p className="mt-1 text-xs text-dim">{t('Affiché dans le menu du haut et sur l\'accueil. Modifiable à tout moment.')}</p>
         </div>
 

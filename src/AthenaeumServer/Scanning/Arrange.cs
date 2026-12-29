@@ -19,9 +19,11 @@ public sealed record TrialLine(string Name, string? Within, int Books, int Was, 
 public partial class LibraryScanner
 {
     private readonly ConcurrentDictionary<int, FolderPlan> _plans = new();
+    /// <summary>What was on the disk a moment ago, for the page where an administrator tries one way after the other.</summary>
+    private readonly ConcurrentDictionary<int, (DateTime At, string Audio, List<Found> Found)> _seen = new();
 
     /// <summary>The folders of a library changed, or the way to read them.</summary>
-    public void ForgetPlan(int libraryId) => _plans.TryRemove(libraryId, out _);
+    public void ForgetPlan(int libraryId) { _plans.TryRemove(libraryId, out _); _seen.TryRemove(libraryId, out _); }
 
     private async Task<FolderPlan> PlanAsync(AppDb db, Library lib, List<Found>? found, CancellationToken ct, Layout? layout = null)
     {
@@ -239,7 +241,11 @@ public partial class LibraryScanner
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
         if (await db.Libraries.AsNoTracking().FirstOrDefaultAsync(l => l.Id == libraryId, ct) is not { } lib || lib.PathList.All(r => !Directory.Exists(r))) return null;
-        var plan = await PlanAsync(db, lib, null, ct, layout);
+        // Whether a folder of recordings is one book is said by the layout too. The disk is read once for all the choices somebody tries.
+        lib.Layout = layout.Text(lib.Kind);
+        if (!_seen.TryGetValue(libraryId, out var seen) || seen.Audio != layout.Audio || seen.At < DateTime.UtcNow.AddSeconds(-90))
+            _seen[libraryId] = seen = (DateTime.UtcNow, layout.Audio, await Task.Run(() => Discover(lib).ToList(), ct));
+        var plan = await PlanAsync(db, lib, seen.Found, ct, layout);
         var books = await PlacesAsync(db, lib.Id, ct);
         var strays = Strays(books, plan, lib).ToDictionary(x => x.Book.Id, x => x.To);
         var names = await db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).Select(s => new { s.GroupKey, s.Name, s.ItemCount, s.Alone }).ToDictionaryAsync(s => s.GroupKey, ct);

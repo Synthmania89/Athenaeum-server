@@ -51,24 +51,31 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         if (await db.People.FindAsync([id], ct) is { CheckedAt: null } p) await LookAsync(db, p, ct, wait: false);
     }
 
+    /// <summary>Who made what, from the shelves; and next to it, who these people are. A source that takes its time over somebody keeps no book waiting.</summary>
     private async Task WalkAsync(CancellationToken ct)
     {
         await Task.Delay(TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("ATHENAEUM_CATALOG_DELAY") is { } d && int.TryParse(d, out var s) ? s : 15), ct);
         try { await TurnAllAsync(ct); }
         catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "Names written the other way round"); }
+        using var named = new SemaphoreSlim(0, 1);
+        await Task.WhenAll(
+            RoundAsync(_bell, IndexAsync, () => { try { named.Release(); } catch (SemaphoreFullException) { } }, ct),
+            RoundAsync(named, MeetAsync, () => Current = null, ct));
+    }
+
+    /// <summary>The same work until nothing is left of it; then it waits to be called.</summary>
+    private async Task RoundAsync(SemaphoreSlim bell, Func<CancellationToken, Task<bool>> work, Action done, CancellationToken ct)
+    {
+        var failed = 0;
         while (!ct.IsCancellationRequested)
         {
             var worked = false;
-            try
-            {
-                worked = await IndexAsync(ct);
-                // Names first: a person is looked for by the books they wrote.
-                if (!worked) worked = await MeetAsync(ct);
-            }
+            try { worked = await work(ct); failed = 0; }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-            catch (Exception ex) { log.LogWarning(ex, "Catalogue pass failed"); await Task.Delay(TimeSpan.FromMinutes(1), ct); }
-            Current = null;
-            if (!worked) await _bell.WaitAsync(TimeSpan.FromSeconds(45), ct);
+            catch (Exception ex) { log.LogWarning(ex, "Catalogue pass failed"); await Task.Delay(TimeSpan.FromSeconds(Math.Min(60, 3 << Math.Min(failed++, 5))), ct); }
+            if (worked) continue;
+            done();
+            await bell.WaitAsync(TimeSpan.FromSeconds(45), ct);
         }
     }
 

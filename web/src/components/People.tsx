@@ -9,16 +9,16 @@ import { Row } from './Row'
 const initials = (name: string) => { const w = name.split(/\s+/).filter(Boolean); return ((w[0]?.[0] ?? '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() }
 
 /** A round portrait; without one, the initials on the colours of the theme. */
-export function Portrait({ name, k, hash, size, className = '' }: { name: string; k: string | null; hash?: string | null; size: number | string; className?: string }) {
+export function Portrait({ name, k, hash, size, className = '', studio }: { name: string; k: string | null; hash?: string | null; size: number | string; className?: string; /** A sign rather than a face. */ studio?: boolean }) {
   return (
-    <span className={`portrait ${className}`} style={{ width: size, height: size }} aria-hidden>
+    <span className={`portrait ${studio ? 'portrait-studio' : ''} ${className}`} style={{ width: size, height: size }} aria-hidden>
       {k ? <Img k={k} hash={hash} width={typeof size === 'number' && size <= 100 ? 200 : 400} className="h-full w-full [&_img]:object-[50%_20%]" /> : <span>{initials(name)}</span>}
     </span>
   )
 }
 
-const ROLES: Record<Role, string> = { author: 'Auteur', artist: 'Artiste', narrator: 'Narration', host: 'Animation', guest: 'Invité' }
-const MANY: Record<Role, string> = { author: 'Auteurs', artist: 'Artistes', narrator: 'Narrateurs', host: 'Animateurs', guest: 'Invités' }
+const ROLES: Record<Role, string> = { author: 'Auteur', artist: 'Artiste', narrator: 'Narration', host: 'Animation', guest: 'Invité', studio: 'Studio' }
+const MANY: Record<Role, string> = { author: 'Auteurs', artist: 'Artistes', narrator: 'Narrateurs', host: 'Animateurs', guest: 'Invités', studio: 'Studios' }
 export const roleName = (r: Role) => t(ROLES[r])
 export const rolesName = (r: Role) => t(MANY[r])
 

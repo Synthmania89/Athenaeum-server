@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { CSSProperties } from 'react'
 import { BookOpen, Check, Headphones, Play } from 'lucide-react'
-import { formatHours, itemLabel, type ContinueEntry, type ItemCard, type LibraryKind, type SeriesCard } from '../api'
+import { formatHours, img, itemLabel, type ContinueEntry, type ItemCard, type LibraryKind, type SeriesCard } from '../api'
 import { seriesLabel, seriesParts, shelfName, titleParts } from '../titles'
 import { Title } from './Title'
 import { posterWidth, useCardSize } from '../cardSize'
@@ -75,15 +75,20 @@ export const binding = (square: boolean, kind?: LibraryKind | null) => (square ?
 /** Width of a poster in a row: styles.css, scaled by the size chosen in the profile. */
 export const cardWidth = (square: boolean) => (square ? 'poster-square' : 'poster')
 
-export function SeriesPoster({ s, square, kind, context = 'library' }: { s: SeriesCard; square?: boolean; kind?: LibraryKind; context?: CardContext }) {
+/** `hand`: the covers of its first volumes, which stand behind the first one on a shelf. `note`: said under its name, in the place of its author. */
+export function SeriesPoster({ s, square, kind, context = 'library', hand, note }: { s: SeriesCard; square?: boolean; kind?: LibraryKind; context?: CardContext; hand?: string[] | null; note?: string }) {
   useExt()
   const px = posterWidth(useCardSize())
   const sq = square ?? (kind === 'audiobook' || kind === 'podcast')
   const info = seriesInfo(kind && !s.kind ? { ...s, kind } : s, context)
   const builtIn = !ext.hideBuiltInBadges()
   const name = seriesLabel(s)
+  const behind = (hand ?? []).filter(k => k !== s.cover).slice(0, 2)
+  // A book that belongs to no series has no page but its own.
+  const to = s.itemId ? { to: '/item/$id', params: { id: String(s.itemId) } } as const : { to: '/series/$id', params: { id: String(s.id) } } as const
   return (
-    <Link to="/series/$id" params={{ id: String(s.id) }} className={`card group block ${cardWidth(sq)}`}>
+    <Link {...to} className={`card group block ${cardWidth(sq)} ${behind.length > 0 ? `stack stack-${behind.length}` : ''}`}>
+      {behind.map((k, n) => <span key={k} className={`stack-back stack-back-${n + 1} ${binding(sq, info.kind)}`} aria-hidden><img src={img(k, 200)} alt="" loading="lazy" decoding="async" /></span>)}
       <div className={`card-img ${binding(sq, info.kind)}`} style={{ aspectRatio: sq ? '1' : '2 / 3' }}>
         <Img k={s.cover} hash={s.blurhash} width={px} alt={name} title={s.only?.title ?? s.name} className="h-full w-full" />
         <CardBadges info={info} />
@@ -100,14 +105,14 @@ export function SeriesPoster({ s, square, kind, context = 'library' }: { s: Seri
       </div>
       <div className="mt-2.5 px-0.5">
         <div className={`${s.only ? 'line-clamp-3' : 'truncate'} text-[.94rem] font-semibold leading-snug text-fg`} title={name}><Title parts={seriesParts(s)} /></div>
-        <div className="flex gap-2 text-[.82rem] text-dim"><span className="truncate">{s.authors?.split(',')[0] || (s.year ? '' : '\u00a0')}</span>{s.year && <span className="shrink-0 opacity-75">{s.year}</span>}</div>
+        <div className="flex gap-2 text-[.82rem] text-dim"><span className="truncate">{note ?? (s.authors?.split(',')[0] || (s.year ? '' : '\u00a0'))}</span>{s.year && <span className="shrink-0 opacity-75">{s.year}</span>}</div>
       </div>
     </Link>
   )
 }
 
 /** `under`: said under the title, in the place of the length. `here`: on the page of its series; `alone`: the only book of its series. */
-export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover, under, here, alone }: { i: ItemCard; square: boolean; onOpen?: () => void; kind?: LibraryKind; seriesName?: string; seriesCover?: string | null; under?: string | null; here?: boolean; alone?: boolean }) {
+export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover, under, here, alone, even }: { i: ItemCard; square: boolean; onOpen?: () => void; kind?: LibraryKind; seriesName?: string; seriesCover?: string | null; under?: string | null; here?: boolean; alone?: boolean; /** As high as its neighbours, whatever its shape. */ even?: boolean }) {
   useExt()
   const px = posterWidth(useCardSize())
   const pct = i.progress?.finished ? 1 : i.progress?.percent ?? 0
@@ -117,7 +122,7 @@ export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover, u
   const name = parts.map(p => p.before + p.text).join('')
   const body = (
     <>
-      <div className={`card-img ${binding(square, kind)}`} style={{ aspectRatio: square ? '1' : `${Math.min(Math.max(i.aspect || 0.7, 0.5), 1)}` }}>
+      <div className={`card-img ${binding(square, kind)}`} style={{ aspectRatio: square ? '1' : even ? '2 / 3' : `${Math.min(Math.max(i.aspect || 0.7, 0.5), 1)}` }}>
         <Img k={i.cover ?? (kind === 'podcast' ? seriesCover : null)} hash={i.blurhash} width={px} title={i.title || seriesName || name} className="h-full w-full" />
         <CardBadges info={info} />
         <CardActions info={info} />

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw, PencilLine } from 'lucide-react'
 import { useState } from 'react'
-import { api, fileUrl, formatDuration, formatHours, isSquare, type Role } from '../api'
+import { api, fileUrl, formatDuration, formatHours, isSquare, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
 import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
@@ -21,6 +21,8 @@ import type { DetailInfo } from '../ext'
 import { shelfName, titleParts } from '../titles'
 import { Title } from '../components/Title'
 import { useInLibrary } from '../here'
+import { Path } from '../components/Path'
+import { useLibraries } from '../components/Layout'
 import { binding } from '../components/Cards'
 import { locale, t, tn } from '../i18n'
 import { freshItem } from '../progress'
@@ -35,14 +37,18 @@ export function ItemPage() {
   const together = useReadAndListen()
   const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => freshItem(Number(id)) })
   const [people, setPeople] = useState(false)
+  // A book that belongs to no series: its page is also that of its folder, with what the menu and the plugins do there.
+  const whole = useQuery({ queryKey: ['series', d?.card.seriesId], queryFn: () => api.get<SeriesDetail>(`api/series/${d!.card.seriesId}`), enabled: !!d?.standalone }).data
   useInLibrary(d?.libraryId)
   const about = useAbout('item', d?.card.id)
+  const lib = useLibraries().data?.find(l => l.library.id === d?.libraryId)?.library.name
   if (isLoading || !d) return <div className="pt-24"><Spinner /></div>
 
   const i = d.card
   const parts = titleParts(i, { series: d.seriesName, kind: d.kind, alone: d.alone }), name = parts.map(p => p.before + p.text).join('')
   const makers: [Role, string | null][] = [[d.kind === 'podcast' ? 'host' : 'author', d.authors], ['artist', d.artists], ['narrator', d.narrators], ['guest', d.guests]]
   const detail: DetailInfo = { ...d, type: 'item', id: i.id }
+  const all: DetailInfo | null = !d.standalone ? detail : whole ? { ...whole, type: 'series' } : null
   const square = isSquare(d.kind)
   const audio = i.format === 'audio'
   const readable = i.format === 'archive' || i.format === 'pdf' || i.format === 'imageFolder' || i.format === 'epub'
@@ -67,7 +73,8 @@ export function ItemPage() {
             </div>
           </div>
           <div className="min-w-0 flex-1 pb-1 text-center md:text-start">
-            <Link to="/series/$id" params={{ id: String(i.seriesId) }} className="inline-flex items-center gap-1 text-[.95rem] font-semibold text-accent hover:underline"><ChevronLeft size={16} className="flip" />{d.kind !== 'podcast' && parts.some(p => p.part === 'saga' && p.text === shelfName(d.seriesName, d.kind)) ? t('Voir la série') : d.seriesName}</Link>
+            {d.standalone ? <Path within={d.within} library={{ id: d.libraryId, name: lib ?? '' }} />
+              : <Link to="/series/$id" params={{ id: String(i.seriesId) }} className="inline-flex items-center gap-1 text-[.95rem] font-semibold text-accent hover:underline"><ChevronLeft size={16} className="flip" />{d.kind !== 'podcast' && parts.some(p => p.part === 'saga' && p.text === shelfName(d.seriesName, d.kind)) ? t('Voir la série') : d.seriesName}</Link>}
             <h1 className={`mt-1.5 text-balance font-extrabold leading-[1.12] tracking-[-.02em] ${name.length > 44 ? 'text-[1.55rem] sm:text-[2.6rem]' : 'text-[1.8rem] sm:text-5xl'}`}><Title parts={parts} /></h1>
             <div className="facts mt-3.5 justify-center md:justify-start">
               {i.year && <span>{i.year}</span>}
@@ -95,8 +102,8 @@ export function ItemPage() {
               {d.prevId && <Link to="/item/$id" params={{ id: String(d.prevId) }} className="btn btn-ghost btn-icon" title={t('Précédent')}><ChevronLeft size={18} className="flip" /></Link>}
               {d.nextId && <Link to="/item/$id" params={{ id: String(d.nextId) }} className="btn btn-ghost btn-icon" title={t('Suivant')}><ChevronRight size={18} className="flip" /></Link>}
               <ThemeSong url={d.theme} />
-              <ExtActions detail={detail} />
-              {me.isAdmin ? <AdminMenu target={{ type: 'item', data: d }} /> : <ExtMenu detail={detail} />}
+              {all && <><ExtActions detail={all} />
+              {me.isAdmin ? <AdminMenu target={whole && d.standalone ? { type: 'series', data: whole } : { type: 'item', data: d }} /> : <ExtMenu detail={all} />}</>}
             </div>
           </div>
         </div>
@@ -131,7 +138,7 @@ export function ItemPage() {
                 </div>
               </section>
             )}
-            <ExtSections detail={detail} />
+            {all && <ExtSections detail={all} />}
           </div>
           <Details detail={detail} rows={[
             ...peopleRows(about?.people, makers),

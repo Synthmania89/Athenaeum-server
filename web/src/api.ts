@@ -8,7 +8,9 @@ export type ItemFormat = 'archive' | 'pdf' | 'epub' | 'imageFolder' | 'audio'
 export type NumberKind = 'none' | 'volume' | 'chapter' | 'issue' | 'episode'
 
 export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string; pointer?: string | null }
-export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null }
+export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null; category?: Category | null }
+/** A library of what is drawn in Japan and around it says which one it is. */
+export type Category = 'manga' | 'manhwa' | 'hentai'
 /** Where a drawn series comes from: Japan, Korea or China. */
 export type DrawnType = 'manga' | 'manhwa' | 'manhua'
 export type ReadingWay = 'rtl' | 'ltr' | 'vertical'
@@ -18,11 +20,37 @@ export interface SeriesCard {
   totalPages?: number; totalDuration?: number; finished?: number; formats?: string[] | null; origin?: DrawnType | null
   /** The only book there is in it, when it belongs to a series of books. */
   only?: Pick<ItemCard, 'title' | 'fileName' | 'number' | 'numberKind' | 'numberLabel' | 'isSpecial' | 'saga' | 'sagaNumber'> | null
+  /** A book that belongs to no series: opening this card opens that book. */
+  itemId?: number | null
+  form?: Form | null
+}
+/** What several books of one story are called. */
+export type Form = 'series' | 'saga' | 'trilogy'
+/** A collection, an author, a studio: the folder something is in. */
+export interface GroupLink { id: number; name: string; role: 'collection' | 'author' | 'studio' | 'artist'; personId: number | null }
+export type Way = 'author' | 'artist' | 'studio' | 'series' | 'collection'
+export interface ShelfOn { key: string; on: boolean }
+export interface ShelfCard { series: SeriesCard | null; book: ContinueEntry | null; hand: string[] | null }
+export interface ShelfPart { key: string; cards: ShelfCard[]; total: number }
+/** An author, a studio, a collection or a series, with what is on their shelf. */
+export interface ShelfBlock {
+  key: string; type: Way | 'alone' | 'unknown'; id: number | null; name: string | null; portrait: string | null; blurhash: string | null; backdrop: string | null; cover: string | null
+  form: Form | null; authors: string | null; within: GroupLink | null; series: number; books: number; finished: number; from: number | null; to: number | null; rows: number; parts: ShelfPart[]
+}
+export interface Shelves { by: Way; mode: 'shelves' | 'grid'; rows: number; backdrop: boolean; total: number; blocks: ShelfBlock[]; ways: Way[]; kinds: Record<string, number>; top: ShelfPart[] | null }
+/** The shelves of somebody in one library. */
+export interface PersonShelf { library: number; name: string; kind: LibraryKind; category: Category | null; block: ShelfBlock }
+export interface MakerView { parts?: ShelfOn[] | null; rows?: number | null; name?: string | null }
+export interface LibraryView { mode: 'shelves' | 'grid'; by: Way; rows: number; backdrop: boolean; top: ShelfOn[]; parts: ShelfOn[]; makers: Record<string, MakerView> }
+export interface GroupPage {
+  id: number; name: string; role: GroupLink['role']; personId: number | null; summary: string | null; libraryId: number; libraryName: string; kind: LibraryKind; cover: string | null; backdrop: string | null; poster: string | null
+  hand: string[]; within: GroupLink | null; series: number; books: number; from: number | null; to: number | null; duration: number; pages: number; finished: number; nextItemId: number | null; rows: number; blocks: ShelfBlock[]; shelf: ShelfBlock | null; category: Category | null
+  folder: string | null; lockedFields: string | null
 }
 export interface ItemCard { id: number; seriesId: number; format: ItemFormat; saga?: string | null; sagaNumber?: number | null; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
 /** An episode in the list of its show. */
 export interface Episode { item: ItemCard; summary: string | null; publishedAt: string | null; rating: number | null; people: { id: number | null; name: string; role: Role; portrait: string | null; blurhash: string | null }[] }
-export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind; publishedAt?: string | null; seriesCover?: string | null; alone?: boolean }
+export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind; publishedAt?: string | null; seriesCover?: string | null; alone?: boolean; authors?: string | null }
 export interface ExternalLink { provider: string; name: string; id: string; url: string }
 export interface SeriesDetail {
   id: number; libraryId: number; libraryName: string; kind: LibraryKind; name: string; originalName: string | null; summary: string | null
@@ -43,6 +71,12 @@ export interface SeriesDetail {
   theme: string | null
   /** Changed by an administrator: the scans and the sources leave it alone. */
   custom: boolean
+  /** One book that belongs to no series: this page is that of the book. */
+  alone: boolean
+  form: Form; formSaid: Form | null
+  studios: string | null
+  /** The collection it is in, the author that one is in: from the nearest. */
+  within: GroupLink[]
 }
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
@@ -60,6 +94,10 @@ export interface ItemDetail {
   custom: boolean
   /** The only book of its series. */
   alone: boolean
+  /** It belongs to no series: there is no other page to go to. */
+  standalone: boolean
+  studios: string | null
+  within: GroupLink[]
 }
 /** A book of a saga, and the one of the library that it is. */
 export interface SagaVolume { number: number | null; title: string; year: number | null; itemId: number | null }
@@ -68,7 +106,9 @@ export interface Companion { card: ItemCard; seriesName: string; libraryName: st
 export interface LinkCandidate { item: Companion; score: number; linked: boolean; linkedTo: number | null }
 export interface Spotlight { id: number; libraryId: number; name: string; summary: string | null; year: number | null; genres: string | null; rating: number | null; authors: string | null; cover: string | null; coverBlurhash: string | null; coverAspect: number; backdrop: string | null; backdropBlurhash: string | null; itemCount: number; kind: LibraryKind; banner: string | null; poster: string | null
   /** The very book or episode this is about; the texts and the cover are then its own. */
-  item: ItemCard | null; publishedAt: string | null; only?: SeriesCard['only'] }
+  item: ItemCard | null; publishedAt: string | null; only?: SeriesCard['only']
+  /** A book that belongs to no series. */
+  itemId?: number | null }
 export interface PagedSeries { total: number; items: SeriesCard[] }
 export interface Home {
   spotlight: Spotlight[]
@@ -90,7 +130,7 @@ export interface RemoteImage { provider: string; providerName: string; url: stri
 /** A source of pictures: what it has for this kind of library. `chosen`: one of those the server takes pictures from by itself. */
 export interface ArtSource { key: string; name: string; kinds: ImageKind[]; configured: boolean; keyNeed: 'none' | 'optional' | 'required'; signupUrl: string | null; description: string | null; chosen: boolean }
 
-export type Role = 'author' | 'artist' | 'narrator' | 'host' | 'guest'
+export type Role = 'author' | 'artist' | 'narrator' | 'host' | 'guest' | 'studio'
 export interface PersonCard { id: number; name: string; portrait: string | null; blurhash: string | null; books: number }
 /** `searched`: the sources have been asked who it is. Until then, a portrait may still come. */
 export interface Credited { id: number; name: string; role: Role; portrait: string | null; blurhash: string | null; searched: boolean }
@@ -177,4 +217,5 @@ export { itemLabel } from './titles'
 const KIND_LABELS: Record<LibraryKind, string> = {
   comic: 'BD / Comics', manga: 'Mangas', book: 'Livres', audiobook: 'Livres audio', podcast: 'Podcasts',
 }
-export const kindLabel = (k: LibraryKind) => t(KIND_LABELS[k])
+const CATEGORY_LABELS: Record<Category, string> = { manga: 'Mangas', manhwa: 'Manhwas', hentai: 'Hentai' }
+export const kindLabel = (k: LibraryKind, category?: Category | null) => t(category ? CATEGORY_LABELS[category] : KIND_LABELS[k])

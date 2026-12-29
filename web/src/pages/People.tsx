@@ -1,21 +1,24 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from '@tanstack/react-router'
-import { Brush, ExternalLink, Feather, ImageUp, ListFilter, MessagesSquare, Mic2, MoreVertical, Pencil, RefreshCw, Trash2, UserSearch, UserX } from 'lucide-react'
+import { Link, useParams } from '@tanstack/react-router'
+import { Brush, Building2, ExternalLink, Feather, ImageUp, ListFilter, MessagesSquare, Mic2, MoreVertical, Pencil, RefreshCw, SlidersHorizontal, Trash2, UserSearch, UserX } from 'lucide-react'
 import { useDeferredValue, useEffect, useState, type ReactNode } from 'react'
-import { api, ApiError, isSquare, type PersonCard, type PersonPage as PersonData, type Role } from '../api'
+import { api, ApiError, isSquare, type PersonCard, type PersonPage as PersonData, type PersonShelf, type Role } from '../api'
 import { useMe } from '../auth'
 import { useCardSize } from '../cardSize'
 import { PictureCreditLine } from '../components/About'
 import { ItemPoster, SeriesPoster } from '../components/Cards'
+import { kindIcon } from '../components/Layout'
 import { Owl } from '../components/Logo'
 import { Modal, Spinner, Toast } from '../components/Modal'
 import { PersonPoster, Portrait } from '../components/People'
+import { countBooks, ShelfParts } from '../components/Shelf'
+import { MakerDialog } from '../components/ShelfDialogs'
 import { IdentifyPerson } from '../components/PeopleEditor'
 import { t } from '../i18n'
 import { img } from '../api'
 
-const TABS = { author: ['Auteurs', Feather], artist: ['Artistes', Brush], narrator: ['Narrateurs', Mic2], guest: ['Invités', MessagesSquare] } as const
-const DID: Record<Role, string> = { author: 'A écrit', artist: 'A dessiné', narrator: 'A lu', host: 'Anime', guest: 'Invité dans' }
+const TABS = { author: ['Auteurs', Feather], artist: ['Artistes', Brush], narrator: ['Narrateurs', Mic2], guest: ['Invités', MessagesSquare], studio: ['Studios', Building2] } as const
+const DID: Record<Role, string> = { author: 'A écrit', artist: 'A dessiné', narrator: 'A lu', host: 'Anime', guest: 'Invité dans', studio: 'A produit' }
 
 /** Everybody who made the books that are here. */
 export function PeoplePage() {
@@ -59,6 +62,9 @@ export function PersonPage() {
   const me = useMe()
   const { data: p, isLoading } = useQuery({ queryKey: ['person', Number(id)], queryFn: () => api.get<PersonData>(`api/people/${id}`), retry: false })
   const [more, setMore] = useState(true)
+  // What they wrote, drew or produced, on their shelves: library by library, with the trilogies, the sagas, the series and what stands alone.
+  const shelves = useQuery({ queryKey: ['person', Number(id), 'shelves'], queryFn: () => api.get<PersonShelf[]>(`api/people/${id}/shelves`) })
+  const [arrange, setArrange] = useState<PersonShelf | null>(null)
   if (isLoading) return <div className="pt-24"><Spinner /></div>
   if (!p) return <div className="pt-28 text-center text-dim"><Owl pose="oops" size={260} className="mb-4" />{t('Page introuvable.')}</div>
   const years = p.born && p.died ? `${p.born} – ${p.died}` : p.born ? t('Naissance : {y}', { y: p.born }) : p.died ? `† ${p.died}` : null
@@ -89,7 +95,17 @@ export function PersonPage() {
             {p.links.length > 0 && <div className="mt-4 flex flex-wrap justify-center gap-1.5 md:justify-start">{p.links.map(l => <a key={l.provider} href={l.url} target="_blank" rel="noreferrer" className="chip"><ExternalLink size={12} />{l.name}</a>)}</div>}
           </div>
         </header>
-        {p.roles.map(r => {
+        {shelves.data?.map(x => { const Icon = kindIcon(x.kind, x.category); return (
+          <section key={x.library} className="lane-out mt-11">
+            <div className="mb-3 flex items-center gap-3 px-[var(--edge)]">
+              <h2 className="sect-title flex items-center gap-2.5"><Icon size={20} className="text-accent" /><Link to="/library/$id" params={{ id: String(x.library) }} className="hover:underline">{x.name}</Link><small className="!ms-0">{countBooks(x.block.books, x.kind)}</small></h2>
+              {me.isAdmin && <button className="plate-tool !mt-0 !opacity-100" onClick={() => setArrange(x)} title={t('Ses étagères')} aria-label={`${t('Ses étagères')} : ${x.name}`}><SlidersHorizontal size={15} /></button>}
+            </div>
+            <ShelfParts parts={x.block.parts} kind={x.kind} rows={x.block.rows} maker label={x.name} />
+          </section>
+        ) })}
+        {arrange && <MakerDialog library={arrange.library} b={arrange.block} kind={arrange.kind} onClose={() => setArrange(null)} />}
+        {p.roles.filter(r => !shelves.data?.length || !['author', 'artist', 'studio'].includes(r.role)).map(r => {
           const n = r.books.length + r.series.length
           return (
             <section key={r.role} className="mt-12">

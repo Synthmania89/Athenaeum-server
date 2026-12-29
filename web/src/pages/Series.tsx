@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, Headphones, Play, RotateCcw, PencilLine } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, GalleryHorizontal, Headphones, LayoutGrid, Play, RotateCcw, PencilLine } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
 import { useInLibrary } from '../here'
@@ -10,7 +10,10 @@ import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtMenu, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
 import { EpisodeList } from '../components/Episodes'
+import { Path } from '../components/Path'
 import { PeopleRow, peopleRows } from '../components/People'
+import { FORM_NAMES, Lane } from '../components/Shelf'
+import { savePref } from '../userPrefs'
 import { Rating } from '../components/Rating'
 import { Summary } from '../components/Summary'
 import { PeopleDialog } from '../components/PeopleEditor'
@@ -43,11 +46,14 @@ export function SeriesPage() {
   // Its books are on the page of their saga now, or back in their folder.
   const went = error instanceof ApiError ? error.went : undefined
   useEffect(() => { if (went) void navigate({ to: '/series/$id', params: { id: String(went) }, replace: true }) }, [went, navigate])
+  // A book that belongs to no series: its own page, and nothing in between.
+  const only = s?.alone && s.items.length === 1 ? s.items[0].id : undefined
+  useEffect(() => { if (only) void navigate({ to: '/item/$id', params: { id: String(only) }, replace: true }) }, [only, navigate])
   const [people, setPeople] = useState(false)
   useInLibrary(s?.libraryId)
   const about = useAbout('series', s?.id)
   if (error instanceof ApiError && error.status === 404 && !went) return <div className="pt-28 text-center text-dim"><Owl pose="oops" size={260} className="mb-4" />{t('Page introuvable.')}</div>
-  if (isLoading || !s || went) return <div className="pt-24"><Spinner /></div>
+  if (isLoading || !s || went || only) return <div className="pt-24"><Spinner /></div>
 
   const makers: [Role, string | null][] = [[s.kind === 'podcast' ? 'host' : 'author', s.authors], ['artist', s.artists], ['narrator', s.narrators]]
   const detail: DetailInfo = { ...s, type: 'series' }
@@ -84,11 +90,12 @@ export function SeriesPage() {
             <div className={`card-img ${binding(square, s.kind)}`} style={{ aspectRatio: square ? '1' : '2 / 3' }}><Img k={s.cover} hash={s.blurhash} width={400} eager title={s.name} className="h-full w-full" /></div>
           </div>
           <div className="min-w-0 flex-1 pb-1 text-center md:text-start">
-            <Link to="/library/$id" params={{ id: String(s.libraryId) }} className="text-[.95rem] font-semibold text-accent hover:underline">{s.libraryName}</Link>
+            <Path library={{ id: s.libraryId, name: s.libraryName }} within={s.within} />
             <h1 className="mt-1.5 text-[2rem] font-extrabold leading-[1.1] tracking-[-.025em] sm:text-5xl lg:text-[3.4rem]">{book ? <Title parts={titleParts(book, { series: s.name, kind: s.kind, alone: true })} /> : s.name}</h1>
             {s.originalName && s.originalName !== s.name && <div className="mt-1.5 text-dim">{s.originalName}</div>}
             <div className="facts mt-3.5 justify-center md:justify-start">
               {s.origin && <span title={t('Se lit {way}', { way: t(WAYS[s.reading ?? 'ltr']) })} className="flex items-center gap-1.5 font-semibold text-accent"><WayIcon way={s.reading} />{t(TYPES[s.origin])}</span>}
+              {s.kind !== 'podcast' && s.items.length > 1 && <span className="font-semibold text-accent">{t(FORM_NAMES[s.form])}</span>}
               {s.year && <span>{s.year}</span>}
               {s.status && <span>{STATUS[s.status] ? t(STATUS[s.status]) : s.status}</span>}
               <Rating value={s.rating} about={about} kind={s.kind} />
@@ -134,33 +141,33 @@ export function SeriesPage() {
 
         {people && <PeopleDialog target={{ type: 'series', data: s }} onClose={() => setPeople(false)} onSaved={() => { for (const k of [['series', s.id], ['series', s.id], ['person'], ['people'], ['home']]) void qc.invalidateQueries({ queryKey: k }) }} />}
 
+        {s.kind !== 'podcast' && <Volumes key={s.id} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} main={main} specials={specials} s={s} at={started && !finishedAll ? cont?.id : undefined} />}
+
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
             {s.genres && <div className="mb-5 flex flex-wrap gap-2">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
             {s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
+            {/* What people think of it, then who made it, then the rest. */}
+            {s.kind !== 'podcast' && <ExtSections detail={detail} />}
             <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
             {/* A single book: link it from here. In a series each book has its own page for it. */}
             {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
-            {s.items.length === 1 && <>
+            {s.items.length === 1 && s.kind !== 'podcast' && <>
               <SagaSection about={about} itemId={s.items[0].id} />
               <SameSection about={about} linked={(s.companions[s.items[0].id] ?? []).map(c => c.card.id)} />
               <EditionsSection itemId={s.items[0].id} workId={about?.workId} />
             </>}
-            {s.items.length < 2 && <ExtSections detail={detail} />}
           </div>
           <Details detail={detail} rows={[
             ...peopleRows(about?.people, makers),
-            [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
+            [t('Studio'), s.studios], [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
           ]} links={s.links} foot={<CreditsButton about={about} />} />
         </div>
 
-        {s.kind === 'podcast' ? s.items.length > 0 && <EpisodeList key={s.id} s={s} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} onPlay={open} />
-          : <ItemSection title={`${unit[0].toUpperCase()}${unit.slice(1)}`} items={main} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} only={s.items.length === 1} />}
-        {s.kind !== 'podcast' && specials.length > 0 && <ItemSection title={t('Hors-série')} items={specials} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} />}
+        {s.kind === 'podcast' && s.items.length > 0 && <EpisodeList key={s.id} s={s} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} onPlay={open} />}
         {s.kind === 'podcast' && <FeedSection seriesId={s.id} name={s.name} />}
         {s.items.length > 1 && (s.kind === 'book' || s.kind === 'audiobook') && s.providerIds !== '{}' && <VolumesSection seriesId={s.id} />}
-        {/* The volumes first, then what plugins add (reviews, bookmarks). */}
-        {s.items.length > 1 && <ExtSections detail={detail} />}
+        {s.kind === 'podcast' && <ExtSections detail={detail} />}
       </div>
     </div>
   )
@@ -228,16 +235,48 @@ export function Details({ rows, links, detail, foot }: { rows: [string, ReactNod
   )
 }
 
-function ItemSection({ title, items, square, kind, seriesName, seriesCover, only }: { only?: boolean; title: string; items: ItemCard[]; square: boolean; kind: SeriesDetail['kind']; seriesName: string; seriesCover: string | null }) {
+/** The books of the series, right under its name: on a shelf that opens where one is, or all of them on the page. */
+function Volumes({ title, main, specials, s, at }: { title: string; main: ItemCard[]; specials: ItemCard[]; s: SeriesDetail; at?: number }) {
   const scale = useCardSize()
-  const alone = items.length === 1 && !!only
-  if (items.length === 0) return null
+  const [spread, setSpread] = useState(() => { try { return localStorage.getItem('ath.volumes') === 'grid' } catch { return false } })
+  const square = isSquare(s.kind), only = s.items.length === 1
+  const box = useRef<HTMLElement>(null)
+  // The one that is being read is on the screen, with the one before it.
+  useLayoutEffect(() => {
+    const run = box.current?.querySelector<HTMLElement>('.lane-run'), cell = at ? box.current?.querySelector<HTMLElement>(`[data-item="${at}"]`) : null
+    if (run && cell) run.scrollBy({ left: cell.getBoundingClientRect().left - run.getBoundingClientRect().left - (cell.offsetWidth + 18) })
+  }, [at, spread])
+  if (main.length + specials.length === 0) return null
+  const parts = [{ key: title, list: main }, { key: t('Hors-série'), list: specials }].filter(p => p.list.length > 0)
+  const rows = main.length > 72 ? 3 : main.length > 28 ? 2 : 1
+  const card = (i: ItemCard) => <ItemPoster i={i} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} here alone={only} even={!spread} />
+  const turn = () => { setSpread(!spread); savePref('ath.volumes', spread ? 'lane' : 'grid') }
   return (
-    <section className="mt-12">
-      <h2 className="sect-title mb-5">{title}<small>{items.length}</small></h2>
-      <div className="grid gap-x-5 gap-y-7" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${(square ? 168 : 144) * scale}px), 1fr))` }}>
-        {items.map(i => <div key={i.id} className="[&>*]:w-full"><ItemPoster i={i} square={square} kind={kind} seriesName={seriesName} seriesCover={seriesCover} here alone={alone} /></div>)}
+    <section ref={box} className="mt-10">
+      <div className="mb-4 flex items-center gap-3">
+        <h2 className="sect-title">{parts[0].key}<small>{parts[0].list.length}</small></h2>
+        {s.items.length > 6 && <button className="btn btn-ghost btn-icon ms-auto h-9 w-9" onClick={turn} title={spread ? t('Sur une étagère') : t('Tout étaler')} aria-label={spread ? t('Sur une étagère') : t('Tout étaler')}>{spread ? <GalleryHorizontal size={17} /> : <LayoutGrid size={17} />}</button>}
       </div>
+      {spread ? parts.map((p, n) => (
+        <div key={p.key} className={n > 0 ? 'mt-10' : ''}>
+          {n > 0 && <h2 className="sect-title mb-4">{p.key}<small>{p.list.length}</small></h2>}
+          <div className="grid gap-x-5 gap-y-7" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${(square ? 168 : 144) * scale}px), 1fr))` }}>
+            {p.list.map(i => <div key={i.id} className="[&>*]:w-full">{card(i)}</div>)}
+          </div>
+        </div>
+      )) : (
+        <div className="lane-out">
+          <Lane label={title} rows={rows} count={s.items.length}>
+            {parts.map((p, n) => (
+              <section key={p.key} className="lane-part" aria-label={p.key}>
+                {n > 0 && <h3><span>{p.key}<small>{p.list.length}</small></span></h3>}
+                {n === 0 && parts.length > 1 && <h3 aria-hidden>&nbsp;</h3>}
+                <div className={`lane-books ${square ? 'lane-square' : ''}`} style={{ '--rows': Math.min(rows, p.list.length) } as React.CSSProperties}>{p.list.map(i => <div key={i.id} data-item={i.id} className="lane-cell">{card(i)}</div>)}</div>
+              </section>
+            ))}
+          </Lane>
+        </div>
+      )}
     </section>
   )
 }

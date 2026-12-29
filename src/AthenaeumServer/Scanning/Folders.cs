@@ -122,6 +122,8 @@ public static partial class Folders
             if (within) return (FolderRole.Pass, .9, "level");
             if (layout.Classic) return n.Books.Count > 0 ? (FolderRole.Series, 1, "level") : (FolderRole.Pass, 1, "level");
             if (Depth(n) > layout.Depth) return (FolderRole.Pass, 1, "level");
+            // "Series only": no folder stands for anything but the series in it.
+            if (layout is { Smart: true, Levels: [FolderRole.Series] }) return n.Inside.Count == 0 ? (FolderRole.Series, .95, "last") : (FolderRole.Pass, .95, "level");
 
             var plan = layout.Levels.ElementAtOrDefault(level) is var p && level < layout.Levels.Count ? p : FolderRole.Series;
             var who = layout.Smart ? Somebody(n) : null;

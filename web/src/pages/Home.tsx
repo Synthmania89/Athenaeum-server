@@ -90,7 +90,7 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
   const s = items[i]
   const square = isSquare(s.kind)
   // About one book or one episode: its page first, and that of its series next to it.
-  const one = s.item
+  const one = s.item, book = one?.id ?? s.itemId
   const called = (x: Spotlight) => (x.item ? itemLabel(x.item, { series: x.name, kind: x.kind }) : seriesLabel(x))
   const name = called(s)
   const Icon = square ? Headphones : BookOpen
@@ -109,7 +109,7 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
       <div className="over absolute inset-x-0 bottom-20 flex items-end justify-between gap-8 px-4 sm:bottom-24 sm:px-8">
         <div key={s.id} className="flex min-w-0 max-w-4xl items-end gap-8 fade-in">
           {s.cover && (
-            <Link to={one ? '/item/$id' : '/series/$id'} params={{ id: String(one?.id ?? s.id) }} className="card hidden shrink-0 md:block" tabIndex={-1} aria-hidden>
+            <Link to={book ? '/item/$id' : '/series/$id'} params={{ id: String(book ?? s.id) }} className="card hidden shrink-0 md:block" tabIndex={-1} aria-hidden>
               <div className={`card-img ${square ? 'h-48' : 'h-72'} ${binding(square, s.kind)}`} style={{ aspectRatio: square ? '1' : '2 / 3' }}><Img k={s.cover} hash={s.coverBlurhash} width={400} eager className="h-full w-full" /></div>
             </Link>
           )}
@@ -124,8 +124,8 @@ function SpotlightHero({ items }: { items: Spotlight[] }) {
             </div>
             {s.summary && <p className="line-clamp-3 max-w-2xl text-[.97rem] leading-relaxed text-fg/85 sm:text-[1.05rem]">{s.summary}</p>}
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              {one && <Link to="/item/$id" params={{ id: String(one.id) }} className="btn btn-primary"><Icon size={18} />{s.kind === 'podcast' ? t('Voir l\'épisode') : s.kind === 'book' || s.kind === 'audiobook' ? t('Voir le livre') : t('Voir le tome')}</Link>}
-              <Link to="/series/$id" params={{ id: String(s.id) }} className={`btn ${one ? 'btn-ghost' : 'btn-primary'}`}>{!one && <Icon size={18} />}{s.kind === 'podcast' ? t('Voir le podcast') : t('Voir la série')}</Link>
+              {book && <Link to="/item/$id" params={{ id: String(book) }} className="btn btn-primary"><Icon size={18} />{s.kind === 'podcast' ? t('Voir l\'épisode') : s.kind === 'book' || s.kind === 'audiobook' ? t('Voir le livre') : t('Voir le tome')}</Link>}
+              {!s.itemId && <Link to="/series/$id" params={{ id: String(s.id) }} className={`btn ${one ? 'btn-ghost' : 'btn-primary'}`}>{!one && <Icon size={18} />}{s.kind === 'podcast' ? t('Voir le podcast') : t('Voir la série')}</Link>}
               <span className="chip hidden h-9 px-3.5 sm:inline-flex">{kindLabel(s.kind)}</span>
               {s.genres?.split(',').slice(0, 2).map(g => <span key={g} className="chip hidden h-9 px-3.5 sm:inline-flex">{g.trim()}</span>)}
             </div>

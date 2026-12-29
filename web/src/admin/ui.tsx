@@ -3,13 +3,13 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Folder, HardDrive, KeyRound, Save } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ADMIN_LINKS } from './links'
-import { api, type LibraryKind, type SourceTerms } from '../api'
+import { api, type Category, type LibraryKind, type SourceTerms } from '../api'
 import { Modal, Spinner, Toast } from '../components/Modal'
 import { t } from '../i18n'
 
 // Shared pieces of the admin pages.
 
-export interface AdminLibrary { id: number; name: string; kind: LibraryKind; paths: string[]; sortOrder: number; visible: boolean; adult: boolean; grouping: 'folder' | 'embeddedMetadata'; useLocalMetadata: boolean; imageFolders: boolean; fetchMetadata: boolean; metadataProviders: string | null; metadataLanguage: string | null; readingMode: string | null; keepBeside: boolean; sagaPages: boolean; besideError: string | null; coverKey: string | null; lastScanAt: string | null; series: number; items: number }
+export interface AdminLibrary { id: number; name: string; kind: LibraryKind; category: Category | null; paths: string[]; sortOrder: number; visible: boolean; adult: boolean; grouping: 'folder' | 'embeddedMetadata'; useLocalMetadata: boolean; imageFolders: boolean; fetchMetadata: boolean; metadataProviders: string | null; metadataLanguage: string | null; readingMode: string | null; keepBeside: boolean; sagaPages: boolean; besideError: string | null; coverKey: string | null; lastScanAt: string | null; series: number; items: number }
 export interface PluginSettingDef { key: string; label: string; type: 'text' | 'password' | 'number' | 'bool' | 'select' | 'textArea'; default: string | null; help: string | null; options: string[] | null }
 export interface PluginInfo { id: string; name: string; description: string; version: string; source: string; error: string | null; settings: PluginSettingDef[]; values: Record<string, string> }
 export interface ProviderInfo { key: string; name: string; supports: LibraryKind[]; configured: boolean; perItem: boolean; custom: boolean; description: string | null; signupUrl: string | null; keyNeed: 'none' | 'optional' | 'required'; pluginId: string | null; settingKeys: string[]; terms: SourceTerms | null; allowed: boolean }
@@ -26,7 +26,7 @@ export function Page({ title, subtitle, actions, children }: { title: string; su
   return (
     <div className="page max-w-[90rem] lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
       <nav ref={strip} className="side mb-6 lg:sticky lg:top-[6.75rem] lg:mb-0 lg:self-start" aria-label={t('Administration')}>
-        {ADMIN_LINKS.map(({ to, name, Icon }) => <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={path === to ? 'page' : undefined}><Icon />{t(name)}</Link>)}
+        {ADMIN_LINKS.map(({ to, name, Icon }) => <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={path === to || (to === '/admin/libraries' && path.startsWith('/admin/folders')) ? 'page' : undefined}><Icon />{t(name)}</Link>)}
       </nav>
       <div className="min-w-0">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">

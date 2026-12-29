@@ -1,10 +1,12 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
 import { AdminApiKeys, AdminDashboard, AdminLibraries, AdminMetadata, AdminSettings, AdminUsers } from './admin/Admin'
+import { AdminFolders } from './admin/Folders'
 import { AdminPlugins } from './admin/Plugins'
 import { useMe } from './auth'
 import { PluginPageView } from './components/ExtSlots'
 import { Layout } from './components/Layout'
 import { Owl } from './components/Logo'
+import { GroupPage } from './pages/Group'
 import { HomePage } from './pages/Home'
 import { ItemPage } from './pages/Item'
 import { KeptPage } from './pages/Kept'
@@ -32,6 +34,7 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: HomePage }),
     createRoute({ getParentRoute: () => shell, path: '/library/$id', component: LibraryPage }),
     createRoute({ getParentRoute: () => shell, path: '/series/$id', component: SeriesPage }),
+    createRoute({ getParentRoute: () => shell, path: '/group/$id', component: GroupPage }),
     createRoute({ getParentRoute: () => shell, path: '/item/$id', component: ItemPage }),
     createRoute({ getParentRoute: () => shell, path: '/search', component: SearchPage, validateSearch: (s: Record<string, unknown>) => ({ q: typeof s.q === 'string' ? s.q : '' }) }),
     createRoute({ getParentRoute: () => shell, path: '/profile', component: ProfilePage }),
@@ -45,6 +48,7 @@ const routeTree = root.addChildren([
     admin('/admin', AdminDashboard),
     admin('/admin/apikeys', AdminApiKeys),
     admin('/admin/libraries', AdminLibraries),
+    admin('/admin/folders/$id', AdminFolders),
     admin('/admin/metadata', AdminMetadata),
     admin('/admin/users', AdminUsers),
     admin('/admin/settings', AdminSettings),

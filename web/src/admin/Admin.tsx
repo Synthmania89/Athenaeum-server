@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Library as LibIcon, Check, Eye, EyeOff, X, ShieldAlert, ShieldCheck, LockOpen } from 'lucide-react'
+import { ArrowDown, ArrowUp, Pencil, Plus, SlidersHorizontal, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Library as LibIcon, Check, Eye, EyeOff, X, ShieldAlert, ShieldCheck, LockOpen } from 'lucide-react'
 import { FONTS } from '../fonts'
 import { Avatar } from '../components/Avatar'
 import { UpdateNotice } from './UpdateNotice'
@@ -14,6 +14,9 @@ import { api, ApiError, kindLabel, type LibraryKind } from '../api'
 import { Title } from '../components/Title'
 import { setTitleOrder, TITLE_ORDER, titleParts, type Titled, type TitlePart } from '../titles'
 import { kindIcon } from '../components/Layout'
+import { countBooks } from '../components/Shelf'
+import { ViewDialog } from '../components/ShelfDialogs'
+import { FoldersButton } from './Folders'
 import { useMe } from '../auth'
 import { Modal, Spinner } from '../components/Modal'
 import { locale, t } from '../i18n'
@@ -94,7 +97,7 @@ export function AdminDashboard() {
         {libs.isLoading ? <Spinner /> : (
           <div className="divide-y divide-[var(--hair)]">
             {libs.data?.map(l => {
-              const Icon = kindIcon(l.kind)
+              const Icon = kindIcon(l.kind, l.category)
               const last = st?.last.find(r => r.libraryId === l.id)
               return (
                 <div key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
@@ -131,6 +134,7 @@ export function AdminLibraries() {
   const { flash, node } = useFlash()
   const libs = useQuery({ queryKey: ['admin', 'libraries'], queryFn: () => api.get<AdminLibrary[]>('api/admin/libraries') })
   const [editing, setEditing] = useState<LibraryDraft | null>(null)
+  const [view, setView] = useState<number | null>(null)
   const reload = () => { void qc.invalidateQueries({ queryKey: ['admin', 'libraries'] }); void qc.invalidateQueries({ queryKey: ['libraries'] }); void qc.invalidateQueries({ queryKey: ['home'] }) }
   const move = async (index: number, dir: number) => {
     const ids = libs.data!.map(l => l.id); const j = index + dir
@@ -154,7 +158,7 @@ export function AdminLibraries() {
         </div>
       )}
       {libs.isLoading ? <Spinner /> : libs.data?.map((l, n) => {
-        const Icon = kindIcon(l.kind)
+        const Icon = kindIcon(l.kind, l.category)
         return (
           <div key={l.id} className="surface mb-3 flex flex-wrap items-center gap-4 p-4">
             <div className="flex flex-col">
@@ -164,16 +168,19 @@ export function AdminLibraries() {
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={23} /></div>
             <div className="min-w-0 flex-[1_1_9rem]">
               <div className="flex flex-wrap items-center gap-2 text-[1.05rem] font-semibold">{l.name}{!l.visible && <span className="chip h-6 text-xs">{t('masquée')}</span>}</div>
-              <div className="text-sm text-dim">{kindLabel(l.kind)}, {t('{n} séries', { n: l.series })}</div>
+              <div className="text-sm text-dim">{kindLabel(l.kind, l.category)}, {countBooks(l.items, l.kind)}</div>
               {l.paths.map(x => <div key={x} className="truncate font-mono text-xs text-dim" title={x}>{x}</div>)}
             </div>
-            <div className="flex gap-2 max-sm:w-full max-sm:justify-end">
-              <button className="btn btn-ghost h-9" onClick={() => setEditing({ ...l })}>{t('Modifier')}</button>
+            <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:justify-end">
+              {l.kind !== 'podcast' && <FoldersButton id={l.id} />}
+              <button className="btn btn-ghost h-9" onClick={() => setView(l.id)}><SlidersHorizontal size={16} />{t('Présentation')}</button>
+              <button className="btn btn-ghost h-9" onClick={() => setEditing({ ...l })}><Pencil size={16} />{t('Modifier')}</button>
               <button className="btn btn-danger btn-icon h-9 w-9" onClick={() => void remove(l)} title={t('Supprimer')} aria-label={t('Supprimer')}><Trash2 size={16} /></button>
             </div>
           </div>
         )
       })}
+      {view != null && <ViewDialog id={view} onClose={() => setView(null)} />}
       {editing && <LibraryDialog lib={editing} onClose={() => setEditing(null)} onSaved={msg => { reload(); flash(msg) }} />}
       {node}
     </Page>

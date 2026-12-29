@@ -41,6 +41,14 @@ public class FoldersTests
     }
 
     [Fact]
+    public void Series_only_leaves_nothing_above_them_and_a_loose_book_alone()
+    {
+        var p = Plan(LibraryKind.Book, new Layout { Levels = [FolderRole.Series] }, () => By(("Ivy Stone", "Ivy Stone")), "Ivy Stone/Realm of Ash/Ember Trilogy/One.epub", "Ivy Stone/Realm of Ash/Ember Trilogy/Two.epub", "Ivy Stone/The Orphan.epub", "Nora Bell/High.epub", "Nora Bell/Low.epub");
+        Assert.Equal("Ivy Stone/Realm of Ash/Ember Trilogy=Series; Nora Bell=Series", Roles(p));
+        Assert.Equal(("file:Ivy Stone/The Orphan.epub", null), (At(p, "Ivy Stone/The Orphan.epub").GroupKey, At(p, "Ivy Stone/The Orphan.epub").Within));
+    }
+
+    [Fact]
     public void Novels_begin_with_the_author_then_a_collection_then_a_trilogy()
     {
         var p = Plan(LibraryKind.Book, null, () => By(("Ivy Stone", "Ivy Stone")),

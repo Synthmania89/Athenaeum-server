@@ -195,16 +195,19 @@ public static class BrowseEndpoints
             var siblings = await db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId).OrderBy(x => x.SortKey).Select(x => x.Id).ToListAsync(ct);
             var pos = siblings.IndexOf(i.Id);
             var beside = siblings.Count > 1 ? (Prev: pos > 0 ? siblings[pos - 1] : null, Next: pos >= 0 && pos < siblings.Count - 1 ? siblings[pos + 1] : (int?)null) : await InSagaAsync(db, i, users.AllowedLibraryIds(uid), users.SeesAdult(uid), ct);
+            // A book that belongs to no series has this page only: what was written on that of its folder is said here.
+            var closed = ByHand.Locks(i.LockedFields);
+            string? Or(string field, string? own, Func<Series, string?> its) => own ?? (i.Series!.Alone && !closed.Contains(field) ? its(i.Series) : null);
             return Results.Ok(new ItemDetailDto(Map.Card(i, p), i.LibraryId, i.Series!.Library!.Kind, i.Series.Name, i.Series.CoverKey,
-                ByHand.Summary(i, i.Series), i.Authors, i.Narrators, i.Genres, i.Publisher, i.Language, i.Isbn, i.Size,
+                ByHand.Summary(i, i.Series), Or("authors", i.Authors, s => s.Authors), Or("narrators", i.Narrators, s => s.Narrators), Or("genres", i.Genres, s => s.Genres), Or("publisher", i.Publisher, s => s.Publisher), Or("language", i.Language, s => s.Language), i.Isbn, i.Size,
                 ctx.User.IsAdmin() ? i.Path : Path.GetFileName(i.Path),
                 i.Tracks.OrderBy(t => t.Index).Select(t => new TrackDto(t.Index, t.Title, t.Duration, t.Offset, t.Mime, t.Size)).ToList(),
                 i.Chapters.OrderBy(c => c.Index).Select(c => new ChapterDto(c.Index, c.Title, c.Start, c.End)).ToList(),
                 beside.Prev, beside.Next,
                 ImageVersion(i), i.ProviderIds, i.LockedFields, i.CoverLocked, meta.LinksFor(i.ProviderIds), i.MetadataFetchedAt, i.PublishedAt,
-                (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating)
+                (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, Or("tags", i.Tags, s => s.Tags), Or("ageRating", i.AgeRating, s => s.AgeRating), i.Rating ?? (i.Series.Alone && !closed.Contains("rating") ? i.Series.Rating : null))
             {
-                Custom = ctx.User.IsAdmin() && i.Custom, Alone = siblings.Count == 1, Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = i.Artists, Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && ByHand.Summary(i, i.Series) != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
+                Custom = ctx.User.IsAdmin() && i.Custom, Alone = siblings.Count == 1, Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = Or("artists", i.Artists, s => s.Artists), Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && ByHand.Summary(i, i.Series) != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
                 Standalone = i.Series.Alone, Studios = i.Series.Studios, Within = await WithinAsync(db, i.Series.GroupId, ct),
                 Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
             });
@@ -366,6 +369,8 @@ public static class BrowseEndpoints
         public ItemCardDto? Item { get; init; }
         public DateTime? PublishedAt { get; init; }
         public TitleDto? Only { get; init; }
+        /// <summary>A book that belongs to no series: there is no other page than its own.</summary>
+        public int? ItemId { get; init; }
     }
     /// <summary>The only book of a series, when it belongs to a trilogy or the like: it is called by it.</summary>
     private static TitleDto? Single(Series s, Item? i) => s.ItemCount == 1 && i?.Saga != null && s.Library?.Kind != LibraryKind.Podcast ? Map.Title(i) : null;
@@ -384,7 +389,7 @@ public static class BrowseEndpoints
             var poster = s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || s.BackdropSource?.StartsWith("glass") == true) ? s.CoverKey : null);
             return new SpotlightDto(s.Id, s.LibraryId, s.Name, own ? ByHand.Summary(i, s) : ByHand.Summary(s, i), i.Year ?? s.Year, (own ? i.Genres : null) ?? s.Genres, (own ? i.Rating : null) ?? s.Rating, (own ? i.Authors : null) ?? s.Authors ?? s.Artists,
                 (own ? i.CoverKey : null) ?? s.CoverKey, own && i.CoverKey != null ? i.CoverBlurhash : s.CoverBlurhash, own && i.CoverKey != null ? i.CoverAspect : s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, poster)
-            { Item = own ? Map.Card(i, null) : null, PublishedAt = own ? i.PublishedAt : null, Only = Single(s, i) };
+            { Item = own ? Map.Card(i, null) : null, PublishedAt = own ? i.PublishedAt : null, Only = Single(s, i), ItemId = s.Alone ? i.Id : null };
         }).ToList();
     }
 
@@ -425,7 +430,7 @@ public static class BrowseEndpoints
             var found = await mine.Take(count).Select(s => new SpotlightDto(s.Id, s.LibraryId, s.Name,
                 // Books carry their summary themselves: the first one that has one speaks for the series.
                 s.Summary ?? (("," + s.LockedFields + ",").Contains(",summary,") ? null : s.Items.Where(i => i.Summary != null).OrderBy(i => i.SortKey).Select(i => i.Summary).FirstOrDefault()),
-                s.Year, s.Genres, s.Rating, s.Authors ?? s.Artists, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))) ? s.CoverKey : null))).ToListAsync(ct);
+                s.Year, s.Genres, s.Rating, s.Authors ?? s.Artists, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.BackdropKey, s.BackdropBlurhash, s.ItemCount, s.Library!.Kind, s.BannerKey, s.PosterKey ?? (coverAsPoster && s.CoverAspect < TallCover && (s.BackdropKey == null || (s.BackdropSource != null && s.BackdropSource.StartsWith("glass"))) ? s.CoverKey : null)) { ItemId = s.Alone ? s.Items.Select(i => (int?)i.Id).FirstOrDefault() : null }).ToListAsync(ct);
             if (found.Count > 0) shelves.Add(new(found));
         }
         // One from each, in a new order at every round.
