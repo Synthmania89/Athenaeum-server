@@ -68,6 +68,7 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
         _ = Task.Run(() => ScheduleLoop(ct), ct);
         SetupWatchers();
         await SagaPagesOnceAsync(ct);
+        await FoldersOnceAsync(ct);
         await foreach (var (id, force) in queue.ReadAllAsync(ct))
         {
             try
@@ -110,6 +111,19 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
             foreach (var id in again) queue.Enqueue(id, false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "The pages of the sagas could not be made"); }
+    }
+
+    /// <summary>3.0: a server that was updated reads its folders at once, rather than at the next scan: authors, collections and books that stand alone are there at the first visit.</summary>
+    private async Task FoldersOnceAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var db = await dbf.CreateDbContextAsync(ct);
+            var done = ((await db.Settings.AsNoTracking().FirstOrDefaultAsync(x => x.Key == "folders.arranged", ct))?.Value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+            var left = (await db.Libraries.AsNoTracking().Where(l => l.Kind != LibraryKind.Podcast && l.LastScanAt != null).OrderBy(l => l.SortOrder).Select(l => l.Id).ToListAsync(ct)).Where(id => !done.Contains(id.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
+            foreach (var id in left) queue.Enqueue(id, false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "The folders could not be read again"); }
     }
 
     private async Task ScheduleLoop(CancellationToken ct)
