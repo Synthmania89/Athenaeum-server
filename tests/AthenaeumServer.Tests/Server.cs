@@ -65,6 +65,15 @@ public sealed class Server : IAsyncLifetime
         try { Directory.Delete(_home, true); } catch (IOException) { /* Windows holds on to it for a moment */ }
     }
 
+    /// <summary>Somebody else, who only reads, in a browser of their own.</summary>
+    public async Task<HttpClient> Reader(string name)
+    {
+        await Post("api/admin/accounts", new { username = name, password = "reader-pass", role = "user" });
+        var c = new HttpClient(new HttpClientHandler { CookieContainer = new CookieContainer(), UseProxy = false }) { BaseAddress = Http.BaseAddress, Timeout = Http.Timeout };
+        (await c.PostAsJsonAsync("api/auth/login", new { username = name, password = "reader-pass" })).EnsureSuccessStatusCode();
+        return c;
+    }
+
     public async Task SignInAsync(string name, string password) => (await Http.PostAsJsonAsync("api/auth/login", new { username = name, password })).EnsureSuccessStatusCode();
 
     // ------------------------------------------------------------------ asking
