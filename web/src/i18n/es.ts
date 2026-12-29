@@ -1787,5 +1787,9 @@ const es: Record<string, string> = {
   'Pages réunies.': 'Páginas unidas.',
   'Deux pages réunies': 'Dos páginas unidas',
   'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'Para separarlos de nuevo: Administración, Bibliotecas, Carpetas.',
+  'Chapitre précédent': 'Capítulo anterior',
+  'Chapitre suivant': 'Capítulo siguiente',
+  'Ouvrir le lecteur': 'Abrir el reproductor',
+  'Réduire le lecteur': 'Reducir el reproductor',
 }
 export default es

@@ -225,8 +225,11 @@ own text like any other. An audiobook library makes its own pages, apart from th
 - It is made as soon as two of its books are here, whether the saga comes from a source, from the files, or from you.
 - From a source, the name alone is not enough: the books must be in the same language, and have an author in common or stand in neighbouring folders. What you write
   is enough.
-- On the shelf of an author (*Jules Verne*, with all of his books), only the books that you put in a saga yourself leave it for their page.
-- A folder that holds several trilogies, such as *Realm of the Elderlings*, stays one page, with each trilogy in its place.
+- In the folder of an author (*Jules Verne*, with all of his books), those of a saga have its page, and the others are books on their own.
+- One folder with the files of several trilogies, all together, is one page with each trilogy in its place. When each trilogy has its folder, each has its
+  page, and the folder above them is a [collection](folders.md#what-the-folders-mean).
+- The sagas that the server made, those of your folders and those that you make are one and the same: add a book to any of them, rename it, change its type.
+- **Two pages for one saga?** **⋮ › Join with another page** puts the books of one on the other. *Go back*, in **Administration › Libraries › Folders**, parts them.
 - Take a book out of its saga, and it goes back to the page of its folder. No file is moved.
 - To have one page for each folder instead: **Administration › Libraries › Edit › One page for each saga**.
 
@@ -239,11 +242,24 @@ The first change by hand makes a book or a series **customized**: a word next to
 |---|---|
 | Scans, *Search after every scan*, *Replace all* of a library | change nothing that is written, nor its numbers at the sources, its saga, its volume or its pictures. A blank may be filled, unless you emptied it |
 | **Identify**, **Replace all** on its own page | do what you ask. Fields with a closed padlock stay |
-| **Start again** | forgets what was written, found and chosen, reads the file again and identifies it again. For a series, its books too if you wish. Reading progress is kept |
+| **Reset…** | forgets the whole entry, or only the fields that you tick, reads the file again and, if you wish, looks for it again. For a series, its books too. Reading progress is kept |
 | The switch *Customized entry* in **Edit metadata** | turned off, the entry follows the sources again, but for the closed padlocks |
 
 A file that is **renamed or moved** is recognized by its size and its date, and keeps its page and its readers. A folder with a new name is still the same
 series. A volume that is replaced by another copy, in the same folder with the same number, is still that volume.
+
+### When an entry is wrong
+
+- **⋮ › Identify and compare** puts what a source says next to what you have, field by field. Take all of it, only what is missing, or tick. What you wrote by
+  hand is not ticked for you.
+- **Somebody does not belong there?** Point at their face, on the page of a series, a book or a collection, and click the **×**. The window says how many books carry the name before anything is done: only
+  this page, or the page and its books, all at once. It can also put another name in its place. Their own page, their other books and the files are not touched.
+- **⋮ › Reset…** forgets everything, or only some fields: the summary, the covers, the saga.
+- **Administration › Libraries › Entries** goes through a library: entries that no source knew, those that look wrong, those without an author or a cover, and
+  those that you corrected. Tick several and reset fields, look for them again, or change a name on all of them. What concerns the whole library shows first how much
+  it will change, and asks you to write its name.
+
+None of this moves, renames or deletes a file, and nobody loses their place in a book.
 
 ### Sagas and trilogies
 
@@ -292,6 +308,28 @@ AudiobookDB does not allow a shared copy of its answers, so they are not kept.
 - When a page takes more than 3 seconds to read from the disk, the log says so, with the file. If the log says nothing, look at the network
   between the server and the browser.
 
+## How a library is shown
+
+Books and audiobooks are shown **by author**, with their face, comics and manga **by series**. Each author has a shelf: trilogies first, then sagas, series and the books on
+their own. An empty part is not shown. The buttons at the top of the page change the way: authors, artists, studios, collections, series, or the grid. Everybody's
+choice is their own, and is kept.
+
+**Layout**, at the top of the page or in **Administration › Libraries**, is for administrators, one library at a time, with a preview:
+
+- how it opens, and one, two or three rows on each shelf;
+- the order of the parts, by drag and drop or with the arrow keys, and the parts to leave out;
+- what is at the top of the page: *Resume*, *Recently added*, *Latest releases*;
+- the blurred picture behind the page.
+
+The small button next to the name of an author, a studio or a collection gives them **shelves of their own**. *Like the others* takes that back.
+
+A library of manga can say what it holds, in **Edit**: *Manga*, read from right to left, *Manhwa*, read downwards, or *Hentai*, only for accounts that may see 18+ content.
+
+## Scans
+
+The dashboard shows which library is being read, how far it is, and which ones wait. **Scan everything** goes through all of them, one after the other. A scan of one
+library can start from **Administration › Libraries**, or from its line in the dashboard.
+
 ## The home page
 
 **New releases** goes by the date on which a volume or an episode came out, **Recently added** by the day on which its file arrived. When a whole library
@@ -333,6 +371,13 @@ found again in the new feed.
 
 The episodes go in the folder of the library, one folder for each show, so this library's folder must be writable by the server.
 Feeds are read every 2 hours; change it in **Administration › Settings**. With Docker, do not mount that folder with `:ro`.
+
+## Listening to a podcast
+
+The episode that is playing stands out in the list of its show, and is at the top of its page. In the player:
+
+- **After this episode**: go on with the next one, or stop. The next one is the newer or the older one, as you like. It is a choice of each person.
+- **Episodes** opens those of the show, without leaving the page. One that you had begun asks whether to *resume* or to *start over*.
 
 ## Episodes of podcasts
 

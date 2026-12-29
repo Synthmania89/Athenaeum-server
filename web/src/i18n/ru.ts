@@ -1787,5 +1787,9 @@ const ru: Record<string, string> = {
   'Pages réunies.': 'Страницы объединены.',
   'Deux pages réunies': 'Объединены две страницы',
   'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'Чтобы снова разделить: Управление, Библиотеки, Папки.',
+  'Chapitre précédent': 'Предыдущая глава',
+  'Chapitre suivant': 'Следующая глава',
+  'Ouvrir le lecteur': 'Открыть плеер',
+  'Réduire le lecteur': 'Свернуть плеер',
 }
 export default ru

@@ -3,6 +3,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AuthGate } from './auth'
+import { followPages } from './components/BackForward'
 import { getLang, ready } from './i18n'
 import { PlayerProvider } from './player/Player'
 import { router } from './router'
@@ -22,6 +23,7 @@ window.addEventListener('ath:prefs', () => applyCardSize())
 // window.Athenaeum for plugin scripts, before any of them loads.
 installGlobal()
 bindNavigate(p => void router.navigate({ to: p } as never))
+followPages(router.history)
 router.subscribe('onResolved', e => setRoute(e.toLocation.pathname))
 
 const queryClient = new QueryClient({

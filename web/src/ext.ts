@@ -62,7 +62,7 @@ export interface UiBridge {
   row: (el: HTMLElement, x: { title?: string; note?: string; to?: string; cards: UiCard[]; inside?: boolean }) => () => void
   /** Covers that fill the width. */
   grid: (el: HTMLElement, x: { cards: UiCard[]; square?: boolean }) => () => void
-  /** The shelf of the libraries (server 3.0): one to three rows that go sideways together, in parts with their names. A series stands there with its first covers, `hand`, behind it. */
+  /** The shelf of the libraries (server 3.0.1): one to three rows that go sideways together, in parts with their names. A series stands there with its first covers, `hand`, behind it. */
   shelf: (el: HTMLElement, x: { parts: (Omit<ShelfPart, 'total'> & { total?: number })[]; kind: LibraryKind; rows?: number; label: string; bare?: boolean }) => () => void
   /** Episodes one under the other, of one show or of several. */
   episodes: (el: HTMLElement, x: { cards: { episode: Episode; show: Show }[]; named?: boolean }) => () => void
@@ -250,7 +250,7 @@ function makePublic(ns: string) {
     details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections), registerMenu: reg(registry.menus) },
     home: { register: reg(registry.home) },
     library: { registerActions: reg(registry.library) },
-    /** The page of a collection that a folder makes (IGroupHost), when the plugin has its own (server 3.0): the path for this number, or null. */
+    /** The page of a collection that a folder makes (IGroupHost), when the plugin has its own (server 3.0.1): the path for this number, or null. */
     groups: { registerPage: reg(registry.groups) },
     shortcuts: {
       register: (id: string, list: Shortcut[]) => { registry.shortcuts.set(`${ns}:${id}`, list); return () => registry.shortcuts.delete(`${ns}:${id}`) },

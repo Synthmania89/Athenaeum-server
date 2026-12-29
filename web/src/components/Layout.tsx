@@ -10,6 +10,7 @@ import { ExtHeaderButtons, ExtMenuEntries, Svg } from './ExtSlots'
 import { ext, useExt } from '../ext'
 import { ADMIN_LINKS } from '../admin/links'
 import { api, type AuthState, type Category, type Library, type LibraryKind } from '../api'
+import { BackForward } from './BackForward'
 import { useMe } from '../auth'
 import { useHere } from '../here'
 import { canKeep, useOffline } from '../offline'
@@ -68,6 +69,7 @@ export function Layout() {
     <div className="min-h-full" style={{ paddingBottom: 'calc(var(--player-h) + var(--nav-h))' }}>
       <header className="bar" data-scrolled={scrolled}>
         <button className="btn btn-icon hidden h-10 w-10 hover:bg-fg/10 sm:inline-flex" onClick={() => setDrawer(true)} aria-label={t('Menu')}><Menu size={21} /></button>
+        <BackForward />
         <Link to="/" className="me-1 flex shrink-0 items-center gap-2" aria-label={t('Accueil')}>
           <LogoMark size={44} />
           <Wordmark height={42} className="-ms-2 min-[400px]:block sm:hidden lg:block" />

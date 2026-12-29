@@ -1778,5 +1778,9 @@ const en: Record<string, string> = {
   'Pages réunies.': 'Pages joined.',
   'Deux pages réunies': 'Two pages joined',
   'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'To part them again: Administration, Libraries, Folders.',
+  'Chapitre précédent': 'Previous chapter',
+  'Chapitre suivant': 'Next chapter',
+  'Ouvrir le lecteur': 'Open the player',
+  'Réduire le lecteur': 'Make the player small',
 }
 export default en

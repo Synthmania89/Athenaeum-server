@@ -11,8 +11,12 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/home?spotlight=` | the home page. `spotlight` is the carousel: `updated` (new releases), `recent`, `random`, `topRated`, `unread`, `continue`, `off`; without it, what the server is set to. A slide with an `item` is about that volume or that episode. `releases`, in each library: what came out last |
 | `GET /api/libraries` | the libraries this account can see |
 | `GET /api/libraries/{id}/series?sort=&q=&letter=&offset=&limit=` | the series of a library. `sort`: `name`, `added`, `released`, `updated`, `year`, `count` or `random`, with `dir=asc\|desc` |
-| `GET /api/series/{id}`, `GET /api/items/{id}` | a series, a book |
-| `GET /api/series/{id}/episodes?q=&order=newest\|oldest&offset=&limit=` | the episodes of a podcast, 100 at most at a time: `item`, the first words of its `summary`, `publishedAt`, `rating`, `people` |
+| `GET /api/libraries/{id}/shelves?by=author\|artist\|studio\|collection\|series&sort=&q=&letter=&offset=&limit=` | the library as shelves: `blocks`, each with its `parts` and their cards. Without `by`, the way of the library (server 3.0.1) |
+| `GET /api/groups/{id}` | the page of a folder that is a collection: its series, its books on their own, its years and its people |
+| `GET /api/people/{id}/shelves` | the shelves of a person, in each library |
+| `GET /api/series/{id}`, `GET /api/items/{id}` | a series, a book. `alone`: the series is only the cover of one book, open that one. `form`: `series`, `saga` or `trilogy` |
+| `GET /api/series/{id}/episodes?q=&order=newest\|oldest&show=all\|new\|started\|done&offset=&limit=` | the episodes of a podcast, 100 at most at a time: `item`, the first words of its `summary`, `publishedAt`, `rating`, `people` |
+| `GET /api/items/{id}/following?way=newer\|older` | the episode after this one |
 | `GET /api/search?q=` | search: series, books and people |
 | `GET /api/items/{id}/about`, `GET /api/series/{id}/about` | its people, its series of books, the same book in other forms, and the credits of its pictures and texts (server 2.2) |
 | `GET /api/items/{id}/editions` | the editions that the sources know |
@@ -47,7 +51,12 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Who made it | `PUT …/people` `{authors: [{name, ids}], artists: […], narrators: […], guests: […]}`. A part that is not sent is left as it is. `ids` comes from the search below |
 | Authors that the title suggests | `GET …/people/suggest` |
 | Music of the page | `POST …/theme`, a form with `file`; `DELETE …/theme`, with `?folder=true` to take the one of the folder again |
-| Start again | `DELETE …/metadata`: everything that was written, found or chosen is forgotten, the file is read and identified again. On a series, `?books=true` for its books too |
+| Compare | `POST …/metadata/compare` `{provider, externalId}`: field by field, what is here and what the source says. `metadata/apply` then takes `fields`, only those |
+| Forget everything | `DELETE …/metadata`: everything that was written, found or chosen is forgotten, the file is read and identified again. On a series, `?books=true` for its books too |
+| Forget some fields | `POST …/metadata/forget` `{fields, books, hand, look, sure}`. Without `sure: true`, only the count of what would change. `hand`: also what was written by hand. `look`: look for them again |
+| Somebody out, or another name | `POST …/people/change` `{do: "remove" or "replace", name, fields, by, books, sure}`, and `/api/admin/groups/{id}/people/change` for a collection. Without `sure: true`, only the count |
+| Join two pages | `POST /api/admin/series/{id}/merge` `{into}` |
+| The entries to look at | `GET /api/admin/libraries/{id}/metadata/review?what=&offset=`, `POST /api/admin/metadata/bulk` for several at once |
 | Edit | `PUT …` with the fields to change. For a book: `title`, `saga`, `sagaNumber`, `number`, `summary`, `lockedFields`… The entry is then `custom`, and nothing automatic changes it; `custom: false` hands it back |
 | Sagas on the server | `GET /api/admin/sagas?kind=book\|audiobook\|comic\|manga`: `name`, `books`, `volumes`, `authors` |
 | Make or change a saga | `GET /api/admin/sagas/books?series=&q=`: the books that could be in it. `POST /api/admin/sagas/books` `{name, books: [{id, number}]}`; an empty name takes them out. Answers `{series, pages}`: the page where the first one is now, and how many pages were made |
@@ -75,6 +84,17 @@ The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`
 | Subscribe | `POST /api/podcasts` `{url, libraryId, mode, latest, keep}`, and `seriesId` for a show that is there already |
 | Move a subscription to a show of the library | `POST /api/podcasts/{id}/attach` `{seriesId}` |
 | Unsubscribe | `DELETE /api/podcasts/{id}`; `?files=true` erases the episodes that it downloaded |
+
+## Folders and shelves
+
+| Action | |
+|---|---|
+| What the folders mean | `GET /api/admin/libraries/{id}/layout`, `PUT` the same: `{levels: ["author", "series"], folders: {"Old": "pass"}, names, smart, collections, people, loose: "alone" or "series", audio: "auto", "folder" or "file", classic}` |
+| Try it | `POST /api/admin/libraries/{id}/layout/try`, the same body: the folders with their role, and what would be `made`, `changed` and `gone`. Nothing is done |
+| One folder | `PUT /api/admin/libraries/{id}/layout/folder` `{path, role}` |
+| Go back | `POST /api/admin/libraries/{id}/layout/back/{id of one in "before"}` |
+| How it is shown | `GET`, `PUT /api/admin/libraries/{id}/view`, `POST …/view/try`, and `PUT …/view/maker` for one author, studio or collection |
+| A collection | `PUT /api/admin/groups/{id}` `{name, summary}`, `POST` or `DELETE /api/admin/groups/{id}/cover` and `…/backdrop` |
 
 ## Deleting
 

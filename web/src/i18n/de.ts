@@ -1787,5 +1787,9 @@ const de: Record<string, string> = {
   'Pages réunies.': 'Seiten verbunden.',
   'Deux pages réunies': 'Zwei Seiten verbunden',
   'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'Zum erneuten Trennen: Verwaltung, Bibliotheken, Ordner.',
+  'Chapitre précédent': 'Vorheriges Kapitel',
+  'Chapitre suivant': 'Nächstes Kapitel',
+  'Ouvrir le lecteur': 'Player öffnen',
+  'Réduire le lecteur': 'Player verkleinern',
 }
 export default de

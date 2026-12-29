@@ -1787,5 +1787,9 @@ const ar: Record<string, string> = {
   'Pages réunies.': 'ضُمّت الصفحتان.',
   'Deux pages réunies': 'ضم صفحتين',
   'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'لفصلها من جديد: الإدارة، المكتبات، المجلدات.',
+  'Chapitre précédent': 'الفصل السابق',
+  'Chapitre suivant': 'الفصل التالي',
+  'Ouvrir le lecteur': 'فتح المشغّل',
+  'Réduire le lecteur': 'تصغير المشغّل',
 }
 export default ar

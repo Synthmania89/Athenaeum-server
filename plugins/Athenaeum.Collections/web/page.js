@@ -173,6 +173,8 @@ function listPage(el, where) {
 function onePage(el, where) {
   const id = where.rest
   let by = 'saga', undo = [], first = true
+  // The hand of covers stays the same by year.
+  const kept = {}
   const clear = () => { undo.forEach(f => f()); undo = [] }
   const draw = async () => {
     let x
@@ -193,7 +195,7 @@ function onePage(el, where) {
     const page = h('div.co-page',
       blurred(c),
       h('div.co-sheet',
-        head(x, facts, () => openEdit(c.id, 'contents'), () => openEdit(c.id, 'about')),
+        head(x, facts, () => openEdit(c.id, 'contents'), () => openEdit(c.id, 'about'), Object.assign(kept, { year: by === 'year' })),
         brief && glance,
         listen && text,
         !listen && !brief && by === 'saga' ? [body, text] : [!listen && text, !listen && x.years.length > 2 && timeline(x.years, y => { by = 'year'; void draw().then(() => jump(`y${y}`)) }), body]))
@@ -217,7 +219,7 @@ function blurred(c) {
 }
 
 /** The head of the page: the card of the home page, as wide as the page. Its covers are held like a hand of books, and each leads to its book. */
-function head(x, facts, add, edit) {
+function head(x, facts, add, edit, kept) {
   const c = x.card, listen = c.kind === 'listen'
   const wide = c.banner?.url ?? (c.banner?.key && picture(c.banner.key, 1920)), tall = c.banner?.tall
   const own = c.cover.url ? [{ src: c.cover.url, name: c.name }] : c.cover.key ? [{ src: picture(c.cover.key, 400), name: c.name }] : []
@@ -225,7 +227,7 @@ function head(x, facts, add, edit) {
     ? s.cards.slice(0, 6).map(k => (k.item ? { key: k.item.cover, name: k.item.title ?? k.seriesName, to: `/item/${k.item.id}` } : { key: k.cover, name: k.name, to: `/series/${k.id}` })) : [])).filter(v => v.key).map(v => ({ ...v, src: picture(v.key, 400) }))]
   // A collection of one saga: its volumes.
   if (all.length < 3) for (const s of x.sections) if (s.type === 'saga') all.push(...s.cards.slice(1, 5).filter(k => k.item?.cover).map(k => ({ src: picture(k.item.cover, 400), name: k.item.title ?? '', to: `/item/${k.item.id}` })))
-  const seen = new Set(), hand = all.filter(v => !seen.has(v.src) && seen.add(v.src)), some = hand.slice(0, hand.length === 4 ? 3 : 5)
+  const seen = new Set(), hand = all.filter(v => !seen.has(v.src) && seen.add(v.src)), some = kept.year && kept.hand ? kept.hand : (kept.hand = hand.slice(0, hand.length === 4 ? 3 : 5))
   return h('header.deal', { class: listen ? 'deal-square' : '' },
     h('div.deal-back', { 'aria-hidden': 'true' }, wide ? h('picture', tall && h('source', { media: '(max-aspect-ratio: 4/5)', srcset: picture(tall, 960) }), h('img', { src: wide, alt: '' })) : some[0] && h('img.deal-far', { src: some[0].src, alt: '' })),
     h('div.deal-said',

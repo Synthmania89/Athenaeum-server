@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioWaveform, BookOpen, ChevronDown, ChevronUp, List, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX, X } from 'lucide-react'
+import { AudioWaveform, BookOpen, ChevronDown, ChevronUp, List, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, formatDuration, img, itemLabel, trackUrl, type ItemCard, type ItemDetail } from '../api'
 import { useMe } from '../auth'
@@ -10,7 +10,7 @@ import { holdThemeSong, stopThemeSong } from '../themeSong'
 import { savePref } from '../userPrefs'
 import { t } from '../i18n'
 import { bindPlayer, emit, ext, useExt } from '../ext'
-import { AfterToggle, EpisodesButton } from './EpisodeMenu'
+import { AfterToggle, Bars, EpisodesButton } from './EpisodeMenu'
 import { Visualizer } from './Visualizer'
 
 interface PlayerApi {
@@ -343,13 +343,20 @@ export function PlayerBar() {
   const [showChapters, setShowChapters] = useState(false)
   if (!item) return null
   const chapter = item.chapters.findLast(c => c.start <= position + 0.5)
+  const long = item.chapters.length > 1
+  /** One chapter further, or back to the start of this one first. */
+  const skip = (way: 1 | -1) => {
+    const at = chapter ? item.chapters.indexOf(chapter) : 0
+    const to = item.chapters[way > 0 ? at + 1 : position - (chapter?.start ?? 0) > 4 ? at : Math.max(0, at - 1)]
+    if (to) seekGlobal(to.start)
+  }
   return (
     <>
       {(
-        <div className={`deck ${expanded ? 'h-[24rem] sm:h-[var(--deck-h)]' : 'h-[var(--deck-h)]'}`}>
+        <div className={`deck ${expanded ? `${long ? 'h-[min(41rem,calc(100dvh-var(--nav-h)-6.5rem))]' : 'h-[24rem]'} max-sm:flex max-sm:flex-col sm:h-[var(--deck-h)]` : 'h-[var(--deck-h)]'}`}>
           {/* Phone: the visualizer runs along the top edge of the bar. */}
           {visualizer && <Visualizer analyser={analyser} playing={playing} className="pointer-events-none absolute inset-x-0 -top-7 h-7 w-full md:hidden" />}
-          <div className="mx-auto flex h-full max-h-[var(--deck-h)] max-w-[1840px] items-center gap-3 px-3 sm:px-6">
+          <div className="mx-auto flex h-full max-h-[var(--deck-h)] w-full max-w-[1840px] shrink-0 items-center gap-3 px-3 sm:px-6">
             <Link to="/item/$id" params={{ id: String(item.card.id) }} className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-well shadow-lg">
               {(item.card.cover ?? item.seriesCover) && <img src={img(item.card.cover ?? item.seriesCover, 200)} alt="" className="h-full w-full object-cover" />}
             </Link>
@@ -378,41 +385,69 @@ export function PlayerBar() {
             </div>
             <BookButton item={item} />
             {item.kind === 'podcast' && <><AfterToggle className="hidden sm:inline-flex" /><EpisodesButton item={item} /></>}
-            <PlayerExtras rate={rate} setRate={setRate} volume={volume} setVolume={setVolume} chapters={item.chapters.length > 1} onChapters={() => setShowChapters(v => !v)}
+            <PlayerExtras rate={rate} setRate={setRate} volume={volume} setVolume={setVolume} chapters={long} onChapters={() => setShowChapters(v => !v)}
               visualizer={visualizer} setVisualizer={value.setVisualizer} />
-            <button className="btn btn-icon sm:hidden" onClick={() => setExpanded(v => !v)}>{expanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}</button>
+            <button className="btn btn-icon sm:hidden" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} aria-label={expanded ? t('Réduire le lecteur') : t('Ouvrir le lecteur')}>{expanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}</button>
             <button className="btn btn-icon hover:bg-fg/10" onClick={value.close} title={t('Fermer')}><X size={18} /></button>
           </div>
           {expanded && (
-            <div className="space-y-4 px-5 pb-5 sm:hidden">
-              {visualizer && <Visualizer analyser={analyser} playing={playing} className="-mb-4 h-12 w-full" />}
-              <input type="range" dir="ltr" aria-label={t('Position')} className="slider w-full" min={0} max={total || 1} step={1} value={position}
-                style={{ ['--fill' as string]: `${total ? (position / total) * 100 : 0}%` }} onChange={e => seekGlobal(parseFloat(e.target.value))} />
-              <div className="flex justify-between text-xs tabular-nums text-dim"><span>{formatDuration(position)}</span><span>-{formatDuration(Math.max(0, total - position))}</span></div>
-              <div className="flex items-center justify-center gap-6">
-                <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => seekGlobal(position - 30)}><RotateCcw /></button>
-                <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => seekGlobal(position + 30)}><RotateCw /></button>
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4 sm:hidden">
+              <div className="shrink-0">
+                <input type="range" dir="ltr" aria-label={t('Position')} className="slider w-full" min={0} max={total || 1} step={1} value={position}
+                  style={{ ['--fill' as string]: `${total ? (position / total) * 100 : 0}%` }} onChange={e => seekGlobal(parseFloat(e.target.value))} />
+                <div dir="ltr" className="mt-2 flex justify-between text-xs tabular-nums text-dim"><span>{formatDuration(position)}</span><span>-{formatDuration(Math.max(0, total - position))}</span></div>
+              </div>
+              <div dir="ltr" className="flex shrink-0 items-center justify-center gap-4">
+                {long && <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => skip(-1)} aria-label={t('Chapitre précédent')}><SkipBack size={20} /></button>}
+                <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => seekGlobal(position - 30)} aria-label="-30 s"><RotateCcw /></button>
+                <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => seekGlobal(position + 30)} aria-label="+30 s"><RotateCw /></button>
+                {long && <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => skip(1)} disabled={chapter === item.chapters.at(-1)} aria-label={t('Chapitre suivant')}><SkipForward size={20} /></button>}
               </div>
               <VolumeControl volume={volume} setVolume={setVolume} wide />
               {item.kind === 'podcast' && <div className="flex justify-center"><AfterToggle wide /></div>}
               <div className="flex flex-wrap justify-center gap-1.5">
                 {SPEEDS.map(s => <button key={s} className={`chip ${s === rate ? 'chip-accent' : ''}`} onClick={() => setRate(s)}>{s}×</button>)}
               </div>
+              {long && (
+                <section className="flex min-h-[9rem] flex-1 flex-col">
+                  <h2 className="mb-1.5 font-semibold">{t('Chapitres')}<small className="ms-2 font-normal tabular-nums text-dim">{(chapter ? item.chapters.indexOf(chapter) : 0) + 1} / {item.chapters.length}</small></h2>
+                  <Chapters item={item} on={chapter} playing={playing} onPick={at => seekGlobal(at, true)} className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain" />
+                </section>
+              )}
             </div>
           )}
           {showChapters && (
             <div className="pop absolute bottom-[calc(100%+.6rem)] end-0 max-h-[60vh] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto p-2">
-              {item.chapters.map(c => (
-                <button key={c.index} onClick={() => { seekGlobal(c.start, true); setShowChapters(false) }}
-                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm hover:bg-fg/10 ${chapter?.index === c.index ? 'text-accent' : ''}`}>
-                  <span className="truncate">{c.title}</span><span className="shrink-0 text-xs tabular-nums text-dim">{formatDuration(c.start)}</span>
-                </button>
-              ))}
+              <Chapters item={item} on={chapter} playing={playing} onPick={at => { seekGlobal(at, true); setShowChapters(false) }} />
             </div>
           )}
         </div>
       )}
     </>
+  )
+}
+
+/** The chapters, with the one that is heard. It opens on that one. */
+function Chapters({ item, on, playing, onPick, className = '' }: { item: ItemDetail; on?: ItemDetail['chapters'][number]; playing: boolean; onPick: (start: number) => void; className?: string }) {
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const li = list.current?.querySelector<HTMLElement>('[aria-current=true]'), box = list.current && (list.current.scrollHeight > list.current.clientHeight ? list.current : list.current.parentElement)
+    if (li && box) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3
+  }, [item.card.id])
+  return (
+    <ul ref={list} className={className} aria-label={t('Chapitres')}>
+      {item.chapters.map((c, n) => {
+        const here = c === on
+        return (
+          <li key={c.index} aria-current={here}>
+            <button type="button" onClick={() => onPick(c.start)} className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-[.95rem] hover:bg-fg/10 ${here ? 'bg-accent-soft font-semibold text-accent' : ''}`}>
+              <span className="w-6 shrink-0 text-center text-xs tabular-nums text-dim">{here ? <Bars on={playing} /> : n + 1}</span>
+              <span className="min-w-0 flex-1 truncate">{c.title}</span><span className="shrink-0 text-xs font-normal tabular-nums text-dim">{formatDuration(c.start)}</span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

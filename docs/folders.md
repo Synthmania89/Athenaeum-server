@@ -6,15 +6,61 @@ These are the arrangements that it understands best.
 **Three rules cover almost everything**
 
 1. **One library for each kind**: comics, manga, books, audiobooks, podcasts. Each points to its own folder, or to several.
-2. **The folder that holds the files is the series.** Its name becomes the title. The folders above it can be whatever you like:
-   a publisher, a genre, an author.
+2. **The folder that holds the files is the series.** The folder above it is the author, or the collection. A file in no folder is a book on
+   its own.
 3. **A number in the file name gives the order**: `T01`, `Vol. 1`, `#1`, `Chapter 1` or just `01`.
 
 Then **Scan** the library, from the dashboard. New files are found by themselves afterwards.
 
-[Comics](#comics) &nbsp;|&nbsp; [Manga and manhwa](#manga-manhwa-and-manhua) &nbsp;|&nbsp; [Books](#books) &nbsp;|&nbsp;
+[What the folders mean](#what-the-folders-mean) &nbsp;|&nbsp; [Comics](#comics) &nbsp;|&nbsp; [Manga and manhwa](#manga-manhwa-and-manhua) &nbsp;|&nbsp; [Books](#books) &nbsp;|&nbsp;
 [Audiobooks](#audiobooks) &nbsp;|&nbsp; [Podcasts](#podcasts) &nbsp;|&nbsp; [What names mean](#what-names-mean) &nbsp;|&nbsp;
 [Covers and information](#covers-and-information) &nbsp;|&nbsp; [What Athenaeum writes there](#what-athenaeum-writes-there) &nbsp;|&nbsp; [When something is in the wrong place](#when-something-is-in-the-wrong-place)
+
+## What the folders mean
+
+Count the folders between the library and the books:
+
+```mermaid
+flowchart TB
+  L["The library: Books, or Comics"]
+  L --> A["<b>Author, collection or studio</b><br>Alexandre Dumas, Lantern Bay Collection"]
+  L --> S2["<b>Series, saga or trilogy</b><br>Orbit Nine"]
+  L --> B3["<b>A book on its own</b><br>opens on its own page"]
+  A --> S1["<b>Series, saga or trilogy</b><br>The d'Artagnan Romances"]
+  A --> B2["<b>A book on its own</b><br>The Black Tulip"]
+  S1 --> B1["Its books"]
+  S2 --> B4["Its books"]
+```
+
+| Folders above the book | It makes | For example |
+|---|---|---|
+| **two** | an author, a collection or a studio, then a series | `Books/Alexandre Dumas/The d'Artagnan Romances/01 - The Three Musketeers.epub` |
+| **one** | a series, a saga or a trilogy | `Comics/Orbit Nine/Orbit Nine v01.cbz` |
+| **none** | a book on its own: a click opens its page, with nothing in between | `Books/Frankenstein.epub` |
+
+- **In a library of books or audiobooks, the folder at the top is an author**, when the books inside say the same name. When they are by several people, it is a
+  collection. **In comics and manga, it is a collection**, or a studio if its name says so (*Studio Haneul*).
+- **A book that lies next to the series of its author**, and not in one, is a book on its own, on the page of that author.
+- **Series, saga or trilogy**: the name of the folder says it (*Psammead Trilogy*). **⋮ › Edit metadata › This page is** changes it at any time.
+- *Volumes*, *Specials*, *Tome 01* or *CD1* are parts of the series above them, never series of their own.
+- **A saga is one page**, whether the folder says it, the files, a source, or you.
+
+### Your folders are different?
+
+<img src="images/folders.webp" alt="The folders of a library: on one side the floors, with a role for each, and on the other every folder with what it is">
+
+**Administration › Libraries › Folders** says what each floor stands for, one library at a time:
+
+1. Choose one of the usual arrangements, or drag a role, *Author*, *Collection*, *Studio*, *Artist*, *Series* or *Nothing*, onto a floor.
+2. The **preview** shows at once what each folder becomes, what is new, what changes and what goes. Nothing is done yet.
+3. One folder is an exception? Drag a role onto it in the preview, or click what it is. *Nothing* is for a folder that only stores things, such as a publisher.
+4. **Apply.** Your files do not move. Places, favourites, reviews and what you corrected by hand are kept.
+5. Not what you wanted? **Go back**, on the same page, puts the pages back as they were. The last five arrangements are kept.
+
+The folders that the server is not sure of are under **To check**. Names can say it all for good: `* Collection` is always a collection, `_old` is nothing.
+*As before version 3* reads the folders like the older versions did: each folder that holds books is a series, and nothing is above it.
+
+An updated server reads its folders once, by itself, at its first start.
 
 ## Comics
 
@@ -28,11 +74,13 @@ Comics/
 │   ├── Clockwork Harbour T02 - The Brass Key.cbz       volume 2, "The Brass Key"
 │   └── Specials/
 │       └── Clockwork Harbour - Artbook.cbz             a special, after the volumes
-├── Moonlight Press/                                    a publisher: only there for you
-│   └── Orbit Nine/                                     the series
-│       ├── Orbit Nine #001 (2019) (Digital).cbz        issue 1, 2019
-│       ├── Orbit Nine #002 (2019) (Digital).cbz        issue 2, 2019
-│       └── Orbit Nine #003 (2020) (Digital).cbz        issue 3, 2020
+├── Lantern Bay Collection/                             a collection
+│   ├── Lantern Bay/                                    a series of the collection
+│   │   ├── Lantern Bay #001 (2019) (Digital).cbz       issue 1, 2019
+│   │   └── Lantern Bay #002 (2020) (Digital).cbz       issue 2, 2020
+│   ├── Fog Signals/                                    another one
+│   │   └── Fog Signals #001 (2021).cbz                 issue 1, 2021
+│   └── The Keeper's Dog.cbz                            a comic on its own, in the collection
 ├── Paper Moon T01.cbz                                  no folder: grouped by name,
 ├── Paper Moon T02.cbz                                  the series "Paper Moon"
 └── The Lighthouse.pdf                                  a book on its own
@@ -75,12 +123,12 @@ stands on its own.
 
 ```text
 Books/
-├── Jane Austen/                                        an author: one shelf
-│   ├── Emma.epub                                       a book
+├── Jane Austen/                                        an author
+│   ├── Emma.epub                                       a book on its own
 │   └── Pride and Prejudice/                            a folder for one book is fine too
-│       └── Pride and Prejudice.epub                    a book, on the same shelf
-├── Jules Verne/
-│   └── Captain Nemo/                                   a series: its own shelf
+│       └── Pride and Prejudice.epub                    a book on its own, by the same author
+├── Jules Verne/                                        an author
+│   └── Captain Nemo/                                   a series
 │       ├── 01 - Twenty Thousand Leagues.epub           volume 1
 │       └── 02 - The Mysterious Island.epub             volume 2
 └── Frankenstein.epub                                   a book on its own
@@ -92,7 +140,7 @@ Books/
 
 ```text
 Audiobooks/
-├── Jules Verne/                                        an author: one shelf
+├── Jules Verne/                                        an author
 │   ├── 1864 - Journey to the Centre (Ann Reader)/      the book, 1864, read by Ann Reader
 │   │   ├── cover.jpg                                   its cover
 │   │   ├── 01 - The Old Parchment.mp3                  a part, and a chapter
@@ -111,7 +159,8 @@ Audiobooks/
 ```
 
 **Give each audiobook its own folder.** Two books in one folder are taken for the parts of a single one. The only exception is
-the top folder of the library, where each file is a book.
+the top folder of the library, where each file is a book. A library where every recording is a book by itself can say so:
+**Administration › Libraries › Folders › Several audio files together**.
 
 ## Sagas in several folders
 
@@ -189,6 +238,7 @@ Books/
     └── The Long Tide.cover.webp                        its cover, when it is not the one inside the file
 ```
 
+- **A collection, or the folder of an author**, has a `folder.info` when you gave it another name, a text or a picture.
 - **An audiobook** has `book.info` in its folder. A book at the top of the library, or a folder of pictures, has its files beside it.
 - An `.info` file is plain text (JSON): title, saga, volume, summary, people, genres, rating, numbers at the sources, and what you locked.
 - **Add the library again**, on this server or on another one, and everything is there at once, without asking any source. Who read what is not in
@@ -201,7 +251,9 @@ Books/
 ## When something is in the wrong place
 
 - **Everything is in one series**: the library points one folder too high or too low. It should point to the folder that
-  *contains* the series, such as `Comics`, not `Comics/Orbit Nine`.
+  *contains* the series or the authors, such as `Comics`, not `Comics/Orbit Nine`.
+- **A folder is taken for something else**: **Administration › Libraries › Folders**, then drag what it is onto it.
+- **Two pages are the same saga**: **⋮ › Join with another page**. *Go back*, in the folders of the library, parts them again.
 - **An audiobook has the parts of another one**: they share a folder. Give each its own.
 - **A volume has no number, or the wrong one**: write it as `T01` or `Vol. 1`, or correct it on its page.
 - **A library stays empty**: see [the install guide](install.md#when-something-does-not-work).

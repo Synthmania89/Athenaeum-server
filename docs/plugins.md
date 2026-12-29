@@ -214,6 +214,7 @@ Ask for these in the constructor of your services, or as parameters of your endp
 | `ILibraryHost` | the libraries: list, books, search by title, scan, what each account may open; since 2.1, everything about one book, and its cover |
 | `IReadingHost` | since 2.1: where people are in their books, as they turn the pages, and how many they finished |
 | `IShelfHost` | the libraries **as one person sees them**: series with their volumes, single books and episodes, and a search by words, people, genres and years. What the account may not open is not in the answers. Each comes with a `Card`, to hand over to `A.ui` ([below](#covers-and-windows)) |
+| `IGroupHost` | since 3.0.1: the folders that hold several series, collections, authors, studios, with their name, their text, their pictures and the numbers of their series. `Changed` says when they are others |
 | `IThemeSource` | not asked for, but given: [your themes](#themes) |
 | `IHttpClientFactory`, `ILogger<T>` | the usual tools of ASP.NET Core |
 
@@ -247,7 +248,8 @@ return in its own style, so everything follows the theme.
 | `A.details.registerInfo`, `registerLinks`, `registerActions` | rows, links and buttons on the pages of series and books |
 | `A.details.registerSection(id, (el, detail) => …)` | a section of your own on those pages |
 | `A.details.registerMenu(id, detail => [...])` | lines in the **⋮** menu of those pages: `{ label, icon, run }` |
-| `A.library.registerActions(id, library => [...])` | buttons at the top of the page of a library |
+| `A.library.registerActions(id, library => [...])` | buttons at the top of the page of a library. `library.collections` is `true` when the page has a button for its collections already |
+| `A.groups.registerPage(id, groupId => path)` | since 3.0.1: the page of a collection that a folder makes is yours, at the address you give. `null`: the server shows its own |
 | `A.home.register(id, { title, place, render })` | a row of the home page. The administrator moves it among the others or turns it off; `place` (`first`, `middle`, `last`) is where it stands until then |
 | `A.pages.register(id, { title, icon, render })` | a page of your own, at `/p/<plugin>/<id>`, listed in the side menu. `render(el, { rest })`: `rest` is what follows in the address, `/p/<plugin>/<id>/<rest>`. `tab: true` puts it next to the libraries, at the top; `bleed: true` gives it the whole width, for a picture from edge to edge |
 | `configures: '<id of the plugin>'`, in a page or a menu entry | the card of your plugin in **Administration › Plugins** gets a **Configure** button that leads there. With `todo: 'text'`, the card says what is still missing (server 2.1.2) |
@@ -283,6 +285,7 @@ the rest. Arabic is written from right to left: use `margin-inline-start` rather
 |---|---|
 | `A.ui.row(el, { title, to, cards })` | a row that goes sideways, with its arrows |
 | `A.ui.grid(el, { cards })` | covers that fill the width |
+| `A.ui.shelf(el, { parts, kind, rows, label })` | since 3.0.1: a shelf as in the libraries, `parts` being `[{ key, cards }]`, each with its name above it; one to three `rows` |
 | `A.ui.episodes(el, { cards, named })` | episodes one under the other, each with a button to listen; `named` says the show |
 | `A.ui.dialog({ title, wide, render, foot })` | a window; `render(el, close)` fills it |
 | `await A.ui.confirm({ title, text, yes, danger })` | a question; `true` when the answer is yes |
@@ -292,7 +295,7 @@ has the name of the series, or give `{ el, key }` to put something of your own i
 when your page closes.
 
 `IShelfHost`, `IThemeSource`, `A.ui`, `A.home`, `A.library`, `registerMenu`, `rest`, `tab` and `bleed` are there since server 2.8. Write
-`"targetAbi": "2.8.0"` in your `plugin.json` when you use one of them. [Collections](../plugins/Athenaeum.Collections) uses them all.
+`"targetAbi": "2.8.0"` in your `plugin.json` when you use one of them, and `"3.0.1"` for `IGroupHost`, `A.groups` and `A.ui.shelf`. [Collections](../plugins/Athenaeum.Collections) uses them all.
 
 ## Themes
 

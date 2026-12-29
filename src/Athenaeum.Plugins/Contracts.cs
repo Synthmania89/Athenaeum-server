@@ -532,7 +532,7 @@ public interface IShelfHost
 }
 
 /// <summary>
-/// A folder of a library that holds several series: a collection, or the folder of an author, an artist or a studio (server 3.0). <see cref="Id"/> stays the
+/// A folder of a library that holds several series: a collection, or the folder of an author, an artist or a studio (server 3.0.1). <see cref="Id"/> stays the
 /// same from one scan to the next, and when the folder is given another role or another name in Athenaeum.
 /// </summary>
 /// <param name="Role">"collection", "author", "artist" or "studio".</param>
@@ -553,7 +553,7 @@ public record HostGroup(int Id, int LibraryId, MediaKind Kind, string Role, stri
 }
 
 /// <summary>
-/// The folders that hold series, for a plugin that shows them in its own way (server 3.0). The server has a page for each: without the plugin, nothing
+/// The folders that hold series, for a plugin that shows them in its own way (server 3.0.1). The server has a page for each: without the plugin, nothing
 /// of them is lost.
 /// </summary>
 public interface IGroupHost

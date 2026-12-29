@@ -1787,5 +1787,9 @@ const ja: Record<string, string> = {
   'Pages réunies.': 'ページをまとめました。',
   'Deux pages réunies': '2つのページをまとめた',
   'Pour les séparer de nouveau : Administration, Bibliothèques, Dossiers.': 'もう一度分けるには：管理、ライブラリ、フォルダー。',
+  'Chapitre précédent': '前の章',
+  'Chapitre suivant': '次の章',
+  'Ouvrir le lecteur': 'プレーヤーを開く',
+  'Réduire le lecteur': 'プレーヤーを小さくする',
 }
 export default ja
