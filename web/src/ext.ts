@@ -98,7 +98,7 @@ const registry = {
   menus: new Map<string, Fn<DetailInfo, ExtAction[] | null | undefined>>(),
   home: new Map<string, HomeSection>(),
   groups: new Map<string, Fn<number, string | null | undefined | Promise<string | null | undefined>>>(),
-  library: new Map<string, Fn<{ id: number; kind: LibraryKind; name: string }, ExtAction[] | null | undefined>>(),
+  library: new Map<string, Fn<{ id: number; kind: LibraryKind; name: string; collections?: boolean }, ExtAction[] | null | undefined>>(),
 }
 let hideBuiltInBadges = false
 
@@ -139,7 +139,7 @@ export const ext = {
   search: () => [...registry.search.entries()],
   markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),
   menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
-  library: (l: { id: number; kind: LibraryKind; name: string }) => collect(registry.library, l, 'library'),
+  library: (l: { id: number; kind: LibraryKind; name: string; collections?: boolean }) => collect(registry.library, l, 'library'),
   /** The page a plugin has for a collection that a folder makes; null: that of the interface. */
   groupPage: async (id: number) => { for (const [k, f] of registry.groups) { try { const to = await f(id); if (to) return to } catch (e) { console.warn(`[Athenaeum plugin] group ${k}`, e) } } return null },
   groupPages: () => registry.groups.size,

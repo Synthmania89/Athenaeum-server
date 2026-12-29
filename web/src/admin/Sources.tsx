@@ -479,7 +479,7 @@ export function CustomProviders({ raw, onSaved }: { raw: string; onSaved: () => 
       <p className="-mt-2 mb-4 text-sm text-dim">{t('Toute source qui répond au format « custom metadata provider ». Ajoutez-la ici, puis placez-la dans l\'ordre des sources.')}</p>
       {list.map(c => (
         <div key={c.key} className="mb-2 flex items-center gap-3 rounded-lg bg-well px-3 py-2 text-sm">
-          <div className="min-w-0 flex-1"><div className="font-semibold">{c.name}</div><div className="truncate font-mono text-xs text-dim">{c.url} · {c.kinds.map(k => kindLabel(k)).join(', ')}</div></div>
+          <div className="min-w-0 flex-1"><div className="font-semibold">{c.name}</div><div className="truncate font-mono text-xs text-dim">{c.url} · {(c.kinds ?? []).map(k => kindLabel(k)).join(', ')}</div></div>
           <button className="btn btn-danger btn-icon h-8 w-8" onClick={() => void save(list.filter(x => x.key !== c.key))}><Trash2 size={14} /></button>
         </div>
       ))}

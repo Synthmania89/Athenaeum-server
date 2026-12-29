@@ -48,7 +48,8 @@ function register() {
   A.details.registerSection('in', inWhich)
   A.search.registerSection('found', searchRow)
   A.details.registerMenu('add', d => (known?.create || known?.collections.some(c => c.edits) ? [{ label: tr('Ajouter à une collection'), icon: ICONS['list-plus'], run: () => openAdd(d) }] : []))
-  A.library.registerActions('open', l => (settings.library ? [{ label: tr('Collections'), icon: mark, title: tr('Collections de cette bibliothèque'), run: () => A.navigate(`/p/collections/all/library/${l.id}`) }] : []))
+  // Those of the folders have their own way in the library: the button is there for the ones that somebody made.
+  A.library.registerActions('open', l => (settings.library && (!l.collections || known?.collections.some(c => !c.folders?.length)) ? [{ label: tr('Collections'), icon: mark, title: tr('Collections de cette bibliothèque'), run: () => A.navigate(`/p/collections/all/library/${l.id}`) }] : []))
 }
 
 register()

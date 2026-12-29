@@ -55,7 +55,7 @@ export const ExtMenuLines = ({ list, onPick }: { list: ExtAction[]; onPick: () =
 ))}</>
 
 /** Buttons that plugins add at the top of the page of a library. */
-export function ExtLibraryButtons({ library }: { library: { id: number; kind: LibraryKind; name: string } }) {
+export function ExtLibraryButtons({ library }: { library: { id: number; kind: LibraryKind; name: string; /** It has folders that are collections, and a way to see them. */ collections?: boolean } }) {
   useExt()
   return <>{ext.library(library).map((a, i) => <button key={i} className="btn btn-ghost h-[2.35rem]" title={a.title} onClick={() => a.run()}><Svg html={a.icon} className="ath-menu-line" />{a.label}</button>)}</>
 }

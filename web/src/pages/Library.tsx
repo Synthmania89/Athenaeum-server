@@ -69,7 +69,7 @@ function LibraryView({ id, lib }: { id: string; lib?: Library }) {
             <div className="mt-0.5 text-[.95rem] text-dim">{lib && lib.name !== kindLabel(lib.kind, lib.category) && <span className="me-2.5">{kindLabel(lib.kind, lib.category)}</span>}{total != null ? lib!.kind === 'podcast' ? tn('{n} émission', '{n} émissions', lib!.seriesCount) : lib!.kind === 'comic' || lib!.kind === 'manga' ? tn('{n} tome', '{n} tomes', total) : tn('{n} livre', '{n} livres', total) : '\u00a0'}</div>
           </div>
         </div>
-        {lib && <ExtLibraryButtons library={lib} />}
+        {lib && <ExtLibraryButtons library={{ ...lib, collections: first.data?.ways.includes('collection') }} />}
         {lib?.kind === 'podcast' && <SubscribeButton library={lib.id} />}
         {me.isAdmin && now && <button className="btn btn-ghost h-[2.35rem]" onClick={() => setArrange(true)}><SlidersHorizontal size={16} />{t('Présentation')}</button>}
       </div>
