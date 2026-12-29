@@ -208,7 +208,7 @@ try
     app.MapSecurity();
     app.MapQuickSignIn();
     app.MapAccounts();
-    app.MapBrowse(); app.MapShelves();
+    app.MapBrowse(); app.MapShelves(); app.MapPeek();
     app.MapMedia();
     app.MapLinks();
     app.MapAdmin(); app.MapSagas(); app.MapArrange();

@@ -6,6 +6,7 @@ import { AuthGate } from './auth'
 import { followPages } from './components/BackForward'
 import { getLang, ready } from './i18n'
 import { PlayerProvider } from './player/Player'
+import { rememberPlaces } from './whereabouts'
 import { router } from './router'
 import { applyTheme, savedTheme } from './theme'
 import { applyCardSize } from './cardSize'
@@ -24,6 +25,7 @@ window.addEventListener('ath:prefs', () => applyCardSize())
 installGlobal()
 bindNavigate(p => void router.navigate({ to: p } as never))
 followPages(router.history)
+rememberPlaces(router.history)
 router.subscribe('onResolved', e => setRoute(e.toLocation.pathname))
 
 const queryClient = new QueryClient({

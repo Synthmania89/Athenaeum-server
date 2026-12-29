@@ -787,3 +787,65 @@ button.tree-fold[aria-expanded=true] svg { transform: rotate(90deg); }
 .round li[data-state=on] { color: var(--accent-text); font-weight: 650; }
 .round li[data-state=done] { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .meter-wait > *, .lib-ring { animation-duration: 6s; } }
+
+/* ---------- a book taken a little out of its shelf, and the leaf that opens next to it (components/Peek.tsx) */
+.card { -webkit-touch-callout: none; }
+.card.peeked .card-img { opacity: 0; transition: none; }
+.peek { position: fixed; z-index: 38; display: flex; width: var(--wide); perspective: 1500px; --ease: cubic-bezier(.22, .9, .28, 1); }
+.peek-cover { position: relative; z-index: 2; flex: none; width: var(--wide); height: 100%; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, var(--bg)) center / cover; box-shadow: 0 2px 4px var(--shade-soft), 0 34px 50px -22px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .06); animation: peek-out .3s var(--ease) backwards; }
+.peek[data-square=true] .peek-cover { border-radius: .7rem; }
+.peek-cover img { width: 100%; height: 100%; object-fit: cover; }
+@keyframes peek-out { from { transform: translate(var(--dx), var(--dy)) scale(var(--from)); } }
+.peek[data-going=true] { pointer-events: none; }
+.peek[data-going=true] .peek-cover { animation: peek-in .17s ease-in both; }
+@keyframes peek-in { to { transform: translate(var(--dx), var(--dy)) scale(var(--from)); } }
+
+/* Nothing much is known: a small leaf. */
+.peek[data-bare=true]:not([data-touch=true]) .peek-leaf { width: min(17rem, var(--leaf)); }
+/* The leaf turns on the edge of the cover, like the first page. */
+.peek-leaf { position: absolute; z-index: 1; inset-block: .45rem; width: var(--leaf); transition: width .22s var(--ease); animation: leaf-out .36s .05s var(--ease) backwards; }
+.peek[data-side=right] .peek-leaf { left: calc(100% - .5rem); transform-origin: 0 50%; --turn: -76deg; }
+.peek[data-side=left] .peek-leaf { right: calc(100% - .5rem); transform-origin: 100% 50%; --turn: 76deg; }
+@keyframes leaf-out { from { transform: rotateY(var(--turn)); opacity: 0; } 45% { opacity: 1; } }
+.peek[data-going=true] .peek-leaf { animation: leaf-in .15s ease-in both; }
+@keyframes leaf-in { to { transform: rotateY(var(--turn)); opacity: 0; } }
+.peek-page { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: .5rem; height: 100%; overflow: hidden; padding: .95rem 1.1rem 1rem; background: linear-gradient(var(--drawer), var(--drawer)), var(--bg); border: 1px solid var(--hair-strong); box-shadow: 0 30px 54px -24px rgba(0, 0, 0, .7); }
+.peek[data-side=right] .peek-page { padding-left: 1.55rem; border-left: 0; border-radius: 0 1rem 1rem 0; }
+.peek[data-side=left] .peek-page { padding-right: 1.55rem; border-right: 0; border-radius: 1rem 0 0 1rem; }
+/* The fold, on the side of the book. */
+.peek-page::after { content: ""; position: absolute; z-index: -1; inset-block: 0; width: 2.4rem; background: linear-gradient(90deg, rgba(0, 0, 0, .34), transparent); }
+.peek[data-side=right] .peek-page::after { left: 0; }
+.peek[data-side=left] .peek-page::after { right: 0; transform: scaleX(-1); }
+.peek-wash { position: absolute; z-index: -2; inset: 0; background-size: cover; background-position: 50% 30%; opacity: .34; mask-image: linear-gradient(180deg, #000, transparent 72%); }
+.peek-name { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.12rem; font-weight: 740; line-height: 1.25; letter-spacing: -.005em; color: var(--text); }
+.peek-name:hover { color: var(--accent-text); }
+.peek-said { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; font-size: .85rem; line-height: 1.4; color: var(--dim); }
+.peek-said b { flex-basis: 100%; font-weight: 600; color: color-mix(in srgb, var(--text) 88%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.peek-stars { display: inline-flex; align-items: center; gap: .25rem; color: var(--accent-text); font-weight: 650; }
+.peek-text { flex: 1 1 0; min-height: 1.4rem; overflow: hidden; font-size: .92rem; line-height: 1.5; color: color-mix(in srgb, var(--text) 86%, transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 1.9rem), transparent); overflow-wrap: anywhere; animation: fade .25s both; }
+.peek-wait { flex: 1; display: grid; align-content: start; gap: .6rem; padding-top: .3rem; }
+.peek-wait i { height: .65rem; border-radius: 99px; background: color-mix(in srgb, var(--text) 11%, transparent); }
+.peek-wait i:nth-child(2) { width: 88%; } .peek-wait i:nth-child(3) { width: 62%; }
+.peek-books { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: .35rem; height: 3.5rem; }
+.peek-books a { flex: none; height: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: .16rem .35rem .35rem .16rem; background: color-mix(in srgb, var(--text) 9%, transparent) center / cover; box-shadow: 0 5px 9px -5px rgba(0, 0, 0, .7); transition: transform .16s; }
+.peek[data-square=true] .peek-books a { aspect-ratio: 1; }
+.peek-books a:hover { transform: translateY(-3px); }
+.peek-books img { width: 100%; height: 100%; object-fit: cover; }
+.peek-books span { padding-inline-start: .25rem; font-size: .85rem; font-weight: 650; color: var(--dim); }
+.peek-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .9rem; min-height: 2.25rem; }
+.peek-read { flex: 1; min-width: 0; display: flex; align-items: center; gap: .7rem; }
+.peek-page > .peek-read { flex: none; }
+.peek-read .meter { flex: 1; min-width: 2.5rem; }
+.peek-read small { font-size: .78rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* With a finger: at the bottom, within reach of the thumb. */
+.peek-dim { position: fixed; z-index: 54; inset: 0; background: rgba(0, 0, 0, .55); animation: fade .2s both; }
+.peek-dim[data-going=true] { opacity: 0; transition: opacity .16s; }
+.peek[data-touch=true] { z-index: 55; inset-inline: .75rem; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + .75rem); width: auto; max-width: 34rem; margin-inline: auto; height: 17.5rem; --wide: min(38vw, 11.5rem); perspective: none; animation: peek-up .28s var(--ease) both; }
+.peek[data-touch=true] .peek-cover { align-self: center; height: auto; aspect-ratio: 2 / 3; animation: none; }
+.peek[data-touch=true][data-square=true] .peek-cover { aspect-ratio: 1; }
+.peek[data-touch=true] .peek-leaf { position: relative; flex: 1; inset: 0; left: 0; right: 0; width: auto; margin-inline-start: -.5rem; animation: none; }
+.peek[data-touch=true] .peek-page { padding: .95rem 1rem 1rem 1.4rem; border-radius: 0 1rem 1rem 0; border-left: 0; }
+@keyframes peek-up { from { transform: translateY(2.5rem) scale(.96); opacity: 0; } }
+.peek[data-touch=true][data-going=true] { transform: translateY(1.5rem); opacity: 0; transition: transform .16s ease-in, opacity .16s; animation: none; }
+@media (prefers-reduced-motion: reduce) { .peek, .peek-cover, .peek-leaf, .peek[data-going=true] .peek-cover, .peek[data-going=true] .peek-leaf { animation: fade .12s both; } }

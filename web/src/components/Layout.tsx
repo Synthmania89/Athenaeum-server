@@ -19,6 +19,7 @@ import { getTheme, themeName, useCurrentTheme } from '../theme'
 import { ExtOutlet } from './ExtUi'
 import { ThemeSwatches } from './ThemePicker'
 import { LogoMark, Wordmark } from './Logo'
+import { Peek } from './Peek'
 import { PlayerBar } from '../player/Player'
 import { getLang, LANGUAGES, t, type Lang } from '../i18n'
 
@@ -87,6 +88,7 @@ export function Layout() {
       {drawer && <Drawer onClose={() => setDrawer(false)} libraries={libs.data?.map(x => x.library) ?? []} admin={me.isAdmin} path={path} />}
       <main>{offline && path !== when.current ? <KeptPage /> : <Outlet />}</main>
       <PlayerBar />
+      <Peek />
       <ExtOutlet />
       <Dock path={path} tabs={tabs} admin={me.isAdmin} onMenu={() => setDrawer(true)} />
     </div>
