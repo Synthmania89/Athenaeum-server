@@ -13,15 +13,37 @@ public class ScanQueue
 {
     private readonly Channel<(int Id, bool Force)> _channel = Channel.CreateUnbounded<(int, bool)>();
     private readonly ConcurrentDictionary<int, bool> _pending = new();
+    private readonly Lock _round = new();
+    /// <summary>The libraries asked for since the last time that nothing was left to scan, in their order; and those that are done.</summary>
+    private readonly List<int> _asked = [], _done = [];
+    private bool _all;
 
     public void Enqueue(int libraryId, bool force)
     {
         if (_pending.TryGetValue(libraryId, out var f) && (f || !force)) return;
         _pending[libraryId] = force;
+        lock (_round) { _done.Remove(libraryId); if (!_asked.Contains(libraryId)) _asked.Add(libraryId); }
         _channel.Writer.TryWrite((libraryId, force));
     }
+    /// <summary>All of the libraries, one after the other: it is one scan for whoever looks at it.</summary>
+    public void EnqueueAll(IEnumerable<int> libraries, bool force)
+    {
+        lock (_round) _all = true;
+        foreach (var id in libraries) Enqueue(id, force);
+    }
 
-    public int[] Pending() => _pending.Keys.ToArray();
+    public int[] Pending() { lock (_round) return [.. _asked.Where(_pending.ContainsKey)]; }
+
+    /// <summary>One is finished. The round is over when nothing waits.</summary>
+    public void Finished(int libraryId)
+    {
+        lock (_round)
+        {
+            if (!_done.Contains(libraryId)) _done.Add(libraryId);
+            if (_pending.IsEmpty) { _asked.Clear(); _done.Clear(); _all = false; }
+        }
+    }
+    public object Round() { lock (_round) return new { all = _all, asked = _asked.ToArray(), done = _done.ToArray() }; }
 
     public async IAsyncEnumerable<(int Id, bool Force)> ReadAllAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
@@ -63,6 +85,7 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) { log.LogError(ex, "Scan of library {Id} failed", id); }
+            finally { queue.Finished(id); }
         }
     }
 

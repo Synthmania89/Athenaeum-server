@@ -120,10 +120,10 @@ public static class AdminEndpoints
         admin.MapPost("/libraries/{id:int}/scan", (int id, ScanQueue queue, bool force = false) => { queue.Enqueue(id, force); return Results.Accepted(); });
         admin.MapPost("/scan", async (AppDb db, ScanQueue queue, CancellationToken ct, bool force = false) =>
         {
-            foreach (var id in await db.Libraries.Select(l => l.Id).ToListAsync(ct)) queue.Enqueue(id, force);
+            queue.EnqueueAll(await db.Libraries.OrderBy(l => l.SortOrder).ThenBy(l => l.Id).Select(l => l.Id).ToListAsync(ct), force);
             return Results.Accepted();
         });
-        admin.MapGet("/scan/status", (ScanStatus status, ScanQueue queue) => Results.Ok(new { status = status.Snapshot(), queued = queue.Pending() }));
+        admin.MapGet("/scan/status", (ScanStatus status, ScanQueue queue) => Results.Ok(new { status = status.Snapshot(), queued = queue.Pending(), round = queue.Round() }));
 
         // Folder browser for the "add library" dialog.
         admin.MapGet("/fs", (string? path) =>

@@ -20,7 +20,7 @@ import { FoldersButton } from './Folders'
 import { ReviewButton } from './Review'
 import { useMe } from '../auth'
 import { Modal, Spinner } from '../components/Modal'
-import { locale, t } from '../i18n'
+import { locale, t, tn } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
 import { BannersCard, DoublesCard, EngineCard, PictureOrders, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
@@ -28,7 +28,7 @@ import { alertCount, SecurityCard, SecurityDialog, PasswordDialog, useSecurity }
 import { CustomCss, HomeSettings, RestartBanner, ServerCard, ServerPaths } from './System'
 
 interface ScanResult { libraryId: number; libraryName: string; startedAt: string; seconds: number; found: number; added: number; updated: number; removed: number; unchanged: number; errors: number; message: string | null }
-interface ScanState { status: { running: boolean; libraryName: string | null; phase: string; done: number; total: number; currentPath: string | null; last: ScanResult[]; errors: string[] }; queued: number[] }
+interface ScanState { round: { all: boolean; asked: number[]; done: number[] }; status: { running: boolean; libraryId: number | null; startedAt: string | null; libraryName: string | null; phase: string; done: number; total: number; currentPath: string | null; last: ScanResult[]; errors: string[] }; queued: number[] }
 interface MetaJob { running: boolean; libraryName: string; mode: string; total: number; done: number; matched: number; errors: number; current: string | null; startedAt: string; finishedAt: string | null; unmatched: { id: number; name: string; type: 'series' | 'item' }[] }
 interface MetaState { current: MetaJob | null; pending: number[]; history: MetaJob[] }
 
@@ -53,24 +53,31 @@ export function AdminDashboard() {
   }
   const st = scan.data?.status
   const job = meta.data?.current
+  const round = scan.data?.round, busy = !!st?.running || (scan.data?.queued.length ?? 0) > 0
 
   return (
     <Page title={t('Tableau de bord')} subtitle={health.data ? t('Athenaeum Server {v} · en marche depuis {h} h {m} min · {os}', { v: health.data.version, h: Math.floor(health.data.uptimeSeconds / 3600), m: Math.floor((health.data.uptimeSeconds % 3600) / 60), os: health.data.os }) : undefined}
-      actions={<><button className="btn btn-ghost" onClick={() => void scanLib(null, false)}><RefreshCw size={16} />{t('Scanner tout')}</button><Link to="/admin/libraries" className="btn btn-primary"><Plus size={16} />{t('Bibliothèque')}</Link></>}>
+      actions={<><button className="btn btn-ghost" onClick={() => void scanLib(null, false)}><RefreshCw size={16} className={busy ? 'animate-spin' : ''} />{t('Scanner tout')}</button><Link to="/admin/libraries" className="btn btn-primary"><Plus size={16} />{t('Bibliothèque')}</Link></>}>
       <RestartBanner />
       <UpdateNotice />
       <SecurityNotice />
       <ServerCard />
       <div className="grid gap-5 md:grid-cols-2">
-        <Card title={t('Scan')}>
+        <Card title={t('Scan')} actions={round && busy ? <span className="chip chip-accent h-7">{round.all ? t('Toutes les bibliothèques') : round.asked.length > 1 ? t('{n} bibliothèques', { n: round.asked.length }) : t('Une bibliothèque')}</span> : undefined}>
           {st?.running ? (
             <div>
-              <Owl pose="searching" size={110} className="-mt-2 mb-2" />
-              <div className="mb-2 flex justify-between text-sm"><span>{st.libraryName} · {st.phase}</span><span className="tabular-nums text-dim">{st.done}/{st.total || '…'}</span></div>
-              <div className="meter"><span style={{ width: `${st.total ? (st.done / st.total) * 100 : 5}%` }} /></div>
-              {st.currentPath && <div className="mt-2 truncate text-xs text-dim">{st.currentPath}</div>}
+              <div className="flex items-center gap-4">
+                <Owl pose="searching" size={92} className="!mx-0 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[1.15rem] font-bold">{st.libraryName}</div>
+                  <div className="text-sm text-dim">{t(PHASES[st.phase] ?? st.phase)}{st.total > 0 && <span className="ms-2 tabular-nums">{st.done} / {st.total}</span>}</div>
+                  <div className={`meter mt-2.5 ${st.total ? '' : 'meter-wait'}`}><span style={{ width: `${st.total ? (st.done / st.total) * 100 : 35}%` }} /></div>
+                </div>
+              </div>
+              {st.currentPath && <div className="mt-3 truncate font-mono text-xs text-dim" title={st.currentPath} dir="ltr">{st.currentPath}</div>}
+              {round && round.asked.length > 1 && <Round round={round} on={st.libraryId} libs={libs.data ?? []} part={st.total ? st.done / st.total : 0} />}
             </div>
-          ) : <p className="text-sm text-dim">{t('Aucun scan en cours')}{scan.data?.queued.length ? ` · ${t('{n} en attente', { n: scan.data.queued.length })}` : ''}.</p>}
+          ) : <p className="text-sm text-dim">{scan.data?.queued.length ? t('{n} en attente', { n: scan.data.queued.length }) : t('Aucun scan en cours')}.</p>}
           {(st?.errors.length ?? 0) > 0 && (
             <details className="mt-3 text-xs"><summary className="cursor-pointer text-red-300">{t('Erreurs récentes : {n}', { n: st!.errors.length })}</summary>
               <div className="mt-2 max-h-40 space-y-1 overflow-y-auto font-mono text-dim">{st!.errors.map((e, n) => <div key={n}>{e}</div>)}</div></details>
@@ -100,15 +107,19 @@ export function AdminDashboard() {
             {libs.data?.map(l => {
               const Icon = kindIcon(l.kind, l.category)
               const last = st?.last.find(r => r.libraryId === l.id)
+              const on = st?.running && st.libraryId === l.id, wait = scan.data?.queued.indexOf(l.id) ?? -1, just = !on && wait < 0 && busy && round?.done.includes(l.id)
               return (
-                <div key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
-                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={23} /></div>
+                <div key={l.id} data-on={on} aria-busy={on} className={`lib-row flex flex-wrap items-center gap-x-4 gap-y-3 py-4 ${on ? '' : 'first:pt-0 last:pb-0'}`}>
+                  <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={23} />{on && <span className="lib-ring" />}</div>
                   <div className="min-w-0 flex-[1_1_13rem]">
                     <div className="flex flex-wrap items-center gap-2 text-[1.05rem] font-semibold"><Link to="/library/$id" params={{ id: String(l.id) }} className="hover:text-accent">{l.name}</Link>{!l.visible && <span className="chip h-6 text-xs">{t('masquée')}</span>}{l.adult && <span className="chip h-6 text-xs">{t('adulte')}</span>}</div>
-                    <div className="text-sm text-dim" title={last ? `${last.seconds.toFixed(1)} s, +${last.added} ~${last.updated} -${last.removed}` : undefined}>{t('scan {when}', { when: ago(l.lastScanAt) })}{last && last.errors > 0 && <span className="text-red-300">, {t('erreurs : {n}', { n: last.errors })}</span>}</div>
+                    {on ? <div className="mt-1 max-w-md"><div className="flex justify-between gap-3 text-sm font-semibold text-accent"><span>{t(PHASES[st!.phase] ?? st!.phase)}</span>{st!.total > 0 && <span className="tabular-nums">{st!.done} / {st!.total}</span>}</div><div className={`meter mt-1.5 !h-[.3rem] ${st!.total ? '' : 'meter-wait'}`}><span style={{ width: `${st!.total ? st!.done / st!.total * 100 : 35}%` }} /></div></div>
+                      : wait >= 0 ? <div className="text-sm font-semibold">{t('En attente')}{wait > 0 && <span className="ms-1.5 font-normal text-dim">{tn('après {n} autre', 'après {n} autres', wait)}</span>}</div>
+                        : just ? <div className="flex items-center gap-1.5 text-sm text-accent"><Check size={15} />{t('Terminé')}<span className="text-dim">{last && changesOf(last)}</span></div>
+                          : <div className="text-sm text-dim" title={last ? `${last.seconds.toFixed(1)} s, +${last.added} ~${last.updated} -${last.removed}` : undefined}>{t('scan {when}', { when: ago(l.lastScanAt) })}{last && last.errors > 0 && <span className="text-red-300">, {t('erreurs : {n}', { n: last.errors })}</span>}</div>}
                     {l.besideError && <div className="text-sm text-dim">{t('Fiches et images dans les dossiers :')} {t(l.besideError)}</div>}
                   </div>
-                  <dl className="flex gap-6 text-sm"><Count n={l.series} what={t('séries')} /><Count n={l.items} what={t('éléments')} /></dl>
+                  <dl className="flex gap-6 text-sm"><Count n={l.items} what={l.kind === 'podcast' ? t('épisodes') : l.kind === 'comic' || l.kind === 'manga' ? t('tomes') : t('livres')} /></dl>
                   <div className="flex flex-wrap gap-2 max-sm:w-full">
                     <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void scanLib(l.id, false)}>{t('Scanner')}</button>
                     <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void scanLib(l.id, true)} title={t('Relit tous les fichiers')}>{t('Scan complet')}</button>
@@ -123,6 +134,22 @@ export function AdminDashboard() {
       <Coffee className="mt-14" />
       {node}
     </Page>
+  )
+}
+
+const PHASES: Record<string, string> = { discovering: 'Lecture des dossiers', reading: 'Lecture des livres', finalizing: 'Rangement', idle: 'Aucun scan en cours' }
+/** "3 new, 1 gone" */
+const changesOf = (r: ScanResult) => [r.added > 0 && t('{n} de plus', { n: r.added }), r.updated > 0 && t('{n} relus', { n: r.updated }), r.removed > 0 && t('{n} de moins', { n: r.removed })].filter(Boolean).join(', ') || t('rien de nouveau')
+
+/** The libraries of one scan, each with its part of the line. */
+function Round({ round, on, libs, part }: { round: ScanState['round']; on: number | null; libs: AdminLibrary[]; part: number }) {
+  return (
+    <div className="mt-5">
+      <p className="mb-2 text-sm font-semibold">{t('{n} sur {total} terminées', { n: round.done.length, total: round.asked.length })}</p>
+      <ol className="round" style={{ gridTemplateColumns: `repeat(${round.asked.length}, minmax(0, 1fr))` }}>
+        {round.asked.map(id => { const l = libs.find(x => x.id === id), done = round.done.includes(id); return <li key={id} title={l?.name} data-state={done ? 'done' : on === id ? 'on' : 'wait'}><i><b style={{ width: done ? '100%' : on === id ? `${Math.max(8, part * 100)}%` : 0 }} /></i><span>{l?.name}</span></li> })}
+      </ol>
+    </div>
   )
 }
 
