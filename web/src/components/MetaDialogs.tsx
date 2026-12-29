@@ -1,15 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Library, BookImage, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles, BellOff, ListPlus, Rss, Settings2 } from 'lucide-react'
+import { Library, BookImage, Combine, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles, BellOff, ListPlus, Rss, Settings2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
 import { FeedDialogs, useShowFeed } from '../podcasts/Podcasts'
 import { FromBooks, type ArtKind } from './BookPictures'
+import { Compare, ForgetDialog, PersonOut, scopesOf } from './Corrections'
 import { DeleteDialog } from './DeleteDialog'
+import { MergeDialog } from './MergeDialog'
 import { ExtMenuLines, useExtMenu } from './ExtSlots'
 import { Modal, Spinner, Toast } from './Modal'
 import { OnlinePictures } from './OnlinePictures'
 import { namedOf, partName, partsOf, PeopleDialog, PeopleField, sameNames, savePeople, type Named, type Part } from './PeopleEditor'
+import { FORM_NAMES } from './Shelf'
 import { SagaField } from './SagaField'
 import { SagaSorter } from './SagaSorter'
 import { ThemeDialog } from './ThemeSong'
@@ -44,13 +47,15 @@ export function useRefresh(t: Target) {
     void qc.invalidateQueries({ queryKey: ['people'] })
     void qc.invalidateQueries({ queryKey: ['home'] })
     void qc.invalidateQueries({ queryKey: ['series-list'] })
+    void qc.invalidateQueries({ queryKey: ['shelves'] })
+    void qc.invalidateQueries({ queryKey: ['group'] })
   }
 }
 
 /** The "⋮" menu of a detail page: edit, identify, images, ids, refresh. */
 export function AdminMenu({ target }: { target: Target }) {
   const [open, setOpen] = useState(false)
-  const [dialog, setDialog] = useState<null | 'delete' | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
+  const [dialog, setDialog] = useState<null | 'delete' | 'merge' | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const refreshQueries = useRefresh(target)
   const extra = useExtMenu({ ...target.data, type: target.type })
@@ -109,7 +114,8 @@ export function AdminMenu({ target }: { target: Target }) {
             {extra.length > 0 && <><ExtMenuLines list={extra} onPick={() => setOpen(false)} /><div className="my-1 border-t border-line-dark" /></>}
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
             {(target.data.kind === 'book' || target.data.kind === 'audiobook' || (target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1)) && entry(<Library size={17} />, t('Saga ou trilogie'), () => { setOpen(false); setDialog('sagas') })}
-            {entry(<Wand2 size={17} />, t('Identifier'), () => { setOpen(false); setDialog('identify') })}
+            {target.type === 'series' && (target.data.kind === 'book' || target.data.kind === 'audiobook') && target.data.items.length > 1 && entry(<Combine size={17} />, t('Réunir avec une autre page'), () => { setOpen(false); setDialog('merge') })}
+            {entry(<Wand2 size={17} />, t('Identifier et comparer'), () => { setOpen(false); setDialog('identify') })}
             {entry(<Users size={17} />, target.data.kind === 'podcast' ? t('Animateurs et invités') : target.data.kind === 'audiobook' ? t('Auteurs et narrateurs') : t('Auteurs et artistes'), () => { setOpen(false); setDialog('people') })}
             {entry(<ImageIcon size={17} />, t('Images'), () => { setOpen(false); setDialog('images') })}
             {entry(<Music4 size={17} />, target.data.theme ? t('Thème musical') : t('Ajouter un thème musical'), () => { setOpen(false); setDialog('theme') })}
@@ -129,14 +135,15 @@ export function AdminMenu({ target }: { target: Target }) {
             {entry(<RefreshCw size={17} />, t('Tout remplacer'), () => void refresh('replaceAll', false))}
             {entry(<RefreshCw size={17} />, t('Tout remplacer + images'), () => void refresh('replaceAll', true))}
             <div className="my-1 border-t border-line-dark" />
-            {entry(<RotateCcw size={17} />, t('Repartir à zéro'), reset)}
-            {entry(<Trash2 size={17} />, target.type === 'series' ? t('Supprimer la série') : t('Supprimer'), () => { setOpen(false); setDialog('delete') }, true)}
+            {entry(<RotateCcw size={17} />, t('Remettre à zéro…'), reset)}
+            {entry(<Trash2 size={17} />, target.type === 'series' ? t(target.data.alone ? 'Supprimer' : 'Supprimer la série') : t('Supprimer'), () => { setOpen(false); setDialog('delete') }, true)}
           </div>
         </>
       )}
       {dialog === 'edit' && <EditDialog target={target} onClose={() => setDialog(null)} onSaved={went => { follow(went); flash(t('Enregistré.')) }} />}
       {dialog === 'sagas' && <SagaSorter id={target.type === 'series' ? target.data.id : target.data.card.seriesId} onClose={() => setDialog(null)} onSaved={(went, pages) => { if (follow(went) || pages > 0) setDialog(null); flash(pages > 0 ? t('La saga a sa page.') : t('Enregistré.')) }} />}
-      {dialog === 'reset' && <ResetDialog target={target} onClose={() => setDialog(null)} onDone={() => { refreshQueries(); flash(t('Les fichiers sont relus et les sources interrogées de nouveau.')) }} />}
+      {dialog === 'reset' && <ForgetDialog target={target} onClose={() => setDialog(null)} onDone={again => { refreshQueries(); flash(again ? t('Les fichiers sont relus et les sources interrogées de nouveau.') : t('Enregistré.')) }} />}
+      {dialog === 'merge' && target.type === 'series' && <MergeDialog s={target.data} onClose={() => setDialog(null)} onDone={into => { if (!follow(into)) refreshQueries() }} />}
       {dialog === 'identify' && <IdentifyDialog target={target} onClose={() => setDialog(null)} onApplied={() => { refreshQueries(); flash(t('Identifié.')) }} />}
       {dialog === 'people' && <PeopleDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
       {dialog === 'theme' && <ThemeDialog target={target} onClose={() => setDialog(null)} onSaved={text => { refreshQueries(); flash(text) }} />}
@@ -149,30 +156,10 @@ export function AdminMenu({ target }: { target: Target }) {
   )
 }
 
-/** Everything that was found, chosen and written is forgotten: only asked for here, never done by a scan. */
-function ResetDialog({ target, onClose, onDone }: { target: Target; onClose: () => void; onDone: () => void }) {
-  const several = target.type === 'series' && target.data.items.length > 1
-  const [books, setBooks] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const run = async () => {
-    setBusy(true); setError(null)
-    try { await api.del(`${base(target)}/metadata?books=${books}`); onDone(); onClose() } catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')); setBusy(false) }
-  }
-  return (
-    <Modal title={t('Repartir à zéro')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-primary" disabled={busy} onClick={() => void run()}>{t('Repartir à zéro')}</button></>}>
-      <p>{t('Ce que vous avez écrit, la saga, les identifiants et les images choisies sont oubliés. Le fichier est relu, puis la fiche est identifiée de nouveau.')}</p>
-      <p className="mt-3 text-dim">{t('Les lectures en cours sont gardées.')}</p>
-      {several && <div className="mt-4"><Toggle checked={books} onChange={setBooks} label={t('Ses livres aussi')} help={t('Sinon, seule la page de la série repart à zéro.')} /></div>}
-      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
-    </Modal>
-  )
-}
-
 // ------------------------------------------------------------------ edit
 
 const SERIES_FIELDS: [string, string, 'text' | 'area' | 'number'][] = [
-  ['name', 'Nom', 'text'], ['originalName', 'Titre original', 'text'], ['summary', 'Résumé', 'area'], ['genres', 'Genres', 'text'], ['tags', 'Étiquettes', 'text'], ['publisher', 'Éditeur', 'text'],
+  ['name', 'Nom', 'text'], ['originalName', 'Titre original', 'text'], ['summary', 'Résumé', 'area'], ['studios', 'Studios', 'text'], ['genres', 'Genres', 'text'], ['tags', 'Étiquettes', 'text'], ['publisher', 'Éditeur', 'text'],
   ['language', 'Langue', 'text'], ['year', 'Année', 'number'], ['status', 'Statut', 'text'], ['ageRating', 'Classification', 'text'],
   ['rating', 'Note (sur 10)', 'number'],
 ]
@@ -194,7 +181,7 @@ function EditDialog(p: { target: Target; onClose: () => void; onSaved: (went?: n
 
 function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () => void; onSaved: (went?: number) => void }) {
   const kind = target.data.kind
-  const fields = target.type === 'series' ? SERIES_FIELDS : kind === 'podcast' ? ITEM_FIELDS.filter(([k]) => k !== 'isbn') : ITEM_FIELDS
+  const fields = target.type === 'series' ? SERIES_FIELDS.filter(([k]) => k !== 'studios' || kind === 'comic' || kind === 'manga') : kind === 'podcast' ? ITEM_FIELDS.filter(([k]) => k !== 'isbn') : ITEM_FIELDS
   // Its place among the books: of the page that is open, or of the only book of the series that is.
   const card = target.type === 'item' ? target.data.card : target.data.items.length === 1 ? target.data.items[0] : null
   const alone = target.type === 'series' || target.data.alone
@@ -218,8 +205,13 @@ function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () =>
   const parts = partsOf(target.data.kind, target.type === 'item')
   const qc = useQueryClient()
   const known = qc.getQueryData<About>([target.type, target.type === 'series' ? target.data.id : target.data.card.id, 'about'])?.people
-  const [written] = useState(() => Object.fromEntries(parts.map(p => [p, namedOf(source[p] as string | null, p, known)])) as Partial<Record<Part, Named[]>>)
+  const [written, setWritten] = useState(() => Object.fromEntries(parts.map(p => [p, namedOf(source[p] as string | null, p, known)])) as Partial<Record<Part, Named[]>>)
   const [people, setPeople] = useState(written)
+  /** Somebody taken out of the whole series at once, rather than of this page when it is saved. */
+  const [out, setOut] = useState<{ part: Part; name: string } | null>(null)
+  // Said by somebody, or as the name has it. A book that is alone can be the first of a series.
+  const page = useQuery({ queryKey: ['series', card?.seriesId], queryFn: () => api.get<SeriesDetail>(`api/series/${card!.seriesId}`), enabled: target.type === 'item' && target.data.alone && kind !== 'podcast' }).data ?? (target.type === 'series' ? target.data : null)
+  const [form, setForm] = useState<string | null>(null)
   const drawn = target.type === 'series' && (target.data.kind === 'manga' || target.data.kind === 'comic') ? target.data : null
   const COUNTRY = { manga: 'jp', manhwa: 'kr', manhua: 'cn' } as const
   const [origin, setOrigin] = useState<string>(drawn?.origin ? COUNTRY[drawn.origin] : '')
@@ -250,6 +242,7 @@ function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () =>
     if (target.type === 'item') Object.assign(body, place, { lockedFields: [...locks] })
     try {
       let went = (await api.put<{ series?: number } | undefined>(base(target), body))?.series
+      if (page && form != null && form !== (page.formSaid ?? '')) await api.put(`api/admin/series/${page.id}`, { form })
       // The people first: the page itself may go with the saga.
       await savePeople(target, people, written)
       if (target.type === 'series' && card && Object.keys(place).length > 0) went = (await api.put<{ series?: number } | undefined>(`api/admin/items/${card.id}`, place))?.series
@@ -306,6 +299,15 @@ function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () =>
           <p className="mt-4 text-[.95rem]"><span className="me-2 text-dim">{t('S\'affichera :')}</span><b className="font-semibold"><Title parts={preview} /></b></p>
         </div>
       )}
+      {page && kind !== 'podcast' && (target.type === 'series' || alone) && (
+        <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-well p-4">
+          <label className="label mb-0" htmlFor="ed-form">{t('Cette page est')}</label>
+          <select id="ed-form" className="input w-64" value={form ?? page.formSaid ?? ''} onChange={e => setForm(e.target.value)}>
+            <option value="">{page.items.length === 1 ? t('Un livre seul') : t('Automatique')}</option><option value="series">{t('Une série')}</option><option value="saga">{t('Une saga')}</option><option value="trilogy">{t('Une trilogie')}</option>
+          </select>
+          {page.items.length > 1 && (form ?? page.formSaid ?? '') === '' && <span className="text-sm text-dim">{t('D\'après son nom : {form}', { form: t(FORM_NAMES[page.form]) })}</span>}
+        </div>
+      )}
       {drawn && (
         <div className="mb-5 grid gap-4 rounded-xl bg-well p-4 sm:grid-cols-2">
           <div><label className="label" htmlFor="ed-type">{t('Type')}</label>
@@ -323,7 +325,7 @@ function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () =>
         {rest.slice(0, 1).map(field)}
         {parts.map(p => (
           <div key={p} className="sm:col-span-2">
-            <PeopleField label={partName(p, target.data.kind)} value={people[p] ?? []} onChange={v => { setPeople(n => ({ ...n, [p]: v })); if (!sameNames(v, written[p] ?? [])) setLocks(l => new Set(l).add(p)) }}
+            <PeopleField label={partName(p, target.data.kind)} value={people[p] ?? []} onOut={target.type === 'series' && target.data.items.length > 1 ? name => setOut({ part: p, name }) : undefined} onChange={v => { setPeople(n => ({ ...n, [p]: v })); if (!sameNames(v, written[p] ?? [])) setLocks(l => new Set(l).add(p)) }}
               tool={<button onClick={() => toggle(p)} className={`text-xs ${locks.has(p) ? 'text-accent' : 'text-muted hover:text-dim'}`} title={locks.has(p) ? t('Verrouillé') : t('Libre')}>{locks.has(p) ? <Lock size={14} /> : <LockOpen size={14} />}</button>} />
           </div>
         ))}
@@ -341,6 +343,12 @@ function EditForm({ target, onClose, onSaved }: { target: Target; onClose: () =>
       </div>
       {custom && <div className="mt-4"><Toggle checked={keep} onChange={setKeep} label={t('Fiche personnalisée')} help={t('Ce qui est écrit, les identifiants et les images restent tels quels. Sans cela, la fiche suit de nouveau les sources, sauf les champs au cadenas fermé.')} /></div>}
       {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+      {out && <PersonOut name={out.name} roles={[({ authors: kind === 'podcast' ? 'host' : 'author', artists: 'artist', narrators: 'narrator', guests: 'guest' } as const)[out.part]]} scopes={scopesOf(target)} onClose={() => setOut(null)} onDone={(_, by) => {
+        // It is done already: the field follows, and saving does not send it again.
+        const swap = (l: Named[] = []) => (by ? l.map(n => (n.name === out.name ? { name: by } : n)) : l.filter(n => n.name !== out.name))
+        setPeople(n => ({ ...n, [out.part]: swap(n[out.part]) })); setWritten(n => ({ ...n, [out.part]: swap(n[out.part]) }))
+        for (const k of [['series'], ['item'], ['person'], ['people'], ['shelves']]) void qc.invalidateQueries({ queryKey: k })
+      }} />}
     </Modal>
   )
 }
@@ -355,7 +363,7 @@ function withoutAuthor(name: string, authors: string | null) {
   return who.size > 0 && rest.length > 0 ? rest.join(' - ') : name
 }
 
-function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClose: () => void; onApplied: () => void }) {
+export function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClose: () => void; onApplied: () => void }) {
   const kind = kindOf(target)
   const providers = useProviders()
   const known = parseIds(target.data.providerIds)
@@ -368,7 +376,6 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
   const [ids, setIds] = useState<Record<string, string>>({})
   const [results, setResults] = useState<Candidate[] | null>(null)
   const [busy, setBusy] = useState(false)
-  const [applying, setApplying] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // A series of books has a page of its own, and is not the first of its books.
@@ -390,11 +397,8 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
     } catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) }
     finally { setBusy(false) }
   }
-  const apply = async (c: Candidate) => {
-    setApplying(`${c.provider}:${c.externalId}`)
-    try { await api.post(`${base(target)}/metadata/apply`, { provider: c.provider, externalId: c.externalId, also: c.also ?? [], saga, language: language || null }); onApplied(); onClose() }
-    catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')); setApplying(null) }
-  }
+  /** The entry that is looked at next to what is written now. */
+  const [chosen, setChosen] = useState<Candidate | null>(null)
   const pname = (k: string) => all.find(p => p.key === k)?.name ?? k
   const choose = (whole: boolean) => { if (whole === saga) return; setSaga(whole); setProvider(''); setResults(null); setError(null); if (whole) void search(true, { provider: '', language }) }
   /** Another source or another language: what is shown is searched again. */
@@ -406,6 +410,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
 
   return (
     <Modal title={episode ? t('Identifier l\'épisode') : t('Identifier')} onClose={onClose} wide>
+      {chosen ? <Compare target={target} c={chosen} saga={saga} language={language} name={[chosen.provider, ...(chosen.also ?? []).map(x => x.provider)].map(pname).join(', ')} onBack={() => setChosen(null)} onApplied={() => { onApplied(); onClose() }} /> : <>
       {canBeSaga && (
         <div className="mb-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Que cherchez-vous ?')}>
@@ -464,7 +469,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
                   <div className="text-xs text-dim">{[c.year, c.author].filter(Boolean).join(' · ')}</div>
                   {c.description && <p className="mt-1 line-clamp-3 text-xs text-dim">{c.description}</p>}
                   <div className="mt-auto flex items-center gap-2 pt-2">
-                    <button className="btn btn-primary h-8 px-3 text-xs" disabled={!!applying} onClick={() => void apply(c)}>{applying === `${c.provider}:${c.externalId}` ? '…' : t('Choisir')}</button>
+                    <button className="btn btn-primary h-8 px-3 text-xs" onClick={() => setChosen(c)}>{t('Comparer')}</button>
                     {c.url && <a href={c.url} target="_blank" rel="noreferrer" className="text-dim hover:text-accent" title={t('Voir la fiche')}><LinkIcon size={15} /></a>}
                   </div>
                 </div>
@@ -472,6 +477,7 @@ function IdentifyDialog({ target, onClose, onApplied }: { target: Target; onClos
             ))}
           </div>
         </>))}
+      </>}
     </Modal>
   )
 }

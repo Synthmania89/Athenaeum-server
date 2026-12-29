@@ -26,7 +26,7 @@ export function Page({ title, subtitle, actions, children }: { title: string; su
   return (
     <div className="page max-w-[90rem] lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
       <nav ref={strip} className="side mb-6 lg:sticky lg:top-[6.75rem] lg:mb-0 lg:self-start" aria-label={t('Administration')}>
-        {ADMIN_LINKS.map(({ to, name, Icon }) => <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={path === to || (to === '/admin/libraries' && path.startsWith('/admin/folders')) ? 'page' : undefined}><Icon />{t(name)}</Link>)}
+        {ADMIN_LINKS.map(({ to, name, Icon }) => <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={path === to || (to === '/admin/libraries' && /^\/admin\/(folders|review)\//.test(path)) ? 'page' : undefined}><Icon />{t(name)}</Link>)}
       </nav>
       <div className="min-w-0">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">

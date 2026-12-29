@@ -11,7 +11,8 @@ import { playItem, usePlayer } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtMenu, ExtSections } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
-import { PeopleRow, peopleRows } from '../components/People'
+import { PersonOut, scopesOf } from '../components/Corrections'
+import { PeopleRow, peopleRows, type Maker } from '../components/People'
 import { Rating } from '../components/Rating'
 import { Summary } from '../components/Summary'
 import { PeopleDialog } from '../components/PeopleEditor'
@@ -37,6 +38,7 @@ export function ItemPage() {
   const together = useReadAndListen()
   const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => freshItem(Number(id)) })
   const [people, setPeople] = useState(false)
+  const [out, setOut] = useState<Maker | null>(null)
   // A book that belongs to no series: its page is also that of its folder, with what the menu and the plugins do there.
   const whole = useQuery({ queryKey: ['series', d?.card.seriesId], queryFn: () => api.get<SeriesDetail>(`api/series/${d!.card.seriesId}`), enabled: !!d?.standalone }).data
   useInLibrary(d?.libraryId)
@@ -108,6 +110,7 @@ export function ItemPage() {
           </div>
         </div>
 
+        {out && <PersonOut name={out.name} roles={out.roles} scopes={scopesOf(whole && d.standalone ? { type: 'series', data: whole } : { type: 'item', data: d })} onClose={() => setOut(null)} onDone={() => { for (const k of ['series', 'item', 'person', 'people', 'home', 'shelves', 'group']) void qc.invalidateQueries({ queryKey: [k] }) }} />}
         {people && <PeopleDialog target={{ type: 'item', data: d }} onClose={() => setPeople(false)} onSaved={() => { for (const k of [['item', i.id], ['series', i.seriesId], ['person'], ['people'], ['home']]) void qc.invalidateQueries({ queryKey: k }) }} />}
 
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -115,7 +118,7 @@ export function ItemPage() {
             {d.genres && <div className="mb-5 flex flex-wrap gap-2">{d.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
             {d.summary && !(d.seriesSummary && d.kind === 'podcast') ? <Summary key={i.id} text={d.summary} /> : <p className="text-dim">{d.kind === 'podcast' ? t('Cet épisode n\'a pas encore de fiche.') : t('Aucun résumé.')}{d.kind === 'podcast' && me.isAdmin && <> {t('« Identifier », dans le menu, la cherche sur le net.')}</>}</p>}
 
-            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
+            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} onOut={me.isAdmin ? setOut : undefined} />
             {d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}
             <SagaSection about={about} itemId={i.id} />
             <SameSection about={about} linked={d.companions.map(c => c.card.id)} />

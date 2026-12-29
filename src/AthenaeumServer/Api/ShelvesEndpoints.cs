@@ -113,6 +113,10 @@ public static class ShelvesEndpoints
             var items = await db.Items.AsNoTracking().Where(i => seriesIds.Contains(i.SeriesId)).Select(i => new { i.Id, i.Year, i.Duration, i.PageCount }).ToListAsync(ct);
             var next = await db.Progress.AsNoTracking().Where(p => p.UserId == uid && seriesIds.Contains(p.SeriesId) && !p.Finished && p.Percent > 0).OrderByDescending(p => p.UpdatedAt).Select(p => (int?)p.ItemId).FirstOrDefaultAsync(ct);
             var link = (await LinksAsync(db, [id], groups, ct))[id];
+            // Who made what is in it: those who made most of it first.
+            var makers = (await db.Credits.AsNoTracking().Where(c => seriesIds.Contains(c.SeriesId)).Join(db.People, c => c.PersonId, p => p.Id, (c, p) => new { c.Role, p.Id, p.Name, p.PortraitKey, p.PortraitBlurhash, p.CheckedAt }).ToListAsync(ct))
+                .GroupBy(c => (c.Role, c.Id)).OrderBy(x => x.Key.Role).ThenByDescending(x => x.Count()).ThenBy(x => x.First().Name, StringComparer.OrdinalIgnoreCase).Take(30)
+                .Select(x => new Metadata.CreditedDto(x.Key.Id, x.First().Name, x.Key.Role.ToString().ToLowerInvariant(), x.First().PortraitKey, x.First().PortraitBlurhash, x.First().CheckedAt != null)).ToList();
             // The widest picture of what is in it, the best rated first.
             var wide = await db.Series.AsNoTracking().Where(s => seriesIds.Contains(s.Id) && s.BackdropKey != null && (s.BackdropSource == null || !s.BackdropSource.StartsWith("glass"))).OrderByDescending(s => s.Rating).Select(s => new { s.BackdropKey, s.PosterKey }).FirstOrDefaultAsync(ct);
             return Results.Ok(new
@@ -121,7 +125,7 @@ public static class ShelvesEndpoints
                 hand = some.Where(s => s.Cover != null).OrderBy(s => s.Alone).ThenByDescending(s => s.ItemCount).Select(s => s.Cover).Distinct().Take(4).ToList(),
                 within = g.ParentId is { } up && groups.ContainsKey(up) ? (await LinksAsync(db, [up], groups, ct))[up] : null,
                 series = some.Count(s => !s.Alone), books = items.Count, from = items.Min(i => i.Year), to = items.Max(i => i.Year), duration = items.Sum(i => i.Duration), pages = items.Sum(i => (long)i.PageCount),
-                finished = await db.Progress.CountAsync(p => p.UserId == uid && seriesIds.Contains(p.SeriesId) && p.Finished, ct), nextItemId = next, rows, blocks = filled, shelf,
+                finished = await db.Progress.CountAsync(p => p.UserId == uid && seriesIds.Contains(p.SeriesId) && p.Finished, ct), nextItemId = next, rows, blocks = filled, shelf, people = makers,
                 folder = ctx.User.IsAdmin() ? g.FolderPath : null, lockedFields = ctx.User.IsAdmin() ? g.LockedFields : null,
             });
         });

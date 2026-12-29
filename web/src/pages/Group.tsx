@@ -8,7 +8,9 @@ import { Atmosphere } from '../components/Atmosphere'
 import { Deck } from '../components/Deck'
 import { Owl } from '../components/Logo'
 import { Modal, Spinner, Toast } from '../components/Modal'
+import { PersonOut, scopesOf } from '../components/Corrections'
 import { Path } from '../components/Path'
+import { PeopleRow, type Maker } from '../components/People'
 import { Cases, countBooks, ShelfParts, years } from '../components/Shelf'
 import { MakerDialog } from '../components/ShelfDialogs'
 import { Summary } from '../components/Summary'
@@ -24,6 +26,8 @@ export function GroupPage() {
   const player = usePlayer()
   const { data: g, error } = useQuery({ queryKey: ['group', Number(id)], queryFn: () => api.get<Data>(`api/groups/${id}`), retry: false })
   const [seen, setSeen] = useState<string | null>(null)
+  const [out, setOut] = useState<Maker | null>(null)
+  const qc = useQueryClient()
   useInLibrary(g?.libraryId)
   const who = g?.personId ?? null
   useEffect(() => { if (who != null) void navigate({ to: '/person/$id', params: { id: String(who) }, replace: true }) }, [who, navigate])
@@ -58,6 +62,8 @@ export function GroupPage() {
         {cases.length > 0 && <Cases items={cases} kind={g.kind} rows={g.rows} onSeen={look} />}
       </div>
       {g.summary && <div className="mt-8 max-w-5xl px-4 sm:px-8"><Summary text={g.summary} /></div>}
+      {g.people.length > 0 && <div className="mt-2 px-4 sm:px-8"><PeopleRow people={g.people} names={[]} onOut={me.isAdmin ? setOut : undefined} /></div>}
+      {out && <PersonOut name={out.name} roles={out.roles} scopes={scopesOf({ type: 'group', id: g.id, name: g.name, books: g.books, kind: g.kind })} onClose={() => setOut(null)} onDone={() => { for (const k of ['series', 'item', 'person', 'people', 'home', 'shelves', 'group']) void qc.invalidateQueries({ queryKey: [k] }) }} />}
       {below.length > 0 && <div className="mt-8"><Cases items={below} kind={g.kind} rows={g.rows} onSeen={look} /></div>}
     </div>
   )

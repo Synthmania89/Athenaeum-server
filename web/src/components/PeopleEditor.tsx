@@ -3,6 +3,7 @@ import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { api, ApiError, img, type About, type Credited, type FoundPerson, type KnownPerson, type LibraryKind, type Role } from '../api'
 import { t, tn } from '../i18n'
+import { PersonOut, scopesOf } from './Corrections'
 import { base, type Target } from './MetaDialogs'
 import { Modal, Spinner } from './Modal'
 import { Portrait } from './People'
@@ -86,7 +87,7 @@ export function PeopleFound({ q, onPick, onAsIs, online = true, here = true }: {
 }
 
 /** The people of one part of a book. A name can be typed as it is, or chosen in a list; a name that is there opens the list again, to say who it is. */
-export function PeopleField({ label, value, onChange, hint, tool }: { label: string; value: Named[]; onChange: (v: Named[]) => void; hint?: React.ReactNode; tool?: React.ReactNode }) {
+export function PeopleField({ label, value, onChange, hint, tool, onOut }: { /** Asks where a name is taken out of, when there is more than one place. */ onOut?: (name: string) => void; label: string; value: Named[]; onChange: (v: Named[]) => void; hint?: React.ReactNode; tool?: React.ReactNode }) {
   const [text, setText] = useState('')
   /** The name that is being identified. */
   const [who, setWho] = useState<number | null>(null)
@@ -109,14 +110,14 @@ export function PeopleField({ label, value, onChange, hint, tool }: { label: str
               {v.face ? <img src={v.face} alt="" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.visibility = 'hidden' }} className="h-[1.75rem] w-[1.75rem] shrink-0 rounded-full object-cover object-[50%_20%]" /> : <Portrait name={v.name} k={v.portrait ?? null} hash={v.blurhash} size={28} className="shrink-0" />}
               <span className="truncate">{v.name}</span>{!v.portrait && !v.ids && <Search size={13} className="shrink-0 text-dim" />}
             </button>
-            <button type="button" onClick={() => { onChange(value.filter((_, k) => k !== i)); setWho(null); setText('') }} aria-label={t('Retirer {name}', { name: v.name })} title={t('Retirer')}><X size={14} /></button>
+            <button type="button" onClick={() => { if (onOut) onOut(v.name); else onChange(value.filter((_, k) => k !== i)); setWho(null); setText('') }} aria-label={t('Retirer {name}', { name: v.name })} title={t('Retirer')}><X size={14} /></button>
           </span>
         ))}
         <input ref={input} id={id} value={text} autoComplete="off" placeholder={value.length === 0 ? t('Chercher ou écrire un nom…') : t('Ajouter…')}
           onChange={e => setText(e.target.value)}
           onKeyDown={e => {
             if ((e.key === 'Enter' || e.key === ',' || e.key === ';') && text.trim()) { e.preventDefault(); if (who == null) put({ name: text.trim().replace(/[,;]/g, ' ') }) }
-            else if (e.key === 'Backspace' && !text && value.length > 0) onChange(value.slice(0, -1))
+            else if (e.key === 'Backspace' && !text && value.length > 0) { if (onOut) onOut(value[value.length - 1].name); else onChange(value.slice(0, -1)) }
             else if (e.key === 'Escape' && text) { e.stopPropagation(); setText(''); setWho(null) }
           }} />
       </div>
@@ -154,7 +155,9 @@ export function PeopleDialog({ target, onClose, onSaved }: { target: Target; onC
   const id = target.type === 'series' ? target.data.id : target.data.card.id
   const people = useQueryClient().getQueryData<About>([target.type, id, 'about'])?.people
   const parts = partsOf(kind, item)
-  const [before] = useState(() => Object.fromEntries(parts.map(p => [p, namedOf((target.data as unknown as Record<string, string | null>)[p], p, people)])) as Partial<Record<Part, Named[]>>)
+  const qc = useQueryClient()
+  const [out, setOut] = useState<{ part: Part; name: string } | null>(null)
+  const [before, setBefore] = useState(() => Object.fromEntries(parts.map(p => [p, namedOf((target.data as unknown as Record<string, string | null>)[p], p, people)])) as Partial<Record<Part, Named[]>>)
   const [now, setNow] = useState(before)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -166,11 +169,16 @@ export function PeopleDialog({ target, onClose, onSaved }: { target: Target; onC
     <Modal title={kind === 'podcast' ? (item ? t('Invités et animateurs') : t('Animateurs')) : kind === 'audiobook' ? t('Auteurs et narrateurs') : t('Auteurs et artistes')} onClose={onClose}
       footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? '…' : t('Enregistrer')}</button></>}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-        {parts.map(p => <PeopleField key={p} label={partName(p, kind)} value={now[p] ?? []} onChange={v => setNow(n => ({ ...n, [p]: v }))}
+        {parts.map(p => <PeopleField key={p} label={partName(p, kind)} value={now[p] ?? []} onOut={target.type === 'series' && target.data.items.length > 1 ? name => setOut({ part: p, name }) : undefined} onChange={v => setNow(n => ({ ...n, [p]: v }))}
           hint={p === 'authors' && kind !== 'podcast' && (now[p] ?? []).length === 0 && <Suggested target={target} onPick={name => setNow(n => ({ ...n, [p]: [...(n[p] ?? []), { name }] }))} />} />)}
       </div>
       <p className="mt-5 text-sm text-dim">{t('Touchez un nom pour choisir sa fiche : la photo et la biographie viennent avec. Ce que vous écrivez ici n\'est plus changé par les sources.')}</p>
       {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+      {out && <PersonOut name={out.name} roles={[kind === 'podcast' && out.part === 'authors' ? 'host' : ROLE[out.part][0]]} scopes={scopesOf(target)} onClose={() => setOut(null)} onDone={(_, by) => {
+        const swap = (l: Named[] = []) => (by ? l.map(n => (n.name === out.name ? { name: by } : n)) : l.filter(n => n.name !== out.name))
+        setNow(n => ({ ...n, [out.part]: swap(n[out.part]) })); setBefore(n => ({ ...n, [out.part]: swap(n[out.part]) }))
+        for (const k of [['series'], ['item'], ['person'], ['people'], ['shelves']]) void qc.invalidateQueries({ queryKey: k })
+      }} />}
     </Modal>
   )
 }

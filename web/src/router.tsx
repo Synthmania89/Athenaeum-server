@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/re
 import { AdminApiKeys, AdminDashboard, AdminLibraries, AdminMetadata, AdminSettings, AdminUsers } from './admin/Admin'
 import { AdminFolders } from './admin/Folders'
 import { AdminPlugins } from './admin/Plugins'
+import { AdminReview } from './admin/Review'
 import { useMe } from './auth'
 import { PluginPageView } from './components/ExtSlots'
 import { Layout } from './components/Layout'
@@ -49,6 +50,7 @@ const routeTree = root.addChildren([
     admin('/admin/apikeys', AdminApiKeys),
     admin('/admin/libraries', AdminLibraries),
     admin('/admin/folders/$id', AdminFolders),
+    admin('/admin/review/$id', AdminReview),
     admin('/admin/metadata', AdminMetadata),
     admin('/admin/users', AdminUsers),
     admin('/admin/settings', AdminSettings),

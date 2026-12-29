@@ -44,7 +44,7 @@ export interface MakerView { parts?: ShelfOn[] | null; rows?: number | null; nam
 export interface LibraryView { mode: 'shelves' | 'grid'; by: Way; rows: number; backdrop: boolean; top: ShelfOn[]; parts: ShelfOn[]; makers: Record<string, MakerView> }
 export interface GroupPage {
   id: number; name: string; role: GroupLink['role']; personId: number | null; summary: string | null; libraryId: number; libraryName: string; kind: LibraryKind; cover: string | null; backdrop: string | null; poster: string | null
-  hand: string[]; within: GroupLink | null; series: number; books: number; from: number | null; to: number | null; duration: number; pages: number; finished: number; nextItemId: number | null; rows: number; blocks: ShelfBlock[]; shelf: ShelfBlock | null; category: Category | null
+  hand: string[]; within: GroupLink | null; series: number; books: number; from: number | null; to: number | null; duration: number; pages: number; finished: number; nextItemId: number | null; rows: number; blocks: ShelfBlock[]; shelf: ShelfBlock | null; category: Category | null; people: Credited[]
   folder: string | null; lockedFields: string | null
 }
 export interface ItemCard { id: number; seriesId: number; format: ItemFormat; saga?: string | null; sagaNumber?: number | null; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
@@ -219,3 +219,9 @@ const KIND_LABELS: Record<LibraryKind, string> = {
 }
 const CATEGORY_LABELS: Record<Category, string> = { manga: 'Mangas', manhwa: 'Manhwas', hentai: 'Hentai' }
 export const kindLabel = (k: LibraryKind, category?: Category | null) => t(category ? CATEGORY_LABELS[category] : KIND_LABELS[k])
+
+/** What a correction would touch, or has. Kept: entries that somebody wrote and that are left alone. */
+export interface Touched { series: number; books: number; kept: number; names: string[] }
+/** One field, as it is and as a source has it. */
+export interface CompareLine { field: string; now: string | null; next: string | null; locked: boolean; from: string | null }
+export interface Compared { provider: string; name: string; externalId: string; url: string | null; lines: CompareLine[]; cover: { now: string | null; next: string | null; locked: boolean } }

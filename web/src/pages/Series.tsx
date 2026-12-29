@@ -11,7 +11,8 @@ import { ExtActions, ExtMenu, ExtSections, Svg, useExtDetails } from '../compone
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
 import { EpisodeList } from '../components/Episodes'
 import { Path } from '../components/Path'
-import { PeopleRow, peopleRows } from '../components/People'
+import { PersonOut, scopesOf } from '../components/Corrections'
+import { PeopleRow, peopleRows, type Maker } from '../components/People'
 import { FORM_NAMES, Lane } from '../components/Shelf'
 import { savePref } from '../userPrefs'
 import { Rating } from '../components/Rating'
@@ -50,6 +51,7 @@ export function SeriesPage() {
   const only = s?.alone && s.items.length === 1 ? s.items[0].id : undefined
   useEffect(() => { if (only) void navigate({ to: '/item/$id', params: { id: String(only) }, replace: true }) }, [only, navigate])
   const [people, setPeople] = useState(false)
+  const [out, setOut] = useState<Maker | null>(null)
   useInLibrary(s?.libraryId)
   const about = useAbout('series', s?.id)
   if (error instanceof ApiError && error.status === 404 && !went) return <div className="pt-28 text-center text-dim"><Owl pose="oops" size={260} className="mb-4" />{t('Page introuvable.')}</div>
@@ -139,6 +141,7 @@ export function SeriesPage() {
           </div>
         </div>
 
+        {out && <PersonOut name={out.name} roles={out.roles} scopes={scopesOf({ type: 'series', data: s })} onClose={() => setOut(null)} onDone={() => { for (const k of ['series', 'item', 'person', 'people', 'home', 'shelves', 'group']) void qc.invalidateQueries({ queryKey: [k] }) }} />}
         {people && <PeopleDialog target={{ type: 'series', data: s }} onClose={() => setPeople(false)} onSaved={() => { for (const k of [['series', s.id], ['series', s.id], ['person'], ['people'], ['home']]) void qc.invalidateQueries({ queryKey: k }) }} />}
 
         {s.kind !== 'podcast' && <Volumes key={s.id} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} main={main} specials={specials} s={s} at={started && !finishedAll ? cont?.id : undefined} />}
@@ -149,7 +152,7 @@ export function SeriesPage() {
             {s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
             {/* What people think of it, then who made it, then the rest. */}
             {s.kind !== 'podcast' && <ExtSections detail={detail} />}
-            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} />
+            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} onOut={me.isAdmin ? setOut : undefined} />
             {/* A single book: link it from here. In a series each book has its own page for it. */}
             {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
             {s.items.length === 1 && s.kind !== 'podcast' && <>

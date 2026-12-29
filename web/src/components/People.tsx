@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Credited, PersonCard, Role } from '../api'
 import { t, tn } from '../i18n'
@@ -34,7 +34,7 @@ export function together(people: Credited[]): Maker[] {
  * The people of a book: who wrote it, who drew it, who reads it, who was invited. `names` is what is written on the book, for when the people are not
  * known yet or the device is offline. `onAdd` is there for an administrator.
  */
-export function PeopleRow({ people, names, onAdd }: { people?: Credited[]; names: [Role, string | null | undefined][]; onAdd?: () => void }) {
+export function PeopleRow({ people, names, onAdd, onOut }: { people?: Credited[]; names: [Role, string | null | undefined][]; onAdd?: () => void; /** For an administrator: the X on somebody. */ onOut?: (p: Maker) => void }) {
   const known = people && people.length > 0 ? together(people) : null
   const written = known ? [] : names.flatMap(([role, list]) => (list ?? '').split(/[,;]/).map(n => n.trim()).filter(Boolean).map(name => ({ role, name })))
   // One role only: said once, in the title.
@@ -47,7 +47,8 @@ export function PeopleRow({ people, names, onAdd }: { people?: Credited[]; names
   </>
   return (
     <Row inside id="people" title={kinds.length < 2 ? rolesName(kinds[0] ?? names[0][0]) : kinds.map((k, n) => (n === 0 ? rolesName(k) : rolesName(k).toLocaleLowerCase())).join(', ')}>
-      {known?.map(p => <Link key={p.id} to="/person/$id" params={{ id: String(p.id) }} className="person w-24 text-center">{face(p.name, p.portrait, p.blurhash, p.roles)}</Link>)}
+      {known?.map(p => <div key={p.id} className="person-out"><Link to="/person/$id" params={{ id: String(p.id) }} className="person w-24 text-center">{face(p.name, p.portrait, p.blurhash, p.roles)}</Link>
+        {onOut && <button type="button" onClick={() => onOut(p)} title={t('Retirer {name}', { name: p.name })} aria-label={t('Retirer {name}', { name: p.name })}><X size={14} /></button>}</div>)}
       {written.map(p => <span key={p.role + p.name} className="w-24 text-center">{face(p.name, null, null, [p.role])}</span>)}
       {onAdd && (
         <button className="person person-add w-24 text-center" onClick={onAdd}>

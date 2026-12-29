@@ -676,3 +676,31 @@ button.tree-fold[aria-expanded=true] svg { transform: rotate(90deg); }
 .role-pick:focus-within { box-shadow: 0 0 0 2px var(--accent); }
 .role-pick option { color: var(--text); background: var(--drawer); }
 .save-bar { position: sticky; bottom: calc(var(--nav-h, 0px) + var(--player-h, 0px) + 1rem); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.25rem; padding: .7rem .8rem .7rem 1.2rem; border-radius: 1.1rem; font-weight: 600; background: color-mix(in srgb, var(--drawer) 94%, transparent); border: 1px solid var(--hair-strong); box-shadow: 0 24px 50px -20px var(--shade); backdrop-filter: blur(18px); }
+
+/* One of a few answers, each with a line that explains it. */
+.choice { display: grid; gap: .15rem; padding: .8rem 1rem; border-radius: .95rem; border: 1px solid var(--hair-strong); text-align: start; transition: border-color .15s, background .15s; }
+.choice:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.choice b { font-weight: 650; }
+.choice span { font-size: .9rem; line-height: 1.45; color: var(--dim); }
+.choice-on { border-color: var(--accent); background: var(--accent-soft); }
+/* The X on somebody. */
+.person-out { position: relative; }
+.person-out > button { position: absolute; top: -.1rem; inset-inline-end: .1rem; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 999px; color: var(--text); background: var(--drawer); border: 1px solid var(--hair-strong); box-shadow: 0 4px 10px -4px var(--shade); opacity: 0; transition: opacity .15s, background .15s, color .15s; }
+.person-out:hover > button, .person-out:focus-within > button { opacity: 1; }
+.person-out > button:hover { background: #c0392b; color: #fff; border-color: transparent; }
+@media (hover: none) { .person-out > button { opacity: .9; } }
+/* What is written now, and what a source has: one line for each field. */
+.compare { display: grid; gap: .4rem; }
+.pair { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .9rem; padding: .7rem .9rem; border-radius: .85rem; border: 1px solid var(--hair); text-align: start; font-size: .93rem; line-height: 1.45; }
+.pair:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.pair > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.pair .pair-name { display: flex; align-items: center; gap: .4rem; font-weight: 640; }
+.pair-now { color: var(--dim); }
+.pair-next { opacity: .6; }
+.pair-to { color: var(--dim); opacity: .5; }
+.pair-on { border-color: var(--accent); background: var(--accent-soft); }
+.pair-on .pair-next { opacity: 1; font-weight: 550; }
+.pair-on .pair-to { color: var(--accent-text); opacity: 1; }
+.pair-on .pair-now:not(:has(img)) { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--dim) 55%, transparent); }
+.pair img { height: 7.5rem; width: auto; border-radius: .3rem; }
+@media (max-width: 639px) { .pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .pair .pair-name { grid-column: 1 / -1; } }

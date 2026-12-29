@@ -17,6 +17,7 @@ import { kindIcon } from '../components/Layout'
 import { countBooks } from '../components/Shelf'
 import { ViewDialog } from '../components/ShelfDialogs'
 import { FoldersButton } from './Folders'
+import { ReviewButton } from './Review'
 import { useMe } from '../auth'
 import { Modal, Spinner } from '../components/Modal'
 import { locale, t } from '../i18n'
@@ -173,6 +174,7 @@ export function AdminLibraries() {
             </div>
             <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:justify-end">
               {l.kind !== 'podcast' && <FoldersButton id={l.id} />}
+              <ReviewButton id={l.id} />
               <button className="btn btn-ghost h-9" onClick={() => setView(l.id)}><SlidersHorizontal size={16} />{t('Présentation')}</button>
               <button className="btn btn-ghost h-9" onClick={() => setEditing({ ...l })}><Pencil size={16} />{t('Modifier')}</button>
               <button className="btn btn-danger btn-icon h-9 w-9" onClick={() => void remove(l)} title={t('Supprimer')} aria-label={t('Supprimer')}><Trash2 size={16} /></button>
