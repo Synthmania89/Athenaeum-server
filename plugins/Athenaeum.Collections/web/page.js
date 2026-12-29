@@ -181,31 +181,22 @@ function onePage(el, where) {
     if (!el.isConnected) return
     clear()
     const c = x.card, listen = c.kind === 'listen'
-    const wide = c.banner?.url ?? (c.banner?.key && picture(c.banner.key, 1920)), tall = c.banner?.tall
-    const blur = c.cover.url ?? ((c.cover.key ?? c.cover.keys?.[0]) && picture(c.cover.key ?? c.cover.keys[0], 400))
-    const body = h('div.co-body')
+    const body = h('div.co-body'), glance = h('div.co-glance')
     const facts = [years(c), ...counted(c), !listen && x.duration > 0 && c.counts.audiobook && hours(x.duration), listen && x.last && tr('Dernier épisode le {day}', { day: day(x.last) })].filter(Boolean)
     const text = x.text && h('p.co-text', { onclick: e => e.currentTarget.classList.toggle('open') }, x.text)
+    const sagas = x.sections.filter(s => s.type === 'saga')
+    // More than two sagas: all of them at a glance first, each one with its volumes behind it.
+    const brief = !listen && by === 'saga' && sagas.length > 2 && sagas.every(s => s.card)
     const page = h('div.co-page',
-      h('div.melt.co-hero', wide ? h('picture', tall && h('source', { media: '(max-aspect-ratio: 4/5)', srcset: picture(tall, 960) }), h('img', { src: wide, alt: '' })) : blur && h('img.co-far', { src: blur, alt: '' }), h('div.scrim-bottom')),
+      blurred(c),
       h('div.co-sheet',
-        h('div.over.co-head',
-          h('div.co-cover', { class: listen ? 'co-cover-sq' : '' }, face(c.cover, c.kind)),
-          h('div.co-about',
-            link('/p/collections/all', { class: 'co-up' }, tr('Collections')),
-            h('h1', c.name),
-            h('div.facts', facts.map(f => h('span', f)), c.adult && h('span', h('b.co-age', '18+')), c.personal && h('span.co-mine', icon('lock'), tr('À vous seul'))),
-            h('div.co-do',
-              x.next && button(`${tr(x.next.started ? 'Reprendre' : square(x.next.kind) ? 'Écouter' : 'Commencer')}`, square(x.next.kind) ? 'headphones' : 'book-open', () => begin(x.next), 'btn-primary', { title: x.next.title }),
-              x.next && h('span.co-next', x.next.title),
-              c.edits && button(tr('Ajouter'), 'plus', () => openEdit(c.id, 'contents')),
-              c.edits && button(tr('Modifier'), 'pencil', () => openEdit(c.id, 'about'))),
-            !listen && c.done > 0 && h('div.co-read', h('div.meter', h('span', { style: { width: `${100 * c.done / c.total}%` } })), h('p', tr('{n} sur {total} terminés', { n: num(c.done), total: num(c.total) }))))),
-        text,
-        !listen && x.years.length > 2 && timeline(x.years, y => { by = 'year'; void draw().then(() => jump(`y${y}`)) }),
-        body))
+        head(x, facts, () => openEdit(c.id, 'contents'), () => openEdit(c.id, 'about')),
+        brief && glance,
+        listen && text,
+        !listen && !brief && by === 'saga' ? [body, text] : [!listen && text, !listen && x.years.length > 2 && timeline(x.years, y => { by = 'year'; void draw().then(() => jump(`y${y}`)) }), body]))
     el.replaceChildren(page)
     if (text && text.scrollHeight <= text.clientHeight + 2) text.classList.add('open', 'short')
+    if (brief) undo.push(A.ui.shelf(glance, { label: c.name, kind: sagas[0].kind, rows: sagas.length > 12 ? 2 : 1, parts: atGlance(x) }))
     if (listen) undo.push(...drawShows(body, x))
     else undo.push(...drawBooks(body, x, by, v => { by = v; void draw() }))
     if (c.total === 0) body.replaceChildren(h('div.co-none', h('img', { src: 'logo/owl-searching.webp', alt: '', width: 210 }), h('p.co-lead', tr('Rien ici pour l\'instant.')), h('p', tr('Ajoutez des séries et des livres, ou dites ce qui doit y entrer tout seul.')),
@@ -214,6 +205,48 @@ function onePage(el, where) {
   }
   const stop = alive(el, draw)
   return () => { stop(); clear() }
+}
+
+/** The picture of the collection, very much out of focus, behind the whole page. */
+function blurred(c) {
+  const key = c.banner?.key ?? c.cover.key ?? c.cover.keys?.[0], url = c.banner?.url ?? c.cover.url ?? (key && picture(key, 200))
+  return url && h('div.atmosphere', { 'aria-hidden': 'true' }, h('div', h('img', { src: url, alt: '', 'data-on': 'true' })))
+}
+
+/** The head of the page: the card of the home page, as wide as the page. Its covers are held like a hand of books, and each leads to its book. */
+function head(x, facts, add, edit) {
+  const c = x.card, listen = c.kind === 'listen'
+  const wide = c.banner?.url ?? (c.banner?.key && picture(c.banner.key, 1920)), tall = c.banner?.tall
+  const own = c.cover.url ? [{ src: c.cover.url, name: c.name }] : c.cover.key ? [{ src: picture(c.cover.key, 400), name: c.name }] : []
+  const all = [...own, ...x.sections.flatMap(s => (s.type === 'saga' || s.type === 'show' ? [{ key: s.cover, name: s.title, to: s.series && `/series/${s.series}` }] : s.type === 'solo' || s.type === 'covers'
+    ? s.cards.slice(0, 6).map(k => (k.item ? { key: k.item.cover, name: k.item.title ?? k.seriesName, to: `/item/${k.item.id}` } : { key: k.cover, name: k.name, to: `/series/${k.id}` })) : [])).filter(v => v.key).map(v => ({ ...v, src: picture(v.key, 400) }))]
+  // A collection of one saga: its volumes.
+  if (all.length < 3) for (const s of x.sections) if (s.type === 'saga') all.push(...s.cards.slice(1, 5).filter(k => k.item?.cover).map(k => ({ src: picture(k.item.cover, 400), name: k.item.title ?? '', to: `/item/${k.item.id}` })))
+  const seen = new Set(), hand = all.filter(v => !seen.has(v.src) && seen.add(v.src)), some = hand.slice(0, hand.length === 4 ? 3 : 5)
+  return h('header.deal', { class: listen ? 'deal-square' : '' },
+    h('div.deal-back', { 'aria-hidden': 'true' }, wide ? h('picture', tall && h('source', { media: '(max-aspect-ratio: 4/5)', srcset: picture(tall, 960) }), h('img', { src: wide, alt: '' })) : some[0] && h('img.deal-far', { src: some[0].src, alt: '' })),
+    h('div.deal-said',
+      h('nav.path', link('/p/collections/all', {}, tr('Collections'))),
+      h('h1', c.name),
+      h('div.facts', facts.map(f => h('span', f)), c.adult && h('span', h('b.co-age', '18+')), c.personal && h('span.co-mine', icon('lock'), tr('À vous seul'))),
+      h('div.co-do',
+        x.next && button(`${tr(x.next.started ? 'Reprendre' : square(x.next.kind) ? 'Écouter' : 'Commencer')}`, square(x.next.kind) ? 'headphones' : 'book-open', () => begin(x.next), 'btn-primary', { title: x.next.title }),
+        x.next && h('span.co-next', x.next.title),
+        c.edits && button(tr('Ajouter'), 'plus', add),
+        c.edits && button(tr('Modifier'), 'pencil', edit)),
+      !listen && c.done > 0 && h('div.co-read', h('div.meter', h('span', { style: { width: `${100 * c.done / c.total}%` } })), h('p', tr('{n} sur {total} terminés', { n: num(c.done), total: num(c.total) })))),
+    h('div.deal-hand', some.map((v, n) => {
+      const side = some.length === 2 ? n - .5 : Math.ceil(n / 2) * (n % 2 ? -1 : 1), pic = h('img', { src: v.src, alt: '' })
+      return h(v.to ? 'button' : 'span', { style: { '--at': String(side), zIndex: String(10 - n) }, ...(v.to ? { type: 'button', title: v.name, 'aria-label': v.name, onclick: () => A.navigate(v.to) } : {}) }, pic)
+    })))
+}
+
+/** The parts of the shelf at the top: the sagas, then what stands alone. */
+function atGlance(x) {
+  const parts = [], sagas = x.sections.filter(s => s.type === 'saga')
+  parts.push({ key: tr('Sagas et séries'), cards: sagas.map(s => ({ series: s.card, book: null, hand: s.hand ?? null })) })
+  for (const s of x.sections) if (s.type === 'solo') parts.push({ key: tr(ALONE[s.kind] ?? ''), total: s.count, cards: s.cards.slice(0, 40).map(k => ({ series: null, book: k, hand: null })) })
+  return parts
 }
 
 function hours(s) { const n = Math.round(s / 3600); return n > 0 ? tr('{n} h d\'écoute', { n: num(n) }) : null }

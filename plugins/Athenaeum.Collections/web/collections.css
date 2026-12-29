@@ -52,15 +52,18 @@
 
 /* ---------------------------------------------------------------- the page of one */
 .co-page { padding-bottom: 3.5rem; }
-.co-hero { position: relative; height: 58vh; min-height: 360px; overflow: hidden; }
-.co-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
-.co-hero picture { display: contents; }
-.co-hero .scrim-bottom { position: absolute; inset: 0; }
-.co-sheet { position: relative; max-width: 1600px; margin: -27vh auto 0; padding-inline: 1rem; }
+.co-sheet { position: relative; max-width: 1840px; margin: 0 auto; padding: var(--page-top, 6.5rem) 1rem 0; }
 @media (min-width: 640px) { .co-sheet { padding-inline: 2rem; } }
-.co-head { display: flex; gap: 2.2rem; align-items: flex-end; }
-.co-cover { flex: none; width: 15.5rem; }
-.co-cover-sq { width: 17rem; }
+.co-glance { --edge: 1rem; margin: 1.7rem -1rem 0; }
+@media (min-width: 640px) { .co-glance { --edge: 2rem; margin-inline: -2rem; } }
+.co-page > .atmosphere { z-index: -1; }
+.deal .co-next, .deal .co-read p { color: rgba(255, 255, 255, .8); }
+.co-from { display: flex; align-items: flex-start; gap: .55rem; margin: .4rem 0 0; font-size: .92rem; line-height: 1.5; overflow-wrap: anywhere; }
+.co-from .co-ico { flex: none; margin-top: .15rem; }
+.co-away { margin: -.6rem 0 1.6rem; color: var(--dim); font-size: .95rem; }
+.co-away summary { width: fit-content; cursor: pointer; font-weight: 600; }
+.co-away p { margin: .5rem 0 .8rem; }
+.co-away .co-row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .co-face { aspect-ratio: 2 / 3; }
 .co-face.co-sq { aspect-ratio: 1; }
 .co-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -69,12 +72,6 @@
 /* Two: one above the other. Three: a wide one, and two under it. */
 .co-four img:first-child:nth-last-child(-n+3) { grid-column: 1 / -1; object-position: 50% 20%; }
 .co-four img:first-child:nth-last-child(2) + img { grid-column: 1 / -1; object-position: 50% 20%; }
-.co-about { flex: 1 1 0; min-width: 0; padding-bottom: .25rem; }
-.co-up { font-size: .95rem; font-weight: 600; color: var(--accent-text); }
-.co-up:hover { text-decoration: underline; }
-.co-about h1 { margin: .35rem 0 0; font-size: clamp(2rem, 1.2rem + 3vw, 3.4rem); font-weight: 800; line-height: 1.08; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.co-about .facts { margin-top: .85rem; }
-.co-about .facts > span:first-child { font-weight: 700; font-variant-numeric: tabular-nums; }
 .co-mine { display: inline-flex; align-items: center; gap: .35rem; }
 .co-do { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.25rem; }
 .co-next { margin-inline: .2rem .6rem; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; color: var(--dim); }
@@ -148,12 +145,7 @@
 .co-in .sect-title { margin: 0 0 1rem; }
 
 @media (max-width: 767px) {
-  .co-sheet { margin-top: -30vh; }
-  .co-head { flex-direction: column; align-items: center; gap: 1.3rem; text-align: center; }
-  .co-cover { width: 11.5rem; }
-  .co-cover-sq { width: 13.5rem; }
-  .co-about { width: 100%; }
-  .co-about .facts, .co-do { justify-content: center; }
+  .co-do { justify-content: center; }
   .co-next { display: none; }
   .co-read { margin-inline: auto; }
   .co-saga { padding: 1rem 1rem .7rem; }

@@ -42,6 +42,8 @@ function register() {
   const mark = ICONS.collection
   A.pages.register('all', { title: tr('Collections'), icon: mark, tab: settings.tab, bleed: true, configures: ID, render: listPage })
   A.pages.register('c', { title: tr('Collections'), icon: mark, menu: false, bleed: true, render: onePage })
+  // A collection that a folder makes has one page: this one.
+  A.groups?.registerPage('page', async id => { const c = (await all()).collections.find(v => v.folders?.includes(id)); return c ? to(c) : null })
   A.home.register('row', { title: tr('Collections'), place: 'middle', render: homeRow })
   A.details.registerSection('in', inWhich)
   A.search.registerSection('found', searchRow)

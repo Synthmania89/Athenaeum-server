@@ -275,7 +275,7 @@ public static class BrowseEndpoints
             var items = await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library)
                 .Where(i => wanted.Contains(i.Id) && libs.Contains(i.LibraryId)).For(adult).ToDictionaryAsync(i => i.Id, ct);
             var progress = recent.ToDictionary(p => p.ItemId);
-            ContinueDto C(int id) => new(Map.Card(items[id], progress.GetValueOrDefault(id)), items[id].Series!.Name, items[id].LibraryId, items[id].Series!.Library!.Kind) { Alone = items[id].Series!.ItemCount == 1 };
+            ContinueDto C(int id) => new(Map.Card(items[id], progress.GetValueOrDefault(id)), items[id].Series!.Name, items[id].LibraryId, items[id].Series!.Library!.Kind) { Alone = items[id].Series!.ItemCount == 1, SeriesCover = items[id].Series!.CoverKey };
 
             var rows = new List<object>();
             foreach (var lib in users.Libraries().Where(l => libs.Contains(l.Id)))

@@ -77,8 +77,11 @@ public partial class LibraryScanner
         await ShelveSagasAsync(db, lib, null, ct);
         await GroupsAsync(db, lib, plan, ct);
         await RefreshSeriesAsync(db, lib, ct);
+        Settled?.Invoke();
         return moved;
     }
+    /// <summary>The books of a library are on their shelves, and its collections are up to date.</summary>
+    public event Action? Settled;
 
     private sealed record Placed(int Id, int SeriesId, string Path, string GroupKey, string FolderPath, string? Saga, bool ByHand);
 
@@ -317,6 +320,7 @@ public partial class LibraryScanner
         ForgetPlan(libraryId);
         await ArrangeAsync(libraryId, null, null, ct);
         ByHand.Now = now;
+        Settled?.Invoke();
         return true;
     }
 }

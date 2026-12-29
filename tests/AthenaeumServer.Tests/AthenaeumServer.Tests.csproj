@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AthenaeumServer\AthenaeumServer.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Collections\Athenaeum.Collections.csproj" />
   </ItemGroup>
 
 </Project>

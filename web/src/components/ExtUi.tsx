@@ -9,6 +9,7 @@ import { cardWidth, ItemPoster, SeriesPoster } from './Cards'
 import { EpisodeRow } from './Episodes'
 import { Modal } from './Modal'
 import { Row } from './Row'
+import { ShelfParts } from './Shelf'
 
 // The interface lends its own covers, rows, episodes and windows to plugins (window.Athenaeum.ui). They are drawn as portals out of the page itself,
 // so that they have its links, its player and its theme.
@@ -114,6 +115,7 @@ bindUi({
     </Row>
   )),
   grid: (el, x) => mount(el, <Grid cards={x.cards} square={x.square} />),
+  shelf: (el, x) => mount(el, <ShelfParts parts={x.parts.map(p => ({ ...p, total: p.total ?? p.cards.length }))} kind={x.kind} rows={x.rows ?? 1} label={x.label} bare={x.bare} />),
   episodes: (el, x) => mount(el, <Episodes cards={x.cards} named={x.named} />),
   dialog,
   confirm: x => new Promise(done => {

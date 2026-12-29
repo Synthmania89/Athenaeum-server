@@ -530,3 +530,37 @@ public interface IShelfHost
     /// </summary>
     Task<IReadOnlyDictionary<int, int>> PlacesAsync(IReadOnlyCollection<int> items, CancellationToken ct);
 }
+
+/// <summary>
+/// A folder of a library that holds several series: a collection, or the folder of an author, an artist or a studio (server 3.0). <see cref="Id"/> stays the
+/// same from one scan to the next, and when the folder is given another role or another name in Athenaeum.
+/// </summary>
+/// <param name="Role">"collection", "author", "artist" or "studio".</param>
+public record HostGroup(int Id, int LibraryId, MediaKind Kind, string Role, string Name)
+{
+    /// <summary>The path of the folder inside its library, with "/". On the disk it is never renamed.</summary>
+    public string Folder { get; init; } = "";
+    /// <summary>The group it is in, if any.</summary>
+    public int? ParentId { get; init; }
+    public string? Summary { get; init; }
+    /// <summary>Pictures that an administrator chose for it: names for <c>img/{key}/{width}</c>.</summary>
+    public string? Cover { get; init; }
+    public string? Backdrop { get; init; }
+    /// <summary>18+: that of its library.</summary>
+    public bool Adult { get; init; }
+    /// <summary>All of the series in it, those of the groups inside it too. Not about what somebody may see.</summary>
+    public IReadOnlyList<int> Series { get; init; } = [];
+}
+
+/// <summary>
+/// The folders that hold series, for a plugin that shows them in its own way (server 3.0). The server has a page for each: without the plugin, nothing
+/// of them is lost.
+/// </summary>
+public interface IGroupHost
+{
+    Task<IReadOnlyList<HostGroup>> GroupsAsync(CancellationToken ct);
+    /// <summary>Another name or description, in Athenaeum only. Null: as it was. False: that group is gone.</summary>
+    Task<bool> EditAsync(int id, string? name, string? summary, CancellationToken ct);
+    /// <summary>After a scan, or when an administrator changed one. Do the work elsewhere: the server waits for this to return.</summary>
+    event Action? Changed;
+}

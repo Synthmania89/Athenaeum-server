@@ -35,8 +35,17 @@ public record Rules
     public int? To { get; init; }
 }
 
+/// <summary>
+/// A folder that makes this collection. Name: what the server called it the last time, to know that somebody gave it another name there. Those of one
+/// name in several libraries make one collection.
+/// </summary>
+public record FolderOf(int Id, int Library, string Folder, string Name);
+
 public record Collection(string Id, string Kind, string Name)
 {
+    public List<FolderOf> Folders { get; init; } = [];
+    /// <summary>One that a folder makes, and that an administrator does not want: kept, so that the next scan does not bring it back.</summary>
+    public bool Hidden { get; init; }
     public string? Text { get; init; }
     public int Owner { get; init; }
     /// <summary>Only its owner sees it.</summary>

@@ -22,6 +22,9 @@ public record Section(string Key, string Type, string? Kind, string? Title)
     public string? Cover { get; init; }
     public string? Text { get; init; }
     public IReadOnlyList<object> Cards { get; init; } = [];
+    /// <summary>The series itself as a cover, and those of its first volumes, which stand behind it.</summary>
+    public object? Card { get; init; }
+    public IReadOnlyList<string>? Hand { get; init; }
 }
 
 /// <summary>The cover of a collection: one picture, or up to four covers side by side.</summary>
@@ -53,7 +56,7 @@ public record Shelf(Collection Of, IReadOnlyList<Section> Sections)
 /// Lays a collection out for one person: finds what the rules ask for, leaves out what the account may not open, puts each saga in a section of its own
 /// and the other books together by kind. Nothing of it is saved: a book that comes tomorrow is in it tomorrow.
 /// </summary>
-public class Shelves(IShelfHost host, ILibraryHost library, Store store)
+public class Shelves(IShelfHost host, ILibraryHost library, Store store, Folders folders)
 {
     private const int RowMost = 40, SoloMost = 300, RowsMost = 12, Latest = 20;
     private static string Name(MediaKind k) => k.ToString().ToLowerInvariant();
@@ -75,6 +78,7 @@ public class Shelves(IShelfHost host, ILibraryHost library, Store store)
         var left = c.Left.ToHashSet();
         var series = c.Members.Where(m => m.Type == "series").Select(m => m.Id).ToList();
         var items = c.Members.Where(m => m.Type != "series").Select(m => m.Id).ToList();
+        series.AddRange(folders.Series(c).Where(id => !left.Contains($"s{id}")));
         if (c.Rules is { On: true } r)
         {
             var found = await host.FindAsync(Query(c.Listen, r), user, ct);
@@ -85,7 +89,7 @@ public class Shelves(IShelfHost host, ILibraryHost library, Store store)
         var whole = (await host.SeriesAsync(series.Distinct().ToList(), user, c.Listen ? Latest : 0, ct)).Where(s => c.Accepts(s.Kind)).ToList();
         var inside = whole.Select(s => s.Id).ToHashSet();
         var single = (await host.ItemsAsync(items.Distinct().ToList(), user, ct)).Where(i => c.Accepts(i.Kind) && (c.Listen || !inside.Contains(i.SeriesId)) && !left.Contains($"i{i.Id}")).ToList();
-        if (c.Rules is { On: true }) whole = whole.Where(s => s.Count != 1 || s.Items.Count == 0 || !left.Contains($"i{s.Items[0].Id}")).ToList();
+        if (c.Rules is { On: true } || c.Folders.Count > 0) whole = whole.Where(s => s.Count != 1 || s.Items.Count == 0 || !left.Contains($"i{s.Items[0].Id}")).ToList();
         return (whole, single);
     }
 
@@ -168,6 +172,7 @@ public class Shelves(IShelfHost host, ILibraryHost library, Store store)
     private static Section Saga(Group g) => Sum(new(g.Key, "saga", Name(g.Kind), g.Title), g.Items) with
     {
         Series = g.Series, Authors = g.Authors, Text = g.Of?.Summary is { } t ? t.Length > 400 ? t[..400] : t : null, Cover = g.Of?.Cover ?? g.Items[0].Cover, Cards = [.. g.Items.Take(RowMost).Select(i => i.Card)],
+        Card = g.Of?.Card, Hand = [.. g.Items.Take(3).Select(i => i.Cover).OfType<string>().Distinct()],
     };
     private static Section Sum(Section s, List<ShelfItem> items) => s with
     {
@@ -249,7 +254,9 @@ public class Shelves(IShelfHost host, ILibraryHost library, Store store)
                 : (items.FirstOrDefault(i => i.Id == id) ?? (await host.ItemsAsync([id], user, ct)).FirstOrDefault())?.Cover;
             if (key != null) return new(key);
         }
-        return new(Keys: [.. faces.OfType<string>().Distinct().Take(4)]);
+        // The one that was given to the folder in Athenaeum.
+        if (c.Folders.Select(f => folders.Group(f.Id)?.Cover).FirstOrDefault(k => k != null) is { } own) return new(own);
+        return new(Keys: [.. faces.OfType<string>().Distinct().Take(5)]);
     }
 
     private async Task<Face?> BannerAsync(Collection c, int user, List<ShelfSeries> series, List<ShelfItem> items, CancellationToken ct)
@@ -261,6 +268,7 @@ public class Shelves(IShelfHost host, ILibraryHost library, Store store)
             var of = p.From == "series" ? id : items.FirstOrDefault(i => i.Id == id)?.SeriesId ?? id;
             if ((series.FirstOrDefault(s => s.Id == of) ?? (await host.SeriesAsync([of], user, 0, ct)).FirstOrDefault()) is { } s && Wide(s) is { } key) return new(key, Tall: s.Poster);
         }
+        if (c.Folders.Select(f => folders.Group(f.Id)?.Backdrop).FirstOrDefault(k => k != null) is { } own) return new(own);
         // The best rated one that has a wide picture; those of books picked one by one as well.
         var best = series.Where(s => Wide(s) != null).MaxBy(s => s.Rating ?? 0);
         if (best == null && items.Select(i => i.SeriesId).Distinct().Except(series.Select(s => s.Id)).Take(40).ToList() is { Count: > 0 } more)

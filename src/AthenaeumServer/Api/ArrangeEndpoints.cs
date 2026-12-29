@@ -117,20 +117,10 @@ public static class ArrangeEndpoints
         });
 
         // ---------------- one collection, one series
-        admin.MapPut("/groups/{id:int}", async (int id, GroupEditInput input, AppDb db, CancellationToken ct) =>
-        {
-            if (await db.Groups.FindAsync([id], ct) is not { } g) return Results.NotFound();
-            var locks = ByHand.Locks(g.LockedFields);
-            if (input.AutoName) { locks.Remove("name"); g.Name = NameParser.CleanSeriesName(Path.GetFileName(g.Key)) is { Length: > 0 } name ? name : g.Name; }
-            else if (!string.IsNullOrWhiteSpace(input.Name) && input.Name.Trim() != g.Name) { g.Name = input.Name.Trim() is { Length: > 200 } l ? l[..200] : input.Name.Trim(); locks.Add("name"); }
-            if (input.Summary != null) { g.Summary = string.IsNullOrWhiteSpace(input.Summary) ? null : input.Summary.Trim(); locks.Add("summary"); }
-            g.SortName = NameParser.SortName(g.Name); g.LockedFields = string.Join(',', locks); g.UpdatedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync(ct);
-            return Results.NoContent();
-        });
+        admin.MapPut("/groups/{id:int}", async (int id, GroupEditInput input, Plugins.GroupHost groups, CancellationToken ct) => await groups.EditAsync(id, input.Name, input.Summary, input.AutoName, ct) ? Results.NoContent() : Results.NotFound());
         foreach (var which in new[] { "cover", "backdrop" })
         {
-            admin.MapPost($"/groups/{{id:int}}/{which}", async (int id, IFormFile file, AppDb db, Media.ImageService images, CancellationToken ct) =>
+            admin.MapPost($"/groups/{{id:int}}/{which}", async (int id, IFormFile file, AppDb db, Media.ImageService images, Plugins.GroupHost groups, CancellationToken ct) =>
             {
                 if (await db.Groups.FindAsync([id], ct) is not { } g) return Results.NotFound();
                 using var ms = new MemoryStream();
@@ -140,14 +130,16 @@ public static class ArrangeEndpoints
                 if (which == "cover") g.CoverKey = t.Key; else g.BackdropKey = t.Key;
                 g.LockedFields = string.Join(',', ByHand.Locks(g.LockedFields).Append(which).Distinct()); g.UpdatedAt = DateTime.UtcNow;
                 await db.SaveChangesAsync(ct);
+                groups.Tell();
                 return Results.Ok(new { key = t.Key });
             }).DisableAntiforgery();
-            admin.MapDelete($"/groups/{{id:int}}/{which}", async (int id, AppDb db, CancellationToken ct) =>
+            admin.MapDelete($"/groups/{{id:int}}/{which}", async (int id, AppDb db, Plugins.GroupHost groups, CancellationToken ct) =>
             {
                 if (await db.Groups.FindAsync([id], ct) is not { } g) return Results.NotFound();
                 if (which == "cover") g.CoverKey = null; else g.BackdropKey = null;
                 g.LockedFields = string.Join(',', ByHand.Locks(g.LockedFields).Where(l => l != which)); g.UpdatedAt = DateTime.UtcNow;
                 await db.SaveChangesAsync(ct);
+                groups.Tell();
                 return Results.NoContent();
             });
         }

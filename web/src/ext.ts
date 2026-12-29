@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { api, type ContinueEntry, type Episode, type ItemCard, type LibraryKind, type Me, type SeriesCard } from './api'
+import { api, type ContinueEntry, type Episode, type ItemCard, type LibraryKind, type Me, type SeriesCard, type ShelfPart } from './api'
 import { getLang, locale } from './i18n'
 import { savePref } from './userPrefs'
 
@@ -62,6 +62,8 @@ export interface UiBridge {
   row: (el: HTMLElement, x: { title?: string; note?: string; to?: string; cards: UiCard[]; inside?: boolean }) => () => void
   /** Covers that fill the width. */
   grid: (el: HTMLElement, x: { cards: UiCard[]; square?: boolean }) => () => void
+  /** The shelf of the libraries (server 3.0): one to three rows that go sideways together, in parts with their names. A series stands there with its first covers, `hand`, behind it. */
+  shelf: (el: HTMLElement, x: { parts: (Omit<ShelfPart, 'total'> & { total?: number })[]; kind: LibraryKind; rows?: number; label: string; bare?: boolean }) => () => void
   /** Episodes one under the other, of one show or of several. */
   episodes: (el: HTMLElement, x: { cards: { episode: Episode; show: Show }[]; named?: boolean }) => () => void
   dialog: (x: UiDialog) => { close: () => void }
@@ -95,6 +97,7 @@ const registry = {
   search: new Map<string, SearchSection>(),
   menus: new Map<string, Fn<DetailInfo, ExtAction[] | null | undefined>>(),
   home: new Map<string, HomeSection>(),
+  groups: new Map<string, Fn<number, string | null | undefined | Promise<string | null | undefined>>>(),
   library: new Map<string, Fn<{ id: number; kind: LibraryKind; name: string }, ExtAction[] | null | undefined>>(),
 }
 let hideBuiltInBadges = false
@@ -137,6 +140,9 @@ export const ext = {
   markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),
   menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
   library: (l: { id: number; kind: LibraryKind; name: string }) => collect(registry.library, l, 'library'),
+  /** The page a plugin has for a collection that a folder makes; null: that of the interface. */
+  groupPage: async (id: number) => { for (const [k, f] of registry.groups) { try { const to = await f(id); if (to) return to } catch (e) { console.warn(`[Athenaeum plugin] group ${k}`, e) } } return null },
+  groupPages: () => registry.groups.size,
   /** Under the names they have in the setting `home.sections`. */
   home: () => [...registry.home.entries()].map(([id, x]) => ({ id: `plugin:${id}`, ...x })),
 }
@@ -244,6 +250,8 @@ function makePublic(ns: string) {
     details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections), registerMenu: reg(registry.menus) },
     home: { register: reg(registry.home) },
     library: { registerActions: reg(registry.library) },
+    /** The page of a collection that a folder makes (IGroupHost), when the plugin has its own (server 3.0): the path for this number, or null. */
+    groups: { registerPage: reg(registry.groups) },
     shortcuts: {
       register: (id: string, list: Shortcut[]) => { registry.shortcuts.set(`${ns}:${id}`, list); return () => registry.shortcuts.delete(`${ns}:${id}`) },
       keyName,
@@ -273,7 +281,7 @@ export function installGlobal() {
   if (w.Athenaeum) return
   window.addEventListener('keydown', onKey, true)
   w.Athenaeum = {
-    version: '2.8',
+    version: '3.0',
     /** One namespace per plugin: `const A = Athenaeum.plugin('enhanced')`. */
     plugin: (ns: string) => ({ ...base, ...makePublic(ns) }),
   }

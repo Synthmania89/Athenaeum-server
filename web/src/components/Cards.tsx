@@ -153,9 +153,9 @@ export function ContinueCard({ c, context = 'continue' }: { c: ContinueEntry; co
   return (
     <Link to="/item/$id" params={{ id: String(c.item.id) }} className="card group block poster-wide">
       <div className="card-img resume poster-wide-img">
-        <div className="resume-wash" aria-hidden><i style={{ background: wash ? `url(${wash}) center / cover` : 'linear-gradient(120deg, var(--accent-dark), var(--bg2))' }} /></div>
+        <div className="resume-wash" aria-hidden><i style={{ background: wash ? `url(${wash}) center / cover` : c.seriesCover ? `url(${img(c.seriesCover, 200)}) center / cover` : 'linear-gradient(120deg, var(--accent-dark), var(--bg2))' }} /></div>
         <div className={`relative h-full shrink-0 overflow-hidden shadow-[0_10px_18px_-8px_rgba(0,0,0,.7)] ${sq ? 'aspect-square rounded-lg' : `aspect-[2/3] ${binding(false, c.kind)}`}`}>
-          <Img k={c.item.cover} hash={c.item.blurhash} width={400} title={c.item.title || c.seriesName} className="h-full w-full" />
+          <Img k={c.item.cover ?? (c.kind === 'podcast' ? c.seriesCover : null)} hash={c.item.blurhash} width={400} title={c.item.title || c.seriesName} className="h-full w-full" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col py-0.5 pe-1">
           <div className="resume-title line-clamp-2 text-[1.02rem] font-bold leading-snug">{name}</div>

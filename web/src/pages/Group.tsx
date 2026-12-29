@@ -14,6 +14,7 @@ import { PeopleRow, type Maker } from '../components/People'
 import { Cases, countBooks, ShelfParts, years } from '../components/Shelf'
 import { MakerDialog } from '../components/ShelfDialogs'
 import { Summary } from '../components/Summary'
+import { ext, useExt } from '../ext'
 import { useInLibrary } from '../here'
 import { locale, t, tn } from '../i18n'
 import { playItem, useNow } from '../player/Player'
@@ -30,9 +31,15 @@ export function GroupPage() {
   const qc = useQueryClient()
   useInLibrary(g?.libraryId)
   const who = g?.personId ?? null
+  // A plugin may have a richer page for the same collection: there is one page, and it is that one.
+  useExt()
+  const pages = ext.groupPages()
+  const other = useQuery({ queryKey: ['group-page', Number(id), pages], queryFn: () => ext.groupPage(Number(id)), enabled: pages > 0, gcTime: 0, retry: false })
+  const elsewhere = other.data ?? null
+  useEffect(() => { if (elsewhere) void navigate({ to: elsewhere, replace: true }) }, [elsewhere])
   useEffect(() => { if (who != null) void navigate({ to: '/person/$id', params: { id: String(who) }, replace: true }) }, [who, navigate])
   if (error) return <div className="pt-28 text-center text-dim"><Owl pose="oops" size={260} className="mb-4" />{t('Page introuvable.')}</div>
-  if (!g || who != null) return <div className="pt-24"><Spinner /></div>
+  if (!g || who != null || elsewhere || (pages > 0 && other.isLoading)) return <div className="pt-24"><Spinner /></div>
 
   const audio = isSquare(g.kind)
   // Where they are is said at the top of the page.

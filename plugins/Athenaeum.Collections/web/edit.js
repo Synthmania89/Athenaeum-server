@@ -116,8 +116,11 @@ function openEdit(id, tab = 'about') {
         toggle(tr('Sur la page d\'accueil'), e.home, v => { e.home = v; void save({ home: v }) }),
         known?.adult && toggle(tr('Réservée aux comptes 18+'), e.adult, v => { e.adult = v; void save({ adult: v }) }, tr('Sans cela, chacun la voit sans les contenus auxquels il n\'a pas droit.')),
         known?.share && toggle(tr('Pour moi seul'), e.personal, v => { e.personal = v; void save({ personal: v }) }, tr('Les autres ne la voient pas.')),
-        h('div.co-foot', button(tr('Supprimer la collection'), 'trash-2', async () => {
-          if (!await A.ui.confirm({ title: tr('Supprimer la collection'), text: tr('« {name} » disparaît. Les livres et les épisodes restent dans leurs bibliothèques.', { name: x.card.name }), yes: tr('Supprimer'), danger: true })) return
+        e.folders.length > 0 && h('p.co-dim.co-from', icon('folder'), tr('Faite d\'après un dossier : {folder}. Ses séries y entrent et en sortent toutes seules.', { folder: e.folders.map(f => f.folder).join(', ') })),
+        h('div.co-foot', button(tr(e.folders.length ? 'Ne plus en faire une collection' : 'Supprimer la collection'), 'trash-2', async () => {
+          if (!await A.ui.confirm(e.folders.length
+            ? { title: tr('Ne plus en faire une collection'), text: tr('« {name} » n\'est plus parmi les collections. Rien n\'est supprimé, et la page des collections permet de la remettre.', { name: x.card.name }), yes: tr('Ranger'), danger: true }
+            : { title: tr('Supprimer la collection'), text: tr('« {name} » disparaît. Les livres et les épisodes restent dans leurs bibliothèques.', { name: x.card.name }), yes: tr('Supprimer'), danger: true })) return
           if (await doing(async () => { await A.api.del(`${API}/${id}`); return true })) { late.length = 0; dirty = false; close(); changed(); A.navigate('/p/collections/all') }
         }, 'btn-danger')))))
   }
@@ -126,7 +129,7 @@ function openEdit(id, tab = 'about') {
   function inside(el) {
     const e = x.edit, input = h('input.input', { type: 'search', placeholder: tr('Un titre, une saga, un auteur…'), 'aria-label': tr('Chercher dans les bibliothèques') })
     const found = h('div.co-list'), here = h('div.co-list')
-    const has = () => new Set([...e2().members.hand, ...e2().members.found].map(m => `${m.type}${m.id}`))
+    const has = () => new Set([...e2().members.hand, ...e2().members.found, ...e2().members.folders].map(m => `${m.type}${m.id}`))
     const e2 = () => x.edit
     const line = (m, act, more) => h('div.co-line', { 'data-key': `${m.type}:${m.id}` }, thumb(m.cover, m.kind), h('span.co-grow', h('b', m.title), h('small', [m.authors?.split(',')[0], m.year, m.count > 1 ? many(m.count, m.kind === 'podcast' ? '{n} épisode' : '{n} tome', m.kind === 'podcast' ? '{n} épisodes' : '{n} tomes') : null, m.where].filter(Boolean).join(' · '))), more, act)
     const act = (i, name, run, more = {}) => h('button.btn.btn-icon.co-act', { type: 'button', title: name, 'aria-label': name, onclick: run, ...more }, icon(i))
@@ -168,7 +171,8 @@ function openEdit(id, tab = 'about') {
       })
       here.replaceChildren(...rows,
         ...(m.found.length ? [h('div.co-listhead', h('span', icon('sparkles'), tr('Entrés tout seuls'), h('small', num(m.found.length)))), ...m.found.map(v => line(v, act('x', tr('Laisser dehors'), async () => { await contents({ remove: [{ type: v.type, id: v.id }] }); mine() })))] : []),
-        ...(rows.length + m.found.length ? [] : [h('p.co-dim.co-pad', tr('Rien pour l\'instant.'))]))
+        ...(m.folders.length ? [h('div.co-listhead', h('span', icon('folder'), tr('Venus de son dossier'), h('small', num(m.folders.length)))), ...m.folders.map(v => line(v, act('x', tr('Laisser dehors'), async () => { await contents({ remove: [{ type: v.type, id: v.id }] }); mine() })))] : []),
+        ...(rows.length + m.found.length + m.folders.length ? [] : [h('p.co-dim.co-pad', tr('Rien pour l\'instant.'))]))
     }
     el.replaceChildren(h('div.co-cols',
       h('div', h('h3', tr('Ajouter')), h('div.find', icon('search'), input), found),
