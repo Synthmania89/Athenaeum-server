@@ -99,7 +99,7 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 | | |
 |---|---|
 | **Read and listen** | [Books and comics](#read), [manga, manhwa and manhua](#manga-manhwa-and-manhua), [audiobooks](#listen), [podcasts](#podcasts), [both at the same time](#read-and-listen-at-the-same-time), [without a connection](#without-a-connection), [in your favourite reader](#in-your-favourite-reader) |
-| **Find and arrange** | [Search and filters](#find), [the page of a book](#every-book-has-its-page), [trilogies and sagas](#every-trilogy-in-its-place), [collections](#collections-whatever-belongs-together), [covers](#the-cover-you-want-from-where-you-want), [banners](#a-banner-for-everything) |
+| **Find and arrange** | [Search and filters](#find), [shelves by author, series or collection](#shelves-by-author-series-or-collection), [folders that are understood](#your-folders-say-what-belongs-together), [wrong entries put right](#when-an-entry-is-wrong), [the page of a book](#every-book-has-its-page), [trilogies and sagas](#every-trilogy-in-its-place), [collections](#collections-whatever-belongs-together), [covers](#the-cover-you-want-from-where-you-want), [banners](#a-banner-for-everything) |
 | **Together** | [An account for each person](#share), [quick sign-in](#quick-sign-in-no-password-to-type), [who is here](#who-is-here), [a bell for what is new](#a-bell-for-what-is-new), [accounts that are looked after](#accounts-that-are-looked-after) |
 | **Yours** | [Nine languages](#in-your-language), [98 themes, fonts and badges](#make-it-yours), [plugins](#plugins) |
 
@@ -143,12 +143,13 @@ Three ways of drawing, three ways of reading. **Athenaeum tells them apart, and 
 <img src="docs/images/player.webp" alt="An audiobook playing, with its visualizer">
 
 - **Audiobooks** in M4B, MP3, M4A, FLAC, OGG and OPUS, one file or a folder of them.
-- Chapters, speed, 30 second jumps, a volume that goes up to 150 %, and a player that stays while you look around.
+- Chapters, speed, 30 second jumps, a volume that goes up to 150 %, and a player that stays while you look around. On a phone, the arrow opens it: every
+  chapter is there, one tap away.
 - A **visualizer** that moves with the voice, in the colours of your theme.
 
 ### Podcasts
 
-<img src="docs/images/podcast.webp" alt="The page of a podcast: its host and guests, then its episodes in a list, each with its picture, date, rating, summary and guests">
+<img src="docs/images/podcast.webp" alt="The page of a podcast: the episode that is playing at the top, with what comes next, then the episodes in a list, and the hosts and guests on the side">
 
 Podcasts are at home here, with a type of library of their own, not squeezed in among the audiobooks.
 
@@ -164,11 +165,16 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
   guest or subject, and thousands of episodes come as you go down.
 - **A page for each episode**, with its own title, notes, date and picture, and **its guests**. They come from the feed of the show, then from
   Apple Podcasts and Podcast Index. **When a feed has no pictures**, they are found on the site of the show, or on its YouTube channel. Shows are recognized through these, Taddy, Listen Notes, fyyd, or the address of their RSS feed.
+- **You see which one is playing**: it stands out in the list, and is at the top of the page with its time and what comes next.
+- **The next episode begins by itself, or not**: *Continue* or *Stop*, in the player. Its menu has all the episodes of the show. One that you had begun asks whether to
+  resume it or to start over.
 - **The last episode in the carousel**: what is new on the home page is the episode itself, and not only the show.
 - **The same player as audiobooks**: chapters, speed, sleep timer, your place in every episode, the visualizer, and the lock
   screen of your phone.
 - With Enhanced, **skip the first seconds** of every episode, where the jingle and the ads live, and put bookmarks on the
   good parts.
+
+<img src="docs/images/podcast-episodes.webp" alt="The menu of the episodes, open over the player: continue or stop after this one, and each episode with its date and what is left of it">
 
 <table><tr>
 <td width="73%"><img src="docs/images/episode.webp" alt="The page of one episode, with its picture, its notes, its host and its two guests"><br><sub>One episode has its own page</sub></td>
@@ -207,7 +213,7 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 
 ### Find
 
-<img src="docs/images/library.webp" alt="A library of books, with badges on the covers">
+<img src="docs/images/library.webp" alt="A library of books as a grid, with badges on the covers">
 
 - **46 sources of covers, summaries and banners.** The open ones that people write together come first: Open Library, Wikidata,
   AudioSilo, BookBrainz, Inventaire, MusicBrainz, LibriVox, Project Gutenberg. Then Google Books, Hardcover, ComicVine, Metron,
@@ -220,6 +226,49 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 - **What was found stays with your books.** Information, numbers and chosen pictures are written in your folders, next to each book. Add them to another
   server, and everything is there at once. [How it works](docs/folders.md#what-athenaeum-writes-there)
 - Search that forgives accents and word order, and finds people too.
+
+### Shelves, by author, series or collection
+
+<img src="docs/images/shelves.webp" alt="A library of books by author: the portrait of E. Nesbit, then her trilogy, her series and her books on their own, and two other authors below">
+
+A library is not only a grid of covers. **Each author has a shelf, with their face**: trilogies, sagas, series and the books that stand alone, each in its part. Comics and manga
+come by series, or by artist, studio or collection.
+
+- **It moves the way you do**: arrows, wheel, finger or keyboard. The page behind takes the colours of what you look at, out of focus.
+- **A series shows its volumes** behind the first one. **A book on its own opens at once**, with no page in between.
+- **Everybody chooses their own way** to look at a library, the grid included.
+- **Administrators set each library**: what comes first, one to three rows, which parts, in which order. An author can have shelves of their own. The preview shows it before it
+  is kept.
+
+<table><tr>
+<td width="77%"><img src="docs/images/presentation.webp" alt="The window Layout: how the library opens, the rows on each shelf, and the parts to drag into order"><br><sub>How a library is shown, one choice at a time</sub></td>
+<td width="23%"><img src="docs/images/shelves-phone.webp" alt="The same shelves on a phone"><br><sub>And on a phone</sub></td>
+</tr></table>
+
+### Your folders say what belongs together
+
+<img src="docs/images/folders.webp" alt="The folders of a library of comics: the floors on one side, and on the other a collection with its three series, and the series that stand alone">
+
+**An author, then a trilogy, then its books. A collection, then its series, then their volumes.** You have probably arranged them like this already, and Athenaeum understands it:
+
+- **Two folders above a book** make an author or a collection, and a series. **One** makes a series. **None**, and it is a book on its own.
+- **The books have a word too**: a folder that is not named after the author of its books is not taken for an author.
+- **Arranged differently?** Drag what each floor means, *Author*, *Collection*, *Studio*, *Series*, and look at the result before you apply it. One folder can be an exception.
+- **You can always go back.** Your files never move, and nobody loses their page.
+
+[How to name and arrange your files](docs/folders.md#what-the-folders-mean).
+
+### When an entry is wrong
+
+<table><tr>
+<td width="62%"><img src="docs/images/compare.webp" alt="An entry and what a source says, field by field: summary, genres, tags, publisher and ISBN"><br><sub>What you have, and what the source says: take what you want</sub></td>
+<td width="38%"><img src="docs/images/remove-person.webp" alt="The window Remove Alexandre Dumas: this page only, or this page and its three books"><br><sub>Somebody who does not belong there</sub></td>
+</tr></table>
+
+- **Compare before you take**, field by field. What you wrote by hand stays, unless you say otherwise.
+- **An × on a face** takes a person out of a book, of a series, or of the series and all of its books at once. It says how many first.
+- **Forget only what is wrong**: the summary, the covers, the saga. Or everything, and start afresh.
+- **A page for the whole library**: what no source knew, what looks wrong, what has no author or no cover, with the tools to correct many at once.
 
 ### Every book has its page
 
@@ -245,20 +294,24 @@ The kind of page that films have, for books and audiobooks:
 - **The sources know most sagas.** For the others, choose one in the list, or type a new name.
 - **A saga has its page, wherever its files are.** Eight books in eight folders stand together on it, in their order. On paper and read aloud,
   each has its own.
+- **Series, saga or trilogy?** Its name says it, and you can change it. Its books come first on its page, then its story and what people think of it.
 - **Make one yourself**: tick the books in the order they are read, name it, and they are numbered. A folder with three trilogies? One after the other.
 - The end of a volume leads to the next, even when it is in another folder.
 - **What you change is yours.** No scan and no source touches it again, even when you rename or move the file.
+
+<img src="docs/images/series.webp" alt="The page of the Extraordinary Voyages: the picture of its first volume, its five books in their order, on a background of stained glass">
 
 <img src="docs/images/saga.webp" alt="The Saga window: six books of one author are ticked, each with its place in the saga, and a seventh is not">
 
 ### Collections: whatever belongs together
 
-<img src="docs/images/collection.webp" alt="The page of a collection: its banner and cover, its years from 1851 to 2026, a line with a bar for each year, then a section for each saga">
+<img src="docs/images/collection.webp" alt="The page of a collection: a large card with its covers and its years from 1851 to 2026, its sagas on a shelf, a line with a bar for each year, then a section for each saga">
 
 A universe, an author, a decade. With the [Collections](plugins/Athenaeum.Collections) plugin, **books, audiobooks, comics and manga from any library stand on one page**:
 
 - **Each saga has its own section**, and the books that stand alone have theirs, by kind.
 - **From the first year to the last**: the years follow what comes in. Click a year on the line, or see everything *by year*.
+- **A folder can be one.** *Lantern Bay Collection*, with its three series inside, has its page here by itself, and follows the folder.
 - **It can fill itself.** Give it words, authors, genres or years: what is added to the libraries later comes in alone.
 - **⋮ › Add to a collection**, on the page of any book, saga or podcast. Its cover and its banner come from one of its titles, or from you.
 - **Podcasts have collections of their own**, made for listening: the last episodes of all the shows first.
@@ -552,7 +605,7 @@ closes the owl, never the server; she comes back from the Start menu.
 
 At the first start, the app looks for your server on the network, or asks for its address. It then adds what a browser
 cannot do: listening with the screen off, buttons on the lock screen and the headset, media keys, an icon next to the clock,
-true full screen, and on Android, books kept on the phone.
+true full screen, and on Android, books kept on the phone. On a computer, two buttons, `Alt` and the arrows, or the side buttons of the mouse go back and forward.
 
 On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
 
@@ -573,7 +626,7 @@ flowchart LR
   S --> O["KOReader, Mihon,<br>OPDS readers"]
 ```
 
-1. **It scans.** The names of your folders and files, and the information inside them, become series, volumes and chapters.
+1. **It scans.** The names of your folders and files, and the information inside them, become authors, collections, series, volumes and chapters.
    New files are noticed by themselves. Your files are never moved, renamed or changed.
 2. **It completes.** Covers, summaries, genres and banners come from the sources that you choose, and are kept on your
    machine.
@@ -585,14 +638,19 @@ flowchart LR
 
 ### 1. Arrange your files
 
-One folder for each kind, and in it **one folder for each series, show or author**. A number in the name gives the order.
+One folder for each kind, and in it **one folder for each series, show or author**. An author or a collection can hold several series. A number in the name
+gives the order.
 
 ```text
 Comics/
-└── Clockwork Harbour/                                the series
-    ├── cover.jpg                                     its cover, if you have one
-    ├── Clockwork Harbour T01 - The Fog.cbz           volume 1, "The Fog"
-    └── Clockwork Harbour T02 - The Brass Key.cbz     volume 2, "The Brass Key"
+├── Clockwork Harbour/                                a series
+│   ├── cover.jpg                                     its cover, if you have one
+│   ├── Clockwork Harbour T01 - The Fog.cbz           volume 1, "The Fog"
+│   └── Clockwork Harbour T02 - The Brass Key.cbz     volume 2, "The Brass Key"
+└── Lantern Bay Collection/                           a collection
+    ├── Lantern Bay/                                  a series of the collection
+    │   └── Lantern Bay T01.cbz
+    └── The Keeper's Dog.cbz                          a comic on its own, in the collection
 
 Manga/
 └── Moon Baker/
@@ -601,7 +659,7 @@ Manga/
 
 Books/
 ├── Jane Austen/                                      an author
-│   └── Emma.epub                                     a book
+│   └── Emma.epub                                     a book on its own
 └── Jules Verne/
     └── Captain Nemo/                                 a series
         └── 01 - Twenty Thousand Leagues.epub         volume 1
@@ -629,6 +687,14 @@ will go.
 
 The assistant asks for them at the first start. Later: **Administration › Libraries › Add**. Choose a type, a name, and one or
 more folders. Make as many as you like, they all appear in the menu.
+
+<img align="right" width="380" src="docs/images/scan.webp" alt="A scan of all the libraries: Comics is being read, 412 of 960, one library of five is done">
+
+The dashboard shows which one is being read, how far it is, and which ones wait.
+
+**What your folders mean** is under **Libraries › Folders**, with a preview, and **how a library is shown** under **Libraries › Layout**.
+
+<br clear="right">
 
 ### 3. Choose where covers come from
 

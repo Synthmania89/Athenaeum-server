@@ -4,7 +4,7 @@
 
 A universe, an author, a decade, the books of a rainy week: a collection puts together what belongs together, **whatever its library**.
 
-<img src="../../docs/images/collection.webp" alt="The page of a collection: its banner and cover, its years from 1851 to 2026, a line with a bar for each year, then a section for each saga">
+<img src="../../docs/images/collection.webp" alt="The page of a collection: a large card with its covers and its years from 1851 to 2026, its sagas on a shelf, a line with a bar for each year, then a section for each saga">
 
 **Books, audiobooks, comics and manga together**
 
@@ -27,7 +27,9 @@ Take those of any title in the collection, or send, drop or paste your own. If y
 
 **A folder can be one**
 
-*Comics / Lantern Collection / Blue Lantern*: when Athenaeum takes a folder for a collection, its page is here by itself, with the series of that folder. A series that
+<img src="../../docs/images/collection-folder.webp" alt="Lantern Bay Collection, made from a folder: its three series and a comic on its own">
+
+*Comics / Lantern Bay Collection / Fog Signals*: when Athenaeum takes a folder for a collection, its page is here by itself, with the series of that folder. A series that
 arrives in the folder comes in, one that leaves it goes out. You can still add books of other libraries, write a text and choose the pictures. If you do not want it,
 *Edit › About › No longer make it a collection* takes it away, and the page of the collections can bring it back. [What the folders mean](../../docs/folders.md).
 

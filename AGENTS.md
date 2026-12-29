@@ -12,6 +12,7 @@ before you change anything. People: [docs/maintaining.md](docs/maintaining.md) i
 | `web` | the interface: React 19, TypeScript, Vite, Tailwind 4. `src/ext.ts` is the API of plugins in the browser |
 | `plugins/*` | our plugins: C#, and plain JavaScript in `web/` inside each. `templates/BlankPlugin` is the one to start from |
 | `apps/android`, `apps/desktop` | Kotlin; Rust with Tauri |
+| `tests/AthenaeumServer.Tests` | a real server on small books made on the spot: folders, sagas, collections, corrections, rights |
 | `deploy` | installers, `publish.cs`, tools |
 | `docs` | guides. `plugins.md` for plugins, `server.md` for the rest |
 
@@ -20,6 +21,7 @@ before you change anything. People: [docs/maintaining.md](docs/maintaining.md) i
 ```sh
 cd web && npm ci && npx tsc --noEmit -p . && npm run build && cd ..
 dotnet build src/AthenaeumServer -c Release
+dotnet test tests/AthenaeumServer.Tests                                                  # half a minute. After each change to the server
 dotnet run --project src/AthenaeumServer -- --config /somewhere/apart/athenaeum.json     # never without --config
 dotnet build plugins/Athenaeum.Requests -c Release
 node deploy/tools/i18n/collect.mjs                                                       # texts without an English one

@@ -1,5 +1,54 @@
 # Changes
 
+## 3.0.1
+
+A new way to look at a library, and a server that understands folders: authors, collections, series, and books on their own.
+
+**New, in the libraries**
+- **Shelves**: books and audiobooks by author, with their face, comics and manga by series. Trilogies, sagas, series and the books that stand alone each have their
+  part. Also by artist, studio or collection, and the grid is still there. Everybody chooses their own way.
+- **Layout**, for administrators: how each library opens, one to three rows, which parts, in which order, by drag and drop and with a preview. An author, a
+  studio or a collection can have shelves of their own.
+- **A book on its own opens at once**, with no page in between.
+- The page of a series, a saga or a trilogy begins with its books. An administrator can change its type.
+- The background of a library takes the colours of what you look at. It can be turned off.
+- A library of manga can be one of manga, manhwa or hentai, the last one only for accounts that may see 18+ content.
+
+**New, with your folders**
+- **Two folders above a book make an author or a collection, and a series. One makes a series. None, a book on its own.** Your library is arranged like this at the
+  first start, and nobody loses a place, a favourite or a correction. No file moves.
+- **Libraries › Folders** says what each floor means, one library at a time: drag a role, look at the result, apply it. One folder can be an exception. *Go back*
+  undoes it, and *As before version 3* keeps the old way.
+- The sagas that the server finds, those of your folders and those that you make are now the same ones. Two pages of one saga can be joined, and parted again.
+
+**New, to put an entry right**
+- **Identify and compare**: what a source says next to what you have, field by field.
+- **Take a person out**, or put another one in their place, on a book, a series and all of its books, or a collection. The number of books is shown first.
+- **Reset** only some fields, or everything.
+- **Libraries › Entries**: what no source knew, what looks wrong, what has no author or no cover, with tools for many at once.
+
+**New, for podcasts and audiobooks**
+- The episode that is playing stands out in the list, and is at the top of the page of its show.
+- **The next episode begins by itself, or not**, as you choose in the player. Its new menu has every episode, and asks whether to resume or to start over.
+- **On a phone, the open player shows the chapters**, with buttons for the one before and the one after.
+
+**New, elsewhere**
+- **Collections 1.1**: a folder that is a collection has its page there by itself. The page opens on a large card with its covers, its sagas right below.
+- **The Windows and Linux apps can go back and forward**: two buttons at the top, `Alt` and the arrows, or the side buttons of the mouse. The app does not need an update.
+- The dashboard shows which library is being scanned, how far it is, and which ones wait.
+- What is kept next to your books now has the type and the studios of a series, and the name, the text and the pictures of a collection.
+- For plugins: the folders that hold several series, `A.ui.shelf`, and the page of a collection. [The guide](docs/plugins.md#in-the-server).
+
+**Fixed**
+- On a phone, the open player showed two waveforms.
+- A person taken out of a book could come back for a while, and names were slow to appear when a source did not answer.
+- Windows keep the keyboard inside them, close one at a time with `Esc`, and say their name to screen readers.
+- With Seasons, the snow left an error behind when it stopped on a slow computer.
+
+**Good to know**
+- The first start after the update reads the folders of each library again. It takes from a few seconds to a few minutes.
+- Update the **Collections** plugin too, in *Administration › Plugins*. The old one works, but does not know the folders.
+
 ## 2.8.3
 
 A small update for the readers: look at a page as closely as you like, and move it around.

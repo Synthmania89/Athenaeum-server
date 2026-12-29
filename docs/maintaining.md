@@ -66,6 +66,7 @@ flowchart LR
 | `plugins` | our plugins, a folder for each | C#, JavaScript |
 | `templates/BlankPlugin` | the plugin to start from | C#, JavaScript |
 | `apps/android`, `apps/desktop` | the Android app; the Windows and Linux app | Kotlin; Rust |
+| `tests/AthenaeumServer.Tests` | checks that start a real server with small books, and look at what it makes of them | C# |
 | `deploy` | how installers are made, and the tools of this guide | scripts |
 | `docs`, `README.md` | the guides and the project's page | text |
 | `artwork` | pictures given by people, and the logo maker | pictures |
@@ -158,7 +159,8 @@ open the folder, **Add file › Upload files**.
 
 1. **Get what is new.** GitHub Desktop: **Fetch origin**, then **Pull origin**. Or `git pull`.
 2. **Change** the files.
-3. **Try**, as in the chapter before. A plugin: build it and install its zip on a server that is not the one of the family.
+3. **Try**, as in the chapter before. `dotnet test tests/AthenaeumServer.Tests` checks folders, sagas, corrections and rights in half a minute; GitHub does it again
+   by itself. A plugin: build it and install its zip on a server that is not the one of the family.
 4. **Commit.** In GitHub Desktop, look at each file on the left: red is what goes away, green is what comes. Nothing there surprises you? Write one line,
    *Commit to main*.
 5. **Push origin.**
@@ -760,6 +762,7 @@ git push
 
 # Try the server
 dotnet run --project src/AthenaeumServer -- --config C:\Athenaeum-try\athenaeum.json
+dotnet test tests/AthenaeumServer.Tests
 
 # Publish
 dotnet run --file deploy/publish.cs version 2.8.4

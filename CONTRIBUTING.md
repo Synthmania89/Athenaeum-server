@@ -25,6 +25,7 @@ For the interface alone: `cd web && npm run dev` (it passes `/api` and `/img` to
 - Anything that lists or serves books goes through the rights of the account: `UserService.CanOpen`, and `.For(adult)` on
   queries of series and items.
 - Never delete or modify a file of a library.
+- `dotnet test tests/AthenaeumServer.Tests` starts a real server with small books and looks at what it makes of them. It must pass.
 
 **A better translation, or a new language**
 

@@ -2,7 +2,7 @@
 name: Build
 on:
   push:
-    branches: [main]
+    branches: [main, 'v[0-9]*']
   pull_request:
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
       - run: npm ci && npx tsc --noEmit -p . && npm run build
         working-directory: web
       - run: dotnet build src/AthenaeumServer -c Release
+      - run: dotnet test tests/AthenaeumServer.Tests
       - run: deploy/build-plugins.sh
       - name: The blank plugin
         run: |

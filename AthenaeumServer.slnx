@@ -3,7 +3,11 @@
     <Project Path="src/Athenaeum.Plugins/Athenaeum.Plugins.csproj" />
     <Project Path="src/AthenaeumServer/AthenaeumServer.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AthenaeumServer.Tests/AthenaeumServer.Tests.csproj" />
+  </Folder>
   <Folder Name="/plugins/">
+    <Project Path="plugins/Athenaeum.Collections/Athenaeum.Collections.csproj" />
     <Project Path="plugins/Athenaeum.Enhanced/Athenaeum.Enhanced.csproj" />
   </Folder>
 </Solution>
