@@ -9,7 +9,6 @@ import { useCardSize } from '../cardSize'
 import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtMenu, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
-import { EpisodeList } from '../components/Episodes'
 import { Path } from '../components/Path'
 import { PersonOut, scopesOf } from '../components/Corrections'
 import { PeopleRow, peopleRows, type Maker } from '../components/People'
@@ -27,8 +26,9 @@ import { Img } from '../components/Img'
 import { Owl } from '../components/Logo'
 import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
-import { playItem, usePlayer } from '../player/Player'
+import { playItem, useNow } from '../player/Player'
 import { FeedButton, FeedSection } from '../podcasts/Podcasts'
+import { ShowBody } from '../podcasts/Show'
 import { locale, t } from '../i18n'
 import { KeepSeries } from './Kept'
 
@@ -41,7 +41,7 @@ export function SeriesPage() {
   const me = useMe()
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const player = usePlayer()
+  const player = useNow()
   const together = useReadAndListen()
   const { data: s, isLoading, error } = useQuery({ queryKey: ['series', Number(id)], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
   // Its books are on the page of their saga now, or back in their folder.
@@ -83,6 +83,30 @@ export function SeriesPage() {
     void qc.invalidateQueries({ queryKey: ['series', s.id] }); void qc.invalidateQueries({ queryKey: ['home'] })
   }
 
+  /** What it is about, what people think of it, who made it. `top`: at the top of its own tab. */
+  const pageAbout = (top?: boolean) => (
+        <div className={`grid ${top ? '' : 'mt-10'} grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]`}>
+          <div>
+            {s.genres && <div className="mb-5 flex flex-wrap gap-2">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
+            {s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
+            {/* What people think of it, then who made it, then the rest. */}
+            <ExtSections detail={detail} />
+            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} onOut={me.isAdmin ? setOut : undefined} />
+            {/* A single book: link it from here. In a series each book has its own page for it. */}
+            {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
+            {s.items.length === 1 && s.kind !== 'podcast' && <>
+              <SagaSection about={about} itemId={s.items[0].id} />
+              <SameSection about={about} linked={(s.companions[s.items[0].id] ?? []).map(c => c.card.id)} />
+              <EditionsSection itemId={s.items[0].id} workId={about?.workId} />
+            </>}
+          </div>
+          <Details detail={detail} rows={[
+            ...peopleRows(about?.people, makers),
+            [t('Studio'), s.studios], [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
+          ]} links={s.links} foot={<CreditsButton about={about} />} />
+        </div>
+  )
+
   return (
     <div className="pb-12">
       <Backdrop backdrop={s.backdrop} banner={s.banner} poster={s.poster} cover={s.cover} />
@@ -115,7 +139,7 @@ export function SeriesPage() {
               )}
               {cont && audio && paired.length > 0 ? (
                 <button className="btn btn-ghost" onClick={() => open(cont)}><Headphones size={18} />{t('Audio seulement')}</button>
-              ) : cont && (
+              ) : cont && s.kind !== 'podcast' && (
                 <button className="btn btn-primary" onClick={() => open(cont)}>
                   {audio ? <Headphones size={18} /> : cont.format === 'epub' ? <BookOpen size={18} /> : <Play size={18} />}
                   {started ? t('Reprendre') : audio ? t('Écouter') : t('Lire')}
@@ -146,31 +170,13 @@ export function SeriesPage() {
 
         {s.kind !== 'podcast' && <Volumes key={s.id} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} main={main} specials={specials} s={s} at={started && !finishedAll ? cont?.id : undefined} />}
 
-        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div>
-            {s.genres && <div className="mb-5 flex flex-wrap gap-2">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
-            {s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
-            {/* What people think of it, then who made it, then the rest. */}
-            {s.kind !== 'podcast' && <ExtSections detail={detail} />}
-            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} onOut={me.isAdmin ? setOut : undefined} />
-            {/* A single book: link it from here. In a series each book has its own page for it. */}
-            {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
-            {s.items.length === 1 && s.kind !== 'podcast' && <>
-              <SagaSection about={about} itemId={s.items[0].id} />
-              <SameSection about={about} linked={(s.companions[s.items[0].id] ?? []).map(c => c.card.id)} />
-              <EditionsSection itemId={s.items[0].id} workId={about?.workId} />
-            </>}
-          </div>
-          <Details detail={detail} rows={[
-            ...peopleRows(about?.people, makers),
-            [t('Studio'), s.studios], [t('Éditeur'), s.publisher], [t('Langue'), languageName(s.language)], [t('Étiquettes'), s.tags],
-          ]} links={s.links} foot={<CreditsButton about={about} />} />
-        </div>
-
-        {s.kind === 'podcast' && s.items.length > 0 && <EpisodeList key={s.id} s={s} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} onPlay={open} />}
-        {s.kind === 'podcast' && <FeedSection seriesId={s.id} name={s.name} />}
-        {s.items.length > 1 && (s.kind === 'book' || s.kind === 'audiobook') && s.providerIds !== '{}' && <VolumesSection seriesId={s.id} />}
-        {s.kind === 'podcast' && <ExtSections detail={detail} />}
+        {s.kind === 'podcast' ? <div className="mt-10"><ShowBody s={s} onPlay={open} about={<>{pageAbout(true)}<FeedSection seriesId={s.id} name={s.name} /></>} aside={(s.summary || (about?.people.length ?? 0) > 0) && <>
+          {s.summary && <div><h2 className="sect-title mb-3">{t('À propos')}</h2><Summary key={s.id} text={s.summary} short /></div>}
+          <PeopleRow people={about?.people} names={makers} />
+        </>} /></div> : <>
+          {pageAbout()}
+          {s.items.length > 1 && (s.kind === 'book' || s.kind === 'audiobook') && s.providerIds !== '{}' && <VolumesSection seriesId={s.id} />}
+        </>}
       </div>
     </div>
   )

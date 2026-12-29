@@ -7,7 +7,7 @@ import { useMe } from '../auth'
 import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
-import { playItem, usePlayer } from '../player/Player'
+import { playItem, useNow } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtMenu, ExtSections } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
@@ -34,7 +34,7 @@ export function ItemPage() {
   const me = useMe()
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const player = usePlayer()
+  const player = useNow()
   const together = useReadAndListen()
   const { data: d, isLoading } = useQuery({ queryKey: ['item', Number(id)], queryFn: () => freshItem(Number(id)) })
   const [people, setPeople] = useState(false)

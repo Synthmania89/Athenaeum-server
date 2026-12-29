@@ -159,13 +159,21 @@ public static class BrowseEndpoints
         });
 
         // The episodes of a show with what they are about and who speaks, some at a time: a show may have thousands.
-        api.MapGet("/series/{id:int}/episodes", async (int id, HttpContext ctx, UserService users, AppDb db, CancellationToken ct, string? q = null, string order = "newest", int offset = 0, int limit = 30) =>
+        api.MapGet("/series/{id:int}/episodes", async (int id, HttpContext ctx, UserService users, AppDb db, CancellationToken ct, string? q = null, string order = "newest", int offset = 0, int limit = 30, string show = "all") =>
         {
             var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null || !users.CanOpen(ctx.User.UserId(), s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
             var some = db.Items.AsNoTracking().Where(i => i.SeriesId == id);
             foreach (var word in NameParser.Normalize(q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 some = some.Where(i => i.SearchText.Contains(word) || (i.Guests != null && EF.Functions.Like(i.Guests, $"%{word}%")) || (i.Summary != null && EF.Functions.Like(i.Summary, $"%{word}%")));
+            var me = ctx.User.UserId();
+            some = show switch
+            {
+                "new" => some.Where(i => !db.Progress.Any(p => p.UserId == me && p.ItemId == i.Id && (p.Finished || p.Percent > 0))),
+                "started" => some.Where(i => db.Progress.Any(p => p.UserId == me && p.ItemId == i.Id && !p.Finished && p.Percent > 0)),
+                "done" => some.Where(i => db.Progress.Any(p => p.UserId == me && p.ItemId == i.Id && p.Finished)),
+                _ => some,
+            };
             var total = await some.CountAsync(ct);
             // The place of an episode is the newest first; the oldest are the last.
             var list = await (order == "oldest" ? some.OrderByDescending(i => i.SortKey) : some.OrderBy(i => i.SortKey)).Skip(Math.Max(0, offset)).Take(Math.Clamp(limit, 1, 100)).ToListAsync(ct);
@@ -183,6 +191,22 @@ public static class BrowseEndpoints
                     if (people.All(p => p.Role != role)) people.AddRange((names ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(n => people.All(p => p.Name != n)).Select(n => new EpisodePersonDto(null, n, role, null, null)));
                 return new EpisodeDto(Map.Card(i, progress.GetValueOrDefault(i.Id)), Beginning(i.Summary, 420), i.PublishedAt, i.Rating, people);
             }).ToList()));
+        });
+
+        // What is played after an episode: the next one that was not heard to the end, towards the newest or towards the oldest. "place": where the episode is, from the newest.
+        api.MapGet("/items/{id:int}/following", async (int id, HttpContext ctx, UserService users, AppDb db, CancellationToken ct, string way = "newer") =>
+        {
+            var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+            var uid = ctx.User.UserId();
+            if (i == null || !users.CanOpen(uid, i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult)) return Results.NotFound();
+            var others = db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId && x.Id != id);
+            var place = await others.CountAsync(x => x.SortKey < i.SortKey, ct);
+            // The place of an episode is counted from the newest; the volumes of a book, from the first.
+            var up = i.Series.Library!.Kind == LibraryKind.Podcast && way != "older";
+            var left = others.Where(x => !db.Progress.Any(p => p.UserId == uid && p.ItemId == x.Id && p.Finished));
+            var next = await (up ? left.Where(x => x.SortKey < i.SortKey).OrderByDescending(x => x.SortKey) : left.Where(x => x.SortKey > i.SortKey).OrderBy(x => x.SortKey)).FirstOrDefaultAsync(ct);
+            var p = next == null ? null : await db.Progress.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == uid && x.ItemId == next.Id, ct);
+            return Results.Ok(new { place, next = next == null ? null : Map.Card(next, p) });
         });
 
         api.MapGet("/items/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, SettingsService settings, CancellationToken ct) =>

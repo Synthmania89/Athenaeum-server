@@ -4,7 +4,7 @@ import { isSquare, type ContinueEntry, type SeriesCard } from '../api'
 import { useCardSize } from '../cardSize'
 import { bindUi, type UiCard, type UiDialog } from '../ext'
 import { t } from '../i18n'
-import { playItem, usePlayer } from '../player/Player'
+import { playItem, useNow } from '../player/Player'
 import { cardWidth, ItemPoster, SeriesPoster } from './Cards'
 import { EpisodeRow } from './Episodes'
 import { Modal } from './Modal'
@@ -101,7 +101,7 @@ function Grid({ cards, square }: { cards: UiCard[]; square?: boolean }) {
 }
 
 function Episodes({ cards, named }: { cards: Extract<UiCard, { episode: unknown }>[]; named?: boolean }) {
-  const player = usePlayer()
+  const player = useNow()
   return <ul className="episodes surface">{cards.map(c => <EpisodeRow key={c.episode.item.id} e={c.episode} s={c.show} named={named} onPlay={i => void playItem(player, i.id)} />)}</ul>
 }
 

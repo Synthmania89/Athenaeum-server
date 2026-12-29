@@ -704,3 +704,70 @@ button.tree-fold[aria-expanded=true] svg { transform: rotate(90deg); }
 .pair-on .pair-now:not(:has(img)) { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--dim) 55%, transparent); }
 .pair img { height: 7.5rem; width: auto; border-radius: .3rem; }
 @media (max-width: 639px) { .pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .pair .pair-name { grid-column: 1 / -1; } }
+
+/* ---------------------------------------------------------------- podcasts (3.0) */
+.bars { display: inline-flex; align-items: flex-end; gap: 2px; width: 17px; height: 15px; color: var(--accent-text); }
+.bars i { flex: 1; height: 100%; border-radius: 1px; background: currentColor; transform-origin: bottom; transform: scaleY(.28); }
+.bars[data-on=true] i { animation: bars 1s ease-in-out infinite alternate; }
+.bars i:nth-child(2) { transform: scaleY(.6); animation-duration: .78s !important; animation-delay: -.4s !important; }
+.bars i:nth-child(3) { transform: scaleY(.42); animation-duration: 1.18s !important; animation-delay: -.2s !important; }
+.bars i:nth-child(4) { transform: scaleY(.7); animation-duration: .9s !important; animation-delay: -.65s !important; }
+@keyframes bars { 0% { transform: scaleY(.22); } 45% { transform: scaleY(.9); } 70% { transform: scaleY(.45); } 100% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .bars[data-on=true] i { animation: none; } }
+
+/* The episodes over the bar of the player. */
+.ep-menu { position: absolute; bottom: calc(100% + .6rem); inset-inline-end: 0; display: flex; flex-direction: column; width: min(27rem, calc(100vw - 1rem)); max-height: min(38rem, 72vh); overflow: hidden; transform-origin: 80% 100%; animation: ep-up .2s cubic-bezier(.2, .9, .3, 1.1); }
+@keyframes ep-up { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.ep-menu > header { display: grid; gap: .8rem; padding: 1rem 1rem .85rem; border-bottom: 1px solid var(--hair); }
+.ep-menu > ul { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: .45rem; }
+.ep-menu li { border-radius: .8rem; }
+.ep-menu li + li { margin-top: .1rem; }
+.ep-line { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .6rem .7rem; border-radius: .8rem; text-align: start; }
+.ep-line:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.ep-sign { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 999px; color: var(--dim); background: color-mix(in srgb, var(--text) 7%, transparent); }
+.ep-line:hover .ep-sign { color: var(--text); }
+.ep-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .95rem; font-weight: 620; line-height: 1.32; }
+.ep-said { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; margin-top: .15rem; font-size: .83rem; color: var(--dim); }
+.ep-said b { padding: .05rem .5rem; border-radius: 999px; font-size: .77rem; font-weight: 650; color: var(--accent-text); background: var(--accent-soft); }
+.ep-menu li[aria-current=true] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ep-menu li[aria-current=true] .ep-name { color: var(--accent-text); }
+.ep-menu li[data-done=true] .ep-name { color: var(--dim); font-weight: 550; }
+.ep-ask { display: flex; flex-wrap: wrap; gap: .5rem; padding: .1rem .7rem .7rem 3.6rem; }
+.ep-more { width: 100%; padding: .55rem; font-size: .88rem; font-weight: 640; color: var(--accent-text); border-radius: .8rem; }
+.ep-more:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+
+/* The episode that is on, in a list. */
+.episode-on { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)); box-shadow: inset 3px 0 0 var(--accent); }
+[dir=rtl] .episode-on { box-shadow: inset -3px 0 0 var(--accent); }
+.episode-on:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)); }
+.episode-on h3 { color: var(--accent-text); }
+.episode-on .episode-play { background: var(--fill-accent); border-color: transparent; color: var(--on-accent); }
+.episode-done h3 { color: var(--dim); }
+.episode-done .card-img img { opacity: .62; }
+.episode-live { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(8, 8, 14, .5); }
+.episode-live .bars { width: 34px; height: 30px; gap: 4px; color: #fff; }
+/* What to listen to now, at the head of the page of a podcast. */
+.onair { position: relative; isolation: isolate; display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2rem); padding: clamp(1rem, 2vw, 1.6rem); border-radius: 1.5rem; overflow: hidden; color: #fff; background: #17171d; box-shadow: 0 26px 50px -30px var(--shade), 0 0 0 1px var(--hair); }
+.onair-wash { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.onair-wash img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.8); filter: blur(34px) saturate(1.9); }
+.onair-wash::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 8, 14, .55), rgba(8, 8, 14, .74)); }
+.onair[data-on=true] .onair-wash img { animation: drift 16s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: scale(2.2) translate(4%, -3%) rotate(6deg); } }
+.onair-art { flex: none; width: clamp(5.5rem, 11vw, 9.5rem); aspect-ratio: 1; object-fit: cover; border-radius: 1rem; box-shadow: 0 18px 34px -16px rgba(0, 0, 0, .8); }
+.onair-why { display: flex; align-items: center; gap: .6rem; font-size: .93rem; font-weight: 640; color: rgba(255, 255, 255, .82); }
+.onair-why .bars { color: #fff; }
+.onair h2 { margin-top: .25rem; font-size: clamp(1.2rem, .95rem + 1.1vw, 1.85rem); font-weight: 740; line-height: 1.18; letter-spacing: -.015em; }
+.onair-said { margin-top: .5rem; color: rgba(255, 255, 255, .8); }
+.onair-text { margin-top: .5rem; max-width: 80ch; font-size: .95rem; line-height: 1.5; color: rgba(255, 255, 255, .74); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.onair-time { display: flex; align-items: center; gap: .8rem; margin-top: .8rem; font-size: .85rem; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .85); }
+.onair-time .slider { flex: 1; background: linear-gradient(90deg, #fff var(--fill, 0%), rgba(255, 255, 255, .28) var(--fill, 0%)); }
+.onair-next { display: flex; align-items: center; gap: .5rem; margin-top: .55rem; min-height: 2.25rem; font-size: .92rem; color: rgba(255, 255, 255, .78); }
+.onair-next button:not(.onair-after) { display: flex; min-width: 0; align-items: center; gap: .5rem; }
+.onair-next button b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 620; color: #fff; }
+.onair-next button:hover b { text-decoration: underline; text-underline-offset: .2em; }
+.onair .onair-after { flex: none; color: #fff; }
+.onair .onair-after:hover { background: rgba(255, 255, 255, .16); }
+.onair-go { flex: none; display: grid; place-items: center; width: clamp(3.5rem, 6vw, 5rem); aspect-ratio: 1; border-radius: 999px; color: #17171d; background: #fff; box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .8); transition: transform .2s cubic-bezier(.3, 1.4, .5, 1); }
+.onair-go:hover { transform: scale(1.06); }
+@media (max-width: 639px) { .onair { flex-wrap: wrap; } .onair > .min-w-0 { flex: 1 1 0; } .onair-time { flex-wrap: nowrap; } }
+@media (prefers-reduced-motion: reduce) { .onair[data-on=true] .onair-wash img { animation: none; } }

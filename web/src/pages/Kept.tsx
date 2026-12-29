@@ -10,7 +10,7 @@ import { Toggle } from '../admin/ui'
 import { locale, t } from '../i18n'
 import { canKeep, keep, keepCards, keptId, keptOf, retryKept, setWifiOnly, unkeep, useOffline, type Kept } from '../offline'
 import { placeOf } from '../places'
-import { playItem, usePlayer } from '../player/Player'
+import { playItem, useNow } from '../player/Player'
 
 export function size(bytes: number) {
   const mb = bytes / 1048576
@@ -22,7 +22,7 @@ const WRONG: Record<string, string> = { space: 'Plus assez de place sur l\'appar
 /** The books kept on this device. Also what every page becomes when the server is out of reach. */
 export function KeptPage() {
   const s = useOffline()
-  const player = usePlayer()
+  const player = useNow()
   const navigate = useNavigate()
   const books = s.items.filter(k => k.info)
   const done = books.filter(k => k.state === 'done'), coming = books.filter(k => k.state !== 'done')

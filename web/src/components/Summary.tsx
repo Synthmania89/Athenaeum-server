@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { t } from '../i18n'
 
 /** What a book is about, whole; a long one can be folded. Give it the id of the book as a key: the next page opens whole again. */
-export function Summary({ text }: { text: string }) {
-  const [whole, setWhole] = useState(true)
+export function Summary({ text, short }: { text: string; short?: boolean }) {
+  const [whole, setWhole] = useState(!short)
   return (
     <div>
       <p className={`prose-summary ${whole ? '' : 'line-clamp-4'}`}>{text}</p>

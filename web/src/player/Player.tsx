@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioWaveform, BookOpen, ChevronDown, ChevronUp, List, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { formatDuration, img, itemLabel, trackUrl, type ItemDetail } from '../api'
+import { api, formatDuration, img, itemLabel, trackUrl, type ItemCard, type ItemDetail } from '../api'
 import { useMe } from '../auth'
 import { LinkDialog, useCompanions, useReadAndListen } from '../components/ReadListen'
 import { freshItem, saveProgress } from '../progress'
@@ -10,6 +10,7 @@ import { holdThemeSong, stopThemeSong } from '../themeSong'
 import { savePref } from '../userPrefs'
 import { t } from '../i18n'
 import { bindPlayer, emit, ext, useExt } from '../ext'
+import { AfterToggle, EpisodesButton } from './EpisodeMenu'
 import { Visualizer } from './Visualizer'
 
 interface PlayerApi {
@@ -32,7 +33,30 @@ interface PlayerApi {
 }
 
 const Ctx = createContext<PlayerApi | null>(null)
+/** All of it, drawn again several times a second: for what shows the time that goes by. */
 export const usePlayer = () => useContext(Ctx)!
+
+/** What is on, and what comes after it. It changes when somebody does something, and not with the seconds: lists and pages listen to this one. */
+export interface NowPlaying {
+  item: ItemDetail | null
+  playing: boolean
+  play: (item: ItemDetail, from?: number) => void
+  toggle: () => void
+  /** After an episode: the next one, or silence. */
+  after: 'next' | 'stop'
+  setAfter: (a: 'next' | 'stop') => void
+  /** Towards the newest episodes, or the oldest. */
+  way: 'newer' | 'older'
+  setWay: (w: 'newer' | 'older') => void
+  /** The episode that comes next, when there is one that was not heard. */
+  next: ItemCard | null
+  /** Where the episode is in its show, from the newest. */
+  place: number
+}
+const NowCtx = createContext<NowPlaying | null>(null)
+export const useNow = () => useContext(NowCtx)!
+const AFTER = ['next', 'stop'] as const, WAYS = ['newer', 'older'] as const
+const chosen = <T extends string>(key: string, among: readonly T[]): T => { try { const v = localStorage.getItem(key) as T; return among.includes(v) ? v : among[0] } catch { return among[0] } }
 
 export const SPEEDS = [0.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5]
 const load = (k: string, d: number) => { try { const v = parseFloat(localStorage.getItem(k) ?? ''); return isNaN(v) ? d : v } catch { return d } }
@@ -67,8 +91,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [rate, setRate] = useState(() => load('ath.rate', 1))
   const [volume, setVolume] = useState(() => load('ath.volume', 1))
   const pendingSeek = useRef<number | null>(null)
+  /** The latest of everything, for what runs outside of a drawing: the end of a track, the keys of a headset, plugins. */
+  const latest = useRef({} as { item: ItemDetail | null; playing: boolean; rate: number; volume: number; total: number; track: number; tracks: ItemDetail['tracks']; position: number; seekGlobal: (s: number) => void; setRate: (r: number) => void; setVolume: (v: number) => void; play: (d: ItemDetail, from?: number) => void; after: 'next' | 'stop'; next: ItemCard | null })
   const lastSync = useRef(0)
   const qc = useQueryClient()
+  const [after, setAfterState] = useState(() => chosen('ath.podcast.after', AFTER))
+  const [way, setWayState] = useState(() => chosen('ath.podcast.way', WAYS))
+  const setAfter = useCallback((a: 'next' | 'stop') => { setAfterState(a); savePref('ath.podcast.after', a) }, [])
+  const setWay = useCallback((w: 'newer' | 'older') => { setWayState(w); savePref('ath.podcast.way', w) }, [])
+  const cast = item?.kind === 'podcast' ? item.card.id : null
+  const follows = useQuery({ queryKey: ['following', cast, way], queryFn: () => api.get<{ place: number; next: ItemCard | null }>(`api/items/${cast}/following?way=${way}`), enabled: cast != null, staleTime: 30_000, retry: 1 }).data
+  const next = cast != null ? follows?.next ?? null : null, place = follows?.place ?? 0
 
   const total = item?.card.duration ?? 0
   const tracks = item?.tracks ?? []
@@ -113,7 +146,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     lastSync.current = now
     const pos = (tracks[track]?.offset ?? 0) + a.currentTime
     void saveProgress(qc, item.card.id, { position: pos, percent: total > 0 ? Math.min(1, pos / total) : 0 })
-      .then(() => qc.invalidateQueries({ queryKey: ['home'] }))
+      // The lists say where it is now: when it stops, and not every few seconds.
+      .then(() => { void qc.invalidateQueries({ queryKey: ['home'] }); if (force) void qc.invalidateQueries({ queryKey: ['series', item.card.seriesId] }) })
   }, [item, track, tracks, total, qc])
 
   const loadTrack = useCallback((index: number, at: number, autoplay: boolean) => {
@@ -152,8 +186,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const onPlay = () => { setPlaying(true); holdThemeSong('player', true) }
     const onPause = () => { setPlaying(false); sync(true); holdThemeSong('player', false) }
     const onEnded = () => {
-      if (track < tracks.length - 1) loadTrack(track + 1, 0, true)
-      else { setPlaying(false); sync(true) }
+      if (track < tracks.length - 1) { loadTrack(track + 1, 0, true); return }
+      setPlaying(false); sync(true)
+      const l = latest.current
+      if (l.item?.kind !== 'podcast') return
+      // The next one begins, where it was left if it was begun.
+      if (l.after === 'next' && l.next) void freshItem(l.next.id).then(d => latest.current.play(d)).catch(() => {})
     }
     a.addEventListener('timeupdate', onTime); a.addEventListener('loadedmetadata', onMeta)
     a.addEventListener('play', onPlay); a.addEventListener('pause', onPause); a.addEventListener('ended', onEnded)
@@ -164,7 +202,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [track, tracks, rate, sync, loadTrack])
 
   useEffect(() => {
-    const on = () => { setRate(load('ath.rate', 1)); setVolume(load('ath.volume', 1)) }
+    const on = () => { setRate(load('ath.rate', 1)); setVolume(load('ath.volume', 1)); setAfterState(chosen('ath.podcast.after', AFTER)); setWayState(chosen('ath.podcast.way', WAYS)) }
     window.addEventListener('ath:prefs', on)
     return () => window.removeEventListener('ath:prefs', on)
   }, [])
@@ -218,8 +256,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [item, sync, ensureGraph])
 
   // window.Athenaeum.player for plugins (bookmarks, sleep timer, shortcuts), always reading the latest state.
-  const latest = useRef({ item, playing, rate, volume, total, track, tracks, position, seekGlobal, setRate, setVolume, play })
-  latest.current = { item, playing, rate, volume, total, track, tracks, position, seekGlobal, setRate, setVolume, play }
+  Object.assign(latest.current, { item, playing, rate, volume, total, track, tracks, position, seekGlobal, setRate, setVolume, play, after, next })
   useEffect(() => {
     const state = () => {
       const l = latest.current, a = audio.current
@@ -289,7 +326,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setVisualizer: (on: boolean) => { setVisualizer(on); savePref('ath.visualizer', on ? 'on' : 'off') },
   }), [item, playing, play, seekGlobal, sync, ensureGraph, position, total, rate, volume, analyser, visualizer])
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  // The same functions as long as the same thing is on: a list of a hundred episodes is not drawn again with each second.
+  const play2 = useCallback((d: ItemDetail, from?: number) => latest.current.play(d, from), [])
+  const toggle2 = useCallback(() => { const a = audio.current; if (!a || !latest.current.item) return; if (a.paused) { ensureGraph(); void graph.current?.ctx.resume(); void a.play() } else a.pause() }, [ensureGraph])
+  const now = useMemo<NowPlaying>(() => ({ item, playing, play: play2, toggle: toggle2, after, setAfter, way, setWay, next, place }), [item, playing, play2, toggle2, after, setAfter, way, setWay, next, place])
+
+  return <NowCtx.Provider value={now}><Ctx.Provider value={value}>{children}</Ctx.Provider></NowCtx.Provider>
 }
 
 /** The bottom bar. Lives inside the page layout (it uses router links); the audio itself lives in PlayerProvider. */
@@ -313,7 +355,7 @@ export function PlayerBar() {
             </Link>
             <div className="min-w-0 flex-1 sm:max-w-[16rem]">
               <div className="truncate font-semibold leading-snug">{itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone })}</div>
-              <div className="truncate text-xs text-dim">{chapter?.title ?? item.seriesName}</div>
+              <div className="truncate text-xs text-dim">{chapter?.title ?? (item.kind === 'podcast' ? <Link to="/series/$id" params={{ id: String(item.card.seriesId) }} className="hover:text-accent">{item.seriesName}</Link> : item.seriesName)}</div>
             </div>
             <div className="flex items-center gap-1">
               <button className="btn btn-icon hidden hover:bg-fg/10 sm:inline-flex" onClick={() => seekGlobal(position - 30)} title="-30 s"><RotateCcw size={20} /></button>
@@ -335,6 +377,7 @@ export function PlayerBar() {
               <span className="w-16 pb-px text-xs tabular-nums text-dim">-{formatDuration(Math.max(0, total - position))}</span>
             </div>
             <BookButton item={item} />
+            {item.kind === 'podcast' && <><AfterToggle className="hidden sm:inline-flex" /><EpisodesButton item={item} /></>}
             <PlayerExtras rate={rate} setRate={setRate} volume={volume} setVolume={setVolume} chapters={item.chapters.length > 1} onChapters={() => setShowChapters(v => !v)}
               visualizer={visualizer} setVisualizer={value.setVisualizer} />
             <button className="btn btn-icon sm:hidden" onClick={() => setExpanded(v => !v)}>{expanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}</button>
@@ -351,6 +394,7 @@ export function PlayerBar() {
                 <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => seekGlobal(position + 30)}><RotateCw /></button>
               </div>
               <VolumeControl volume={volume} setVolume={setVolume} wide />
+              {item.kind === 'podcast' && <div className="flex justify-center"><AfterToggle wide /></div>}
               <div className="flex flex-wrap justify-center gap-1.5">
                 {SPEEDS.map(s => <button key={s} className={`chip ${s === rate ? 'chip-accent' : ''}`} onClick={() => setRate(s)}>{s}×</button>)}
               </div>
@@ -429,7 +473,7 @@ function PlayerExtras({ rate, setRate, volume, setVolume, chapters, onChapters, 
 }
 
 /** Convenience for pages: fetch the item then play it. */
-export async function playItem(player: PlayerApi, id: number, from?: number) {
+export async function playItem(player: Pick<PlayerApi, 'play'>, id: number, from?: number) {
   const detail = await freshItem(id)
   player.play(detail, from)
 }

@@ -16,14 +16,14 @@ import { MakerDialog } from '../components/ShelfDialogs'
 import { Summary } from '../components/Summary'
 import { useInLibrary } from '../here'
 import { locale, t, tn } from '../i18n'
-import { playItem, usePlayer } from '../player/Player'
+import { playItem, useNow } from '../player/Player'
 
 /** A collection: its series and its books. The folder of an author leads to the page of that author. */
 export function GroupPage() {
   const { id } = useParams({ strict: false }) as { id: string }
   const me = useMe()
   const navigate = useNavigate()
-  const player = usePlayer()
+  const player = useNow()
   const { data: g, error } = useQuery({ queryKey: ['group', Number(id)], queryFn: () => api.get<Data>(`api/groups/${id}`), retry: false })
   const [seen, setSeen] = useState<string | null>(null)
   const [out, setOut] = useState<Maker | null>(null)
