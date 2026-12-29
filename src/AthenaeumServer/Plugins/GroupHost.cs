@@ -16,6 +16,7 @@ public class GroupHost : IGroupHost
     /// <summary>A plugin that fails keeps nobody else from hearing it.</summary>
     public void Tell()
     {
+        Beside.RingFolders();
         foreach (var one in Changed?.GetInvocationList() ?? [])
             try { ((Action)one)(); } catch (Exception e) { log.LogWarning(e, "A plugin that listens to the collections failed"); }
     }

@@ -181,7 +181,11 @@ public partial class LibraryScanner
                 var was = series.Where(s => s.Now == h.Rel && s.Was != null).GroupBy(s => s.Was!.Value).OrderByDescending(x => x.Count()).FirstOrDefault();
                 g = was != null && left.FirstOrDefault(x => x.Id == was.Key) is { } old && was.Count() * 2 >= series.Count(s => s.Was == old.Id) ? old : null;
                 if (g != null) { left.Remove(g); known.Remove(g.Key); }
-                else db.Groups.Add(g = new Group { LibraryId = lib.Id });
+                else
+                {
+                    db.Groups.Add(g = new Group { LibraryId = lib.Id, FolderPath = h.Path });
+                    if (lib.UseLocalMetadata) Beside.Fill(g, images);
+                }
                 g.Key = h.Rel; known[h.Rel] = g;
             }
             g.FolderPath = h.Path; g.Role = h.Role;

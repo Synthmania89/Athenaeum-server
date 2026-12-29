@@ -9,6 +9,7 @@ using Athenaeum.Plugins;
 using AthenaeumServer.Data;
 using AthenaeumServer.Media;
 using Microsoft.EntityFrameworkCore;
+using Group = AthenaeumServer.Data.Group;
 
 namespace AthenaeumServer.Scanning;
 
@@ -33,7 +34,7 @@ public sealed record BesideInfo
 {
     /// <summary>Version of the format. It also says that the file is ours: others use the same extension.</summary>
     public int Athenaeum { get; init; }
-    /// <summary>"series" or "book".</summary>
+    /// <summary>"series", "book", or "folder" for a collection or an author that has a folder.</summary>
     public string Kind { get; init; } = "";
     /// <summary>"comic", "manga", "book", "audiobook" or "podcast".</summary>
     public string Library { get; init; } = "";
@@ -51,6 +52,7 @@ public sealed record BesideInfo
     public string[]? Authors { get; init; }
     public string[]? Artists { get; init; }
     public string[]? Narrators { get; init; }
+    public string[]? Studios { get; init; }
     public string[]? Guests { get; init; }
     public string[]? Genres { get; init; }
     public string[]? Tags { get; init; }
@@ -65,6 +67,8 @@ public sealed record BesideInfo
     public string? Origin { get; init; }
     public bool? LongStrip { get; init; }
     public string? ReadingMode { get; init; }
+    /// <summary>"series", "saga" or "trilogy", when somebody said so.</summary>
+    public string? Form { get; init; }
     public Dictionary<string, string>? Ids { get; init; }
     /// <summary>Field to the source it was taken from.</summary>
     public Dictionary<string, string>? Sources { get; init; }
@@ -122,6 +126,8 @@ public static partial class Beside
         // A folder of pictures holds pages, and nothing else.
         return format == ItemFormat.ImageFolder && Same(folder, book) ? new(Path.GetDirectoryName(folder)!, Path.GetFileName(folder) + ".series.") : new(folder, "series.");
     }
+    /// <summary>A collection, or the folder of an author: "folder.info" in it.</summary>
+    public static Place OfFolder(string folder) => new(folder, "folder.");
     private static bool Same(string a, string b) => string.Equals(Path.TrimEndingDirectorySeparator(a), Path.TrimEndingDirectorySeparator(b), StringComparison.OrdinalIgnoreCase);
 
     // ------------------------------------------------------------------ reading
@@ -155,6 +161,17 @@ public static partial class Beside
     {
         var place = OfSeries(groupKey, c.SeriesFolder, c.Format, c.Path);
         return Read(place.Info) is { Kind: "series" } i && i.Library.Equals(kind.ToString(), StringComparison.OrdinalIgnoreCase) ? (i, place.Folder) : null;
+    }
+
+    /// <summary>What somebody wrote on a collection, or on the folder of an author, that is new here.</summary>
+    public static void Fill(Group g, ImageService images)
+    {
+        var place = OfFolder(g.FolderPath);
+        if (Read(place.Info) is not { Kind: "folder", Locked: { } locked } i) return;
+        if (locked.Contains("name") && i.Title is { Length: > 0 and <= 200 } name) g.Name = name; else locked = [.. locked.Where(l => l != "name")];
+        g.Summary = i.Summary;
+        g.CoverKey = Take(i, place.Folder, "cover", images)?.Key; g.BackdropKey = Take(i, place.Folder, "backdrop", images)?.Key;
+        g.LockedFields = string.Join(',', locked.Where(l => l is "name" or "summary" || (l == "cover" && g.CoverKey != null) || (l == "backdrop" && g.BackdropKey != null)));
     }
 
     private static string? Join(string[]? list) => list is { Length: > 0 } ? string.Join(", ", list) : null;
@@ -201,6 +218,7 @@ public static partial class Beside
         (s.Authors, s.Artists, s.Narrators) = (Join(info.Authors), Join(info.Artists), Join(info.Narrators));
         (s.Genres, s.Tags, s.Publisher, s.Language, s.Year, s.Status) = (Join(info.Genres), Join(info.Tags), info.Publisher, info.Language, info.Year, info.Status);
         (s.AgeRating, s.Rating, s.Origin, s.LongStrip, s.ReadingMode) = (info.AgeRating, Fair(info.Rating), info.Origin, info.LongStrip, info.ReadingMode);
+        (s.Studios, s.Form) = (Join(info.Studios) ?? s.Studios, info.Form is "series" or "saga" or "trilogy" ? info.Form : null);
         (s.ProviderIds, s.Sources, s.LockedFields, s.Custom) = (Text(info.Ids), Text(info.Sources), string.Join(',', info.Locked ?? []), info.Custom ?? false);
         (s.MetadataFetchedAt, s.MetadataCheckedAt) = (info.Found, info.Found == null ? null : DateTime.UtcNow);
         if (s.Rating != null) s.RatingCheckedAt = DateTime.UtcNow;
@@ -226,9 +244,14 @@ public static partial class Beside
 
     public static BesideInfo Of(Series s, LibraryKind kind, Dictionary<string, BesidePicture>? pictures) => new()
     {
-        Athenaeum = 1, Kind = "series", Library = kind.ToString().ToLowerInvariant(), Title = s.Name, OriginalTitle = s.OriginalName, Summary = s.Summary, Authors = List(s.Authors), Artists = List(s.Artists), Narrators = List(s.Narrators),
+        Athenaeum = 1, Kind = "series", Library = kind.ToString().ToLowerInvariant(), Title = s.Name, OriginalTitle = s.OriginalName, Summary = s.Summary, Authors = List(s.Authors), Artists = List(s.Artists), Narrators = List(s.Narrators), Studios = List(s.Studios), Form = s.Form,
         Genres = List(s.Genres), Tags = List(s.Tags), Publisher = s.Publisher, Language = s.Language, Year = s.Year, Status = s.Status, AgeRating = s.AgeRating, Rating = s.Rating, Origin = s.Origin, LongStrip = s.LongStrip, ReadingMode = s.ReadingMode,
         Ids = Map(s.ProviderIds), Sources = Map(s.Sources), Locked = Locks(s.LockedFields), Custom = s.Custom ? true : null, Found = s.MetadataFetchedAt, Added = s.AddedAt, Pictures = pictures,
+    };
+
+    public static BesideInfo Of(Group g, LibraryKind kind, Dictionary<string, BesidePicture>? pictures) => new()
+    {
+        Athenaeum = 1, Kind = "folder", Library = kind.ToString().ToLowerInvariant(), Title = g.Name, Summary = g.Summary, Locked = Locks(g.LockedFields), Added = g.AddedAt, Pictures = pictures,
     };
 
     public static byte[] Bytes(BesideInfo info) => JsonSerializer.SerializeToUtf8Bytes(info, Json);
@@ -236,8 +259,10 @@ public static partial class Beside
     // Series where something changed, for the service that writes.
     internal static readonly ConcurrentDictionary<int, byte> Changed = new();
     internal static readonly SemaphoreSlim Bell = new(0);
-    internal static volatile bool Whole;
+    internal static volatile bool Whole, Folders;
     public static void Ring(IEnumerable<int> series) { var any = false; foreach (var s in series) { Changed[s] = 0; any = true; } if (any && Bell.CurrentCount == 0) Bell.Release(); }
+    /// <summary>The collections and the folders of authors are gone over: there are few of them.</summary>
+    public static void RingFolders() { Folders = true; if (Bell.CurrentCount == 0) Bell.Release(); }
     /// <summary>Every library is gone over: after a scan, or when the choice of a library changed.</summary>
     public static void RingAll() { Whole = true; if (Bell.CurrentCount == 0) Bell.Release(); }
 }
@@ -258,16 +283,17 @@ public class BesideService(IDbContextFactory<AppDb> dbf, ImageService images, Sc
                     // Until it is quiet: a search for metadata writes the same series several times.
                     for (var n = 0; n < 12 && await Beside.Bell.WaitAsync(TimeSpan.FromSeconds(3), ct); n++) { }
                     while (scan.LibraryId != null) await Task.Delay(TimeSpan.FromSeconds(3), ct);
-                    if (Beside.Whole) { Beside.Whole = false; Beside.Changed.Clear(); await AllAsync(ct); }
+                    if (Beside.Whole) { Beside.Whole = false; Beside.Folders = true; Beside.Changed.Clear(); await AllAsync(ct); }
                     else if (!Beside.Changed.IsEmpty)
                     {
                         var ids = Beside.Changed.Keys.ToArray();
                         foreach (var id in ids) Beside.Changed.TryRemove(id, out _);
                         await WriteAsync(ids, ct);
                     }
+                    if (Beside.Folders) { Beside.Folders = false; await FoldersAsync(ct); }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "Writing next to the books failed"); }
-                if (!Beside.Whole && Beside.Changed.IsEmpty && !await Beside.Bell.WaitAsync(TimeSpan.FromHours(24), ct)) Beside.Whole = true;
+                if (!Beside.Whole && !Beside.Folders && Beside.Changed.IsEmpty && !await Beside.Bell.WaitAsync(TimeSpan.FromHours(24), ct)) Beside.Whole = true;
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
@@ -348,6 +374,29 @@ public class BesideService(IDbContextFactory<AppDb> dbf, ImageService images, Sc
         if (written > 0) log.LogInformation("{Count} entries written next to the books", written);
     }
 
+    /// <summary>The names, texts and pictures that somebody gave to collections and to the folders of authors.</summary>
+    public async Task FoldersAsync(CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        var kinds = await db.Libraries.Where(l => l.KeepBeside && l.BesideError == null).ToDictionaryAsync(l => l.Id, l => l.Kind, ct);
+        var groups = (await db.Groups.AsNoTracking().ToListAsync(ct)).Where(g => kinds.ContainsKey(g.LibraryId)).ToList();
+        var notes = await db.BesideNotes.Where(n => n.Owner.StartsWith("g")).ToDictionaryAsync(n => n.Owner, ct);
+        var keys = groups.SelectMany(g => new[] { g.CoverKey, g.BackdropKey }).OfType<string>().Distinct().ToList();
+        var credits = (await db.Artworks.AsNoTracking().Where(a => keys.Contains(a.Key)).ToListAsync(ct)).DistinctBy(a => a.Key).ToDictionary(a => a.Key);
+        foreach (var g in groups.Where(g => g.LockedFields.Length > 0 || notes.ContainsKey($"g{g.Id}")))
+        {
+            var pictures = new Dictionary<string, (string Key, string? Hash, float? Aspect)>();
+            if (g.CoverKey != null) pictures["cover"] = (g.CoverKey, null, null);
+            if (g.BackdropKey != null) pictures["backdrop"] = (g.BackdropKey, null, null);
+            try { Keep(db, notes, $"g{g.Id}", g.LockedFields.Length > 0, Beside.OfFolder(g.FolderPath), pictures, credits, p => Beside.Of(g, kinds[g.LibraryId], p)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning("Nothing can be written in {Folder}: {Message}", g.Key, ex.Message); }
+        }
+        // A folder that is no collection any more keeps its file: it may be one again.
+        var there = groups.Select(g => $"g{g.Id}").ToHashSet();
+        db.BesideNotes.RemoveRange(notes.Values.Where(n => !there.Contains(n.Owner) && n.At < DateTime.UtcNow.AddDays(-30)));
+        await db.SaveChangesAsync(ct);
+    }
+
     /// <summary>Writes one entry when it changed. True: something was written.</summary>
     private bool Keep(AppDb db, Dictionary<string, BesideNote> notes, string owner, bool known, Beside.Place place, Dictionary<string, (string Key, string? Hash, float? Aspect)> pictures, Dictionary<string, Artwork> credits, Func<Dictionary<string, BesidePicture>?, BesideInfo> info)
     {
@@ -401,7 +450,7 @@ public class BesideService(IDbContextFactory<AppDb> dbf, ImageService images, Sc
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
         var n = 0;
-        var owners = (await db.Items.Where(i => i.LibraryId == libraryId).Select(i => i.Id).ToListAsync(ct)).Select(i => $"i{i}").Concat((await db.Series.Where(s => s.LibraryId == libraryId).Select(s => s.Id).ToListAsync(ct)).Select(s => $"s{s}"));
+        var owners = (await db.Items.Where(i => i.LibraryId == libraryId).Select(i => i.Id).ToListAsync(ct)).Select(i => $"i{i}").Concat((await db.Series.Where(s => s.LibraryId == libraryId).Select(s => s.Id).ToListAsync(ct)).Select(s => $"s{s}")).Concat((await db.Groups.Where(g => g.LibraryId == libraryId).Select(g => g.Id).ToListAsync(ct)).Select(g => $"g{g}"));
         foreach (var some in owners.Chunk(500))
             foreach (var note in await db.BesideNotes.Where(x => some.Contains(x.Owner)).ToListAsync(ct)) { Remove(note.Files.Split('\n')); db.BesideNotes.Remove(note); n++; }
         await db.SaveChangesAsync(ct);

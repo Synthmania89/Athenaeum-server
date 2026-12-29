@@ -196,6 +196,25 @@ public class ArrangeTests(Server s)
     }
 
     [Fact]
+    public async Task What_somebody_wrote_on_a_collection_and_on_a_series_is_there_again_in_a_library_that_is_added_again()
+    {
+        for (var n = 1; n <= 2; n++) { s.Cbz($"Again/Lamp Collection/Wick/Wick 0{n}.cbz"); s.Cbz($"Again/Lamp Collection/Oil/Oil 0{n}.cbz"); }
+        var lib = await s.Library("Again", "comic", new { keepBeside = true });
+        var lamp = int.Parse((await s.Rows("SELECT Id FROM Groups WHERE LibraryId = $id", lib)).Single());
+        await s.Put($"api/admin/groups/{lamp}", new { name = "The Lamps", summary = "All of them." });
+        await s.Put($"api/admin/series/{await s.SeriesId(lib, "Wick")}", new { form = "trilogy", studios = "Pine Studio" });
+        var file = s.At("Again/Lamp Collection/folder.info"); var wick = s.At("Again/Lamp Collection/Wick/series.info");
+        for (var n = 0; n < 120 && !(File.Exists(file) && File.Exists(wick) && File.ReadAllText(wick).Contains("trilogy")); n++) await Task.Delay(250);
+        Assert.Contains("The Lamps", await File.ReadAllTextAsync(file));
+
+        await s.Delete($"api/admin/libraries/{lib}");
+        lib = await s.Library("Again", "comic", new { keepBeside = true });
+        Assert.Equal(["The Lamps|All of them.|name,summary"], await s.Rows("SELECT Name, Summary, LockedFields FROM Groups WHERE LibraryId = $id", lib));
+        Assert.Equal(["Oil||", "Wick|trilogy|Pine Studio"], await s.Rows("SELECT Name, Form, Studios FROM Series WHERE LibraryId = $id ORDER BY Name", lib));
+        Assert.Equal(["Oil (2) in The Lamps", "Wick (2) in The Lamps"], await s.Shelves(lib));
+    }
+
+    [Fact]
     public async Task A_folder_comes_before_what_a_file_says_of_its_saga()
     {
         for (var n = 1; n <= 3; n++) s.Epub($"First/Ana King/Tide Trilogy/{n:00} - Tide {n}.epub", $"Tide {n}", "Ana King", "World of Water", n + 3);
