@@ -3,7 +3,11 @@ using AthenaeumServer.Data;
 namespace AthenaeumServer.Api;
 
 public record LibraryDto(int Id, string Name, LibraryKind Kind, int SortOrder, bool Adult, string? Cover, string? Blurhash,
-    int SeriesCount, int ItemCount, DateTime? LastScanAt);
+    int SeriesCount, int ItemCount, DateTime? LastScanAt)
+{
+    /// <summary>"manga", "manhwa" or "hentai", for a library of what is drawn there; else null.</summary>
+    public string? Category { get; init; }
+}
 
 public record ProgressDto(int Page, string? Locator, double Position, double Percent, bool Finished, DateTime UpdatedAt, string? Pointer = null);
 
@@ -20,6 +24,10 @@ public record SeriesCardDto(int Id, int LibraryId, string Name, string? Cover, s
     public string? Origin { get; init; }
     /// <summary>The only book there is in it: the page calls it by its series of books, its volume and its title.</summary>
     public TitleDto? Only { get; init; }
+    /// <summary>A book that belongs to no series: it has no page but that of the book, which is this one.</summary>
+    public int? ItemId { get; init; }
+    /// <summary>"series", "saga" or "trilogy". Null for a book alone.</summary>
+    public string? Form { get; init; }
 }
 public record TitleDto(string? Title, string FileName, double? Number, NumberKind NumberKind, string? NumberLabel, bool IsSpecial, string? Saga, double? SagaNumber);
 
@@ -67,6 +75,14 @@ public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, Library
     public string? Theme { get; init; }
     /// <summary>For administrators: changed by hand, so left alone by the scans and the sources.</summary>
     public bool Custom { get; init; }
+    /// <summary>One book that belongs to no series: this page is that of the book.</summary>
+    public bool Alone { get; init; }
+    /// <summary>"series", "saga" or "trilogy"; and what an administrator said, or null when its name says it.</summary>
+    public string Form { get; init; } = Forms.Series;
+    public string? FormSaid { get; init; }
+    public string? Studios { get; init; }
+    /// <summary>The collection, the author or the studio whose folder it is in, from the nearest.</summary>
+    public List<GroupLink> Within { get; init; } = [];
 }
 
 public record TrackDto(int Index, string? Title, double Duration, double Offset, string Mime, long Size);
@@ -95,6 +111,10 @@ public record ItemDetailDto(ItemCardDto Card, int LibraryId, LibraryKind Kind, s
     public bool Custom { get; init; }
     /// <summary>The only book of its series.</summary>
     public bool Alone { get; init; }
+    /// <summary>It belongs to no series: there is no other page to go to.</summary>
+    public bool Standalone { get; init; }
+    public string? Studios { get; init; }
+    public List<GroupLink> Within { get; init; } = [];
 }
 
 /// <summary>The other form of the same book: the text of an audiobook, or the audiobook of a text.</summary>
@@ -109,11 +129,11 @@ public record PagedDto<T>(int Total, List<T> Items);
 public record ProgressInput(int? Page, string? Locator, double? Position, double? Percent, bool? Finished, string? Pointer = null, double? Ago = null);
 
 public record LibraryInput(string Name, LibraryKind Kind, List<string> Paths, int? SortOrder, bool? Visible, bool? Adult,
-    GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage, string? ReadingMode = null, bool? KeepBeside = null, bool? SagaPages = null);
+    GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage, string? ReadingMode = null, bool? KeepBeside = null, bool? SagaPages = null, string? Category = null);
 
 public record SeriesEditInput(string? Name, string? OriginalName, string? Summary, string? Authors, string? Narrators, string? Genres,
     string? Tags, string? Publisher, string? Language, int? Year, string? Status, string? AgeRating, List<string>? LockedFields,
-    string? Origin = null, string? ReadingMode = null, string? Artists = null, double? Rating = null, bool? Custom = null);
+    string? Origin = null, string? ReadingMode = null, string? Artists = null, double? Rating = null, bool? Custom = null, string? Studios = null, string? Form = null);
 
 public record ItemEditInput(string? Title, double? Number, NumberKind? NumberKind, string? Summary, string? Authors, string? Narrators,
     string? Genres, string? Publisher, string? Language, string? Isbn, int? Year, List<string>? LockedFields, string? Saga = null, double? SagaNumber = null, string? Artists = null, string? Guests = null, double? Rating = null, bool? Custom = null, string? Tags = null, string? AgeRating = null);
@@ -127,7 +147,7 @@ public static class Map
 
     public static SeriesCardDto Card(Series s, double readPercent = 0, int finished = 0, LibraryKind? kind = null, List<string>? formats = null, string? genres = null) =>
         new(s.Id, s.LibraryId, s.Name, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.ItemCount, s.Year, s.Authors ?? s.Artists, s.AddedAt, s.UpdatedAt, readPercent,
-            kind ?? s.Library?.Kind, string.IsNullOrEmpty(s.Genres) ? genres : s.Genres, s.Language, s.Status, s.AgeRating, s.Rating, s.TotalPages, s.TotalDuration, finished, formats) { Origin = Media.Reading.Type(s.Origin) };
+            kind ?? s.Library?.Kind, string.IsNullOrEmpty(s.Genres) ? genres : s.Genres, s.Language, s.Status, s.AgeRating, s.Rating, s.TotalPages, s.TotalDuration, finished, formats) { Origin = Media.Reading.Type(s.Origin), Form = s.Alone ? null : Forms.Of(s) };
 
     public static TitleDto Title(Item i) => new(i.Title, i.FileName, i.Number, i.NumberKind, i.NumberLabel, i.IsSpecial, i.Saga, i.SagaNumber);
 }

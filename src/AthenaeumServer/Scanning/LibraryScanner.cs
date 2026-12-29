@@ -9,7 +9,11 @@ namespace AthenaeumServer.Scanning;
 
 /// <summary>One thing the scanner found on disk, before it is read.</summary>
 public record Candidate(string Path, ItemFormat Format, string GroupKey, string SeriesName, string SeriesFolder,
-    string Signature, long Size, List<string> AudioFiles, ParsedName? RootParse);
+    string Signature, long Size, List<string> AudioFiles, ParsedName? RootParse)
+{
+    /// <summary>The folder of the collection, or of the author, that its series is in: its path inside the library.</summary>
+    public string? Within { get; init; }
+}
 
 /// <summary>Everything read from one item, ready to be written.</summary>
 public class ItemData
@@ -37,8 +41,6 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
 
     private static readonly string[] SeriesCoverNames = ["cover", "folder", "poster", "series", "couverture"];
 
-    [GeneratedRegex(@"^(specials?|extras?|bonus|one[- ]?shots?|omake|hors[- ]?s[ée]ries?|(tomes?|vol(ume)?s?|book|livre|t|v)\s*\.?\s*\d+(\s.*)?)$", RegexOptions.IgnoreCase)]
-    private static partial Regex ClimbFolder();
     [GeneratedRegex(@"^(cd|disc|disk|part|partie)\s*\d+$", RegexOptions.IgnoreCase)]
     private static partial Regex DiscFolder();
     [GeneratedRegex(@"^(covers?|couvertures?|scans?|artworks?|__macosx|\.[^.]+)$", RegexOptions.IgnoreCase)]
@@ -64,18 +66,12 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             return fail;
         }
 
-        // 1. Discover
-        var candidates = new List<Candidate>();
-        foreach (var root in roots.Where(Directory.Exists))
-        {
-            ct.ThrowIfCancellationRequested();
-            candidates.AddRange(lib.Kind switch
-            {
-                LibraryKind.Audiobook => DiscoverAudiobooks(root, lib),
-                LibraryKind.Podcast => DiscoverPodcasts(root, lib),
-                _ => DiscoverBooks(root, lib),
-            });
-        }
+        // 1. Discover, and place each book by its folders. What the books themselves say is looked at again once they are read.
+        var found = lib.Kind == LibraryKind.Podcast ? null : Discover(lib);
+        ct.ThrowIfCancellationRequested();
+        FolderPlan plan;
+        await using (var db = await dbf.CreateDbContextAsync(ct)) plan = await PlanAsync(db, lib, found, ct);
+        var candidates = plan.Books;
 
         // 2. Compare with the database
         Dictionary<string, (int Id, string Signature)> existing;
@@ -127,9 +123,12 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         status.SetPhase("finalizing");
         await using (var db = await dbf.CreateDbContextAsync(ct))
         {
-            if (gone.Count > 0) await db.Items.Where(i => gone.Contains(i.Id)).ExecuteDeleteAsync(ct);
-            await ShelveSagasAsync(db, lib, null, ct);
-            await RefreshSeriesAsync(db, lib, ct);
+            foreach (var some in gone.Chunk(500)) await db.Items.Where(i => some.Contains(i.Id)).ExecuteDeleteAsync(ct);
+            plan = _plans[lib.Id] = await PlanAsync(db, lib, found, ct);
+            // Before 3.0 every folder was a series: the first time, how it was is kept, to go back.
+            var first = lib.Kind != LibraryKind.Podcast && lib.LastScanAt != null && !await ArrangedAsync(db, lib.Id, ct);
+            await SettleAsync(db, lib, plan, first ? "upgrade" : null, first ? new Layout { Levels = Layout.Default(lib.Kind).Levels, Classic = true }.Text(lib.Kind) : null, ct);
+            await ArrangedAsync(db, lib.Id, ct, true);
             await db.Libraries.Where(l => l.Id == lib.Id).ExecuteUpdateAsync(s => s.SetProperty(l => l.LastScanAt, DateTime.UtcNow), ct);
         }
 
@@ -233,14 +232,10 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         await using var db = await dbf.CreateDbContextAsync(ct);
         if (await db.Series.AsNoTracking().Include(s => s.Library).FirstOrDefaultAsync(s => s.Id == series, ct) is not { Library: { } lib }) return;
         var books = await db.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(i => i.Path).ToListAsync(ct);
-        var paths = books.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var found = new Dictionary<string, Candidate>(StringComparer.OrdinalIgnoreCase);
-        foreach (var root in lib.PathList.Where(Directory.Exists))
-        foreach (var dir in books.Where(b => b.StartsWith(root, StringComparison.OrdinalIgnoreCase)).Select(b => Directory.Exists(b) ? b : Path.GetDirectoryName(b)!).Distinct(StringComparer.OrdinalIgnoreCase))
-            foreach (var c in lib.Kind switch { LibraryKind.Audiobook => DiscoverAudiobooks(root, lib, dir), LibraryKind.Podcast => DiscoverPodcasts(root, lib, dir), _ => DiscoverBooks(root, lib, dir) })
-                if (paths.Contains(c.Path)) found[c.Path] = c;
+        ForgetPlan(lib.Id);
+        var plan = await LastPlanAsync(db, lib, ct);
         var data = new List<ItemData>();
-        foreach (var c in found.Values)
+        foreach (var c in books.Select(b => plan.At.GetValueOrDefault(b)).OfType<Candidate>())
             try { data.Add(Read(c, lib)); }
             catch (Exception ex) { log.LogWarning(ex, "Failed to read {Path}", c.Path); }
         if (data.Count > 0) await WriteAsync(lib, data, [], ct);
@@ -248,11 +243,30 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         await RefreshSeriesAsync(db, lib, ct, [series, .. done.Touched]);
     }
 
+    /// <summary>Has this library been arranged by its folders already?</summary>
+    private static async Task<bool> ArrangedAsync(AppDb db, int lib, CancellationToken ct, bool now = false)
+    {
+        var row = await db.Settings.FindAsync(["folders.arranged"], ct); var ids = (row?.Value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        if (ids.Contains(lib.ToString(System.Globalization.CultureInfo.InvariantCulture))) return true;
+        if (!now) return false;
+        ids.Add(lib.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (row == null) db.Settings.Add(new Setting { Key = "folders.arranged", Value = string.Join(',', ids) }); else row.Value = string.Join(',', ids);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     // ---------------------------------------------------------------- discovery
 
-    private IEnumerable<Candidate> DiscoverBooks(string root, Library lib, string? only = null)
+    /// <summary>Every book there is under the folders of a library that can be reached, as they lie on the disk.</summary>
+    private static List<Found> Discover(Library lib)
     {
-        foreach (var dir in only != null ? [only] : WalkDirectories(root))
+        var layout = Layout.Of(lib);
+        return lib.PathList.Where(Directory.Exists).SelectMany(root => lib.Kind == LibraryKind.Audiobook ? DiscoverAudiobooks(root, layout) : DiscoverBooks(root, lib)).ToList();
+    }
+
+    private static IEnumerable<Found> DiscoverBooks(string root, Library lib)
+    {
+        foreach (var dir in WalkDirectories(root))
         {
             string[] files;
             try { files = Directory.GetFiles(dir); } catch { continue; }
@@ -261,9 +275,8 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             foreach (var f in books)
             {
                 var fi = new FileInfo(f);
-                var (key, name, folder, rootParse) = GroupForFile(root, f, books.Count, lib);
                 var fmt = Path.GetExtension(f).ToLowerInvariant() switch { ".pdf" => ItemFormat.Pdf, ".epub" => ItemFormat.Epub, _ => ItemFormat.Archive };
-                yield return new Candidate(f, fmt, key, name, folder, $"{fi.Length}:{fi.LastWriteTimeUtc.Ticks}", fi.Length, [], rootParse);
+                yield return new(root, f, fmt, LiesIn(root, f, books.Count, lib.Kind), $"{fi.Length}:{fi.LastWriteTimeUtc.Ticks}", fi.Length, []);
             }
 
             // A folder of loose images is one book (the whole Hentai library is like this).
@@ -271,99 +284,84 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             {
                 var imgs = files.Where(f => ArchiveService.IsImageName(f) && !Beside.IsPicture(f)).Select(f => new FileInfo(f)).ToList();
                 if (imgs.Count >= 10)
-                {
-                    var parent = Path.GetDirectoryName(dir)!;
-                    string key, name, folder; ParsedName? rp = null;
-                    if (PathEquals(parent, root))
-                    {
-                        rp = NameParser.ParseRootName(Path.GetFileName(dir), lib.Kind);
-                        if (rp?.Series != null) { key = "name:" + NameParser.Normalize(rp.Series); name = rp.Series; folder = dir; }
-                        else { key = "dir:" + Rel(root, dir); name = NameParser.CleanSeriesName(Path.GetFileName(dir)); folder = dir; }
-                    }
-                    else { key = "dir:" + Rel(root, parent); name = NameParser.CleanSeriesName(Path.GetFileName(parent)); folder = parent; }
-                    var sig = $"{imgs.Count}:{imgs.Sum(i => i.Length)}:{imgs.Max(i => i.LastWriteTimeUtc.Ticks)}";
-                    yield return new Candidate(dir, ItemFormat.ImageFolder, key, name, folder, sig, imgs.Sum(i => i.Length), [], rp);
-                }
+                    yield return new(root, dir, ItemFormat.ImageFolder, LiesIn(root, dir, 0, lib.Kind), $"{imgs.Count}:{imgs.Sum(i => i.Length)}:{imgs.Max(i => i.LastWriteTimeUtc.Ticks)}", imgs.Sum(i => i.Length), []);
             }
         }
     }
 
-    /// <summary>Decides which series a book file belongs to.</summary>
-    private (string Key, string Name, string Folder, ParsedName? RootParse) GroupForFile(string root, string file, int booksInFolder, Library lib)
+    /// <summary>The folder a book lies in, out of "Tome 01", "Specials", and of a folder that is named like its only file ("08.5 - Amongst the Fallen").</summary>
+    private static string LiesIn(string root, string book, int booksInFolder, LibraryKind kind)
     {
-        var folder = Path.GetDirectoryName(file)!;
-        // Climb out of "Tome 01", "Specials", and single-book folders named like their file ("08.5 - Amongst the Fallen").
+        var folder = Path.GetDirectoryName(book)!;
         while (!PathEquals(folder, root))
         {
             var name = Path.GetFileName(folder);
-            var single = booksInFolder == 1 && NameParser.IsBookFolder(name, Path.GetFileNameWithoutExtension(file));
-            if (!ClimbFolder().IsMatch(name) && !single) break;
+            var single = booksInFolder == 1 && NameParser.IsBookFolder(name, Path.GetFileNameWithoutExtension(book));
+            // "Volume 1" at the top of the library is all there is: the title of a book perhaps.
+            if (!single && !(Folders.IsPart(name, kind) && (Folders.Technical().IsMatch(name) || !PathEquals(Path.GetDirectoryName(folder)!, root)))) break;
             folder = Path.GetDirectoryName(folder)!;
             booksInFolder = 0;
         }
-
-        if (PathEquals(folder, root))
-        {
-            var rp = NameParser.ParseRootName(Path.GetFileNameWithoutExtension(file), lib.Kind);
-            if (rp?.Series != null) return ("name:" + NameParser.Normalize(rp.Series), rp.Series, root, rp);
-            return ("file:" + Rel(root, file), NameParser.CleanSeriesName(Path.GetFileNameWithoutExtension(file)), root, null);
-        }
-        return ("dir:" + Rel(root, folder), NameParser.CleanSeriesName(Path.GetFileName(folder)), folder, null);
+        return folder;
     }
 
-    private IEnumerable<Candidate> DiscoverAudiobooks(string root, Library lib, string? only = null)
+    private static IEnumerable<Found> DiscoverAudiobooks(string root, Layout layout)
     {
-        // Group audio files by book folder; "CD1"/"Disc 2" sub-folders merge into their parent.
-        var books = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var dir in only == null ? WalkDirectories(root) : PathEquals(only, root) ? [root] : WalkDirectories(only))
+        // Audio files by the folder of their book; "CD1"/"Disc 2" sub-folders merge into their parent.
+        var folders = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in WalkDirectories(root))
         {
             List<string> audioFiles;
             try { audioFiles = Directory.EnumerateFiles(dir).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f)).ToList(); }
             catch { continue; }
             if (audioFiles.Count == 0) continue;
-
-            if (PathEquals(dir, root))
-            {
-                // Loose files in the root: one book each.
-                foreach (var f in audioFiles) books[f] = [f];
-                continue;
-            }
-            var bookDir = DiscFolder().IsMatch(Path.GetFileName(dir)) && !PathEquals(Path.GetDirectoryName(dir)!, root) ? Path.GetDirectoryName(dir)! : dir;
-            if (!books.TryGetValue(bookDir, out var list)) books[bookDir] = list = [];
+            var bookDir = !PathEquals(dir, root) && DiscFolder().IsMatch(Path.GetFileName(dir)) && !PathEquals(Path.GetDirectoryName(dir)!, root) ? Path.GetDirectoryName(dir)! : dir;
+            if (!folders.TryGetValue(bookDir, out var list)) folders[bookDir] = list = [];
             list.AddRange(audioFiles);
         }
+        // Folders that have other books further down: the shelf of an author, or a trilogy.
+        var above = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in folders.Keys) for (var up = Path.GetDirectoryName(dir); up != null && Under(up, root) && above.Add(up); up = Path.GetDirectoryName(up)) { }
 
-        foreach (var (bookPath, files) in books)
+        foreach (var (dir, files) in folders)
         {
-            files.Sort((a, b) => NaturalComparer.Instance.Compare(Rel(bookPath, a), Rel(bookPath, b)));
-            var isFile = File.Exists(bookPath);
-            var bookDir = isFile ? Path.GetDirectoryName(bookPath)! : bookPath;
+            files.Sort((a, b) => NaturalComparer.Instance.Compare(Rel(dir, a), Rel(dir, b)));
             var infos = files.Select(f => new FileInfo(f)).ToList();
-            var extra = isFile ? 0 : Directory.EnumerateFiles(bookDir)
-                .Where(f => !AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Beside.Is(f))
-                .Select(f => File.GetLastWriteTimeUtc(f).Ticks).DefaultIfEmpty(0).Max();
-            var sig = $"{infos.Count}:{infos.Sum(i => i.Length)}:{infos.Max(i => i.LastWriteTimeUtc.Ticks)}:{extra}";
-
-            string key, name, folder; ParsedName? rp = null;
-            var parent = isFile ? root : Path.GetDirectoryName(bookPath)!;
-            var bookName = isFile ? Path.GetFileNameWithoutExtension(bookPath) : Path.GetFileName(bookPath);
-            if (PathEquals(parent, root))
+            // Loose files at the top of the library: one book each.
+            if (PathEquals(dir, root) || (files.All(f => PathEquals(Path.GetDirectoryName(f)!, dir)) && layout.Audio switch { "file" => true, "folder" => false, _ => BooksApart([.. infos.Select(i => (i.Name, i.Length))], above.Contains(dir)) }))
             {
-                rp = NameParser.ParseRootName(bookName, lib.Kind);
-                if (rp?.Series != null) { key = "name:" + NameParser.Normalize(rp.Series); name = rp.Series; folder = bookDir; }
-                else { key = (isFile ? "file:" : "dir:") + Rel(root, bookPath); name = NameParser.CleanSeriesName(bookName); folder = bookDir; }
+                for (var n = 0; n < files.Count; n++) yield return new(root, files[n], ItemFormat.Audio, dir, $"1:{infos[n].Length}:{infos[n].LastWriteTimeUtc.Ticks}:0", infos[n].Length, [files[n]]);
+                continue;
             }
-            else { key = "dir:" + Rel(root, parent); name = NameParser.CleanSeriesName(Path.GetFileName(parent)); folder = parent; }
-
-            yield return new Candidate(bookPath, ItemFormat.Audio, key, name, folder, sig, infos.Sum(i => i.Length), files, rp);
+            var extra = Directory.EnumerateFiles(dir).Where(f => !AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Beside.Is(f)).Select(f => File.GetLastWriteTimeUtc(f).Ticks).DefaultIfEmpty(0).Max();
+            yield return new(root, dir, ItemFormat.Audio, Path.GetDirectoryName(dir)!, $"{infos.Count}:{infos.Sum(i => i.Length)}:{infos.Max(i => i.LastWriteTimeUtc.Ticks)}:{extra}", infos.Sum(i => i.Length), files);
         }
     }
 
-    private IEnumerable<Candidate> DiscoverPodcasts(string root, Library lib, string? only = null)
+    [GeneratedRegex(@"\b(part|partie|parte|teil|cd|dis[ck]|disque|track|piste|chap(ter|itre)?|ch|section|face|side)\s*\.?\s*\d+|\(?\d+\s*(of|sur|de|/)\s*\d+\)?", RegexOptions.IgnoreCase)] private static partial Regex PieceOf();
+    [GeneratedRegex(@"\b(book|livre|tome|vol(ume)?|buch|libro)\s*\.?\s*\d+", RegexOptions.IgnoreCase)] private static partial Regex VolumeOf();
+
+    /// <summary>
+    /// Several recordings side by side in a folder: the pieces of one book, or books? "Book 01", "Book 02" are books, "Part 1", "Part 2" are pieces, and so
+    /// are files that only differ by a number. Else, books when each is as long as one, or when the folder has other books in its own folders.
+    /// </summary>
+    internal static bool BooksApart(IReadOnlyList<(string Name, long Size)> files, bool shelf)
+    {
+        var stems = files.Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList();
+        if (files.Count == 1) return shelf && !PieceOf().IsMatch(stems[0]);
+        if (stems.Count(s => PieceOf().IsMatch(s)) * 2 >= stems.Count) return false;
+        var whole = files.All(f => Path.GetExtension(f.Name).ToLowerInvariant() is ".m4b" or ".m4a" or ".aax" && f.Size > 25_000_000);
+        var volumes = stems.Select(s => VolumeOf().Match(s) is { Success: true } m ? m.Value.ToLowerInvariant() : null).ToList();
+        if (volumes.All(v => v != null) && volumes.Distinct().Count() == volumes.Count) return whole || shelf || files.All(f => f.Name.EndsWith(".m4b", StringComparison.OrdinalIgnoreCase));
+        // Without their numbers they have one name, or none at all.
+        var names = stems.Select(s => NameParser.Normalize(Regex.Replace(s, @"\d+", " "))).Distinct().ToList();
+        return names.Count > 1 && names.Count * 3 >= stems.Count * 2 && names.All(n => n.Length > 1) && (whole || shelf);
+    }
+
+    private static IEnumerable<Candidate> DiscoverPodcasts(string root)
     {
         foreach (var show in SafeDirs(root))
         {
-            if (only != null && !PathEquals(only, show) && !only.StartsWith(show + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
             var showName = NameParser.CleanSeriesName(Path.GetFileName(show));
             foreach (var f in Directory.EnumerateFiles(show, "*", SearchOption.AllDirectories).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f)))
             {
@@ -696,21 +694,27 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 db.Artworks.Add(new Artwork { Key = key, Kind = Beside.KindOf(kind), Provider = p.Provider, Url = p.Url, Page = p.Page, Author = p.Author, License = p.License, LicenseUrl = p.LicenseUrl });
     }
 
-    /// <summary>Recomputes counts, ordering, covers and searchable text for every series of the library.</summary>
-    private async Task RefreshSeriesAsync(AppDb db, Library lib, CancellationToken ct, IReadOnlyCollection<int>? only = null)
+    /// <summary>A book that went to another page took its readers and its people along; a page without a book goes.</summary>
+    private static async Task SweepAsync(AppDb db, Library lib, CancellationToken ct)
     {
-        // A book that went to another folder took its readers along.
         await db.Progress.Where(p => db.Items.Any(i => i.Id == p.ItemId && i.LibraryId == lib.Id && i.SeriesId != p.SeriesId))
             .ExecuteUpdateAsync(u => u.SetProperty(p => p.SeriesId, p => db.Items.Where(i => i.Id == p.ItemId).Select(i => i.SeriesId).First()), ct);
         await db.Credits.Where(c => c.ItemId != null && db.Items.Any(i => i.Id == c.ItemId && i.LibraryId == lib.Id && i.SeriesId != c.SeriesId))
             .ExecuteUpdateAsync(u => u.SetProperty(c => c.SeriesId, c => db.Items.Where(i => i.Id == c.ItemId).Select(i => i.SeriesId).First()), ct);
         await db.Series.Where(s => s.LibraryId == lib.Id && !db.Items.Any(i => i.SeriesId == s.Id)).ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>Recomputes counts, ordering, covers and searchable text for every series of the library.</summary>
+    private async Task RefreshSeriesAsync(AppDb db, Library lib, CancellationToken ct, IReadOnlyCollection<int>? only = null)
+    {
+        await SweepAsync(db, lib, ct);
 
         var all = await db.Series.Where(s => s.LibraryId == lib.Id && (only == null || only.Contains(s.Id))).Include(s => s.Items).ToListAsync(ct);
         var themes = new Themes.Finder(lib.PathList);
         var order = Titles.Order(settings.Get(Titles.Setting));
         foreach (var s in all)
         {
+            OneName(s, s.Items, lib.Kind);
             var ordered = Shelving.Order(s.Items, lib.Kind);
             for (var k = 0; k < ordered.Count; k++) ordered[k].SortKey = k;
 
@@ -740,7 +744,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             s.SortName = Titles.Sort(s, ordered.Count == 1 ? ordered[0] : null, lib.Kind, order);
             var parent = Path.GetDirectoryName(s.FolderPath);
             var umbrella = parent != null && !lib.PathList.Any(r => PathEquals(r, parent)) && !lib.PathList.Any(r => PathEquals(r, s.FolderPath)) ? Path.GetFileName(parent) : "";
-            s.SearchText = NameParser.Normalize($"{s.Name} {s.OriginalName} {umbrella} {s.Authors} {s.Artists} {s.Narrators} {string.Join(' ', ordered.Select(i => $"{i.Title} {i.Saga}"))}");
+            s.SearchText = NameParser.Normalize($"{s.Name} {s.OriginalName} {umbrella} {s.Authors} {s.Artists} {s.Narrators} {s.Studios} {string.Join(' ', ordered.Select(i => $"{i.Title} {i.Saga}"))}");
 
             if (lib.Kind != LibraryKind.Podcast)
                 foreach (var i in ordered) i.SearchText = NameParser.Normalize($"{i.Title} {i.Saga} {i.FileName} {i.Authors} {i.Artists} {i.Narrators}");
@@ -748,6 +752,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             // Music for the page: "theme.mp3" in the folder of the series, or in that of one book.
             // The page of a saga has no folder of its own.
             var saga = s.GroupKey.StartsWith(SagaPrefix);
+            s.Alone = Forms.Alone(s, ordered, lib.Kind);
             if (!locked.Contains("theme") && !Themes.Sent(s.Theme)) s.Theme = saga ? null : themes.In(s.FolderPath);
             foreach (var i in ordered.Where(i => !Themes.Sent(i.Theme) && !i.LockedFields.Split(',').Contains("theme")))
                 i.Theme = (i.Format == ItemFormat.Audio && Path.GetExtension(i.Path).Length == 0 || i.Format == ItemFormat.ImageFolder ? i.Path : Path.GetDirectoryName(i.Path)) is { } own && !PathEquals(own, s.FolderPath) ? themes.In(own) : null;

@@ -205,10 +205,10 @@ try
     app.MapSecurity();
     app.MapQuickSignIn();
     app.MapAccounts();
-    app.MapBrowse();
+    app.MapBrowse(); app.MapShelves();
     app.MapMedia();
     app.MapLinks();
-    app.MapAdmin(); app.MapSagas();
+    app.MapAdmin(); app.MapSagas(); app.MapArrange();
     app.MapMetadata();
     app.MapCatalog();
     app.MapThemes();

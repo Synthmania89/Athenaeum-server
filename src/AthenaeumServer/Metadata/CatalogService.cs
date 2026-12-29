@@ -98,7 +98,7 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         await using var db = await dbf.CreateDbContextAsync(ct);
         foreach (var id in await db.Items.Where(i => i.SeriesId == seriesId && !i.Indexed).OrderBy(i => i.Id).Take(500).Select(i => i.Id).ToListAsync(ct)) await IndexItemAsync(id, ct);
         foreach (var (name, ids) in who) await IsAsync(name, ids, ct);
-        foreach (var id in await db.People.Where(p => p.CheckedAt == null && db.Credits.Any(c => c.PersonId == p.Id && c.SeriesId == seriesId)).Take(12).Select(p => p.Id).ToListAsync(ct)) Meet(id);
+        foreach (var id in await db.People.Where(p => p.CheckedAt == null && db.Credits.Any(c => c.PersonId == p.Id && c.SeriesId == seriesId && c.Role != CreditRole.Studio)).Take(12).Select(p => p.Id).ToListAsync(ct)) Meet(id);
     }
     /// <summary>Somebody is looking at a series whose names have not been read yet.</summary>
     public void Read(int series) => _series.Writer.TryWrite(series);
@@ -117,7 +117,7 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
             if (!byBook)
             {
                 // Comics, manga, podcasts: their people are written on the series, and on a volume or an episode only what it has of its own.
-                await CreditAsync(db, s.Id, null, [(s.Authors, CreditRole.Author), (s.Artists, CreditRole.Artist), (s.Narrators, CreditRole.Narrator)], false, ct);
+                await CreditAsync(db, s.Id, null, [(s.Authors, CreditRole.Author), (s.Artists, CreditRole.Artist), (s.Narrators, CreditRole.Narrator), (s.Studios, CreditRole.Studio)], false, ct);
                 if (s.Library.Kind != LibraryKind.Podcast) await db.Items.Where(i => i.SeriesId == s.Id && (i.Authors != null || i.Artists != null)).ExecuteUpdateAsync(u => u.SetProperty(i => i.Indexed, false), ct);
             }
             else
@@ -125,7 +125,7 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
                 await db.Items.Where(i => i.SeriesId == s.Id && (i.Authors == null || i.Artists == null || i.Narrators == null)).ExecuteUpdateAsync(u => u.SetProperty(i => i.Indexed, false), ct);
                 // Written on the series by hand: they have a page too, even when no book names them.
                 var byHand = s.LockedFields.Split(',');
-                await CreditAsync(db, s.Id, null, [(byHand.Contains("authors") ? s.Authors : null, CreditRole.Author), (byHand.Contains("artists") ? s.Artists : null, CreditRole.Artist), (byHand.Contains("narrators") ? s.Narrators : null, CreditRole.Narrator)], true, ct,
+                await CreditAsync(db, s.Id, null, [(byHand.Contains("authors") ? s.Authors : null, CreditRole.Author), (byHand.Contains("artists") ? s.Artists : null, CreditRole.Artist), (byHand.Contains("narrators") ? s.Narrators : null, CreditRole.Narrator), (s.Studios, CreditRole.Studio)], true, ct,
                     except: (await db.Credits.Where(c => c.SeriesId == s.Id).Join(db.People, c => c.PersonId, p => p.Id, (c, p) => new { p.Key, c.Role }).ToListAsync(ct)).Select(x => (x.Key, x.Role)).ToHashSet());
             }
             await db.SaveChangesAsync(ct);
@@ -260,7 +260,8 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         if (!settings.GetBool("people.search")) return false;
         await using var db = await dbf.CreateDbContextAsync(ct);
         var old = DateTime.UtcNow.AddDays(-90);
-        var p = await db.People.Where(x => x.CheckedAt == null || (x.CheckedAt < old && (x.PortraitKey == null || x.Summary == null)))
+        // The sources know people, and a studio is not one: it would get the face of somebody who has its name.
+        var p = await db.People.Where(x => (x.CheckedAt == null || (x.CheckedAt < old && (x.PortraitKey == null || x.Summary == null))) && (db.Credits.Any(c => c.PersonId == x.Id && c.Role != CreditRole.Studio) || !db.Credits.Any(c => c.PersonId == x.Id)))
             // The guests of podcasts are many, and most are looked at by nobody: after the others.
             .OrderBy(x => x.CheckedAt != null).ThenBy(x => !db.Credits.Any(c => c.PersonId == x.Id && c.Role != CreditRole.Guest)).ThenBy(x => x.CheckedAt).ThenByDescending(x => db.Credits.Count(c => c.PersonId == x.Id)).FirstOrDefaultAsync(ct);
         if (p == null) return false;

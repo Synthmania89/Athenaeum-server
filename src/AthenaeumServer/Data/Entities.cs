@@ -44,6 +44,12 @@ public class Library
     public bool SagaPages { get; set; } = true;
     /// <summary>Why nothing can be written in its folders. Null: it can.</summary>
     public string? BesideError { get; set; }
+    /// <summary>What each floor of its folders stands for, as JSON (<see cref="Scanning.Layout"/>). Null: the usual one of its kind.</summary>
+    public string? Layout { get; set; }
+    /// <summary>For what is drawn from Japan and its neighbours: "manga", "manhwa" or "hentai", each with its own name, picture and shelves. Null: its kind says it all.</summary>
+    public string? Category { get; set; }
+    /// <summary>How it is shown, as JSON (<see cref="Api.LibraryView"/>). Null: the usual one of its kind.</summary>
+    public string? View { get; set; }
     public DateTime? LastScanAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -120,7 +126,57 @@ public class Series
     public DateTime? MetadataFetchedAt { get; set; }
     /// <summary>Last automatic lookup, matched or not, so unmatched series are not searched again on every pass.</summary>
     public DateTime? MetadataCheckedAt { get; set; }
+    /// <summary>The collection, or the folder of the author, that it is in.</summary>
+    public int? GroupId { get; set; }
+    /// <summary>"series", "saga" or "trilogy", as an administrator said. Null: its name says it (<see cref="Forms"/>).</summary>
+    public string? Form { get; set; }
+    /// <summary>One book that belongs to nothing: its page is that of the book, and nobody is shown a series.</summary>
+    public bool Alone { get; set; }
+    /// <summary>The studios that made it. Only what somebody said, or a folder: never the publisher.</summary>
+    public string? Studios { get; set; }
     public List<Item> Items { get; set; } = [];
+}
+
+/// <summary>
+/// A folder that holds several series: a collection, an author, a studio (<see cref="Scanning.Folders"/>). It is made again at every scan from the
+/// folders, and keeps its number, its name and its pictures.
+/// </summary>
+public class Group
+{
+    public int Id { get; set; }
+    public int LibraryId { get; set; }
+    /// <summary>Its folder inside the library, with "/".</summary>
+    public string Key { get; set; } = "";
+    public string FolderPath { get; set; } = "";
+    public Scanning.FolderRole Role { get; set; }
+    public string Name { get; set; } = "";
+    public string SortName { get; set; } = "";
+    /// <summary>The one it is in: the collection of an author.</summary>
+    public int? ParentId { get; set; }
+    /// <summary><see cref="Metadata.Names.KeyOf"/> of the author, the artist or the studio.</summary>
+    public string? PersonKey { get; set; }
+    public string? Summary { get; set; }
+    /// <summary>A picture that was chosen. Null: those of what is in it.</summary>
+    public string? CoverKey { get; set; }
+    public string? BackdropKey { get; set; }
+    /// <summary>Comma separated: "name", "summary", "cover", "backdrop". What an administrator wrote stays.</summary>
+    public string LockedFields { get; set; } = "";
+    public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>How a library was arranged before its folders were read another way: to go back.</summary>
+public class Arrangement
+{
+    public int Id { get; set; }
+    public int LibraryId { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+    /// <summary>The layout that was in force then.</summary>
+    public string? Layout { get; set; }
+    /// <summary>"upgrade", "layout", "folder", "merge".</summary>
+    public string Why { get; set; } = "";
+    /// <summary>The series that were there and where each book was, compressed JSON.</summary>
+    public byte[] Data { get; set; } = [];
 }
 
 public class Item
@@ -227,7 +283,7 @@ public class ItemLink
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
-public enum CreditRole { Author = 0, Narrator = 1, Artist = 2, Guest = 3 }
+public enum CreditRole { Author = 0, Narrator = 1, Artist = 2, Guest = 3, Studio = 4 }
 
 /// <summary>An author, an artist, a narrator, a guest. Made from the names written on the books; what the sources know of them is looked for afterwards.</summary>
 public class Person

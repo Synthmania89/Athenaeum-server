@@ -38,7 +38,12 @@ public partial class LibraryScanner
         try
         {
             var done = await ShelveSagasAsync(db, lib, called, ct);
-            if (done.Touched.Count > 0) await RefreshSeriesAsync(db, lib, ct, done.Touched);
+            if (done.Touched.Count > 0)
+            {
+                db.ChangeTracker.Clear();
+                await GroupsAsync(db, lib, await LastPlanAsync(db, lib, ct), ct);
+                await RefreshSeriesAsync(db, lib, ct, done.Touched);
+            }
             return done;
         }
         finally { ByHand.Now = now; }
@@ -56,6 +61,20 @@ public partial class LibraryScanner
             var shelves = (await db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).Select(s => new Shelf(s.Id, s.GroupKey, s.Name, s.FolderPath, s.Custom, s.LockedFields, s.ProviderIds)).ToListAsync(ct)).ToDictionary(s => s.Id);
             var on = HasSagaPages(lib);
 
+            // 0. Somebody gave another name to a page that is there, whoever made it, the server or them: it stays the same page.
+            if (called != null && KeyOf(called) is { Length: > 0 } wanted && shelves.Values.All(s => s.OfSaga ? s.SagaKey != wanted : !s.GroupKey.StartsWith("dir:", StringComparison.Ordinal) || KeyOf(Titles.Shelf(s.Name)) != wanted || books.Count(b => b.SeriesId == s.Id) < 2))
+            {
+                var whole = books.GroupBy(b => b.SeriesId).Where(g => shelves.TryGetValue(g.Key, out var s) && g.All(b => b.Key == wanted) && (s.OfSaga || (g.Count() > 1 && s.GroupKey.StartsWith("dir:", StringComparison.Ordinal) && KeyOf(Titles.Shelf(s.Name)) != wanted)))
+                    .OrderByDescending(g => shelves[g.Key].OfSaga).ThenByDescending(g => g.Count()).FirstOrDefault();
+                if (whole != null)
+                {
+                    var s = shelves[whole.Key]; var name = called.Trim(); var group = s.OfSaga ? SagaPrefix + wanted : s.GroupKey; var locked = string.Join(',', ByHand.Locks(s.LockedFields).Append("name").Distinct());
+                    await db.Series.Where(x => x.Id == s.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.GroupKey, group).SetProperty(x => x.Name, name).SetProperty(x => x.SortName, NameParser.SortName(name)).SetProperty(x => x.LockedFields, locked), ct);
+                    shelves[s.Id] = s with { GroupKey = group, Name = name, LockedFields = locked };
+                    done.Touched.Add(s.Id);
+                }
+            }
+
             // 1. Those that are not of that saga any more go back to where their file is.
             var home = new List<Shelved>();
             foreach (var g in books.GroupBy(b => b.SeriesId).ToList())
@@ -72,7 +91,7 @@ public partial class LibraryScanner
             }
             foreach (var b in home)
             {
-                if (HomeOf(lib, b) is not { } c) continue;
+                if (await HomeOfAsync(db, lib, b, ct) is not { } c) continue;
                 var there = await ShelfOfAsync(db, lib, c, ct);
                 if (there == b.SeriesId) continue;
                 await MoveAsync(db, b, there, done, ct);
@@ -89,14 +108,16 @@ public partial class LibraryScanner
                 if (shelves[id].OfSaga) continue;
                 if (those.Count == 1) could.AddRange(those.Where(b => b.Key.Length > 0));
                 else if (OfAuthor(shelves[id].Name, those)) could.AddRange(those.Where(b => b.Key.Length > 0 && b.ByHand));
+                // Somebody took them out of the series of their folder, and put them in another.
+                else could.AddRange(those.Where(b => b.Key.Length > 0 && b.ByHand && b.Key != KeyOf(Titles.Shelf(shelves[id].Name)) && !those.All(x => x.Key == b.Key && !shelves.Values.Any(p => p.Id != id && ((p.OfSaga && p.SagaKey == b.Key) || (!p.OfSaga && groups.TryGetValue(p.Id, out var o) && o.Count > 1 && KeyOf(Titles.Shelf(p.Name)) == b.Key))))));
             }
             foreach (var g in could.GroupBy(b => b.Key))
             {
                 ct.ThrowIfCancellationRequested();
                 // Its page; or a folder that is that saga already, with several of its books.
                 var page = shelves.Values.FirstOrDefault(s => s.OfSaga && s.SagaKey == g.Key);
-                page ??= shelves.Values.Where(s => !s.OfSaga && s.GroupKey.StartsWith("dir:", StringComparison.Ordinal) && groups.TryGetValue(s.Id, out var b) && b.Count > 1 && !OfAuthor(s.Name, b) && IsOf(s, b, g.Key))
-                    .OrderByDescending(s => groups[s.Id].Count(b => g.Any(x => x.Language != null && x.Language == b.Language))).ThenByDescending(s => groups[s.Id].Count).FirstOrDefault();
+                page ??= shelves.Values.Where(s => !s.OfSaga && s.GroupKey.StartsWith("dir:", StringComparison.Ordinal) && groups.TryGetValue(s.Id, out var b) && b.Count > 1 && !OfAuthor(s.Name, b) && (KeyOf(Titles.Shelf(s.Name)) == g.Key || (g.Any(x => x.ByHand) && IsOf(s, b, g.Key))))
+                    .OrderByDescending(s => KeyOf(Titles.Shelf(s.Name)) == g.Key).ThenByDescending(s => groups[s.Id].Count(b => g.Any(x => x.Language != null && x.Language == b.Language))).ThenByDescending(s => groups[s.Id].Count).FirstOrDefault();
                 var there = page != null && groups.TryGetValue(page.Id, out var now) ? now : [];
                 var coming = Together(g.ToList(), there, lib);
                 if (page == null && coming.Count < 2) continue;
@@ -129,6 +150,42 @@ public partial class LibraryScanner
             return done;
         }
         finally { Arranging.Release(); }
+    }
+
+    /// <summary>The page of a series of books gets another name: its books are of that saga from now on, and what the server makes by itself follows.</summary>
+    public async Task RenameSagaAsync(int series, CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        if (await db.Series.AsNoTracking().Include(s => s.Library).FirstOrDefaultAsync(s => s.Id == series, ct) is not { ItemCount: > 1, Library: { Kind: LibraryKind.Book or LibraryKind.Audiobook } lib } s) return;
+        var name = Titles.Shelf(s.Name); var key = KeyOf(name);
+        if (key.Length == 0) return;
+        await Arranging.WaitAsync(ct);
+        try
+        {
+            await using var once = await db.Database.BeginTransactionAsync(ct);
+            var sagas = (await db.Items.AsNoTracking().Where(i => i.SeriesId == series).Select(i => i.Saga).ToListAsync(ct)).Select(KeyOf).Where(k => k.Length > 0).Distinct().Count();
+            // Several trilogies in one folder keep their names.
+            if (sagas <= 1) await db.Items.Where(i => i.SeriesId == series && i.Saga != null && i.Saga != "").ExecuteUpdateAsync(u => u.SetProperty(i => i.Saga, name), ct);
+            if (s.GroupKey.StartsWith(SagaPrefix, StringComparison.Ordinal) && !await db.Series.AnyAsync(x => x.LibraryId == lib.Id && x.GroupKey == SagaPrefix + key && x.Id != series, ct))
+                await db.Series.Where(x => x.Id == series).ExecuteUpdateAsync(u => u.SetProperty(x => x.GroupKey, SagaPrefix + key), ct);
+            await once.CommitAsync(ct);
+        }
+        finally { Arranging.Release(); }
+    }
+
+    /// <summary>
+    /// The books of one page are of one saga: that of the page. What a source calls "Realm of the Elderlings" is in the folder "The Farseer Trilogy", and
+    /// the folder comes first. A folder with several trilogies in it keeps them all.
+    /// </summary>
+    private static void OneName(Series s, List<Item> books, LibraryKind kind)
+    {
+        if (kind is not (LibraryKind.Book or LibraryKind.Audiobook) || books.Count < 2 || !s.GroupKey.StartsWith("dir:", StringComparison.Ordinal)) return;
+        var name = Titles.Shelf(s.Name); var key = KeyOf(name); var said = books.Where(i => !string.IsNullOrWhiteSpace(i.Saga)).ToList();
+        if (key.Length == 0 || said.Count == 0 || said.Select(i => KeyOf(i.Saga)).Distinct().Count() > 1 || KeyOf(said[0].Saga) == key || said.Any(i => i.Custom || ByHand.Locks(i.LockedFields).Contains("saga"))) return;
+        // Volumes 4, 5 and 6 of the whole are the first three of this one.
+        var places = said.Select(i => i.SagaNumber).OfType<double>().Distinct().Order().ToList();
+        var follow = places.Count == said.Count && places[^1] - places[0] == places.Count - 1;
+        foreach (var i in said) (i.Saga, i.SagaNumber) = (name, i.Number ?? (follow ? i.SagaNumber - places[0] + 1 : i.SagaNumber));
     }
 
     private static string KeyOf(string? saga) => string.IsNullOrWhiteSpace(saga) ? "" : MetadataService.SagaKey(saga) is { Length: > 0 } key ? key : NameParser.Normalize(saga);
@@ -191,12 +248,9 @@ public partial class LibraryScanner
         return all != null && lib.PathList.Any(r => Under(all, r)) ? all : root;
     }
 
-    private Candidate? HomeOf(Library lib, Shelved b)
-    {
-        if (lib.PathList.FirstOrDefault(r => Under(b.Path, r)) is not { } root || !(File.Exists(b.Path) || Directory.Exists(b.Path))) return null;
-        var folder = FolderOf(b);
-        return (lib.Kind == LibraryKind.Audiobook ? DiscoverAudiobooks(root, lib, folder) : DiscoverBooks(root, lib, folder)).FirstOrDefault(c => PathEquals(c.Path, b.Path));
-    }
+    /// <summary>Where its folder puts it.</summary>
+    private async Task<Candidate?> HomeOfAsync(AppDb db, Library lib, Shelved b, CancellationToken ct) =>
+        File.Exists(b.Path) || Directory.Exists(b.Path) ? (await LastPlanAsync(db, lib, ct)).At.GetValueOrDefault(b.Path) : null;
 
     /// <summary>The series of a folder, as a scan would make it.</summary>
     private async Task<int> ShelfOfAsync(AppDb db, Library lib, Candidate c, CancellationToken ct)

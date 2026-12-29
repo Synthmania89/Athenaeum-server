@@ -8,6 +8,8 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Library> Libraries => Set<Library>();
     public DbSet<Series> Series => Set<Series>();
     public DbSet<Item> Items => Set<Item>();
+    public DbSet<Group> Groups => Set<Group>();
+    public DbSet<Arrangement> Arrangements => Set<Arrangement>();
     public DbSet<AudioTrack> AudioTracks => Set<AudioTrack>();
     public DbSet<AudioChapter> AudioChapters => Set<AudioChapter>();
     public DbSet<ItemLink> ItemLinks => Set<ItemLink>();
@@ -55,7 +57,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     ];
     private static readonly string[] OfSeries =
     [
-        nameof(Data.Series.Name), nameof(Data.Series.OriginalName), nameof(Data.Series.Summary), nameof(Data.Series.Authors), nameof(Data.Series.Artists), nameof(Data.Series.Narrators), nameof(Data.Series.Genres), nameof(Data.Series.Tags),
+        nameof(Data.Series.Name), nameof(Data.Series.OriginalName), nameof(Data.Series.Summary), nameof(Data.Series.Authors), nameof(Data.Series.Artists), nameof(Data.Series.Narrators), nameof(Data.Series.Studios), nameof(Data.Series.Form), nameof(Data.Series.Genres), nameof(Data.Series.Tags),
         nameof(Data.Series.Publisher), nameof(Data.Series.Language), nameof(Data.Series.Year), nameof(Data.Series.Status), nameof(Data.Series.AgeRating), nameof(Data.Series.Rating), nameof(Data.Series.ReadingMode), nameof(Data.Series.Origin), nameof(Data.Series.LongStrip),
         nameof(Data.Series.ProviderIds), nameof(Data.Series.LockedFields), nameof(Data.Series.Custom), nameof(Data.Series.CoverKey), nameof(Data.Series.CoverBlurhash), nameof(Data.Series.CoverAspect), nameof(Data.Series.CoverLocked),
         nameof(Data.Series.BackdropKey), nameof(Data.Series.BackdropBlurhash), nameof(Data.Series.BackdropSource), nameof(Data.Series.BannerKey), nameof(Data.Series.PosterKey),
@@ -151,7 +153,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             if (e.State is EntityState.Added or EntityState.Modified)
             {
                 e.Entity.Adult = AdultContent.Is(e.Entity.AgeRating, e.Entity.Genres, e.Entity.Tags);
-                if (e.State == EntityState.Modified && !e.Property(x => x.Indexed).IsModified && (e.Property(x => x.Authors).IsModified || e.Property(x => x.Artists).IsModified || e.Property(x => x.Narrators).IsModified)) Again(e.Property(x => x.Indexed));
+                if (e.State == EntityState.Modified && !e.Property(x => x.Indexed).IsModified && (e.Property(x => x.Authors).IsModified || e.Property(x => x.Artists).IsModified || e.Property(x => x.Narrators).IsModified || e.Property(x => x.Studios).IsModified)) Again(e.Property(x => x.Indexed));
             }
         foreach (var e in ChangeTracker.Entries<Item>())
             if (e.State == EntityState.Modified && !e.Property(x => x.Indexed).IsModified && new[] { nameof(Item.Authors), nameof(Item.Artists), nameof(Item.Narrators), nameof(Item.Guests), nameof(Item.Title), nameof(Item.Isbn), nameof(Item.ProviderIds) }.Any(p => e.Property(p).IsModified)) Again(e.Property(x => x.Indexed));
@@ -210,7 +212,19 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.HasIndex(x => x.Saga);
             // No foreign key on WorkId: adding one would copy the whole table at the first start, and works are only removed when nothing points to them.
         });
-        b.Entity<Series>(e => e.HasIndex(x => x.Indexed));
+        // No foreign key on GroupId either: a group goes when its last series does, and the scanner sees to it.
+        b.Entity<Series>(e => { e.HasIndex(x => x.Indexed); e.HasIndex(x => x.GroupId); });
+        b.Entity<Group>(e =>
+        {
+            e.HasIndex(x => new { x.LibraryId, x.Key }).IsUnique();
+            e.HasIndex(x => x.PersonKey);
+            e.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Arrangement>(e =>
+        {
+            e.HasIndex(x => new { x.LibraryId, x.At });
+            e.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<Person>(e => { e.HasIndex(x => x.Key).IsUnique(); e.HasIndex(x => x.SortName); });
         b.Entity<Credit>(e =>
         {

@@ -52,6 +52,36 @@ namespace AthenaeumServer.Data.Migrations
                     b.ToTable("ApiKeys");
                 });
 
+            modelBuilder.Entity("AthenaeumServer.Data.Arrangement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("Layout")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LibraryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Why")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LibraryId", "At");
+
+                    b.ToTable("Arrangements");
+                });
+
             modelBuilder.Entity("AthenaeumServer.Data.Artwork", b =>
                 {
                     b.Property<string>("Key")
@@ -294,6 +324,69 @@ namespace AthenaeumServer.Data.Migrations
                     b.ToTable("FileDigests");
                 });
 
+            modelBuilder.Entity("AthenaeumServer.Data.Group", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BackdropKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CoverKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FolderPath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LibraryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LockedFields")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PersonKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SortName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonKey");
+
+                    b.HasIndex("LibraryId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("Groups");
+                });
+
             modelBuilder.Entity("AthenaeumServer.Data.Item", b =>
                 {
                     b.Property<int>("Id")
@@ -532,6 +625,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<string>("BesideError")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Category")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CoverKey")
                         .HasColumnType("TEXT");
 
@@ -554,6 +650,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("LastScanAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Layout")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("MetadataLanguage")
@@ -582,6 +681,9 @@ namespace AthenaeumServer.Data.Migrations
 
                     b.Property<bool>("UseLocalMetadata")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("View")
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("Visible")
                         .HasColumnType("INTEGER");
@@ -907,6 +1009,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<string>("AgeRating")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Alone")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Artists")
                         .HasColumnType("TEXT");
 
@@ -947,8 +1052,14 @@ namespace AthenaeumServer.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Form")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Genres")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("GroupKey")
                         .IsRequired()
@@ -1026,6 +1137,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<string>("Status")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Studios")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Summary")
                         .HasColumnType("TEXT");
 
@@ -1048,6 +1162,8 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
 
                     b.HasIndex("Indexed");
 
@@ -1182,6 +1298,15 @@ namespace AthenaeumServer.Data.Migrations
                     b.ToTable("Works");
                 });
 
+            modelBuilder.Entity("AthenaeumServer.Data.Arrangement", b =>
+                {
+                    b.HasOne("AthenaeumServer.Data.Library", null)
+                        .WithMany()
+                        .HasForeignKey("LibraryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AthenaeumServer.Data.AudioChapter", b =>
                 {
                     b.HasOne("AthenaeumServer.Data.Item", null)
@@ -1234,6 +1359,15 @@ namespace AthenaeumServer.Data.Migrations
                     b.HasOne("AthenaeumServer.Data.Item", null)
                         .WithOne()
                         .HasForeignKey("AthenaeumServer.Data.FileDigest", "ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AthenaeumServer.Data.Group", b =>
+                {
+                    b.HasOne("AthenaeumServer.Data.Library", null)
+                        .WithMany()
+                        .HasForeignKey("LibraryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -86,7 +86,7 @@ public static class BrowseEndpoints
                 return new
                 {
                     library = new LibraryDto(l.Id, l.Name, l.Kind, l.SortOrder, l.Adult, l.CoverKey ?? c?.Cover?.CoverKey, l.CoverKey != null ? null : c?.Cover?.CoverBlurhash,
-                        c?.Series ?? 0, c?.Items ?? 0, l.LastScanAt),
+                        c?.Series ?? 0, c?.Items ?? 0, l.LastScanAt) { Category = l.Category },
                     hidden = hidden.Contains(l.Id),
                 };
             }).ToList();
@@ -153,6 +153,7 @@ public static class BrowseEndpoints
                 await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats)
             {
                 Custom = ctx.User.IsAdmin() && s.Custom, Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Artists = s.Artists, Theme = ThemeEndpoints.Url(s), Banner = s.BannerKey, Poster = PosterOf(s, settings),
+                Alone = s.Alone, Form = Forms.Of(s), FormSaid = Forms.Clean(s.Form), Studios = s.Studios, Within = await WithinAsync(db, s.GroupId, ct),
                 Reading = Media.Reading.Drawn(s.Library.Kind) ? Media.Reading.ModeOf(s.Library.Kind, s.Origin, s.LongStrip, s.ReadingMode, s.Library.ReadingMode) : null,
             });
         });
@@ -204,6 +205,7 @@ public static class BrowseEndpoints
                 (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, i.Tags, i.AgeRating, i.Rating)
             {
                 Custom = ctx.User.IsAdmin() && i.Custom, Alone = siblings.Count == 1, Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = i.Artists, Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && ByHand.Summary(i, i.Series) != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
+                Standalone = i.Series.Alone, Studios = i.Series.Studios, Within = await WithinAsync(db, i.Series.GroupId, ct),
                 Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
             });
         });
@@ -323,6 +325,17 @@ public static class BrowseEndpoints
                 items = items.Select(i => new { card = Map.Card(i, null), seriesName = i.Series!.Name, libraryId = i.LibraryId, kind = i.Series.Library!.Kind }),
             });
         });
+    }
+
+    /// <summary>The collection a series is in, the author that one is in…</summary>
+    internal static async Task<List<GroupLink>> WithinAsync(AppDb db, int? group, CancellationToken ct)
+    {
+        var chain = new List<Group>();
+        for (var id = group; id != null && chain.Count < 8; id = chain[^1].ParentId)
+            if (await db.Groups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == id, ct) is { } g) chain.Add(g); else break;
+        if (chain.Count == 0) return [];
+        var links = await ShelvesEndpoints.LinksAsync(db, chain.Select(g => g.Id), chain.ToDictionary(g => g.Id), ct);
+        return [.. chain.Select(g => links[g.Id])];
     }
 
     /// <summary>Changes whenever the file changes; reader URLs carry it so pages can be cached forever.</summary>
@@ -457,11 +470,14 @@ public static class BrowseEndpoints
         var single = list.Where(s => s.ItemCount == 1 && kinds.GetValueOrDefault(s.LibraryId) != LibraryKind.Podcast).Select(s => s.Id).ToList();
         var only = single.Count == 0 ? [] : (await db.Items.AsNoTracking().Where(i => single.Contains(i.SeriesId) && i.Saga != null)
             .Select(i => new { i.SeriesId, T = new TitleDto(i.Title, i.FileName, i.Number, i.NumberKind, i.NumberLabel, i.IsSpecial, i.Saga, i.SagaNumber) }).ToListAsync(ct)).GroupBy(x => x.SeriesId).ToDictionary(g => g.Key, g => g.First().T);
+        // Nothing stands between the shelf and a book that belongs to no series.
+        var alone = list.Where(s => s.Alone).Select(s => s.Id).ToList();
+        var books = alone.Count == 0 ? [] : (await db.Items.AsNoTracking().Where(i => alone.Contains(i.SeriesId)).Select(i => new { i.SeriesId, i.Id }).ToListAsync(ct)).GroupBy(x => x.SeriesId).ToDictionary(g => g.Key, g => (int?)g.First().Id);
         return list.Select(s =>
         {
             var done = finished.GetValueOrDefault(s.Id);
             var pct = s.ItemCount > 0 ? Math.Round(done / (double)s.ItemCount, 3) : 0;
-            return Map.Card(s, pct, done, kinds.TryGetValue(s.LibraryId, out var k) ? k : null, formats.GetValueOrDefault(s.Id), genres.GetValueOrDefault(s.Id)) with { Only = only.GetValueOrDefault(s.Id) };
+            return Map.Card(s, pct, done, kinds.TryGetValue(s.LibraryId, out var k) ? k : null, formats.GetValueOrDefault(s.Id), genres.GetValueOrDefault(s.Id)) with { Only = only.GetValueOrDefault(s.Id), ItemId = books.GetValueOrDefault(s.Id) };
         }).ToList();
     }
 }

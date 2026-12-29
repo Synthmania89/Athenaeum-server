@@ -35,5 +35,6 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="AthenaeumServer.Hosting" />
+    <InternalsVisibleTo Include="AthenaeumServer.Tests" />
   </ItemGroup>
 </Project>

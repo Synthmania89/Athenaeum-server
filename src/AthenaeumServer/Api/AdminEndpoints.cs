@@ -24,7 +24,7 @@ public static class AdminEndpoints
             {
                 l.Id, l.Name, l.Kind, paths = l.Paths.Split('\n', StringSplitOptions.RemoveEmptyEntries), l.SortOrder, l.Visible, l.Adult,
                 l.Grouping, l.UseLocalMetadata, l.ImageFolders, l.FetchMetadata,
-                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.KeepBeside, l.BesideError, l.SagaPages, l.CoverKey, l.LastScanAt,
+                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.KeepBeside, l.BesideError, l.SagaPages, l.Category, l.CoverKey, l.LastScanAt,
                 series = db.Series.Count(s => s.LibraryId == l.Id), items = db.Items.Count(i => i.LibraryId == l.Id),
             }).ToListAsync(ct));
 
@@ -203,7 +203,7 @@ public static class AdminEndpoints
         // ---------------- metadata editing
         // Edited fields are locked automatically, so rescans and metadata refreshes keep them.
         // Send lockedFields to set the locks explicitly instead.
-        admin.MapPut("/series/{id:int}", async (int id, SeriesEditInput input, AppDb db, SettingsService settings, Metadata.CatalogService catalog, CancellationToken ct) =>
+        admin.MapPut("/series/{id:int}", async (int id, SeriesEditInput input, AppDb db, SettingsService settings, Metadata.CatalogService catalog, LibraryScanner scanner, CancellationToken ct) =>
         {
             var s = await db.Series.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null) return Results.NotFound();
@@ -229,6 +229,10 @@ public static class AdminEndpoints
             // Empty: worked out again.
             if (input.Origin != null) s.Origin = input.Origin is { Length: 2 } o ? o.ToLowerInvariant() : null;
             if (input.ReadingMode != null) s.ReadingMode = Media.Reading.Clean(input.ReadingMode);
+            Set("studios", input.Studios?.Trim(), () => s.Studios ?? "", v => s.Studios = NullIfEmpty(v!));
+            // Empty: its name says it again.
+            if (input.Form != null) s.Form = Forms.Clean(input.Form);
+            var renamed = input.Name != null && db.Entry(s).Property(x => x.Name).IsModified;
             s.LockedFields = input.LockedFields != null ? string.Join(',', input.LockedFields) : string.Join(',', locks);
             s.SearchText = string.Join(' ', NameParser.Normalize($"{s.Name} {s.OriginalName} {input.Authors ?? s.Authors} {input.Artists ?? s.Artists} {s.Narrators} {s.SearchText}").Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct());
             if (input.Custom == false) { s.Custom = false; db.Entry(s).Property(x => x.Custom).IsModified = true; }
@@ -240,9 +244,13 @@ public static class AdminEndpoints
                 ByHand.Share(s, only, before, toSeries: false, always: Metadata.MetadataService.PerItem(s.Library!.Kind));
                 if (input.Custom == false) { only.Custom = false; db.Entry(only).Property(x => x.Custom).IsModified = true; }
             }
+            if (input.Form != null) s.Alone = Forms.Alone(s, await db.Items.Where(i => i.SeriesId == id).Take(2).ToListAsync(ct), s.Library!.Kind);
+            var studios = db.Entry(s).Property(x => x.Studios).IsModified;
             await db.SaveChangesAsync(ct);
+            // The page and the books on it have one name.
+            if (renamed) await scanner.RenameSagaAsync(id, CancellationToken.None);
             await Titles.SortAsync(db, Titles.Order(settings.Get(Titles.Setting)), id, ct);
-            if (people) await catalog.IndexNowAsync(id, CancellationToken.None);
+            if (people || studios) await catalog.IndexNowAsync(id, CancellationToken.None);
             return Results.NoContent();
         });
 
@@ -363,6 +371,9 @@ public static class AdminEndpoints
         if (input.MetadataProviders != null) lib.MetadataProviders = input.MetadataProviders.Count == 0 ? null : string.Join(',', input.MetadataProviders.Distinct());
         if (input.KeepBeside != null) { if (input.KeepBeside == false) lib.BesideError = null; lib.KeepBeside = input.KeepBeside.Value; }
         if (input.SagaPages != null) lib.SagaPages = input.SagaPages.Value;
+        if (input.Category != null || lib.Kind != LibraryKind.Manga) lib.Category = lib.Kind == LibraryKind.Manga && input.Category is "manga" or "manhwa" or "hentai" ? input.Category : null;
+        // Nobody sees such a library who has not been let in.
+        if (lib.Category == "hentai" && input.Adult == null) lib.Adult = true;
         if (input.ReadingMode != null) lib.ReadingMode = Media.Reading.Clean(input.ReadingMode);
         if (input.MetadataLanguage != null) lib.MetadataLanguage = string.IsNullOrWhiteSpace(input.MetadataLanguage) ? null : input.MetadataLanguage.Trim();
     }
