@@ -2,10 +2,10 @@
   "guid": "483d3ceb-ed37-4cad-a156-45b3f3e2b000",
   "name": "Athenaeum Collections",
   "overview": "Books, audiobooks, comics and manga of every library on one page, each saga in its own section. Podcasts have collections of their own.",
-  "description": "A collection gathers what belongs together, whatever its library: a universe, an author, a decade. Its page has a cover and a banner, your own or those of one of its books, its years from the first to the last, a section for each saga and one for the books that stand alone. It can fill itself: choose words, authors, genres or years, and what is added to the libraries later comes in alone. Podcasts and audio shows have collections of their own, with the last episodes first. Nobody sees in a collection what their account may not open.",
+  "description": "A collection gathers what belongs together, whatever its library: a universe, an author, a decade. Its page has a cover and a banner, your own or those of one of its books, its years from the first to the last, a section for each saga and one for the books that stand alone. A folder that is a collection for the server is one here too. It can also fill itself: choose words, authors, genres or years, and what is added to the libraries later comes in alone. Podcasts and audio shows have collections of their own, with the last episodes first. Nobody sees in a collection what their account may not open.",
   "owner": "Synthmania",
   "category": "Library",
   "targetAbi": "3.0.1",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "First version."
+  "changelog": "A folder that Athenaeum takes for a collection has its page here by itself, and its series come in and go out with the folder. The page of a collection opens on a large card with its covers, its sagas stand on a shelf right below, and its picture is behind the whole page. A collection made from a folder can be taken away and brought back."
 }

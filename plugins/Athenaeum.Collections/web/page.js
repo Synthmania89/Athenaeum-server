@@ -148,6 +148,9 @@ function listPage(el, where) {
         both && h('div.segments', { role: 'tablist' }, [[null, 'Toutes'], ['read', 'Livres et BD'], ['listen', 'Podcasts']].map(([k, n]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(kind === k), onclick: () => { kind = k; void draw() } }, tr(n)))),
         x.share && list.length > 1 && button(sorting ? tr('Terminé') : tr('Ranger'), sorting ? 'check' : 'sliders-horizontal', () => { sorting = !sorting; void draw() }, sorting ? 'btn-primary' : 'btn-ghost'),
         x.create && !sorting && button(tr('Nouvelle collection'), 'plus', make, 'btn-primary')),
+      // Those that folders make and that an administrator took away: they can come back.
+      !library && x.hidden?.length > 0 && h('details.co-away', h('summary', many(x.hidden.length, '{n} collection écartée', '{n} collections écartées')), h('p', tr('Des dossiers font ces collections, et vous n\'en vouliez pas.')),
+        h('div.co-row', x.hidden.map(c => { const say = tr('Remettre « {name} »', { name: c.name }); return button(c.name, 'undo-2', async () => { if (await doing(async () => { await A.api.post(`${API}/${c.id}/back`); return true })) changed() }, 'btn-ghost', { title: say, 'aria-label': say }) }))),
       shown.length
         ? h('div.co-tiles', shown.map((c, n) => h('div', tile(c), sorting && h('div.co-move',
           button('', 'arrow-left', () => move(shown, n, -1), 'btn-ghost.btn-icon', { disabled: n === 0, 'aria-label': tr('Avancer') }),

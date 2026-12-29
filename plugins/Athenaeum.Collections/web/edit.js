@@ -119,7 +119,7 @@ function openEdit(id, tab = 'about') {
         e.folders.length > 0 && h('p.co-dim.co-from', icon('folder'), tr('Faite d\'après un dossier : {folder}. Ses séries y entrent et en sortent toutes seules.', { folder: e.folders.map(f => f.folder).join(', ') })),
         h('div.co-foot', button(tr(e.folders.length ? 'Ne plus en faire une collection' : 'Supprimer la collection'), 'trash-2', async () => {
           if (!await A.ui.confirm(e.folders.length
-            ? { title: tr('Ne plus en faire une collection'), text: tr('« {name} » n\'est plus parmi les collections. Rien n\'est supprimé, et la page des collections permet de la remettre.', { name: x.card.name }), yes: tr('Ranger'), danger: true }
+            ? { title: tr('Ne plus en faire une collection'), text: tr('« {name} » n\'est plus parmi les collections. Rien n\'est supprimé, et la page des collections permet de la remettre.', { name: x.card.name }), yes: tr('Écarter'), danger: true }
             : { title: tr('Supprimer la collection'), text: tr('« {name} » disparaît. Les livres et les épisodes restent dans leurs bibliothèques.', { name: x.card.name }), yes: tr('Supprimer'), danger: true })) return
           if (await doing(async () => { await A.api.del(`${API}/${id}`); return true })) { late.length = 0; dirty = false; close(); changed(); A.navigate('/p/collections/all') }
         }, 'btn-danger')))))

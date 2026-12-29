@@ -8,8 +8,8 @@ A universe, an author, a decade, the books of a rainy week: a collection puts to
 
 **Books, audiobooks, comics and manga together**
 
-- **Each saga, trilogy or series has a section of its own**, with its years, its volumes in their order and how far you are. The books that stand alone are
-  together after them, by kind.
+- **Books first**: under the card of the collection, its sagas on a shelf, then each saga, trilogy or series in a section of its own, with its years, its volumes in
+  their order and how far you are. The books that stand alone are together after them, by kind.
 - **From the first year to the last**, always right: when an older or a newer book comes in, the years follow. The line under the title has a bar for each
   year; click one to go there. *By year* shows everything in the order it came out.
 - **Continue** opens what you had begun, or the first that you have not read.
@@ -24,6 +24,12 @@ the other. Single episodes can go in too.
 **A cover and a banner**
 
 Take those of any title in the collection, or send, drop or paste your own. If you choose nothing, it makes them from the covers of what is in it.
+
+**A folder can be one**
+
+*Comics / Lantern Collection / Blue Lantern*: when Athenaeum takes a folder for a collection, its page is here by itself, with the series of that folder. A series that
+arrives in the folder comes in, one that leaves it goes out. You can still add books of other libraries, write a text and choose the pictures. If you do not want it,
+*Edit › About › No longer make it a collection* takes it away, and the page of the collections can bring it back. [What the folders mean](../../docs/folders.md).
 
 **It can fill itself**
 
@@ -52,4 +58,4 @@ their own, which only they see.
 - No file is moved or changed. A collection is a list, kept in the data folder of the server. Deleting one deletes no book.
 - When a saga gets a page, or when a book is replaced by another file, the collection finds it again.
 - Nothing goes over the Internet.
-- It needs Athenaeum Server 2.8 or later.
+- It needs Athenaeum Server 3.0.1 or later. Collections made with an older version are kept as they are; one that has the name of a folder is joined with it.
