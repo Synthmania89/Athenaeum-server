@@ -255,7 +255,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     }
 
     /// <summary>The admin picked an entry in "Identify": everything not locked is replaced, images included.</summary>
-    public async Task<bool> ApplySeriesAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null, string? language = null)
+    /// <param name="fields">Only these are replaced; null: all of them. What another entry left there goes, and what somebody wrote stays unless <paramref name="hand"/>.</param>
+    public async Task<bool> ApplySeriesAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null, string? language = null, IReadOnlyCollection<string>? fields = null, bool hand = false)
     {
         Speak(language);
         var p = providers.FirstOrDefault(x => x.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
@@ -266,7 +267,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (s?.Library == null) return false;
         UseLanguageOf(s.Library);
         // A new identification replaces the old ids of that provider family, and what came with them.
-        (s.Authors, s.Artists, s.Narrators) = WithoutOldNames(s.Authors, s.Artists, s.Narrators, s.Sources, s.LockedFields);
+        var was = (Series)db.Entry(s).CurrentValues.ToObject();
+        Unlock(s, fields, hand);
+        Forget(s, fields);
         s.ProviderIds = Also(also);
         s.Sources = "{}";
         // The rating was that of another one.
@@ -274,11 +277,59 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         await ApplyToSeries(db, s, r, fill: false, replaceImages: true, ct, byHand: true);
         if (!Takes(s.Library.Kind, r.Provider) && !Locks(s.LockedFields).Contains("cover")) await ChosenCoverAsync(db, s, null, ct);
         if (Empty(s.Authors) && s.Library.Kind != LibraryKind.Podcast) s.Authors = Agreed(Votes([r.Title, s.Name, s.OriginalName], Remembered($"series:{id}")), 1);
+        if (fields != null) foreach (var f in Fields.OfSeries.Where(f => f != "ids" && !fields.Contains(f))) { Fields.Copy(was, s, f); s.Sources = Origin(s.Sources, was.Sources, f); }
         s.LockedFields = Kept(s.LockedFields, s.Library, "name", s.Summary);
         await SaveSeries(db, s, ct);
         Later(s.Id, Speaking(t => CompleteSeriesAsync(id, p!.Key, r, t)));
         if (s.Library.Kind == LibraryKind.Podcast) CompleteEpisodes(s.Id, RefreshMode.ReplaceAll);
         return true;
+    }
+
+    /// <summary>What a source said of a book that was another one goes. What the file says, and what somebody wrote, stays.</summary>
+    private static void Forget(Item i)
+    {
+        var from = ParseIds(i.Sources); var locked = Locks(i.LockedFields);
+        foreach (var f in Fields.OfItem.Where(f => f is not ("title" or "cover" or "ids" or "saga" or "rating") && from.ContainsKey(f) && !locked.Contains(f))) Fields.Clear(i, f);
+    }
+
+    /// <summary>What somebody wrote is replaced too, in the fields that they chose.</summary>
+    private static void Unlock(Series s, IReadOnlyCollection<string>? fields, bool hand) { if (hand) foreach (var f in fields ?? Fields.OfSeries) s.LockedFields = Fields.Lock(s.LockedFields, f, false); }
+    private static void Unlock(Item i, IReadOnlyCollection<string>? fields, bool hand) { if (hand) foreach (var f in fields ?? Fields.OfItem) i.LockedFields = Fields.Lock(i.LockedFields, f, false); }
+
+    private static string Origin(string sources, string was, string field)
+    {
+        var now = ParseIds(sources); var old = ParseIds(was);
+        if (old.TryGetValue(field, out var from)) now[field] = from; else now.Remove(field);
+        return now.Count == 0 ? "{}" : JsonSerializer.Serialize(now);
+    }
+
+    /// <summary>An entry at a source, next to what the page says now: to choose before anything is written.</summary>
+    public async Task<object?> CompareAsync(bool ofItem, int id, string providerKey, string externalId, bool saga, string? language, CancellationToken ct)
+    {
+        Speak(language);
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        var i = ofItem ? await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(x => x!.Library).FirstOrDefaultAsync(x => x.Id == id, ct) : null;
+        var s = ofItem ? i?.Series : await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (s?.Library == null) return null;
+        UseLanguageOf(s.Library);
+        // The page of a book that is alone in its series is that of the book.
+        if (i == null && !saga && PerItem(s.Library.Kind) && await db.Items.AsNoTracking().Where(x => x.SeriesId == id).Take(2).ToListAsync(ct) is [var only]) { i = only; i.Series = s; }
+        var p = providers.FirstOrDefault(x => x.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
+        var r = saga ? (await GetSagaAsync(providerKey, externalId, ct))?.Entry : p == null ? null : await SafeGet(p, externalId, ct);
+        if (r == null) return null;
+        var locked = Locks(i?.LockedFields ?? s.LockedFields); var from = ParseIds(i?.Sources ?? s.Sources); var place = PlaceOf(r, s);
+        object Line(string field, string? now, string? next) => new { field, now = Empty(now) ? null : now, next = Empty(next) ? null : next, locked = locked.Contains(field), from = from.GetValueOrDefault(field) };
+        static string? Number(int? n) => n?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        static string? Rate(double? n) => n?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        var lines = new List<object> { i != null ? Line("title", i.Title ?? s.Name, r.Title) : Line("name", s.Name, saga || settings.GetBool("metadata.updateTitle") ? r.Title : s.Name) };
+        if (i != null) lines.Add(Line("saga", i.Saga == null ? null : $"{i.Saga}{(i.SagaNumber is { } n ? $" {Titles.Digits(n)}" : "")}", place == null ? null : $"{place.Name}{(place.Number is { } m ? $" {Titles.Digits(m)}" : "")}"));
+        lines.Add(Line("authors", i != null ? i.Authors ?? s.Authors : s.Authors, Join(r.Authors))); lines.Add(Line("artists", i != null ? i.Artists ?? s.Artists : s.Artists, Join(r.Artists)));
+        if (s.Library.Kind == LibraryKind.Audiobook) lines.Add(Line("narrators", i != null ? i.Narrators ?? s.Narrators : s.Narrators, Join(r.Narrators)));
+        lines.AddRange([Line("summary", i != null ? i.Summary : s.Summary, r.Summary), Line("genres", i?.Genres ?? s.Genres, Join(GenreNames.Clean(r.Genres).Take(8))), Line("tags", i != null ? i.Tags : s.Tags, Join(r.Tags.Take(12))), Line("publisher", i?.Publisher ?? s.Publisher, r.Publisher),
+            Line("year", Number(i?.Year ?? s.Year), Number(r.Year)), Line("language", i?.Language ?? s.Language, r.Language), Line("ageRating", i?.AgeRating ?? s.AgeRating, r.AgeRating), Line("rating", Rate(i?.Rating ?? s.Rating), Rate(r.Rating))]);
+        if (i != null) lines.Add(Line("isbn", i.Isbn, r.OtherIds.GetValueOrDefault("isbn"))); else lines.Add(Line("status", s.Status, r.Status));
+        var cover = r.Images.FirstOrDefault(x => IsCover(x) && Allowed(x));
+        return new { provider = p?.Key ?? providerKey, name = p?.Name ?? providerKey, externalId, r.Url, lines, cover = new { now = i?.CoverKey ?? s.CoverKey, next = cover?.Url, locked = locked.Contains("cover") } };
     }
 
     /// <summary>The ids the administrator accepted along with the entry: the other sources are asked for exactly those.</summary>
@@ -289,7 +340,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         return JsonSerializer.Serialize(ids);
     }
 
-    public async Task<bool> ApplyItemAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null, string? language = null)
+    public async Task<bool> ApplyItemAsync(int id, string providerKey, string externalId, CancellationToken ct, IEnumerable<FoundAt>? also = null, string? language = null, IReadOnlyCollection<string>? fields = null, bool hand = false)
     {
         Speak(language);
         await using var db = await dbf.CreateDbContextAsync(ct);
@@ -301,7 +352,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var p = providers.FirstOrDefault(x => x.Key.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
         var r = p == null ? null : await SafeGet(p, externalId, ct);
         if (r == null) return false;
-        (i.Authors, i.Artists, i.Narrators) = WithoutOldNames(i.Authors, i.Artists, i.Narrators, i.Sources, i.LockedFields);
+        var was = (Item)db.Entry(i).CurrentValues.ToObject();
+        Unlock(i, fields, hand);
+        Forget(i);
         i.ProviderIds = Also(also, ParseIds(i.ProviderIds).Where(kv => kv.Key == "isbn").ToDictionary());
         i.Sources = "{}";
         if (!Locks(i.LockedFields).Contains("rating")) (i.Rating, i.RatingCheckedAt) = (null, null);
@@ -309,6 +362,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         await ApplyToItem(db, i, r, fill: false, replaceImages: true, ct, byHand: true);
         if (!Takes(i.Series.Library.Kind, r.Provider) && !Locks(i.LockedFields).Contains("cover")) await ChosenCoverAsync(db, i.Series, i, ct);
         if (Empty(i.Authors)) i.Authors = Agreed(Votes([r.Title, i.Title, i.Series.Name], Remembered($"item:{id}")), 1);
+        if (fields != null) foreach (var f in Fields.OfItem.Where(f => f != "ids" && !fields.Contains(f))) { Fields.Copy(was, i, f); i.Sources = Origin(i.Sources, was.Sources, f); }
         await FollowItem(db, i, fill: false, ct);
         i.LockedFields = Kept(i.LockedFields, i.Series.Library, "title", i.Summary);
         await db.SaveChangesAsync(ct);
@@ -407,6 +461,9 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         return true;
     }
 
+    /// <summary>The sources are asked again about a series and its books, in the background: after some of it was forgotten.</summary>
+    public void LookAgain(int series) => Later(series, Speaking(t => RefreshSeriesAsync(series, RefreshMode.Missing, false, t)));
+
     /// <summary>The page of a series of books, and not its books.</summary>
     private async Task RefreshSagaAsync(int id, CancellationToken ct)
     {
@@ -437,7 +494,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         .SetProperty(i => i.Signature, ""), ct);
 
     /// <summary>The name it had when it came: that of its folder, or of its only file.</summary>
-    private static async Task<string> FolderName(AppDb db, Series s, CancellationToken ct)
+    internal static async Task<string> FolderName(AppDb db, Series s, CancellationToken ct)
     {
         if (s.GroupKey.StartsWith("dir:") && NameParser.CleanSeriesName(s.GroupKey[(Math.Max(s.GroupKey.LastIndexOf('/'), 3) + 1)..]) is { Length: > 0 } folder) return folder;
         if (await db.Items.AsNoTracking().Where(i => i.SeriesId == s.Id).Select(i => i.FileName).FirstOrDefaultAsync(ct) is not { } file) return s.Name;

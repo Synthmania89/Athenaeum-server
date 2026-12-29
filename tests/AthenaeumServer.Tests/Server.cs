@@ -45,6 +45,7 @@ public sealed class Server : IAsyncLifetime
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = AppContext.BaseDirectory };
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "AthenaeumServer.dll"));
         start.Environment["ATHENAEUM_CONFIG"] = config;
+        start.Environment["ATHENAEUM_CATALOG_DELAY"] = "1";
         start.Environment["ATHENAEUM_RELEASES"] = "http://127.0.0.1:1/none";
         _process = Process.Start(start)!;
         _process.OutputDataReceived += (_, _) => { }; _process.ErrorDataReceived += (_, _) => { };

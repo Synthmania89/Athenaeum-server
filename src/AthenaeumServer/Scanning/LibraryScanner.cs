@@ -227,20 +227,34 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
     }
 
     /// <summary>These books of a series are read again from their files, as if they had just come, and what its page takes from them is gathered again: after somebody asked to forget everything.</summary>
-    public async Task ReadAgainAsync(int series, IReadOnlyCollection<int> ids, CancellationToken ct)
+    public Task ReadAgainAsync(int series, IReadOnlyCollection<int> ids, CancellationToken ct) => ReadAgainAsync([series], ids, ct);
+
+    public async Task ReadAgainAsync(IReadOnlyCollection<int> series, IReadOnlyCollection<int> ids, CancellationToken ct)
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
-        if (await db.Series.AsNoTracking().Include(s => s.Library).FirstOrDefaultAsync(s => s.Id == series, ct) is not { Library: { } lib }) return;
-        var books = await db.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(i => i.Path).ToListAsync(ct);
-        ForgetPlan(lib.Id);
-        var plan = await LastPlanAsync(db, lib, ct);
-        var data = new List<ItemData>();
-        foreach (var c in books.Select(b => plan.At.GetValueOrDefault(b)).OfType<Candidate>())
-            try { data.Add(Read(c, lib)); }
-            catch (Exception ex) { log.LogWarning(ex, "Failed to read {Path}", c.Path); }
-        if (data.Count > 0) await WriteAsync(lib, data, [], ct);
-        var done = await ShelveSagasAsync(db, lib, null, ct);
-        await RefreshSeriesAsync(db, lib, ct, [series, .. done.Touched]);
+        var places = new List<(int Library, int Id)>(); foreach (var some in series.Chunk(800)) places.AddRange((await db.Series.AsNoTracking().Where(s => some.Contains(s.Id)).Select(s => new { s.LibraryId, s.Id }).ToListAsync(ct)).Select(s => (s.LibraryId, s.Id)));
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (var some in ids.Chunk(800)) paths.UnionWith(await db.Items.AsNoTracking().Where(i => some.Contains(i.Id)).Select(i => i.Path).ToListAsync(ct));
+        foreach (var g in places.GroupBy(p => p.Library))
+        {
+            var lib = await db.Libraries.AsNoTracking().FirstAsync(l => l.Id == g.Key, ct);
+            if (paths.Count > 0) ForgetPlan(lib.Id);
+            var plan = paths.Count > 0 ? await LastPlanAsync(db, lib, ct) : null;
+            foreach (var some in (plan?.Books ?? []).Where(c => paths.Contains(c.Path)).Chunk(100))
+            {
+                var data = new ConcurrentBag<ItemData>();
+                await Parallel.ForEachAsync(some, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(settings.GetInt("scan.threads"), 1, 16), CancellationToken = ct }, (c, _) =>
+                {
+                    try { data.Add(Read(c, lib)); }
+                    catch (Exception ex) { log.LogWarning(ex, "Failed to read {Path}", c.Path); }
+                    return ValueTask.CompletedTask;
+                });
+                if (!data.IsEmpty) await WriteAsync(lib, [.. data.OrderBy(d => d.C.Path, StringComparer.Ordinal)], [], ct);
+            }
+            var done = await ShelveSagasAsync(db, lib, null, ct);
+            if (done.Touched.Count > 0) await GroupsAsync(db, lib, await LastPlanAsync(db, lib, ct), ct);
+            db.ChangeTracker.Clear();
+            await RefreshSeriesAsync(db, lib, ct, [.. g.Select(p => p.Id), .. done.Touched]);
+        }
     }
 
     /// <summary>Has this library been arranged by its folders already?</summary>

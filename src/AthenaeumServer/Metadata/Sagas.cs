@@ -98,7 +98,7 @@ public partial class MetadataService
     }
 
     /// <summary>What was chosen, completed by the same series at the other sources.</summary>
-    public async Task<bool> ApplySagaAsync(int id, string provider, string externalId, IEnumerable<FoundAt>? also, CancellationToken ct, string? language = null)
+    public async Task<bool> ApplySagaAsync(int id, string provider, string externalId, IEnumerable<FoundAt>? also, CancellationToken ct, string? language = null, IReadOnlyCollection<string>? fields = null, bool hand = false)
     {
         Speak(language);
         await using var db = await dbf.CreateDbContextAsync(ct);
@@ -108,24 +108,30 @@ public partial class MetadataService
         if (await GetSagaAsync(provider, externalId, ct) is not { } first) return false;
         var more = new List<BookSeriesResult>();
         foreach (var a in (also ?? []).Where(a => a.Provider != provider).Take(3)) if (await GetSagaAsync(a.Provider, a.ExternalId, ct) is { } r) more.Add(r);
-        Forget(s);
-        await WriteSagaAsync(db, s, first, more, replace: true, images: true, ct);
+        var was = (Series)db.Entry(s).CurrentValues.ToObject();
+        Unlock(s, fields, hand);
+        Forget(s, fields);
+        await WriteSagaAsync(db, s, first, more, replace: true, images: fields?.Contains("cover") != false || fields.Contains("backdrop"), ct);
+        if (fields != null) foreach (var f in Fields.OfSeries.Where(f => f != "ids" && !fields.Contains(f))) { Fields.Copy(was, s, f); s.Sources = Origin(s.Sources, was.Sources, f); }
         s.LockedFields = Kept(s.LockedFields, s.Library, "name", s.Summary);
         await db.SaveChangesAsync(ct);
         return true;
     }
 
     /// <summary>What came with another identification goes: a saga was often taken for its first book. What is locked stays.</summary>
-    private static void Forget(Series s)
+    private static void Forget(Series s, IReadOnlyCollection<string>? fields = null)
     {
         var from = ParseIds(s.Sources); var locked = Locks(s.LockedFields);
-        bool Old(string field) => from.ContainsKey(field) && !locked.Contains(field);
+        bool Old(string field) => from.ContainsKey(field) && !locked.Contains(field) && fields?.Contains(field) != false;
         (s.Authors, s.Artists, s.Narrators) = WithoutOldNames(s.Authors, s.Artists, s.Narrators, s.Sources, s.LockedFields);
         if (Old("summary")) s.Summary = null;
         if (Old("genres")) s.Genres = null;
         if (Old("tags")) s.Tags = null;
         if (Old("publisher")) s.Publisher = null;
         if (Old("year")) s.Year = null;
+        if (Old("status")) s.Status = null;
+        if (Old("ageRating")) s.AgeRating = null;
+        if (Old("originalName")) s.OriginalName = null;
         if (!locked.Contains("rating")) (s.Rating, s.RatingCheckedAt) = (null, null);
         (s.ProviderIds, s.Sources) = ("{}", "{}");
     }

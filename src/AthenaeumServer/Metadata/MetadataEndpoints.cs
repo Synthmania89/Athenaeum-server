@@ -1,12 +1,19 @@
 using Athenaeum.Plugins;
 using AthenaeumServer.Data;
+using AthenaeumServer.Scanning;
 using Microsoft.EntityFrameworkCore;
 
 namespace AthenaeumServer.Metadata;
 
 public record ProviderOrderInput(LibraryKind Kind, List<string> Providers);
 /// <summary>Saga: a series of books as a whole, and not one of its books.</summary>
-public record MetadataApplyInput(string Provider, string ExternalId, List<FoundAt>? Also = null, bool Saga = false, string? Language = null);
+public record MetadataApplyInput(string Provider, string ExternalId, List<FoundAt>? Also = null, bool Saga = false, string? Language = null, List<string>? Fields = null, bool Hand = false);
+/// <summary>Fields to forget. Books: those of a series too. Hand: also what somebody wrote. Look: the sources are asked again.</summary>
+public record ForgetInput(List<string> Fields, bool Books = false, bool Hand = false, bool Look = false, bool Sure = false);
+/// <summary>Somebody to take out of a page, to put in, or to replace. Books: on every book of the series too.</summary>
+public record PersonOutInput(string Do, string? Name, List<string> Fields, string? By = null, bool Books = false, bool Sure = false);
+/// <summary>The same for several entries at once. Confirm: the name of the library, for all of it.</summary>
+public record BulkInput(Among Among, string Do, List<string> Fields, string? Name = null, string? By = null, bool Hand = false, bool Look = false, bool Sure = false, string? Confirm = null);
 /// <summary>A picture chosen in the "Images" window, with what is known of where it comes from.</summary>
 public record RemoteImageInput(string Url, ImageKind Kind = ImageKind.Cover, string? Provider = null, string? Author = null, string? License = null, string? LicenseUrl = null, string? Page = null, string? ExternalId = null)
 {
@@ -128,7 +135,7 @@ public static class MetadataEndpoints
         // What was chosen is kept even when the page is closed before the end, and its people are on the page that is drawn next.
         series.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CatalogService catalog) =>
         {
-            if (!(input.Saga ? await meta.ApplySagaAsync(id, input.Provider, input.ExternalId, input.Also, CancellationToken.None, input.Language) : await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also, input.Language))) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
+            if (!(input.Saga ? await meta.ApplySagaAsync(id, input.Provider, input.ExternalId, input.Also, CancellationToken.None, input.Language, input.Fields, input.Hand) : await meta.ApplySeriesAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also, input.Language, input.Fields, input.Hand))) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
             await catalog.IndexNowAsync(id, CancellationToken.None);
             return Results.NoContent();
         });
@@ -149,7 +156,7 @@ public static class MetadataEndpoints
             Results.Ok(await meta.FindItemAsync(id, input, ct)));
         item.MapPost("/metadata/apply", async (int id, MetadataApplyInput input, MetadataService meta, CatalogService catalog, AppDb db) =>
         {
-            if (!await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also, input.Language)) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
+            if (!await meta.ApplyItemAsync(id, input.Provider, input.ExternalId, CancellationToken.None, input.Also, input.Language, input.Fields, input.Hand)) return Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." });
             await catalog.IndexNowAsync(await db.Items.Where(i => i.Id == id).Select(i => i.SeriesId).FirstOrDefaultAsync(), CancellationToken.None);
             return Results.NoContent();
         });
@@ -163,5 +170,73 @@ public static class MetadataEndpoints
         item.MapPost("/images/remote", async (int id, RemoteImageInput input, MetadataService meta, CancellationToken ct) =>
             await meta.SetItemImageAsync(id, input, ct) ? Results.NoContent() : Results.BadRequest(new { error = "Image illisible." }));
         item.MapDelete("/metadata", async (int id, MetadataService meta) => await meta.ResetAsync(true, id, false, CancellationToken.None) ? Results.NoContent() : Results.NotFound());
+
+        // ---------------- putting right: some fields, somebody, on one page or on many
+        foreach (var ofItem in new[] { false, true })
+        {
+            var group = ofItem ? item : series;
+            Among Of(int id, bool books) => ofItem ? new(Items: [id]) : new(Series: [id], Books: books);
+            group.MapPost("/metadata/compare", async (int id, MetadataApplyInput input, MetadataService meta, CancellationToken ct) => await meta.CompareAsync(ofItem, id, input.Provider, input.ExternalId, input.Saga, input.Language, ct) is { } c ? Results.Ok(c) : Results.BadRequest(new { error = "Fiche introuvable chez ce fournisseur." }));
+            group.MapPost("/metadata/forget", async (int id, ForgetInput input, Corrections fix, CancellationToken ct) => Results.Ok(await fix.ForgetAsync(Of(id, input.Books), input.Fields, input.Hand, input.Look, input.Sure, input.Sure ? CancellationToken.None : ct)));
+            group.MapPost("/people/change", async (int id, PersonOutInput input, Corrections fix, CancellationToken ct) => input.Do is not ("remove" or "replace" or "add") ? Results.BadRequest(new { error = "Demande inconnue." })
+                : Results.Ok(await fix.PeopleAsync(Of(id, input.Books), input.Do, input.Name, input.By, input.Fields, input.Sure, input.Sure ? CancellationToken.None : ct)));
+        }
+        admin.MapPost("/groups/{id:int}/people/change", async (int id, PersonOutInput input, Corrections fix, CancellationToken ct) => input.Do is not ("remove" or "replace" or "add") ? Results.BadRequest(new { error = "Demande inconnue." })
+            : Results.Ok(await fix.PeopleAsync(new(Group: id), input.Do, input.Name, input.By, input.Fields, input.Sure, input.Sure ? CancellationToken.None : ct)));
+
+        // Several at once, or a whole library. Without "sure", what it would touch.
+        admin.MapPost("/metadata/bulk", async (BulkInput input, AppDb db, Corrections fix, MetadataService meta, CancellationToken ct) =>
+        {
+            var sure = input.Sure; var a = input.Among;
+            if (a.Library is { } lib && sure && await db.Libraries.Where(l => l.Id == lib).Select(l => l.Name).FirstOrDefaultAsync(ct) is var name && (name == null || !string.Equals(name.Trim(), input.Confirm?.Trim(), StringComparison.OrdinalIgnoreCase)))
+                return Results.BadRequest(new { error = "Écrivez le nom de la bibliothèque pour confirmer." });
+            if (sure) ct = CancellationToken.None;
+            switch (input.Do)
+            {
+                case "remove" or "replace" or "add": return Results.Ok(await fix.PeopleAsync(a, input.Do, input.Name, input.By, input.Fields, sure, ct));
+                case "forget": return Results.Ok(await fix.ForgetAsync(a, input.Fields, input.Hand, input.Look, sure, ct));
+                case "look":
+                    var ids = (a.Series ?? []).Concat(a.Items is { Count: > 0 } some ? await db.Items.Where(i => some.Contains(i.Id)).Select(i => i.SeriesId).ToListAsync(ct) : []).Distinct().ToList();
+                    if (sure) foreach (var id in ids) meta.LookAgain(id);
+                    return Results.Ok(new Touched(ids.Count, await db.Items.CountAsync(i => ids.Contains(i.SeriesId), ct), 0, []));
+                default: return Results.BadRequest(new { error = "Demande inconnue." });
+            }
+        });
+
+        // What deserves a look: found nowhere, found under a name that is not that of the file, without anybody, without a cover, written by hand.
+        admin.MapGet("/libraries/{id:int}/metadata/review", async (int id, AppDb db, CancellationToken ct, string what = "unknown", int offset = 0, int limit = 60) =>
+        {
+            if (await db.Libraries.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id, ct) is not { } lib) return Results.NotFound();
+            var each = MetadataService.PerItem(lib.Kind); limit = Math.Clamp(limit, 1, 200);
+            var rows = each
+                ? (await db.Items.AsNoTracking().Where(i => i.LibraryId == id).Select(i => new { i.Id, i.SeriesId, Title = i.Title ?? i.Series!.Name, i.FileName, i.Path, People = i.Authors ?? i.Series!.Authors, i.Series!.Name, i.ProviderIds, i.Sources, i.MetadataFetchedAt, i.CoverKey, i.CoverBlurhash, i.Custom, i.Year, i.Saga }).ToListAsync(ct))
+                    .Select(i => new ReviewRow("item", i.Id, i.SeriesId, i.Title, Path.GetFileNameWithoutExtension(i.FileName) is { Length: > 0 } f ? f : i.FileName, i.People, i.Name, i.MetadataFetchedAt != null, i.CoverKey, i.CoverBlurhash, i.Custom, i.Year, MetadataService.ParseIds(i.Sources).ContainsKey("title"))).ToList()
+                : (await db.Series.AsNoTracking().Where(s => s.LibraryId == id).Select(s => new { s.Id, s.Name, s.FolderPath, s.GroupKey, People = s.Authors ?? s.Artists, s.OriginalName, s.MetadataFetchedAt, s.CoverKey, s.CoverBlurhash, s.Custom, s.Year }).ToListAsync(ct))
+                    .Select(s => new ReviewRow("series", s.Id, s.Id, s.Name, s.GroupKey[(s.GroupKey.LastIndexOfAny(['/', ':']) + 1)..], s.People, s.OriginalName, s.MetadataFetchedAt != null, s.CoverKey, s.CoverBlurhash, s.Custom, s.Year, true)).ToList();
+            var counts = Reviews.ToDictionary(r => r.Key, r => rows.Count(r.Value));
+            var list = (Reviews.TryGetValue(what, out var asked) ? rows.Where(asked) : rows).OrderBy(r => r.Title, NaturalComparer.Instance).ToList();
+            return Results.Ok(new { counts, total = list.Count, all = rows.Count, items = list.Skip(Math.Max(0, offset)).Take(limit) });
+        });
+    }
+
+    public sealed record ReviewRow(string Type, int Id, int SeriesId, string Title, string File, string? People, string? Also, bool Found, string? Cover, string? Blurhash, bool Custom, int? Year, [property: System.Text.Json.Serialization.JsonIgnore] bool Renamed);
+
+    private static readonly Dictionary<string, Func<ReviewRow, bool>> Reviews = new()
+    {
+        ["unknown"] = r => !r.Found && !r.Custom,
+        // "Dune" for the file "Sapiens": it was taken for another one. The words that a file adds do not count, nor what is written by hand.
+        ["doubtful"] = r => r.Found && !r.Custom && r.Renamed && Doubtful(r),
+        ["nobody"] = r => string.IsNullOrWhiteSpace(r.People),
+        ["nocover"] = r => r.Cover == null,
+        ["hand"] = r => r.Custom,
+    };
+
+    private static bool Doubtful(ReviewRow r)
+    {
+        static HashSet<string> Words(string? s) => NameParser.Normalize(s).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length > 2 && !w.All(char.IsAsciiDigit)).ToHashSet();
+        var file = Words(r.File); var title = Words(r.Title); var also = Words(r.Also);
+        // Two alphabets cannot be compared.
+        if (file.Count == 0 || title.Count == 0 || file.Any(w => w[0] > 0x24f) != title.Any(w => w[0] > 0x24f)) return false;
+        return !file.Overlaps(title) && !file.Overlaps(also.Where(w => w.Length > 3));
     }
 }

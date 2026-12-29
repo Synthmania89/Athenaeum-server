@@ -35,7 +35,7 @@ public class ScanQueue
 
 /// <summary>Runs queued scans, schedules periodic scans, watches folders, and trims the page cache.</summary>
 public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFactory<AppDb> dbf, SettingsService settings, UserService users,
-    ArchiveService archives, Metadata.MetadataService metadata, ILogger<ScanWorker> log) : BackgroundService
+    ArchiveService archives, Metadata.MetadataService metadata, Metadata.CatalogService catalog, ILogger<ScanWorker> log) : BackgroundService
 {
     private readonly List<FileSystemWatcher> _watchers = [];
     private readonly ConcurrentDictionary<int, Timer> _debounce = new();
@@ -53,6 +53,8 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
                 await scanner.ScanAsync(id, force, ct);
                 _ran[id] = DateTime.UtcNow;
                 users.Invalidate();
+                // Authors have their shelves as soon as their books are there.
+                catalog.Nudge();
                 if (settings.GetBool("metadata.autoAfterScan"))
                 {
                     await using var db = await dbf.CreateDbContextAsync(ct);

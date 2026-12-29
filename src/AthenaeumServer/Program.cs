@@ -112,6 +112,7 @@ try
     s.AddHostedService<OriginService>();
     s.AddSingleton<ResponseCache>();
     s.AddSingleton<CatalogService>();
+    s.AddSingleton<Corrections>();
     s.AddHostedService(sp => sp.GetRequiredService<CatalogService>());
     s.AddSingleton<RatingService>();
     s.AddHostedService(sp => sp.GetRequiredService<RatingService>());
