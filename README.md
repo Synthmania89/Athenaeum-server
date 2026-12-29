@@ -140,7 +140,10 @@ Three ways of drawing, three ways of reading. **Athenaeum tells them apart, and 
 
 ### Listen
 
-<img src="docs/images/player.webp" alt="An audiobook playing, with its visualizer">
+<table><tr>
+<td width="78%"><img src="docs/images/player.webp" alt="An audiobook playing, with its visualizer"><br><sub>On a computer</sub></td>
+<td width="22%"><img src="docs/images/player-phone.webp" alt="The player of a phone, open on the chapters of an audiobook"><br><sub>On a phone</sub></td>
+</tr></table>
 
 - **Audiobooks** in M4B, MP3, M4A, FLAC, OGG and OPUS, one file or a folder of them.
 - Chapters, speed, 30 second jumps, a volume that goes up to 150 %, and a player that stays while you look around. On a phone, the arrow opens it: every
