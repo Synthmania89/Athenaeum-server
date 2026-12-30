@@ -9,6 +9,7 @@ import { useOwnFonts } from '../fonts'
 import { t } from '../i18n'
 import { useProgressSaver } from '../progress'
 import { savePref } from '../userPrefs'
+import { AsideButtons } from '../components/Aside'
 import { AloudBar, useAloud, type AloudSource, type Piece } from './Aloud'
 import { chapterMarks, CUT, cuts, entries, fileOf, sectionOf, spineOf, titleOf } from './epubParts'
 import { epubSource } from './epubSource'
@@ -564,7 +565,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
 
   return (
     <>
-    <div dir="ltr" className="fixed inset-x-0 top-0 z-50 select-none" style={{ background: c.bg, color: c.fg, bottom: 'var(--reader-audio, 0px)', transition: 'background-color .35s ease, color .35s ease' }}>
+    <div dir="ltr" className="reader-frame fixed left-0 top-0 z-50 select-none" style={{ background: c.bg, color: c.fg, transition: 'background-color .35s ease, color .35s ease' }}>
       {/* One page keeps a readable line length; two pages use the width. */}
       <div ref={zoom.box} className="reader-box absolute inset-x-0 bottom-12 top-12 overflow-auto">
         <div ref={zoom.stage} className="relative h-full w-full origin-top-left">
@@ -602,6 +603,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
           <div className="truncate text-xs opacity-60">{chapter || item.authors || item.seriesName}</div>
         </div>
         <ListenButton item={item} port={port} className={icon} />
+        <AsideButtons at={{ where: 'reader', itemId: id, seriesId: item.card.seriesId, kind: item.kind }} className={icon} />
         {canSpeak() && <button className={`${icon} ${aloud.state !== 'off' ? 'text-accent' : ''}`} onClick={() => (aloud.state === 'off' ? aloud.start() : aloud.stop())} title={t('Lire à voix haute')} aria-label={t('Lire à voix haute')}><Volume2 size={19} /></button>}
         <button className={icon} aria-pressed={!!here} onClick={() => bookmark()} title={here ? t('Enlever le signet') : t('Signet ici')} aria-label={here ? t('Enlever le signet') : t('Signet ici')}><Bookmark size={18} className={here ? 'fill-current text-accent' : ''} /></button>
         <button className={`${icon} hidden sm:inline-flex`} onClick={() => setTab('find')} title={t('Chercher dans le livre')} aria-label={t('Chercher dans le livre')}><Search size={18} /></button>

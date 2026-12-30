@@ -15,6 +15,7 @@ import { usePassages } from '../reader/passages'
 import { AfterToggle, EpisodesButton } from './EpisodeMenu'
 import { keepRate, longer, queue, rateOf, rewindOf, shiftQueue, sleep, sleepAfter, sleepIn, wake, ways } from './listen'
 import { PlayerSide, useMoment } from './Side'
+import { AsideButtons, AsideHost } from '../components/Aside'
 import { CastButton, SkipIcon, SleepTool, SpeedTool, WaysTool } from './Tools'
 import { Visualizer } from './Visualizer'
 
@@ -501,7 +502,7 @@ export function PlayerBar() {
           <div className="hidden items-center gap-0.5 sm:flex">
             <BookButton item={item} />
             {item.kind === 'podcast' && <><AfterToggle /><EpisodesButton item={item} /></>}
-            <SpeedTool item={item} /><SleepTool item={item} /><CastButton />
+            <SpeedTool item={item} /><SleepTool item={item} /><CastButton /><AsideButtons at={{ where: 'player', itemId: item.card.id, seriesId: item.card.seriesId, kind: item.kind }} className="btn btn-icon h-9 w-9 hover:bg-fg/10" size={18} />
             <div className="hidden xl:block"><VolumeControl volume={volume} setVolume={setVolume} /></div>
             <button className={`btn relative h-9 w-9 btn-icon hover:bg-fg/10 ${side ? 'text-accent' : ''}`} onClick={() => setSide(v => !v)} aria-expanded={side} title={t('Chapitres, signets et suite')} aria-label={t('Chapitres, signets et suite')}><ListMusic size={19} />{waiting > 0 && <b className="count-dot">{waiting}</b>}</button>
             <WaysTool />
@@ -522,11 +523,12 @@ export function PlayerBar() {
               {long && <button className="btn btn-ghost btn-icon h-12 w-12" onClick={() => skip(1)} disabled={chapter === item.chapters.at(-1)} aria-label={t('Chapitre suivant')}><SkipForward size={20} /></button>}
             </div>
             <div className="play-tools">
-              <SpeedTool item={item} /><SleepTool item={item} /><BookButton item={item} />{item.kind === 'podcast' && <AfterToggle />}<CastButton /><WaysTool />
+              <SpeedTool item={item} /><SleepTool item={item} /><BookButton item={item} />{item.kind === 'podcast' && <AfterToggle />}<CastButton /><AsideButtons at={{ where: 'player', itemId: item.card.id, seriesId: item.card.seriesId, kind: item.kind }} className="btn btn-ghost btn-icon h-10 w-10" size={18} /><WaysTool />
             </div>
             <PlayerSide key={item.card.id} item={item} className="play-side-in" />
           </div>
         )}
+        <AsideHost where="player" itemId={item.card.id} />
         {side && <div className="pop play-side-pop"><PlayerSide key={item.card.id} item={item} /></div>}
       </div>
     </>

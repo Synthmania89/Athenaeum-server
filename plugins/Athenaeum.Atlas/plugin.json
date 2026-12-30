@@ -1,0 +1,11 @@
+{
+  "guid": "a3b1f7c6-90d4-4f5e-8c1b-5de2a7f04c19",
+  "name": "Athenaeum Atlas",
+  "overview": "Living maps, charts of stars and the people of a story, beside the book you read or listen to. What you have not read yet stays in the mist.",
+  "description": "The worlds that books tell of. Bring a map that you have, take the Earth, a sheet of paper, or let the Atlas draw an island with its mountains, its woods and its rivers. Put the places on it, trace the journeys, circle the regions, and say when the story comes there: the map opens beside the text, or under it on a phone, and beside the player, and it follows you. The journey goes on as you read, and the rest is in the mist. For science fiction, the real stars around the Sun in three dimensions, yours among them, the roads between them, and how long the trip takes at a tenth of the speed of light. The people of a story are a sky too: who they are, who they are bound to, and never more than your page. Two books of one world, or the novel and its audiobook, share the same maps. And the whole library is a galaxy: a constellation for each series, a star for each book, that shines when it is read.",
+  "owner": "Synthmania",
+  "category": "Reading",
+  "targetAbi": "4.1.0",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version: maps, charts of stars, people, the editor, the panel beside the readers and the player, and the galaxy."
+}

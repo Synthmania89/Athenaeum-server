@@ -101,6 +101,11 @@ export interface PassageInfo { id: number; itemId: number; book: string; text: s
 /** A line of the side menu that a plugin adds under the libraries (server 4.1): a collection that somebody pinned… */
 export interface SideEntry { label: string; path: string; icon?: string; count?: number }
 
+/** What is open: a book in a reader, or what the player plays (server 4.1). */
+export interface Beside { where: 'reader' | 'player'; itemId: number; seriesId: number; kind: string }
+/** Something beside a book that is open or listened to (server 4.1): a map, a list of who is who. The interface gives it its place; `render` fills it. */
+export interface AsideTool { label: string; icon: string; render: (el: HTMLElement, at: Beside, close: () => void) => void | (() => void) }
+
 type Fn<A, R> = (a: A) => R
 const registry = {
   badges: new Map<string, Fn<CardInfo, Badge[] | null | undefined>>(),
@@ -120,6 +125,7 @@ const registry = {
   home: new Map<string, HomeSection>(),
   groups: new Map<string, Fn<number, string | null | undefined | Promise<string | null | undefined>>>(),
   commands: new Map<string, ExtAction>(),
+  tools: new Map<string, Fn<Beside, AsideTool | null | undefined>>(),
   side: new Map<string, () => SideEntry[] | null | undefined>(),
   selection: new Map<string, Fn<SelectionInfo, ExtAction[] | null | undefined>>(),
   passages: new Map<string, Fn<PassageInfo, ExtAction[] | null | undefined>>(),
@@ -168,6 +174,7 @@ export const ext = {
   menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
   library: (l: { id: number; kind: LibraryKind; name: string; collections?: boolean }) => collect(registry.library, l, 'library'),
   commands: () => [...registry.commands.values()],
+  tools: (at: Beside) => [...registry.tools.entries()].flatMap(([id, f]): [string, AsideTool][] => { const x = safe(`beside ${id}`, () => f(at)); return x ? [[id, x]] : [] }),
   side: () => [...registry.side.entries()].flatMap(([id, f]) => safe(`side ${id}`, f) ?? []),
   selection: (s: SelectionInfo) => collect(registry.selection, s, 'selection'),
   passages: (p: PassageInfo) => collect(registry.passages, p, 'passage'),
@@ -290,6 +297,8 @@ function makePublic(ns: string) {
     charts,
     /** Something to do, found by its name in the search field (server 4.1). `title`: other words for it. */
     commands: { register: reg(registry.commands) },
+    /** A button in the readers and in the player that opens something beside the book (server 4.1). Null where there is nothing for this one. */
+    beside: { register: reg(registry.tools) },
     /** Lines of the side menu, under the libraries (server 4.1). */
     side: { register: reg(registry.side) },
     /** Buttons beside a filter that is on, in a library or in Explore (server 4.1): to keep it, to do something with what it finds. */

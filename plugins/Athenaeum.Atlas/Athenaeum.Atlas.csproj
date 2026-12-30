@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Atlas: maps, stars and people of the worlds that books tell of, which open beside the book and never say more than what was read. Build: dotnet build -c Release,
+    then zip the DLL (plugins/build.ps1 does both) and install it from Administration > Plugins. Needs Athenaeum Server 4.1.0.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+    <RootNamespace>Athenaeum.Atlas</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contracts come from the server: not copied next to the plugin. -->
+    <ProjectReference Include="../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
+    <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
+    <EmbeddedResource Include="web/earth.js" LogicalName="earth.js" />
+    <EmbeddedResource Include="web/base.js" LogicalName="base.js" />
+    <EmbeddedResource Include="web/island.js" LogicalName="island.js" />
+    <EmbeddedResource Include="web/view.js" LogicalName="view.js" />
+    <EmbeddedResource Include="web/map.js" LogicalName="map.js" />
+    <EmbeddedResource Include="web/stars.js" LogicalName="stars.js" />
+    <EmbeddedResource Include="web/cast.js" LogicalName="cast.js" />
+    <EmbeddedResource Include="web/galaxy.js" LogicalName="galaxy.js" />
+    <EmbeddedResource Include="web/edit.js" LogicalName="edit.js" />
+    <EmbeddedResource Include="web/page.js" LogicalName="page.js" />
+    <EmbeddedResource Include="web/atlas.js" LogicalName="atlas.js" />
+    <EmbeddedResource Include="web/atlas.css" LogicalName="atlas.css" />
+  </ItemGroup>
+</Project>

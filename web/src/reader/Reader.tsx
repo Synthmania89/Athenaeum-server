@@ -3,6 +3,8 @@ import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, ImagePlus, KeyRound, LayoutGrid, List, Maximize, Minus, MonitorSmartphone, MoveHorizontal, Plus, RectangleVertical, Search, Settings2, X } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError, itemLabel, pageUrl, type ItemDetail } from '../api'
+import { AsideButtons, AsideHost } from '../components/Aside'
+import { ExtOutlet } from '../components/ExtUi'
 import { useBookJournal } from '../components/ReadState'
 import { useMe } from '../auth'
 import { PageAsPicture } from '../components/BookPictures'
@@ -81,9 +83,12 @@ export function useLeaveReader(seriesId: number) {
 export const typingOrDialog = (e: KeyboardEvent) =>
   !!document.querySelector('[data-modal]') || (e.target instanceof Element && !!e.target.closest('input:not([type=range]), textarea, select'))
 
+/** The reader of a book, with room beside it for what a plugin opens there, and for its windows. */
 export function ReaderPage() {
   const { id } = useParams({ strict: false }) as { id: string }
-  const itemId = Number(id)
+  return <><Opened itemId={Number(id)} /><AsideHost where="reader" itemId={Number(id)} /><ExtOutlet /></>
+}
+function Opened({ itemId }: { itemId: number }) {
   // Reading is quiet: the music of the page stops with the first look at the book, and none starts while it is open.
   useEffect(() => { holdThemeSong('reader', true); return () => holdThemeSong('reader', false) }, [])
   // Always asked again when the reader opens: a copy kept in memory would open the book at an older place,
@@ -339,7 +344,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
 
   return (
     <>
-    <div dir="ltr" className={`fixed inset-x-0 top-0 z-50 select-none bg-black text-white ${tint ? 'tinted' : ''}`} style={{ bottom: 'var(--reader-audio, 0px)', ...(tint && { background: tint.bg, color: tint.fg, '--page-bg': tint.bg }) } as React.CSSProperties}>
+    <div dir="ltr" className={`reader-frame fixed left-0 top-0 z-50 select-none bg-black text-white ${tint ? 'tinted' : ''}`} style={{ ...(tint && { background: tint.bg, color: tint.fg, '--page-bg': tint.bg }) } as React.CSSProperties}>
       {tint && <svg aria-hidden className="absolute h-0 w-0"><filter id="ath-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0" />
         <feComponentTransfer><feFuncR type="table" tableValues={inkTables(tint)[0]} /><feFuncG type="table" tableValues={inkTables(tint)[1]} /><feFuncB type="table" tableValues={inkTables(tint)[2]} /></feComponentTransfer></filter></svg>}
       {mode === 'paged' ? (
@@ -368,6 +373,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
           <div className="truncate text-xs opacity-70">{[itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone, here: true }), chapter?.title].filter(Boolean).join(', ')}</div>
         </div>
         <ListenButton item={item} port={port} className="btn btn-icon hover:bg-white/10" />
+        <AsideButtons at={{ where: 'reader', itemId: item.card.id, seriesId: item.card.seriesId, kind: item.kind }} className="btn btn-icon hover:bg-white/10" size={20} />
         <button className="btn btn-icon hover:bg-white/10" aria-pressed={!!here} onClick={() => bookmark()} title={here ? t('Enlever le signet') : t('Signet ici')} aria-label={here ? t('Enlever le signet') : t('Signet ici')}><Bookmark size={19} className={here ? 'fill-current text-accent' : ''} /></button>
         {pdf && <button className="btn btn-icon hidden hover:bg-white/10 sm:inline-flex" onClick={() => setTab('find')} title={t('Chercher dans le livre')} aria-label={t('Chercher dans le livre')}><Search size={19} /></button>}
         <button className="btn btn-icon hover:bg-white/10" onClick={() => { setSettings(false); setTab(x => (x ? null : chapters.length ? 'toc' : 'pages')) }} title={t('Pages, chapitres et passages')} aria-label={t('Pages, chapitres et passages')}><List size={20} /></button>
