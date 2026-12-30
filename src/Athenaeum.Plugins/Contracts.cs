@@ -721,6 +721,8 @@ public record DevicePlace(double Percent, bool Finished, DateTime At)
     public double? Rating { get; init; }
     public DateTime? StartedAt { get; init; }
     public DateTime? FinishedAt { get; init; }
+    /// <summary>Every time that it was finished, as the person's history has it. Only read.</summary>
+    public IReadOnlyList<DateTime> Ends { get; init; } = [];
 }
 
 /// <summary>A passage, a note or a bookmark as a device keeps it. <see cref="Key"/>: its name there; the same one again changes it.</summary>
@@ -763,6 +765,10 @@ public interface IDeviceHost
     /// <summary>The books of a filter of the pages, written as in their address ("state=want", "genre=Fantasy&amp;format=epub"), the last ones that came first.</summary>
     Task<IReadOnlyList<int>> FindAsync(string query, int userId, int most, CancellationToken ct);
     Task<IReadOnlyList<DeviceBook>> BooksAsync(IReadOnlyCollection<int> ids, int userId, CancellationToken ct);
+    /// <summary>The book of this file, by the name it has on the disk (and its size, when several have that name). Null: none, or not for this account.</summary>
+    Task<int?> FileAsync(string fileName, long? size, int userId, CancellationToken ct);
+    /// <summary>The book of this ISBN, for this account.</summary>
+    Task<int?> IsbnAsync(string isbn, int userId, CancellationToken ct);
     /// <summary>The books that this account read further, finished or chose since then.</summary>
     Task<IReadOnlyList<int>> ChangedAsync(int userId, DateTime since, CancellationToken ct);
     /// <summary>The place wins when it is newer than the one that is kept. False: it is not, or there is no such book for this account.</summary>

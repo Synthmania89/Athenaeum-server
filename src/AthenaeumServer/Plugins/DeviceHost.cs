@@ -46,15 +46,15 @@ public class DeviceHost(IDbContextFactory<AppDb> dbf, UserService users, Journal
             var items = await Mine(db, userId).AsNoTracking().Where(i => some.Contains(i.Id)).ToListAsync(ct);
             var places = await db.Progress.AsNoTracking().Where(p => p.UserId == userId && some.Contains(p.ItemId)).ToDictionaryAsync(p => p.ItemId, ct);
             var wants = (await db.WantedBooks.AsNoTracking().Where(w => w.UserId == userId && some.Contains(w.ItemId)).Select(w => w.ItemId).ToListAsync(ct)).ToHashSet();
-            var reads = (await db.BookReads.AsNoTracking().Where(r => r.UserId == userId && some.Contains(r.ItemId)).OrderBy(r => r.Id).ToListAsync(ct)).GroupBy(r => r.ItemId).ToDictionary(g => g.Key, g => g.Last());
-            foreach (var i in items) all[i.Id] = Of(i, places.GetValueOrDefault(i.Id), reads.GetValueOrDefault(i.Id), wants.Contains(i.Id));
+            var reads = (await db.BookReads.AsNoTracking().Where(r => r.UserId == userId && some.Contains(r.ItemId)).OrderBy(r => r.Id).ToListAsync(ct)).GroupBy(r => r.ItemId).ToDictionary(g => g.Key, g => g.ToList());
+            foreach (var i in items) all[i.Id] = Of(i, places.GetValueOrDefault(i.Id), reads.GetValueOrDefault(i.Id) ?? [], wants.Contains(i.Id));
         }
         return [.. ids.Distinct().Where(all.ContainsKey).Select(id => all[id])];
     }
 
-    private static DeviceBook Of(Item i, Progress? p, BookRead? r, bool want)
+    private static DeviceBook Of(Item i, Progress? p, List<BookRead> reads, bool want)
     {
-        var s = i.Series!; var alone = s.ItemCount == 1; var parts = Titles.Of(i, s, s.Library!.Kind); Dictionary<string, string> ids = [];
+        var r = reads.LastOrDefault(); var s = i.Series!; var alone = s.ItemCount == 1; var parts = Titles.Of(i, s, s.Library!.Kind); Dictionary<string, string> ids = [];
         foreach (var raw in new[] { alone ? s.ProviderIds : null, i.ProviderIds }) try { if (raw is { Length: > 2 }) foreach (var (k, v) in JsonSerializer.Deserialize<Dictionary<string, string>>(raw) ?? []) ids[k] = v; } catch (JsonException) { }
         var file = i.Path; long size = i.Size; try { if (i.Format == ItemFormat.Epub && !OtherBooks.Straight(i.Path)) { file = OtherBooks.Real(i.Path); size = new FileInfo(file).Length; } } catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException) { }
         return new(i.Id, i.SeriesId, i.LibraryId, (MediaKind)(int)s.Library.Kind, parts.Title ?? Titles.Text(parts, Titles.Order(null)), i.Format switch { ItemFormat.Epub => "epub", ItemFormat.Pdf => "pdf", ItemFormat.Audio => "audio", _ => "archive" }, i.Signature)
@@ -63,10 +63,22 @@ public class DeviceHost(IDbContextFactory<AppDb> dbf, UserService users, Journal
             Genres = i.Genres ?? s.Genres, Series = parts.Saga, Number = i.SagaNumber ?? i.Number, Year = i.Year ?? (alone ? s.Year : null), Cover = i.CoverKey ?? s.CoverKey, Pages = i.PageCount, Duration = i.Duration, AddedAt = i.AddedAt, Ids = ids,
             Place = p == null && r == null && !want ? null : new(p?.Percent ?? r?.Percent ?? 0, p?.Finished == true, p?.UpdatedAt ?? r?.At ?? i.AddedAt)
             {
-                Pointer = p?.Pointer, Page = p?.Page ?? 0, Position = p?.Position ?? 0, Rating = r?.Rating, StartedAt = r?.StartedAt, FinishedAt = p?.FinishedAt ?? r?.EndedAt,
+                Pointer = p?.Pointer, Page = p?.Page ?? 0, Position = p?.Position ?? 0, Rating = reads.LastOrDefault(x => x.Rating != null)?.Rating, Ends = [.. reads.Where(x => x.State == ReadState.Finished && x.EndedAt != null).Select(x => x.EndedAt!.Value)], StartedAt = r?.StartedAt, FinishedAt = p?.FinishedAt ?? r?.EndedAt,
                 State = r?.State is ReadState.Paused or ReadState.Dropped ? r.State.ToString().ToLowerInvariant() : p?.Finished == true ? "finished" : want ? "want" : p is { Percent: > 0 } || r?.State == ReadState.Reading ? "reading" : r?.State == ReadState.Finished ? "finished" : null,
             },
         };
+    }
+
+    public async Task<int?> FileAsync(string fileName, long? size, int userId, CancellationToken ct)
+    {
+        var name = fileName.Replace('\\', '/').Split('/')[^1]; if (name.Length == 0) return null;
+        await using var db = await dbf.CreateDbContextAsync(ct); var found = await Mine(db, userId).AsNoTracking().Where(i => i.FileName == name).Select(i => new { i.Id, i.Size }).Take(50).ToListAsync(ct);
+        return found.Count == 1 ? found[0].Id : found.FirstOrDefault(i => i.Size == size)?.Id;
+    }
+    public async Task<int?> IsbnAsync(string isbn, int userId, CancellationToken ct)
+    {
+        if (Metadata.Isbn.Clean(isbn) is not { } clean) return null; await using var db = await dbf.CreateDbContextAsync(ct);
+        return await Mine(db, userId).AsNoTracking().Where(i => i.Isbn == clean || i.Isbn == isbn).OrderBy(i => i.Format == ItemFormat.Audio).Select(i => (int?)i.Id).FirstOrDefaultAsync(ct);
     }
 
     public async Task<IReadOnlyList<int>> ChangedAsync(int userId, DateTime since, CancellationToken ct)

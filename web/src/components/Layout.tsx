@@ -83,9 +83,9 @@ export function Layout() {
       <header className="bar" data-scrolled={scrolled}>
         <button className="btn btn-icon hidden h-10 w-10 hover:bg-fg/10 sm:inline-flex" onClick={() => pinned ? setSide(side === 'open' ? 'slim' : 'open') : setDrawer(true)} title={pinned ? side === 'open' ? t('Réduire le menu') : t('Agrandir le menu') : t('Menu')} aria-label={t('Menu')}><Menu size={21} /></button>
         <BackForward />
-        <Link to="/" className="me-1 flex shrink-0 items-center gap-2" aria-label={t('Accueil')}>
-          <LogoMark size={44} />
-          <Wordmark height={42} className="-ms-2 min-[400px]:block sm:hidden lg:block" />
+        <Link to="/" className="me-1 flex min-w-0 items-center gap-2 sm:shrink-0" aria-label={t('Accueil')}>
+          <span className="shrink-0"><LogoMark size={44} /></span>
+          <Wordmark height={42} className="-ms-2 min-w-0 min-[400px]:block sm:hidden lg:block" />
         </Link>
         {pinned ? <div className="flex-1" /> : <LibraryNav tabs={tabs} path={path} admin={me.isAdmin} />}
         <div className="tray">

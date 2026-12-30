@@ -1,0 +1,11 @@
+{
+  "guid": "c81e5f09-3a64-4d1b-b7f2-90ad4e6c5b38",
+  "name": "Athenaeum Import",
+  "overview": "Move in without losing your page: what you read, your stars, dates and bookmarks, from other servers and from the lists of reading sites.",
+  "description": "Everybody brings their own reading: pages, finished books with their dates, stars, reviews and bookmarks, from Komga, Kavita or Audiobookshelf with an address and a key, or from the list that Goodreads and The StoryGraph let you export. A trial first: which books were recognised, what would change, and what stays as it is because you read further here. Then one press writes it. Nothing is changed on the other side, and what you already have here is never made smaller.",
+  "owner": "Synthmania",
+  "category": "Reading",
+  "targetAbi": "4.1.0",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version."
+}
