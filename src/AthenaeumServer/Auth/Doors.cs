@@ -11,9 +11,9 @@ namespace AthenaeumServer.Auth;
 
 public record InviteInput(string? Note, int Rights, Dictionary<int, bool>? Access, int? MaxAge, int MaxUses, int Days);
 public record InviteUse(string? Code, string? Username, string? Password);
-public record ForgotInput(string? Who);
+public record ForgotInput(string? Who, string? Language = null);
 public record ResetInput(string? Code, string? Password);
-public record EmailInput(string? Email, string? Password = null);
+public record EmailInput(string? Email, string? Password = null, string? Language = null);
 
 /// <summary>
 /// The other ways in, besides a name and a password: a link of invitation, a forgotten password, one account for the whole house (OpenID Connect).
@@ -163,7 +163,7 @@ public static class DoorEndpoints
         }).AllowAnonymous();
 
         // ---------------- a forgotten password. The answer is the same whether the name exists or not.
-        app.MapPost("/api/auth/forgot", async (ForgotInput input, IDbContextFactory<AppDb> dbf, Doors doors, Mailer mail, SettingsService settings, SecurityLog security, CancellationToken ct) =>
+        app.MapPost("/api/auth/forgot", async (ForgotInput input, IDbContextFactory<AppDb> dbf, Doors doors, Mailer mail, SettingsService settings, UserService users, SecurityLog security, CancellationToken ct) =>
         {
             if (!mail.Ready || doors.Site == null) return Results.Json(new { error = "Ce serveur n'envoie pas de courriel. Demandez un nouveau mot de passe à l'administrateur." }, statusCode: 409);
             var who = (input.Who ?? "").Trim().ToLowerInvariant(); if (who.Length is < 2 or > 254) return Results.NoContent();
@@ -174,8 +174,8 @@ public static class DoorEndpoints
                 foreach (var user in await db.Users.AsNoTracking().Where(u => u.PasswordHash != null && !u.Disabled && u.Email != null && (u.Username.ToLower() == who || u.Email.ToLower() == who)).Take(3).ToListAsync())
                     if (doors.NewReset(user.Id) is { } code)
                     {
-                        var link = $"{doors.Site}/mot-de-passe/{code}"; var site = settings.Get("site.name"); var text = $"{user.Username}, quelqu'un a demandé un nouveau mot de passe pour ce compte. Le lien est bon une heure et ne sert qu'une fois.\nSi ce n'est pas vous, ne faites rien : rien n'a changé.";
-                        await mail.SendAsync(new Letter(user.Email!, $"{site} : un nouveau mot de passe", $"{text}\n\n{link}", Mailer.Page(site, "Un nouveau mot de passe", text, "Choisir mon mot de passe", link)), CancellationToken.None);
+                        var letter = Letters.Password(user.Email!, settings.Get("site.name"), user.Username, $"{doors.Site}/mot-de-passe/{code}", users.Preferences(user.Id).Language, input.Language);
+                        await mail.SendAsync(letter, CancellationToken.None);
                     }
             }, CancellationToken.None);
             await Task.CompletedTask; return Results.NoContent();
@@ -198,10 +198,10 @@ public static class DoorEndpoints
             if (user.PasswordHash != null && user.Email != mail && !await accounts.IsPasswordAsync(user, input.Password, ct)) return Results.Json(new { error = "Le mot de passe actuel n'est pas le bon." }, statusCode: 403);
             await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s.SetProperty(u => u.Email, mail), ct); return Results.NoContent();
         }).RequireAuthorization();
-        app.MapPost("/api/admin/mail/try", async (EmailInput input, Mailer mail, SettingsService settings, CancellationToken ct) =>
+        app.MapPost("/api/admin/mail/try", async (EmailInput input, HttpContext ctx, Mailer mail, UserService users, SettingsService settings, CancellationToken ct) =>
         {
-            var site = settings.Get("site.name"); const string text = "Le courriel de ce serveur fonctionne.";
-            return await mail.SendAsync(new Letter(input.Email?.Trim() ?? "", $"{site} : essai", text, Mailer.Page(site, "Tout va bien", text)), ct) is { } error ? Results.Json(new { error }, statusCode: 502) : Results.NoContent();
+            var letter = Letters.Trial(input.Email?.Trim() ?? "", settings.Get("site.name"), users.Preferences(ctx.User.UserId()).Language, input.Language);
+            return await mail.SendAsync(letter, ct) is { } error ? Results.Json(new { error }, statusCode: 502) : Results.NoContent();
         }).RequireAuthorization("admin");
 
         // ---------------- one account for everything (OpenID Connect)

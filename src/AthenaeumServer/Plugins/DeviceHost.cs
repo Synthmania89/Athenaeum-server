@@ -72,7 +72,7 @@ public class DeviceHost(IDbContextFactory<AppDb> dbf, UserService users, Journal
     public async Task<int?> FileAsync(string fileName, long? size, int userId, CancellationToken ct)
     {
         var name = fileName.Replace('\\', '/').Split('/')[^1]; if (name.Length == 0) return null;
-        await using var db = await dbf.CreateDbContextAsync(ct); var found = await Mine(db, userId).AsNoTracking().Where(i => i.FileName == name).Select(i => new { i.Id, i.Size }).Take(50).ToListAsync(ct);
+        await using var db = await dbf.CreateDbContextAsync(ct); var found = await Mine(db, userId).AsNoTracking().Where(i => i.FileName == name).OrderBy(i => i.Id).Select(i => new { i.Id, i.Size }).Take(50).ToListAsync(ct);
         return found.Count == 1 ? found[0].Id : found.FirstOrDefault(i => i.Size == size)?.Id;
     }
     public async Task<int?> IsbnAsync(string isbn, int userId, CancellationToken ct)

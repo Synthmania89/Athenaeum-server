@@ -9,54 +9,12 @@ const A = window.Athenaeum.plugin('requests')
 // An older server has no plugin pages: nothing to draw on.
 if (!A.pages) { console.warn('[Requests] Athenaeum Server 1.6 is needed'); return }
 
-// ================================================================== text (French source, English below, the other languages in lang.js)
+// ================================================================== text (French is the text itself, the other languages come from words/, one at a time)
 
-const EN = {
-  'Demandes': 'Requests', 'Demander un livre': 'Request a book', 'Titre, auteur ou ISBN': 'Title, author or ISBN', 'Chercher': 'Search',
-  'Livre': 'Book', 'Livre audio': 'Audiobook', 'BD ou manga': 'Comic or manga', 'Demander : {type}': 'Request: {type}',
-  'Mes demandes': 'My requests', 'Toutes les demandes': 'All requests', 'Connexions': 'Connections',
-  'Dans la bibliothèque': 'In the library', 'Pas dans la bibliothèque ?': 'Not in the library?', 'Chercher « {q} » ailleurs': 'Look for “{q}” elsewhere',
-  'À demander': 'Available to request', 'Recherche chez les sources…': 'Searching the sources…', 'Aucun livre trouvé pour « {q} ».': 'No book found for “{q}”.',
-  'Demandé.': 'Requested.', 'Demande envoyée : un administrateur doit l\'accepter.': 'Request sent: an administrator has to accept it.',
-  'Attend un administrateur': 'Waiting for an administrator', 'Recherche en cours': 'Searching', 'Pas encore trouvé, la recherche continue': 'Not found yet, still looking',
-  'À vérifier': 'Needs a look', 'Téléchargement': 'Downloading', 'Rangement': 'Importing', 'Arrivé': 'Arrived', 'Arrivé, pas encore dans une bibliothèque': 'Arrived, not in a library yet',
-  'Échec': 'Failed', 'Refusée': 'Declined', 'Annulée': 'Cancelled', 'Ouvrir': 'Open', 'Accepter': 'Accept', 'Refuser': 'Decline', 'Réessayer': 'Try again',
-  'Annuler la demande': 'Cancel the request', 'Retirer de la liste': 'Remove from the list', 'Annuler la demande de « {t} » ?': 'Cancel the request for “{t}”?',
-  'par {name}': 'by {name}', 'Aucune demande.': 'No requests.', 'Cherchez un livre ci-dessus pour le demander.': 'Search for a book above to request it.',
-  '« {t} » est arrivé.': '“{t}” has arrived.', '{n} livres demandés sont arrivés.': '{n} requested books have arrived.', 'supprimée là-bas': 'deleted there', 'à acheter': 'has to be bought',
-  'Rien n\'est encore relié. Donnez l\'adresse et la clé de Shelfarr ou de Readarr dans Administration › Plugins › Athenaeum Requests › Réglages.':
-    'Nothing is connected yet. Give the address and key of Shelfarr or Readarr in Administration › Plugins › Athenaeum Requests › Settings.',
-  'Les demandes ne sont pas ouvertes pour votre compte.': 'Requests are not open for your account.', 'Les demandes ne sont pas encore disponibles.': 'Requests are not available yet.',
-  'Ouvrir les réglages': 'Open the settings', 'Vérifier de nouveau': 'Check again', 'Relié': 'Connected', 'Relié, version {v}': 'Connected, version {v}', 'Pas réglé': 'Not set up',
-  'Deuxième Readarr (livres audio)': 'Second Readarr (audiobooks)', 'Prévenir Athenaeum à chaque livre': 'Notify Athenaeum of every book',
-  'Readarr prévient Athenaeum dès qu\'un livre arrive.': 'Readarr notifies Athenaeum as soon as a book arrives.',
-  'Sans cela, Athenaeum le remarque quand même, un peu plus tard.': 'Without it, Athenaeum still notices, a little later.', 'Readarr est relié.': 'Readarr is connected.',
-  'Athenaeum comme bibliothèque de Shelfarr': 'Athenaeum as the library of Shelfarr',
-  'Shelfarr sait alors quels livres vous avez déjà et fait mettre la bibliothèque à jour après chaque arrivée. Dans Shelfarr : Settings › Library Platform › Audiobookshelf, collez ceci :':
-    'Shelfarr then knows which books you already have and has the library updated after each arrival. In Shelfarr: Settings › Library Platform › Audiobookshelf, paste this:',
-  'Adresse': 'Address', 'Clé': 'Key', 'Copier': 'Copy', 'Copié.': 'Copied.', 'Choisissez ensuite, dans Shelfarr, la bibliothèque de chaque sorte de livre.': 'Then choose, in Shelfarr, the library for each kind of book.',
-  'Shelfarr prévient Athenaeum': 'Shelfarr notifies Athenaeum', 'Dans Shelfarr : Settings › Webhook Notifications, activez-les et collez ceci :': 'In Shelfarr: Settings › Webhook Notifications, turn them on and paste this:',
-  'Jeton': 'Token', 'Nouvelle clé': 'New key', 'Faire une nouvelle clé ? L\'ancienne cesse de fonctionner : il faudra la remplacer dans Shelfarr et relier Readarr de nouveau.': 'Make a new key? The old one stops working: you will have to replace it in Shelfarr and connect Readarr again.',
-  'Dossiers donnés à Shelfarr': 'Folders given to Shelfarr', 'Ils doivent être ceux que Shelfarr voit. S\'il est dans Docker, faites correspondre les dossiers dans les réglages du plugin.':
-    'They must be the ones Shelfarr sees. If it runs in Docker, match the folders in the plugin settings.',
-  'Qui cherche quoi': 'Who looks for what', 'personne': 'nobody', 'Aucune bibliothèque.': 'No library.', 'Fermer': 'Close', 'Erreur': 'Error',
-  // From the server
-  'Shelfarr ne répond pas.': 'Shelfarr does not answer.', 'Readarr ne répond pas.': 'Readarr does not answer.', 'Shelfarr met trop de temps à répondre.': 'Shelfarr takes too long to answer.', 'Readarr met trop de temps à répondre.': 'Readarr takes too long to answer.',
-  'Shelfarr refuse la clé.': 'Shelfarr refuses the key.', 'Readarr refuse la clé.': 'Readarr refuses the key.', 'Shelfarr a refusé.': 'Shelfarr refused.', 'Readarr a refusé.': 'Readarr refused.',
-  'La clé de Shelfarr n\'a pas les droits nécessaires.': 'The Shelfarr key does not have the rights it needs.', 'La clé de Readarr n\'a pas les droits nécessaires.': 'The Readarr key does not have the rights it needs.',
-  'Ce n\'est pas Shelfarr qui répond à cette adresse.': 'Something other than Shelfarr answers at this address.', 'Ce n\'est pas Readarr qui répond à cette adresse.': 'Something other than Readarr answers at this address.',
-  'L\'adresse de Shelfarr n\'est pas valide.': 'The address of Shelfarr is not valid.', 'L\'adresse de Readarr n\'est pas valide.': 'The address of Readarr is not valid.',
-  'Shelfarr ne connaît plus cette demande.': 'Shelfarr no longer knows this request.', 'Readarr ne connaît plus cette demande.': 'Readarr no longer knows this request.',
-  'Shelfarr ne trouve pas le compte à qui attribuer la demande : indiquez-le dans les réglages du plugin.': 'Shelfarr cannot find the account for this request: name it in the plugin settings.',
-  'Readarr ne surveille pas cet auteur : activez-le dans Readarr.': 'Readarr does not monitor this author: turn it on in Readarr.',
-  'Readarr n\'a pas de dossier racine.': 'Readarr has no root folder.', 'Readarr n\'a pas ce dossier racine.': 'Readarr does not have this root folder.', 'Readarr n\'a pas ce profil.': 'Readarr does not have this profile.', 'Readarr n\'a pas de profil.': 'Readarr has no profile.',
-  'Readarr n\'a pas de connexion « Webhook ».': 'Readarr has no “Webhook” connection.', 'Les demandes sont réservées aux administrateurs.': 'Requests are for administrators only.',
-  'Cette recherche a expiré : cherchez le livre à nouveau.': 'This search has expired: search for the book again.', 'Demande invalide.': 'Invalid request.',
-  'Ce livre est déjà dans la bibliothèque.': 'This book is already in the library.', 'Ce livre est déjà demandé.': 'This book has already been requested.',
-}
+const LANGS = A.words('Athenaeum.Requests')
 const tr = (s, vars) => {
   const l = A.lang()
-  let r = l === 'fr' ? s : LANGS[l]?.[s] ?? EN[s] ?? s
+  let r = l === 'fr' ? s : LANGS[l]?.[s] ?? s
   if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k]))
   return r
 }

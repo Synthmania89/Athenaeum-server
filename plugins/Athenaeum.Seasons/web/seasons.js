@@ -3,9 +3,11 @@
 const API = 'api/plugins/seasons', ID = '6b1f0e94-2c7d-4a58-9f3e-d15a8c60b7e2'
 const START = { on: true, place: 'auto', fall: 'normal', piles: true, string: true, friend: true, size: 'm', side: 'end', hat: true, hello: true, world: true, feasts: {}, own: [] }
 
+/** French is the text itself; the other languages come from words/, one at a time. */
+const LANGS = A.words('Athenaeum.Seasons')
 const tr = (s, vars) => {
   const l = A.lang()
-  let r = l === 'fr' ? s : LANGS[l]?.[s] ?? LANGS.en[s] ?? s
+  let r = l === 'fr' ? s : LANGS[l]?.[s] ?? s
   if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k]))
   return r
 }

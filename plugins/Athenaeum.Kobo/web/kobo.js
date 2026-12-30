@@ -1,7 +1,9 @@
 const A = window.Athenaeum.plugin('kobo'), API = 'api/plugins/kobo', ID = 'b3f6a1d4-9c27-4e58-8a60-52d7c0e4f913'
+/** French is the text itself; the other languages come from words/, one at a time. */
+const LANGS = A.words('Athenaeum.Kobo')
 
 /** The French text is its name. */
-const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s] ?? LANGS.en?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
+const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
 const num = n => Number(n).toLocaleString(A.locale())
 const many = (n, one, more) => { const kind = new Intl.PluralRules(A.locale()).select(n), few = kind === 'few' || kind === 'two' ? LANGS[A.lang()]?.[`${more}|${kind}`] ?? LANGS[A.lang()]?.[`${more}|few`] : null; return few ? few.split('{n}').join(num(n)) : tr(kind === 'one' ? one : more, { n: num(n) }) }
 const ago = d => { const s = (Date.now() - new Date(d)) / 1000, f = new Intl.RelativeTimeFormat(A.locale(), { numeric: 'auto' }); return s < 3600 ? f.format(-Math.max(0, Math.round(s / 60)), 'minute') : s < 86400 ? f.format(-Math.round(s / 3600), 'hour') : f.format(-Math.round(s / 86400), 'day') }
@@ -23,7 +25,9 @@ function h(what, props, ...inside) {
 }
 const ic = name => { const s = h('span.kb-i', { 'aria-hidden': 'true' }); s.innerHTML = ICONS[name] ?? ''; return s }
 const btn = (name, i, run, look = 'btn-ghost', more = {}) => h(`button.btn.${look}`, { type: 'button', onclick: run, ...more }, i && ic(i), name)
-const oops = e => A.toast(e?.message || tr('Le serveur ne répond pas.'), 'error')
+/** What the server says, in the language of the page. A number in it is a value. */
+const said = text => { const n = /\d+/.exec(text ?? '')?.[0], known = tr(text); return !text ? tr('Le serveur ne répond pas.') : known !== text || !n ? known : tr(text.replace(n, '{n}'), { n }) }
+const oops = e => A.toast(said(e?.message), 'error')
 const doing = async f => { try { return await f() } catch (e) { oops(e); return undefined } }
 const copy = async text => { try { await navigator.clipboard.writeText(text); A.toast(tr('Copié.'), 'ok') } catch { A.toast(tr('Copiez-le à la main.'), 'error') } }
 
@@ -119,7 +123,7 @@ function register() {
   A.pages.register('devices', { title: tr('Ma Kobo'), icon: ICONS.kobo, menu: false, account: { text: tr('Vos étagères sur la liseuse ; la page et les passages reviennent ici.'), button: tr('Mes liseuses') }, configures: ID, render: el => { page = h('div.kb'); el.append(page); draw(); void load().then(draw).catch(oops) } })
   const some = () => (known?.devices.length ?? 0) > 0, fits = d => d.kind === 'book'
   A.details.registerMenu('send', d => (some() && fits(d) ? [{ label: tr('Envoyer sur ma Kobo'), icon: ICONS.send, run: () => void send(d.type === 'item' ? { add: [d.card.id] } : { series: [d.id] }) }] : []))
-  A.chosen.registerActions('send', c => (some() ? [{ label: tr('Kobo'), title: tr('Envoyer sur ma Kobo'), icon: ICONS.send, run: () => { void send({ series: c.series }); c.close() } }] : []))
+  A.chosen.registerActions('send', c => (some() ? [{ label: 'Kobo', title: tr('Envoyer sur ma Kobo'), icon: ICONS.send, run: () => { void send({ series: c.series }); c.close() } }] : []))
   A.filters.registerActions('shelf', f => (some() && f.query ? [{ label: tr('Sur ma Kobo'), title: tr('Une étagère de la liseuse, qui se remplit avec ce filtre'), icon: ICONS.kobo, run: () => void (async () => { const d = known.devices[0], name = f.title || f.text || tr('Mes livres'); if (await doing(() => A.api.put(`${API}/${d.id}`, { shelves: [...d.shelves, { name: name.slice(0, 80), query: f.query }] }))) { A.toast(tr('« {name} » sera une collection sur la liseuse.', { name }), 'ok'); void load() } })() }] : []))
 }
 register(); window.addEventListener('ath:lang', register); void load().catch(() => {})

@@ -1,9 +1,11 @@
 const A = window.Athenaeum.plugin('journal'), API = 'api/plugins/journal', ID = '6f0d8a52-2f6b-4d0e-9d57-0b7c1e9a43f1', C = A.charts
+/** French is the text itself; the other languages come from words/, one at a time. */
+const LANGS = A.words('Athenaeum.Journal')
 
 // ------------------------------------------------------------------ words, numbers, elements
 
 /** The text of the interface: the French one is its name. */
-const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s] ?? LANGS.en?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
+const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
 const num = (n, digits = 0) => Number(n).toLocaleString(A.locale(), { maximumFractionDigits: digits })
 /** One, or several; Russian and Arabic have their word for a few in "…|few". */
 const many = (n, one, more) => { const kind = new Intl.PluralRules(A.locale()).select(n), few = kind === 'few' || kind === 'two' ? LANGS[A.lang()]?.[`${more}|${kind}`] ?? LANGS[A.lang()]?.[`${more}|few`] : null; return few ? few.split('{n}').join(num(n)) : tr(kind === 'one' ? one : more, { n: num(n) }) }
@@ -57,7 +59,9 @@ const watchers = new Set()
 /** After a change: whatever is on the page is drawn again. */
 const changed = async () => { askedAt = 0; await mine(true).catch(() => {}); watchers.forEach(f => f()) }
 function alive(el, draw) { const again = () => { if (el.isConnected) draw(); else watchers.delete(again) }; watchers.add(again); draw(); return () => watchers.delete(again) }
-const oops = e => A.toast(e?.message || tr('Le serveur ne répond pas.'), 'error')
+/** What the server says, in the language of the page. A number in it is a value. */
+const said = text => { const n = /\d+/.exec(text ?? '')?.[0], known = tr(text); return !text ? tr('Le serveur ne répond pas.') : known !== text || !n ? known : tr(text.replace(n, '{n}'), { n }) }
+const oops = e => A.toast(said(e?.message), 'error')
 
 // ------------------------------------------------------------------ badges
 

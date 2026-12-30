@@ -1,7 +1,9 @@
 const A = window.Athenaeum.plugin('companion'), API = 'api/plugins/companion', ID = '7e40b9d2-5c1f-4b83-9a6e-d3f8126b0c95'
+/** French is the text itself; the other languages come from words/, one at a time. */
+const LANGS = A.words('Athenaeum.Companion')
 
 /** The French text is its name. */
-const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s] ?? LANGS.en?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
+const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
 const num = n => Number(n).toLocaleString(A.locale())
 const many = (n, one, more) => { const kind = new Intl.PluralRules(A.locale()).select(n), few = kind === 'few' || kind === 'two' ? LANGS[A.lang()]?.[`${more}|${kind}`] ?? LANGS[A.lang()]?.[`${more}|few`] : null; return few ? few.split('{n}').join(num(n)) : tr(kind === 'one' ? one : more, { n: num(n) }) }
 const weight = b => (b < 1048576 ? tr('{n} Ko', { n: num(Math.round(b / 1024)) }) : tr('{n} Mo', { n: (b / 1048576).toLocaleString(A.locale(), { maximumFractionDigits: 1 }) }))
@@ -22,7 +24,9 @@ function h(what, props, ...inside) {
 }
 const ic = name => { const s = h('span.cp-i', { 'aria-hidden': 'true' }); s.innerHTML = ICONS[name] ?? ''; return s }
 const btn = (name, i, run, look = 'btn-ghost', more = {}) => h(`button.btn.${look}`, { type: 'button', onclick: run, ...more }, i && ic(i), name)
-const oops = e => A.toast(e?.message || tr('Le serveur ne répond pas.'), 'error')
+/** What the server says, in the language of the page. A number in it is a value. */
+const said = text => { const n = /\d+/.exec(text ?? '')?.[0], known = tr(text); return !text ? tr('Le serveur ne répond pas.') : known !== text || !n ? known : tr(text.replace(n, '{n}'), { n }) }
+const oops = e => A.toast(said(e?.message), 'error')
 const doing = async f => { try { return await f() } catch (e) { oops(e); return undefined } }
 
 const nap = ms => new Promise(r => setTimeout(r, ms))
@@ -35,7 +39,7 @@ async function listen(path, body, word, signal) {
   const from = r.body.pipeThrough(new TextDecoderStream()).getReader(); let rest = ''
   for (;;) {
     const { value, done } = await from.read(); if (done) return; rest += value
-    for (let i; (i = rest.indexOf('\n')) >= 0; rest = rest.slice(i + 1)) { const x = JSON.parse(rest.slice(0, i)); if (x.error) throw new Error(tr(x.error)); if (x.end) return; word(x.t) }
+    for (let i; (i = rest.indexOf('\n')) >= 0; rest = rest.slice(i + 1)) { const x = JSON.parse(rest.slice(0, i)); if (x.error) throw new Error(said(x.error)); if (x.end) return; word(x.t) }
   }
 }
 const waiting = () => h('span.cp-dots', { 'aria-label': tr('Je réfléchis…') }, h('i'), h('i'), h('i'))
@@ -57,7 +61,7 @@ function companion(el, at, { start, quote } = {}) {
     if (!x.begun) return root.replaceChildren(h('div.cp-empty', ic('book'), h('p', tr('Lisez les premières pages : je lis derrière vous, jamais devant.'))))
     const body = h('div.cp-body'); root.replaceChildren(h('div.cp-tabs', { role: 'tablist' }, TABS.map(([k, name, i]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; draw() } }, ic(i), h('span', tr(name))))), body)
     // The chapters that are finished are read once; the rest waits for that, except a question.
-    if (x.job?.running || x.todo > 0) body.append(reading()); else if (x.job?.error) body.append(h('p.cp-bad', tr(x.job.error)))
+    if (x.job?.running || x.todo > 0) body.append(reading()); else if (x.job?.error) body.append(h('p.cp-bad', said(x.job.error)))
     if (tab === 'story') { if (!x.todo) body.append(tell()) } else if (tab === 'people') people(body); else if (tab === 'chapters') chapters(body); else body.append(asking())
   }
 
@@ -66,7 +70,7 @@ function companion(el, at, { start, quote } = {}) {
   const reading = () => {
     const j = x.job
     if (j?.running) return h('div.cp-read', h('div.cp-bar', h('i', { style: `width:${j.all ? (j.done / j.all) * 100 : 4}%` })), h('p', j.all ? tr('Je lis : {n} chapitres sur {all}', { n: num(j.done), all: num(j.all) }) : tr('J\'ouvre le livre…')), btn(tr('Arrêter'), 'stop', () => void doing(async () => { await A.api.del(`${API}/books/${id}/read`); await nap(600); await load() })))
-    return h('div.cp-read', j?.error && h('p.cp-bad', tr(j.error)), h('p', many(x.todo, 'Il me reste {n} chapitre à lire, que vous avez déjà fini. Rien après votre page.', 'Il me reste {n} chapitres à lire, que vous avez déjà finis. Rien après votre page.')), h('div.cp-foot', x.cost > 0 && h('small', tr('Environ {p}', { p: price(x.cost, x.money) })), btn(tr('Lire jusqu\'ici'), 'play', () => void doing(async () => { await A.api.post(`${API}/books/${id}/read?lang=${A.lang()}`); story = null; auto = tab === 'story'; await nap(300); await load() }), 'btn-primary')))
+    return h('div.cp-read', j?.error && h('p.cp-bad', said(j.error)), h('p', many(x.todo, 'Il me reste {n} chapitre à lire, que vous avez déjà fini. Rien après votre page.', 'Il me reste {n} chapitres à lire, que vous avez déjà finis. Rien après votre page.')), h('div.cp-foot', x.cost > 0 && h('small', tr('Environ {p}', { p: price(x.cost, x.money) })), btn(tr('Lire jusqu\'ici'), 'play', () => void doing(async () => { await A.api.post(`${API}/books/${id}/read?lang=${A.lang()}`); story = null; auto = tab === 'story'; await nap(300); await load() }), 'btn-primary')))
   }
 
   const tell = () => {

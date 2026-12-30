@@ -25,7 +25,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
-    <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
+    <EmbeddedResource Include="web/words/*.json" LogicalName="words.%(Filename).json" />
     <EmbeddedResource Include="web/discord.js" LogicalName="discord.js" />
     <EmbeddedResource Include="web/discord.css" LogicalName="discord.css" />
     <EmbeddedResource Include="texts.json" LogicalName="texts.json" />

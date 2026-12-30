@@ -3,7 +3,7 @@ import { worker } from './shelf'
 import { useSyncExternalStore } from 'react'
 import { api, type ContinueEntry, type Episode, type ItemCard, type LibraryKind, type Me, type SeriesCard, type ShelfPart } from './api'
 import * as charts from './charts'
-import { getLang, locale } from './i18n'
+import { alsoLoad, getLang, locale, type Lang } from './i18n'
 import { savePref } from './userPrefs'
 
 /**
@@ -355,12 +355,27 @@ function makePublic(ns: string) {
   }
 }
 
+/**
+ * The words of the plugins (server 4.1): one file with those of all of them, in the language of the person and no other. The French text is
+ * the key, so French needs none. A plugin holds the object of `A.words('Its.Assembly')`: { ru: { 'Texte': 'Текст' } }, filled as languages come.
+ */
+const WORDS: Record<string, Record<string, Record<string, string>>> = {}
+export async function loadWords(url: string) {
+  const load = async (lang: Lang) => {
+    if (lang === 'fr') return
+    const all = await api.get<Record<string, Record<string, string>>>(url.replace('{lang}', lang))
+    for (const name of Object.keys(all)) (WORDS[name] ??= {})[lang] = all[name]
+  }
+  alsoLoad.add(load)
+  await load(getLang())
+}
+
 export function installGlobal() {
   const w = window as unknown as Record<string, unknown>
   if (w.Athenaeum) return
   window.addEventListener('keydown', onKey, true)
   w.Athenaeum = {
-    version: '3.0',
+    version: '4.1',
     /** One namespace per plugin: `const A = Athenaeum.plugin('enhanced')`. */
     plugin: (ns: string) => ({ ...base, ...makePublic(ns) }),
   }
@@ -368,6 +383,8 @@ export function installGlobal() {
     api: { get: api.get, post: api.post, put: api.put, del: api.del },
     base: () => document.baseURI,
     lang: () => getLang(),
+    /** The translations of a plugin, by language, from the `words.xx.json` it embeds (server 4.1). `name`: that of its DLL. */
+    words: (name: string) => (WORDS[name] ??= {}),
     /** For dates and numbers: toLocaleDateString(A.locale()). */
     locale: () => locale(),
     me: () => me,

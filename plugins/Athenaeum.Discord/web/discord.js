@@ -6,12 +6,14 @@
 if (!window.Athenaeum || window.__athDiscord) return
 window.__athDiscord = true
 const A = window.Athenaeum.plugin('discord')
+/** French is the text itself; the other languages come from words/, one at a time. */
+const LANGS = A.words('Athenaeum.Discord')
 const API = 'api/plugins/discord'
 const ID = '9c4e2b71-0d5a-4f83-b6e9-51c7a8f2d034'
 
 const tr = (s, vars) => {
   const l = A.lang()
-  let r = l === 'fr' ? s : LANGS[l]?.[s] ?? LANGS.en[s] ?? s
+  let r = l === 'fr' ? s : LANGS[l]?.[s] ?? s
   if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k]))
   return r
 }

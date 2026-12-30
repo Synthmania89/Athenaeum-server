@@ -112,7 +112,7 @@ public class Trials(IDeviceHost books, ILibraryHost library)
 /// <summary>The files of the page, read from the DLL once.</summary>
 internal static class Asset
 {
-    private static readonly string[] Scripts = ["lang.js", "icons.js", "import.js"];
+    private static readonly string[] Scripts = ["icons.js", "import.js"];
     public static readonly byte[] Script = Encoding.UTF8.GetBytes($"(() => {{\n{string.Join("\n", Scripts.Select(Read))}\n}})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Read("import.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..12];

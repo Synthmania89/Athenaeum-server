@@ -11,69 +11,12 @@
   const A = window.Athenaeum.plugin('enhanced')
   const VERSION = '1.4.0'
 
-  // ================================================================== text (French source, English below, the other languages in lang.js)
+  // ================================================================== text (French is the text itself, the other languages come from words/, one at a time)
 
-  const EN = {
-    'Personnes connectées dans le menu du haut': 'People who are connected, in the top menu', '1 personne connectée': '1 person connected', '{n} personnes connectées': '{n} people connected',
-    'En ce moment': 'Right now', 'vous': 'you', 'lit': 'reading', 'écoute': 'listening', 'en pause': 'paused', 'Lecture personnelle': 'Personal reading', 'Écoute personnelle': 'Personal listening', 'Podcast personnel': 'Personal podcast',
-    'Le titre reste privé.': 'The title is kept private.', 'Parcourt la bibliothèque': 'Browsing the library', 'depuis {t}': 'for {t}', 'reste {t}': '{t} left', 'page {n} sur {t}': 'page {n} of {t}', '{n} en lecture': '{n} reading', '{n} à l\'écoute': '{n} listening',
-    'Il n\'y a que vous pour l\'instant.': 'Only you are here for now.', 'Ce que les autres voient de vous': 'What the others see of you', 'Ce que je lis': 'What I read', 'Que je suis là': 'That I am here', 'Rien': 'Nothing',
-    'Votre nom, et ce que vous lisez ou écoutez.': 'Your name, and what you read or listen to.', 'Votre nom, pas ce que vous lisez.': 'Your name, not what you read.', 'Vous n\'apparaissez pas dans leur liste.': 'You are not in their list.',
-    'Cloche des nouveautés dans le menu du haut': 'Bell for what is new, in the top menu', 'Suivre': 'Follow', 'Suivie': 'Following', 'Ne plus suivre': 'Unfollow', 'Prévenez-moi des nouveautés': 'Tell me when something new comes in',
-    'Vous serez prévenu ici des nouveautés.': 'The bell will tell you what is new.', 'Vous ne suivez plus cette série.': 'You no longer follow this series.', 'Alertes': 'Alerts', '1 alerte': '1 alert', '{n} alertes': '{n} alerts', 'Aucune alerte': 'No alerts',
-    'Vous lisez en ce moment': 'You are in the middle of', 'Suivre la série': 'Follow the series', 'Ne plus suivre la série': 'Unfollow the series', 'Nouveau chapitre': 'New chapter', '{n} nouveaux chapitres': '{n} new chapters', 'Nouvel épisode': 'New episode', '{n} nouveaux épisodes': '{n} new episodes', 'Nouveau livre': 'New book', '{n} nouveaux livres': '{n} new books', 'Nouveau tome': 'New volume', '{n} nouveaux tomes': '{n} new volumes', 'Nouveau livre audio': 'New audiobook', '{n} nouveaux livres audio': '{n} new audiobooks',
-    'Pour l\'administrateur': 'For the administrator', 'Nouveautés': 'What is new', 'Marquer comme vu': 'Mark as seen', '{name} : compte bloqué après 5 erreurs': '{name}: account locked after 5 mistakes', '{name} : {n} mauvais mots de passe': '{name}: {n} wrong passwords', '{n} essais avec un nom inconnu': '{n} tries with an unknown name',
-    'Athenaeum Server {v} est sorti': 'Athenaeum Server {v} is out', '{name} {v} est prêt à installer': '{name} {v} is ready to install', 'à l\'instant': 'just now', 'Rien de nouveau pour l\'instant.': 'Nothing new for now.',
-    'Suivez une série ou un podcast avec la cloche de sa page : ses nouveautés arriveront ici.': 'Follow a series or a podcast with the bell on its page: what is new will come here.', 'Séries suivies ({n})': 'Followed series ({n})',
-    'Rechercher': 'Search', 'Accueil': 'Home', 'Tableau de bord (admin)': 'Dashboard (admin)', 'Au hasard': 'Random',
-    'Panneau Enhanced': 'Enhanced panel', 'Lecture / pause': 'Play / pause', 'Reculer de 10 s': 'Back 10 s', 'Avancer de 10 s': 'Forward 10 s',
-    'Reculer de 30 s': 'Back 30 s', 'Avancer de 30 s': 'Forward 30 s', 'Plus vite': 'Faster', 'Moins vite': 'Slower', 'Vitesse normale': 'Normal speed',
-    'Chapitre suivant': 'Next chapter', 'Chapitre précédent': 'Previous chapter', 'Couper / remettre le son': 'Mute / unmute',
-    'Signet à ce moment': 'Bookmark this moment', 'Revenir où vous étiez': 'Jump back to where you were', 'Minuterie de sommeil': 'Sleep timer',
-    'Aller à 0–90 %': 'Jump to 0–90%', 'Signet sur cette page': 'Bookmark this page', 'Navigation': 'Browsing', 'Lecteur audio': 'Audio player',
-    'Lecture': 'Reading', 'Raccourcis': 'Shortcuts', 'Affiches': 'Posters', 'Pages': 'Pages', 'Écoute': 'Listening', 'Masqués': 'Hidden',
-    'Signets': 'Bookmarks', 'À propos': 'About', 'Fermer': 'Close', 'Désactiver les raccourcis clavier': 'Disable keyboard shortcuts',
-    'Cliquez sur une touche pour la changer, puis appuyez sur la nouvelle. Retour arrière : touche par défaut. Suppr : désactiver. Échap : annuler.':
-      'Click a key to change it, then press the new one. Backspace: default key. Delete: disable. Escape: cancel.',
-    'Appuyez sur une touche…': 'Press a key…', 'désactivé': 'disabled', 'Pastilles sur les affiches': 'Poster badges',
-    'Format (EPUB, CBZ, M4B…)': 'Format (EPUB, CBZ, M4B…)', 'Nouveau': 'New', 'Lu': 'Read', 'Tomes non lus': 'Unread volumes', 'Genres': 'Genres',
-    'Langue': 'Language', 'Statut': 'Status', 'Note': 'Rating', 'Âge': 'Age rating', 'Remplacer les pastilles d\'origine (nombre, lu)': 'Replace the built-in badges (count, read)',
-    'Genres affichés': 'Genres shown', '« Nouveau » pendant (jours)': '“New” for (days)', 'Haut gauche': 'Top left', 'Haut droite': 'Top right',
-    'Bas gauche': 'Bottom left', 'Bas droite': 'Bottom right', 'Pages des séries et des livres': 'Series and book pages',
-    'Infos de fichier et temps de lecture': 'File info and reading time', 'Heure de fin d\'écoute': 'Listening end time',
-    'Liens de recherche': 'Search links', 'Où le trouver': 'Where to find it', 'Région': 'Region', 'Avis des utilisateurs': 'User reviews',
-    'Pause quand l\'onglet est caché': 'Pause when the tab is hidden', 'Reprendre au retour sur l\'onglet': 'Resume when back on the tab',
-    'Passer le début des épisodes de podcast (secondes)': 'Skip the start of podcast episodes (seconds)', 'Bouton Au hasard dans le menu du haut': 'Random button in the top menu',
-    'Au hasard : bibliothèque ouverte seulement': 'Random: open library only', 'Au hasard : seulement les séries non lues': 'Random: unread series only',
-    'Masquer aussi dans': 'Also hide in', 'les bibliothèques': 'libraries', 'l\'accueil (rangées, Continuer)': 'home (rows, Continue)', 'la recherche': 'search',
-    'Aucune série masquée.': 'No hidden series.', 'Réafficher': 'Show again', 'Retirés de « Continuer »': 'Removed from “Continue”',
-    'Ils reviennent dès que vous reprenez la lecture.': 'They come back as soon as you resume reading.', 'Aucun signet. Touche B pendant l\'écoute ou la lecture.': 'No bookmarks. Press B while listening or reading.',
-    'Ouvrir': 'Open', 'Renommer': 'Rename', 'Supprimer': 'Delete', 'Nouveau nom du signet': 'New bookmark name',
-    'Pour les livres, BD, livres audio et podcasts.': 'For books, comics, audiobooks and podcasts.',
-    'Réglages par défaut : Administration › Plugins › Athenaeum Enhanced. Vos choix ici ne valent que pour vous et vous suivent sur tous vos appareils.':
-      'Defaults: Administration › Plugins › Athenaeum Enhanced. Your choices here are yours only and follow you on every device.',
-    'Revenir aux réglages par défaut': 'Back to the default settings', 'Réglages remis par défaut.': 'Settings reset.',
-    'Aucune série à tirer.': 'No series to pick from.', 'Tout est déjà lu ici !': 'Everything here is already read!',
-    'Retirer de Continuer': 'Remove from Continue', 'Retiré de Continuer.': 'Removed from Continue.', 'Le serveur ne répond pas.': 'The server does not answer.', 'Masquer': 'Hide', 'Ne plus masquer': 'Unhide',
-    'Série masquée.': 'Series hidden.', 'Série réaffichée.': 'Series shown again.', 'Signet ajouté : {label}': 'Bookmark added: {label}',
-    'Page {n}': 'Page {n}', 'Retour à {t}': 'Back to {t}', 'Vitesse {r}×': 'Speed {r}×', 'Son coupé': 'Muted', 'Son remis': 'Sound on',
-    'Minuterie : {n} min': 'Sleep timer: {n} min', 'Minuterie : fin du chapitre': 'Sleep timer: end of chapter', 'Minuterie désactivée': 'Sleep timer off',
-    'Bonne nuit : lecture en pause.': 'Good night: playback paused.', 'Formats': 'Formats', 'Taille': 'Size', 'Temps de lecture estimé': 'Estimated reading time',
-    'Reste à écouter': 'Left to listen', 'Fini vers': 'Done around', 'Fin à {time}': 'Ends at {time}', 'à {r}×': 'at {r}×', 'Dernière lecture': 'Last read',
-    'Fichiers audio': 'Audio files', 'Rechercher sur': 'Search on', 'Liens': 'Links', 'Avis': 'Reviews', 'Votre avis': 'Your review',
-    'Moyenne {avg} sur {n} avis': 'Average {avg} from {n} reviews', 'Pas encore d\'avis.': 'No review yet.', 'Votre commentaire (facultatif)': 'Your comment (optional)',
-    'Publier': 'Post', 'Retirer mon avis': 'Remove my review', 'Avis enregistré.': 'Review saved.', 'Choisissez une note.': 'Pick a rating.',
-    'Signets de cette série': 'Bookmarks in this series', 'Signets': 'Bookmarks', 'Rien à mettre en signet ici.': 'Nothing to bookmark here.',
-    'Terminée': 'Ended', 'En cours': 'Ongoing', 'En pause': 'On hiatus', 'Annulée': 'Cancelled', 'NOUVEAU': 'NEW',
-    '{n} non lus sur {t}': '{n} unread of {t}', '{n} tomes': '{n} volumes', 'Raccourcis clavier': 'Keyboard shortcuts',
-    'Liens personnalisés': 'Custom links', 'Signet': 'Bookmark', 'Supprimer cet avis': 'Delete this review', 'Moi': 'Me',
-    'Version {v}': 'Version {v}', 'environ {t}': 'about {t}', 'h': 'h', 'min': 'min', 'Positions': 'Positions',
-    'Verre des pastilles': 'Glass of the badges', 'Vitrail': 'Stained glass', 'Cristal fumé': 'Smoked crystal', 'Émail': 'Enamel', 'Taille des pastilles': 'Size of the badges', 'Reflet quand on pointe une affiche': 'A glint when a poster is pointed at',
-
-  }
+  const LANGS = A.words('Athenaeum.Enhanced')
   const tr = (s, vars) => {
     const l = A.lang()
-    let r = l === 'fr' ? s : LANGS[l]?.[s] ?? EN[s] ?? s
+    let r = l === 'fr' ? s : LANGS[l]?.[s] ?? s
     if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k]))
     return r
   }

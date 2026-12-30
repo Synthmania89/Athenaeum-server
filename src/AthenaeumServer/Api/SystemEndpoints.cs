@@ -36,8 +36,16 @@ public static partial class SystemEndpoints
         }).AllowAnonymous();
 
         // Plugins: client assets for every page, and the admin list with settings forms.
-        app.MapGet("/api/plugins/client", (PluginManager pm) =>
-            Results.Ok(pm.Plugins.Where(p => p.Error == null).SelectMany(p => p.Plugin.ClientAssets))).RequireAuthorization();
+        app.MapGet("/api/plugins/client", (PluginManager pm, PluginWords words) =>
+        {
+            var all = pm.Plugins.Where(p => p.Error == null).SelectMany(p => p.Plugin.ClientAssets);
+            return Results.Ok(words.Asset is { } w ? all.Prepend(w) : all);
+        }).RequireAuthorization();
+        app.MapGet("/api/plugins/words/{lang}", (string lang, PluginWords words, HttpContext ctx) =>
+        {
+            ctx.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+            return Results.Bytes(words.Of(lang), "application/json; charset=utf-8");
+        }).RequireAuthorization();
 
         // Their themes: for everybody, the sign-in page wears the one the administrator chose.
         app.MapGet("/api/themes", (IEnumerable<Athenaeum.Plugins.IThemeSource> sources, HttpContext ctx, ILoggerFactory log) =>

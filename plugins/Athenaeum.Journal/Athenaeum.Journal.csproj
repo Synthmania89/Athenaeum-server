@@ -22,7 +22,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
+    <EmbeddedResource Include="web/words/*.json" LogicalName="words.%(Filename).json" />
     <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
     <EmbeddedResource Include="web/base.js" LogicalName="base.js" />
     <EmbeddedResource Include="web/share.js" LogicalName="share.js" />

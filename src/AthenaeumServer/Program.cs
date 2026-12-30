@@ -133,6 +133,7 @@ try
     using (var lf = LoggerFactory.Create(l => l.AddConsole())) plugins.LoadExternal(lf.CreateLogger("Plugins"));
     s.AddSingleton(plugins);
     s.AddSingleton<PluginSettingsStore>();
+    s.AddSingleton<PluginWords>();
     s.AddSingleton<Athenaeum.Plugins.IPluginSettings>(sp => sp.GetRequiredService<PluginSettingsStore>());
     s.AddSingleton<Athenaeum.Plugins.IPluginStorage>(new PluginStorage(Path.Combine(options.DataDir, "plugin-data")));
     s.AddSingleton<Athenaeum.Plugins.ILibraryHost, LibraryHost>();

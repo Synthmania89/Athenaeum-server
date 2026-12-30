@@ -387,10 +387,10 @@ public record OpenInput(string? Url, string? Home, string? Kind, string? Lang, s
 public record TakeInput(string? Id, int LibraryId);
 public record FeedInput(string? Url, string? Kind, string? Title, int LibraryId, int? Hours, int? First, string? Words, string? Lang, string? User, string? Password, bool? On);
 
-/// <summary>The embedded browser files: icons.js, lang.js and requests.js as one script, requests.css.</summary>
+/// <summary>The embedded browser files: icons.js and requests.js as one script, requests.css.</summary>
 internal static class Asset
 {
-    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("requests.js") + "\n" + Text("feeds.js") + "\n" + Text("discover.js") + "\n})()\n");
+    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("requests.js") + "\n" + Text("feeds.js") + "\n" + Text("discover.js") + "\n})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Text("requests.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..10];
 

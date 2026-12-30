@@ -10,7 +10,7 @@ import { Fold } from '../components/Fold'
 import { DotsMenu } from '../components/Menu'
 import { Confirm, Modal, Spinner } from '../components/Modal'
 import { OwlPicker } from '../components/OwlPicker'
-import { locale, t, tn } from '../i18n'
+import { getLang, locale, t, tn } from '../i18n'
 import { alertCount, PasswordDialog, SecurityCard, SecurityDialog } from './Security'
 import { ago, Card, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 
@@ -191,6 +191,6 @@ export function AdminApiKeys() {
 /** Under the settings of the mail: does it work? */
 export function MailTry({ flash }: { flash: (s: string, tone?: 'ok' | 'error') => void }) {
   const [to, setTo] = useState(''), [busy, setBusy] = useState(false)
-  const send = async () => { setBusy(true); try { await api.post('api/admin/mail/try', { email: to }); flash(t('Envoyé. Regardez vos courriels.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') } finally { setBusy(false) } }
+  const send = async () => { setBusy(true); try { await api.post('api/admin/mail/try', { email: to, language: getLang() }); flash(t('Envoyé. Regardez vos courriels.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') } finally { setBusy(false) } }
   return <form className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5" onSubmit={e => { e.preventDefault(); void send() }}><input className="input max-w-xs flex-1" type="email" required placeholder="nom@exemple.com" aria-label={t('Courriel')} value={to} onChange={e => setTo(e.target.value)} /><button className="btn btn-ghost" disabled={busy || !to}><Mail size={16} />{t('Envoyer un essai')}</button></form>
 }

@@ -25,7 +25,7 @@ public class NoticeHost(IDbContextFactory<AppDb> dbf, SettingsService settings, 
         if (errors > 0) Say(new("scan", name) { Count = errors, Path = "/admin/tasks" });
         if (Arrived == null) return;
         await using var db = await dbf.CreateDbContextAsync(ct);
-        var series = await db.Items.Where(i => i.LibraryId == library && i.AddedAt >= since).Select(i => i.SeriesId).Distinct().Take(2000).ToListAsync(ct);
+        var series = await db.Items.Where(i => i.LibraryId == library && i.AddedAt >= since).Select(i => i.SeriesId).Distinct().OrderBy(x => x).Take(2000).ToListAsync(ct);
         if (series.Count > 0) Each(Arrived, f => f(series));
     }
 }

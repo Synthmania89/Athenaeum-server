@@ -22,7 +22,7 @@ function editSheet(root, x, sheet, story, done) {
   const save = async () => {
     clearTimeout(timer); if (!dirty || saving) return; dirty = false; saving = true; status.textContent = tr('Un instant…')
     try { const r = await A.api.put(`${API}/${x.world.id}`, { sheets: x.world.sheets, rev: x.world.rev }); x.world.rev = r.rev; status.textContent = tr('Tout est gardé.'); askedAt = 0 }
-    catch (e) { dirty = true; status.textContent = e?.message || tr('Le serveur ne répond pas.') } finally { saving = false } if (dirty && status.textContent === tr('Un instant…')) later()
+    catch (e) { dirty = true; status.textContent = said(e?.message) } finally { saving = false } if (dirty && status.textContent === tr('Un instant…')) later()
   }
   const later = () => { dirty = true; clearTimeout(timer); timer = setTimeout(save, 900) }, snap = () => { past.push(JSON.stringify([sheet.places, sheet.lines, sheet.people, sheet.ties])); if (past.length > 60) past.shift() }
   const changed = (drawn = true) => { later(); if (drawn) view?.draw() }

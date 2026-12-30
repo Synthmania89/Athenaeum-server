@@ -20,6 +20,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="web/words/*.json" LogicalName="words.%(Filename).json" />
     <EmbeddedResource Include="web/*.js" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="web/seasons.css" LogicalName="seasons.css" />
     <EmbeddedResource Include="web/art/*.webp" LogicalName="art/%(Filename)%(Extension)" />

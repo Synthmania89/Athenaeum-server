@@ -1,9 +1,10 @@
-// ================================================================== text: French here, the other languages in lang.js
+// ================================================================== text: French here, the other languages come from words/, one at a time
 
+const LANGS = A.words('Athenaeum.Collections')
 const tr = (s, vars) => {
   const l = A.lang()
   // "BD|s": a word that is the same for one and for several in French, but not elsewhere.
-  let r = (l === 'fr' ? null : LANGS[l]?.[s] ?? LANGS.en[s]) ?? s.replace(/\|\w+$/, '')
+  let r = (l === 'fr' ? null : LANGS[l]?.[s]) ?? s.replace(/\|\w+$/, '')
   if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k]))
   return r
 }
@@ -47,7 +48,7 @@ const picture = (key, width) => `img/${key}/${width}`
 async function doing(what) {
   try { return await what() } catch (e) { A.toast(e?.message ? trServer(e.message) : tr('Erreur'), 'error', 4500); return undefined }
 }
-const trServer = s => (A.lang() === 'fr' ? s : LANGS[A.lang()]?.[s] ?? LANGS.en[s] ?? s)
+const trServer = s => (A.lang() === 'fr' ? s : LANGS[A.lang()]?.[s] ?? s)
 
 // ================================================================== what the server says
 

@@ -76,9 +76,12 @@ export function tm(text: string) {
   return text
 }
 
+/** What else speaks: the words of the plugins arrive with the language, never after it. */
+export const alsoLoad = new Set<(lang: Lang) => Promise<unknown>>()
+
 export function setLang(lang: Lang) {
   wanted = lang
   try { localStorage.setItem(KEY, lang) } catch { /* storage off */ }
   // Quick changes of mind: only the last one counts.
-  void load(lang).then(() => { if (wanted === lang) { wear(lang); window.dispatchEvent(new Event('ath:lang')) } }, () => { /* no network: the language stays as it was */ })
+  void Promise.all([load(lang), ...[...alsoLoad].map(f => f(lang).catch(() => {}))]).then(() => { if (wanted === lang) { wear(lang); window.dispatchEvent(new Event('ath:lang')) } }, () => { /* no network: the language stays as it was */ })
 }

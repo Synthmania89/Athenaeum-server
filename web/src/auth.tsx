@@ -3,7 +3,7 @@ import { ArrowLeft, Check, KeyRound, LogIn, MonitorSmartphone, UserPlus, UsersRo
 import { createContext, lazy, Suspense, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api, ApiError, type AuthState, type Me, type Right } from './api'
 import { setTitleOrder } from './titles'
-import { t } from './i18n'
+import { getLang, t } from './i18n'
 import { hydrate } from './userPrefs'
 import { offlineState, startOffline } from './offline'
 import { openPlaces } from './places'
@@ -19,7 +19,7 @@ import { LanguagePicker } from './components/LanguagePicker'
 import { setServerDefaultFont } from './fonts'
 import { setServerDefaultTheme } from './theme'
 
-import { bindMe, goTo } from './ext'
+import { loadWords, bindMe, goTo } from './ext'
 
 const SetupWizard = lazy(() => import('./pages/Wizard'))
 export const WIZARD_KEY = 'ath.wizard'
@@ -42,10 +42,12 @@ let assetsLoaded = false
 function loadPluginAssets() {
   if (assetsLoaded) return
   assetsLoaded = true
-  void api.get<{ type: string; url: string }[]>('api/plugins/client').then(list => {
+  void api.get<{ type: string; url: string }[]>('api/plugins/client').then(async list => {
+    // The words first: a script says its name as soon as it runs.
+    await Promise.all(list.filter(a => a.type === 'words').map(a => loadWords(a.url).catch(() => {})))
     for (const a of list) {
       if (a.type === 'css') { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = a.url; document.head.appendChild(l) }
-      else { const sc = document.createElement('script'); sc.src = a.url; sc.defer = true; document.head.appendChild(sc) }
+      else if (a.type === 'js') { const sc = document.createElement('script'); sc.src = a.url; sc.defer = true; document.head.appendChild(sc) }
     }
   }).catch(() => { assetsLoaded = false })
 }
@@ -265,7 +267,7 @@ function Login({ siteName, portal, quick, single, forgot }: { siteName: string; 
 /** Whoever forgot their password: a link goes to the address of the account. The answer is the same for everybody. */
 function Forgot({ first, onBack }: { first: string; onBack: () => void }) {
   const [who, setWho] = useState(first), [sent, setSent] = useState(false), [error, setError] = useState<string | null>(null)
-  const ask = async (e: FormEvent) => { e.preventDefault(); setError(null); try { await api.post('api/auth/forgot', { who }); setSent(true) } catch (x) { setError(x instanceof ApiError ? x.message : t('Erreur réseau')) } }
+  const ask = async (e: FormEvent) => { e.preventDefault(); setError(null); try { await api.post('api/auth/forgot', { who, language: getLang() }); setSent(true) } catch (x) { setError(x instanceof ApiError ? x.message : t('Erreur réseau')) } }
   return (
     <Center>
       <h1 className="mb-2 text-2xl font-bold">{t('Mot de passe oublié')}</h1>

@@ -234,7 +234,7 @@ public partial class DiscordPlugin : IPlugin
 
 internal static class Asset
 {
-    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("discord.js") + "\n})()\n");
+    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("discord.js") + "\n})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Text("discord.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..10];
 

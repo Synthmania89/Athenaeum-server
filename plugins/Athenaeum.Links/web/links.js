@@ -1,7 +1,9 @@
 const A = window.Athenaeum.plugin('links'), API = 'api/plugins/links', ID = '2d9c6b70-58ae-4f3b-9a15-e06f4b81c7d2'
+/** French is the text itself; the other languages come from words/, one at a time. */
+const LANGS = A.words('Athenaeum.Links')
 
 /** The French text is its name. */
-const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s] ?? LANGS.en?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
+const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
 const num = n => Number(n).toLocaleString(A.locale())
 const many = (n, one, more) => { const kind = new Intl.PluralRules(A.locale()).select(n), few = kind === 'few' || kind === 'two' ? LANGS[A.lang()]?.[`${more}|${kind}`] ?? LANGS[A.lang()]?.[`${more}|few`] : null; return few ? few.split('{n}').join(num(n)) : tr(kind === 'one' ? one : more, { n: num(n) }) }
 const ago = d => { const s = (Date.now() - new Date(d)) / 1000, f = new Intl.RelativeTimeFormat(A.locale(), { numeric: 'auto' }); return s < 3600 ? f.format(-Math.max(0, Math.round(s / 60)), 'minute') : s < 86400 ? f.format(-Math.round(s / 3600), 'hour') : f.format(-Math.round(s / 86400), 'day') }
@@ -22,7 +24,9 @@ function h(what, props, ...inside) {
 }
 const ic = name => { const s = h('span.lk-i', { 'aria-hidden': 'true' }); s.innerHTML = ICONS[name] ?? ''; return s }
 const btn = (name, i, run, look = 'btn-ghost', more = {}) => h(`button.btn.${look}`, { type: 'button', onclick: run, ...more }, i && ic(i), name)
-const oops = e => A.toast(e?.message || tr('Le serveur ne répond pas.'), 'error')
+/** What the server says, in the language of the page. A number in it is a value. */
+const said = text => { const n = /\d+/.exec(text ?? '')?.[0], known = tr(text); return !text ? tr('Le serveur ne répond pas.') : known !== text || !n ? known : tr(text.replace(n, '{n}'), { n }) }
+const oops = e => A.toast(said(e?.message), 'error')
 const doing = async f => { try { return await f() } catch (e) { oops(e); return undefined } }
 
 let known = null, page = null
@@ -62,7 +66,7 @@ function addWay() {
     title: tr('Être prévenu'), wide: true,
     render: (el, close) => {
       const box = h('div'); el.append(box)
-      const send = async body => { const r = await doing(() => A.api.post(`${API}/channels`, { ...body, language: A.lang() })); if (!r) return; close(); await load(); A.toast(r.error ? tr('Gardé, mais l\'essai n\'est pas parti : {why}', { why: r.error }) : tr('Un essai vient de partir.'), r.error ? 'error' : 'ok', 5000) }
+      const send = async body => { const r = await doing(() => A.api.post(`${API}/channels`, { ...body, language: A.lang() })); if (!r) return; close(); await load(); A.toast(r.error ? tr('Gardé, mais l\'essai n\'est pas parti : {why}', { why: said(r.error) }) : tr('Un essai vient de partir.'), r.error ? 'error' : 'ok', 5000) }
       const ask = type => {
         const w = WAYS[type], put = {}, on = new Set(allKinds())
         box.replaceChildren(h('form.lk-form', { onsubmit: e => { e.preventDefault(); void send({ type, name: tr(w.name), kinds: [...on], ...Object.fromEntries(w.fields.map(([k]) => [k, put[k].value.trim()])) }) } }, h('p.lk-dim', tr(w.text)),
@@ -78,11 +82,11 @@ function addWay() {
 
 function way(c) {
   const on = new Set(c.kinds)
-  return h('div.lk-line', { 'data-off': String(!c.on) }, ic(c.type), h('div.lk-grow', h('b', c.name || tr(WAYS[c.type]?.name ?? c.type)), h('small', c.error ? h('span.lk-bad', c.error) : [c.to && c.type !== 'pushover' && c.to, c.lastAt ? tr('dernier avis {when}', { when: ago(c.lastAt) }) : tr('rien n\'est encore parti')].filter(Boolean).join(' · '))),
+  return h('div.lk-line', { 'data-off': String(!c.on) }, ic(c.type), h('div.lk-grow', h('b', c.name || tr(WAYS[c.type]?.name ?? c.type)), h('small', c.error ? h('span.lk-bad', said(c.error)) : [c.to && c.type !== 'pushover' && c.to, c.lastAt ? tr('dernier avis {when}', { when: ago(c.lastAt) }) : tr('rien n\'est encore parti')].filter(Boolean).join(' · '))),
     btn(tr('Régler'), null, () => A.ui.dialog({ title: c.name || tr(WAYS[c.type]?.name ?? c.type), render: (el, close) => {
       const secret = WAYS[c.type]?.fields.some(f => f[0] === 'secret') && h('input.input', { type: 'password', autocomplete: 'off', placeholder: c.secret ? '••••••••' : '' })
       el.append(h('div.lk-form', h('span.label', tr('Me prévenir pour')), kinds(allKinds(), on), secret && field(tr('Changer la clé'), secret), h('div.lk-foot',
-        btn(tr('Débrancher'), 'trash', async () => { await doing(() => A.api.del(`${API}/channels/${c.id}`)); close(); void load() }, 'btn-danger'), btn(tr('Essayer'), 'send', async () => { const r = await doing(() => A.api.post(`${API}/channels/${c.id}/try`, {})); if (r) A.toast(r.error ?? tr('Un essai vient de partir.'), r.error ? 'error' : 'ok', 4500) }), btn(tr(c.on ? 'Mettre en pause' : 'Reprendre'), null, async () => { await doing(() => A.api.put(`${API}/channels/${c.id}`, { on: !c.on })); close(); void load() }),
+        btn(tr('Débrancher'), 'trash', async () => { await doing(() => A.api.del(`${API}/channels/${c.id}`)); close(); void load() }, 'btn-danger'), btn(tr('Essayer'), 'send', async () => { const r = await doing(() => A.api.post(`${API}/channels/${c.id}/try`, {})); if (r) A.toast(r.error ? said(r.error) : tr('Un essai vient de partir.'), r.error ? 'error' : 'ok', 4500) }), btn(tr(c.on ? 'Mettre en pause' : 'Reprendre'), null, async () => { await doing(() => A.api.put(`${API}/channels/${c.id}`, { on: !c.on })); close(); void load() }),
         btn(tr('Enregistrer'), 'check', async () => { if (await doing(() => A.api.put(`${API}/channels/${c.id}`, { kinds: [...on], secret: secret?.value || undefined }))) { close(); void load() } }, 'btn-primary'))))
     } })))
 }
@@ -112,7 +116,7 @@ function service(key, name, text, where, link, old) {
     el.append(h('form.lk-form', { onsubmit: async e => { e.preventDefault(); if (await doing(() => A.api.put(`${API}/${key}`, { key: input.value, old: all.checked }))) { close(); void load(); A.toast(tr('Branché.'), 'ok') } } }, field(tr('Votre clé'), input, h('span', tr(where), ' ', h('a', { href: link, target: '_blank', rel: 'noreferrer' }, new URL(link).host))), h('label.lk-check', all, tr(old)), h('div.lk-foot', h('button.btn.btn-primary', { type: 'submit' }, tr('Brancher')))))
     input.focus()
   } })
-  return h('div.lk-line', ic(key === 'hardcover' ? 'book' : 'quote'), h('div.lk-grow', h('b', name, s?.name && h('i', ` ${s.name}`)), h('small', s?.error ? h('span.lk-bad', s.error) : s ? [s.lastAt ? tr('à jour {when}', { when: ago(s.lastAt) }) : tr('commence…'), s.count > 0 && many(s.count, '{n} chose envoyée', '{n} choses envoyées')].filter(Boolean).join(' · ') : tr(text))),
+  return h('div.lk-line', ic(key === 'hardcover' ? 'book' : 'quote'), h('div.lk-grow', h('b', name, s?.name && h('i', ` ${s.name}`)), h('small', s?.error ? h('span.lk-bad', said(s.error)) : s ? [s.lastAt ? tr('à jour {when}', { when: ago(s.lastAt) }) : tr('commence…'), s.count > 0 && many(s.count, '{n} chose envoyée', '{n} choses envoyées')].filter(Boolean).join(' · ') : tr(text))),
     s ? btn(tr('Débrancher'), null, async () => { await doing(() => A.api.put(`${API}/${key}`, {})); void load() }) : btn(tr('Brancher'), 'plus', connect))
 }
 
@@ -123,7 +127,7 @@ function draw() {
     section(tr('Être prévenu'), tr('Un avis hors du site quand il se passe quelque chose pour vous.'), h('div.lk-lines', k.channels.map(way)), k.admin && !k.address && k.channels.length > 0 && h('p.lk-warn', tr('Pour que les avis mènent au bon livre, écrivez l\'adresse du site dans Administration, Réglages.')), h('div.lk-row', btn(tr('Ajouter'), 'plus', addWay, k.channels.length ? 'btn-ghost' : 'btn-primary'))),
     section(tr('Livres par courriel'), k.books ? tr('Vers un Kindle, une liseuse ou quelqu\'un. Un livre s\'envoie depuis ses trois points.') : tr(k.mail ? 'Votre compte ne peut pas envoyer de livres.' : 'L\'administrateur doit d\'abord régler le courriel du serveur.'),
       k.books && [h('div.lk-lines', k.addresses.map(a => h('div.lk-line', ic('mail'), h('div.lk-grow', h('b', a.name), h('small', a.mail)), btn('', 'x', async () => { await doing(() => A.api.del(`${API}/addresses/${a.id}`)); void load() }, 'btn-ghost.btn-icon', { title: tr('Retirer'), 'aria-label': tr('Retirer') })))), h('div.lk-row', btn(tr('Ajouter une adresse'), 'plus', () => addAddress())),
-        k.sent.length > 0 && h('details.lk-log', h('summary', tr('Déjà envoyés')), h('ul', k.sent.map(s => h('li', h('span', s.title, h('small', ` → ${s.to}`), s.error && h('small.lk-bad', ` ${s.error}`)), h('time', ago(s.at))))))]),
+        k.sent.length > 0 && h('details.lk-log', h('summary', tr('Déjà envoyés')), h('ul', k.sent.map(s => h('li', h('span', s.title, h('small', ` → ${s.to}`), s.error && h('small.lk-bad', ` ${said(s.error)}`)), h('time', ago(s.at))))))]),
     section(tr('Ce que je lis'), tr('Dit à ceux où vous le gardez aussi. Rien n\'en revient.'), h('div.lk-lines',
       service('hardcover', 'Hardcover', 'À lire, en cours, lu, vos étoiles, et la page où vous en êtes.', 'Dans Hardcover : Réglages, Hardcover API.', 'https://hardcover.app/account/api', 'Envoyer aussi ce que j\'ai déjà lu'),
       service('readwise', 'Readwise', 'Vos passages et vos notes.', 'La page des jetons :', 'https://readwise.io/access_token', 'Envoyer aussi les passages que j\'ai déjà'),

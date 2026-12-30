@@ -174,7 +174,7 @@ public class AtlasPlugin : IPlugin
 /// <summary>The files for the browser, inside the DLL: one script and one style, with a name that changes when they do.</summary>
 internal static class Asset
 {
-    private static readonly string[] Scripts = ["lang.js", "icons.js", "earth.js", "base.js", "island.js", "view.js", "map.js", "stars.js", "cast.js", "galaxy.js", "edit.js", "page.js", "atlas.js"];
+    private static readonly string[] Scripts = ["icons.js", "earth.js", "base.js", "island.js", "view.js", "map.js", "stars.js", "cast.js", "galaxy.js", "edit.js", "page.js", "atlas.js"];
     public static readonly byte[] Script = Encoding.UTF8.GetBytes($"(() => {{\n{string.Join("\n", Scripts.Select(Read))}\n}})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Read("atlas.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..12];

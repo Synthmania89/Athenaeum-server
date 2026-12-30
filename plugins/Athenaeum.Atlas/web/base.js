@@ -1,9 +1,11 @@
 const A = window.Athenaeum.plugin('atlas'), API = 'api/plugins/atlas', ID = 'a3b1f7c6-90d4-4f5e-8c1b-5de2a7f04c19'
+/** French is the text itself; the other languages come from words/, one at a time. */
+const LANGS = A.words('Athenaeum.Atlas')
 
 // ------------------------------------------------------------------ words, elements
 
 /** The text of the interface: the French one is its name. */
-const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s] ?? LANGS.en?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
+const tr = (s, vars) => { let r = (A.lang() === 'fr' ? null : LANGS[A.lang()]?.[s]) ?? s; if (vars) for (const k of Object.keys(vars)) r = r.split(`{${k}}`).join(String(vars[k])); return r }
 const num = (n, d = 0) => Number(n).toLocaleString(A.locale(), { maximumFractionDigits: d })
 const many = (n, one, more) => { const kind = new Intl.PluralRules(A.locale()).select(n), few = kind === 'few' || kind === 'two' ? LANGS[A.lang()]?.[`${more}|${kind}`] ?? LANGS[A.lang()]?.[`${more}|few`] : null; return few ? few.split('{n}').join(num(n)) : tr(kind === 'one' ? one : more, { n: num(n) }) }
 /** h('div.card', { onclick }, 'words', another): what somebody typed is always text, never HTML. */
@@ -29,7 +31,9 @@ const NS = 'http://www.w3.org/2000/svg'
 const s = (tag, attrs, ...inside) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs ?? {})) if (v != null && v !== false) k.startsWith('on') ? e[k] = v : e.setAttribute(k, String(v)); e.append(...inside.flat(5).filter(x => x != null && x !== false)); return e }
 const ic = name => { const x = h('span.at-i'); x.innerHTML = ICONS[name] ?? ''; return x }
 const button = (cls, name, icon, run, label) => h(`button${cls}`, { type: 'button', title: name, 'aria-label': name, onclick: run }, icon && ic(icon), label)
-const oops = e => A.toast(e?.message || tr('Le serveur ne répond pas.'), 'error')
+/** What the server says, in the language of the page. A number in it is a value. */
+const said = text => { const n = /\d+/.exec(text ?? '')?.[0], known = tr(text); return !text ? tr('Le serveur ne répond pas.') : known !== text || !n ? known : tr(text.replace(n, '{n}'), { n }) }
+const oops = e => A.toast(said(e?.message), 'error')
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('')
 const pref = (k, or) => { try { return JSON.parse(A.prefs.get(k)) ?? or } catch { return or } }
 /** The same numbers for the same name: what is drawn by chance is drawn alike on every device. */

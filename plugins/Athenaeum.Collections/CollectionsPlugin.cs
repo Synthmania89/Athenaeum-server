@@ -309,7 +309,7 @@ public class CollectionsPlugin : IPlugin
 /// <summary>The files of the page, read from the DLL once.</summary>
 internal static class Asset
 {
-    private static readonly string[] Parts = ["icons.js", "lang.js", "page.js", "edit.js", "collections.js"];
+    private static readonly string[] Parts = ["icons.js", "page.js", "edit.js", "collections.js"];
     public static readonly byte[] Style = Read("collections.css");
     private static readonly string Code = string.Join("\n", Parts.Select(p => Encoding.UTF8.GetString(Read(p)).TrimStart('\ufeff')));
     /// <summary>Changes when any of the files does.</summary>

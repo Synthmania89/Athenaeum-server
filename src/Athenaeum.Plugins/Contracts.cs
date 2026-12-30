@@ -12,7 +12,11 @@ public enum SettingType { Text, Password, Number, Bool, Select, TextArea }
 public record PluginSetting(string Key, string Label, SettingType Type = SettingType.Text, string? Default = null,
     string? Help = null, IReadOnlyList<string>? Options = null);
 
-/// <summary>JS or CSS file the frontend loads on every page (themes, UI tweaks).</summary>
+/// <summary>
+/// JS or CSS file the frontend loads on every page (themes, UI tweaks): <c>"js"</c> or <c>"css"</c>. The texts of a script in other languages
+/// (server 4.1) are embedded as <c>words.ru.json</c>, one file for each language; the script reads them with <c>A.words("My.Plugin")</c>, and
+/// each browser receives its own language only.
+/// </summary>
 public record ClientAsset(string Type, string Url);
 
 /// <summary>

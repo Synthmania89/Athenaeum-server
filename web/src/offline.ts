@@ -3,6 +3,7 @@ import { api, img, itemLabel, pageUrl, trackUrl, fileUrl, type ItemCard, type It
 import { logoFiles, savedLogo, type LogoStyle } from './components/Logo'
 import { isPhoto, parseOwl } from './owls'
 import { browserShelf, knowsWifi } from './shelf'
+import { getLang } from './i18n'
 import { currentTheme } from './theme'
 
 /**
@@ -73,11 +74,11 @@ async function keepShell(me: Me) {
     ...(isPhoto(me.avatar) ? [img(me.avatar, 200)!] : [`avatars/${owl.look}-${owl.plumage}.webp`, `avatars/back-${owl.backdrop}.webp`]), 'avatars/back-violet.webp']
   const texts = { 'api/me': me, 'api/auth/state': auth, 'api/libraries': libraries, 'api/plugins/client': scripts }
   // A change of theme or of plugins makes a new copy too: the files that did not change are not downloaded again.
-  const mark = [version, auth.version, auth.ui.css ?? '', theme, style, me.avatar ?? '', me.preferences.language ?? '', me.preferences.font ?? '', scripts.map(s => s.url).join()].join('|')
+  const mark = [version, auth.version, auth.ui.css ?? '', theme, style, me.avatar ?? '', getLang(), me.preferences.font ?? '', scripts.map(s => s.url).join()].join('|')
   if (mark === state.shell) return
   native.send('save', {
     id: 'shell', version: mark, info: null,
-    files: [{ url: '' }, ...files, ...Object.entries(texts).map(([url, v]) => ({ url, text: JSON.stringify(v) })), ...pictures.map(url => ({ url, size: 60_000 })), ...scripts.map(s => ({ url: s.url })), ...(auth.ui.css ? [{ url: `api/branding/css?v=${auth.ui.css}` }] : [])],
+    files: [{ url: '' }, ...files, ...Object.entries(texts).map(([url, v]) => ({ url, text: JSON.stringify(v) })), ...pictures.map(url => ({ url, size: 60_000 })), ...scripts.filter(s => s.type !== 'words' || getLang() !== 'fr').map(s => ({ url: s.url.replace('{lang}', getLang()) })), ...(auth.ui.css ? [{ url: `api/branding/css?v=${auth.ui.css}` }] : [])],
   })
 }
 

@@ -23,6 +23,7 @@
     <InternalsVisibleTo Include="AthenaeumServer.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="web/words/*.json" LogicalName="words.%(Filename).json" />
     <EmbeddedResource Include="web/*.js" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="web/collections.css" LogicalName="collections.css" />
   </ItemGroup>

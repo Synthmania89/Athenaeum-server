@@ -126,7 +126,7 @@ public partial class House
 /// <summary>The files of the page, read from the DLL once.</summary>
 internal static class Asset
 {
-    private static readonly string[] Parts = ["icons.js", "lang.js", "marks.js", "feasts.js", "drawings.js", "sky.js", "ledges.js", "seasons.js", "page.js"];
+    private static readonly string[] Parts = ["icons.js", "marks.js", "feasts.js", "drawings.js", "sky.js", "ledges.js", "seasons.js", "page.js"];
     public static readonly byte[] Style = Read("seasons.css")!;
     private static readonly Dictionary<string, byte[]> Pictures = Assembly.GetExecutingAssembly().GetManifestResourceNames().Where(n => n.StartsWith("art/")).ToDictionary(n => n[4..^5], n => Read(n)!);
     private static readonly string Code = string.Join("\n", Parts.Select(p => Encoding.UTF8.GetString(Read(p)!).TrimStart('\ufeff')));
