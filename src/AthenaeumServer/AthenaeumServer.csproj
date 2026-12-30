@@ -17,6 +17,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
+    <PackageReference Include="OfficeIMO.DjVu" Version="4.1.0" />
+    <PackageReference Include="OfficeIMO.Mobi" Version="4.1.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageReference Include="SharpCompress" Version="0.50.12" />

@@ -37,7 +37,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
     ImageService images, SettingsService settings, ScanStatus status, ILogger<LibraryScanner> log)
 {
     public static readonly HashSet<string> BookExtensions = new(StringComparer.OrdinalIgnoreCase)
-        { ".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".pdf", ".epub" };
+        { ".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".pdf", ".epub", ".djvu", ".djv", ".kepub", ".azw3", ".mobi", ".azw", ".prc", ".fb2", ".fbz", ".txt" };
 
     private static readonly string[] SeriesCoverNames = ["cover", "folder", "poster", "series", "couverture"];
 
@@ -304,11 +304,12 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             string[] files;
             try { files = Directory.GetFiles(dir); } catch { continue; }
             var books = files.Where(f => BookExtensions.Contains(Path.GetExtension(f)) && !Path.GetFileName(f).StartsWith('.') && takes(f)).ToList();
+            books = OneOfEach(books, lib.Kind);
 
             foreach (var f in books)
             {
                 var fi = new FileInfo(f);
-                var fmt = Path.GetExtension(f).ToLowerInvariant() switch { ".pdf" => ItemFormat.Pdf, ".epub" => ItemFormat.Epub, _ => ItemFormat.Archive };
+                var fmt = Path.GetExtension(f).ToLowerInvariant() switch { ".pdf" => ItemFormat.Pdf, _ when OtherBooks.Is(f) => ItemFormat.Epub, _ => ItemFormat.Archive };
                 yield return new(root, f, fmt, LiesIn(root, f, books.Count, lib.Kind), $"{fi.Length}:{fi.LastWriteTimeUtc.Ticks}", fi.Length, []);
             }
 
@@ -320,6 +321,19 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                     yield return new(root, dir, ItemFormat.ImageFolder, LiesIn(root, dir, 0, lib.Kind), $"{imgs.Count}:{imgs.Sum(i => i.Length)}:{imgs.Max(i => i.LastWriteTimeUtc.Ticks)}", imgs.Sum(i => i.Length), []);
             }
         }
+    }
+
+    /// <summary>
+    /// The same book in several formats side by side ("Dune.epub", "Dune.mobi", "Dune.azw3"): the one that reads best. A PDF or a comic of the same name is something else, and stays.
+    /// Texts are books only in a library of books, when they are long enough, and alone: a folder of comics is full of "readme.txt".
+    /// </summary>
+    private static List<string> OneOfEach(List<string> books, LibraryKind kind)
+    {
+        if (!books.Any(f => OtherBooks.Is(f) && !OtherBooks.Straight(f))) return books;
+        static string Stem(string f) => (f.EndsWith(".fb2.zip", StringComparison.OrdinalIgnoreCase) ? f[..^8] : Path.ChangeExtension(f, null)).ToLowerInvariant();
+        var texts = kind == LibraryKind.Book && books.All(f => OtherBooks.Way(f) == ".txt");
+        return [.. books.Where(f => !OtherBooks.Is(f) || OtherBooks.Straight(f)), .. books.Where(f => OtherBooks.Is(f) && !OtherBooks.Straight(f) && (OtherBooks.Way(f) != ".txt" || texts && new FileInfo(f).Length >= 20_000))
+            .GroupBy(Stem).Where(g => !books.Any(b => OtherBooks.Straight(b) && Stem(b) == g.Key)).Select(g => g.OrderBy(f => Array.IndexOf(OtherBooks.Ways, OtherBooks.Way(f))).First())];
     }
 
     /// <summary>The folder a book lies in, out of "Tome 01", "Specials", and of a folder that is named like its only file ("08.5 - Amongst the Fallen").</summary>
@@ -432,6 +446,11 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         it.Language = parsed.Language ?? c.RootParse?.Language;
         if (c.RootParse?.Author != null) it.Authors = c.RootParse.Author;
         if (parsed.Narrator != null) it.Narrators = parsed.Narrator;
+        if (lib.Category == Issues.Category)
+        {
+            var issue = Issues.Read(stem, c.SeriesName);
+            (it.PublishedAt, it.Number, it.NumberLabel, it.NumberKind, it.Title, it.IsSpecial, it.Year) = (issue.At, issue.Number, null, issue.Number != null ? NumberKind.Issue : NumberKind.None, issue.Title, issue.Special, issue.At?.Year ?? it.Year);
+        }
 
         byte[]? cover = null;
         // A PDF that somebody called ".cbr" is still a PDF.
@@ -463,7 +482,10 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 break;
             case ItemFormat.Epub:
             {
-                var e = EpubService.Read(c.Path);
+                EpubInfo? e = null;
+                // One that is locked has its page all the same: it says why it cannot be read.
+                try { e = EpubService.Read(c.Path); } catch (InvalidDataException) when (!OtherBooks.Straight(c.Path)) { }
+                if (OtherBooks.Way(c.Path) == ".txt" && it.Authors == null && stem.Split(" - ") is { Length: 2 } said && said[0].Split(' ').Length is >= 2 and <= 4 && said[0].All(x => char.IsLetter(x) || x is ' ' or '.' or '-' or '\'')) (it.Authors, it.Title) = (said[0].Trim(), said[1].Trim());
                 if (e != null)
                 {
                     it.PageCount = e.SpineCount;

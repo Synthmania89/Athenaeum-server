@@ -69,6 +69,7 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
     public List<string> ListArchivePages(string path, out ComicInfo? comicInfo)
     {
         comicInfo = null;
+        if (DjvuBooks.Is(path)) return DjvuBooks.Pages(path);
         var type = Detect(path);
         var names = new List<string>();
         if (type == ArchiveType.Zip)
@@ -97,6 +98,7 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
     /// <summary>The chapters of a comic: those that its ComicInfo marks, or its folders when the pages are in several.</summary>
     public List<PdfChapter> Chapters(string path, IReadOnlyList<string> pages)
     {
+        if (DjvuBooks.Is(path)) return DjvuBooks.Chapters(path);
         List<PdfChapter> all = [];
         try { ListArchivePages(path, out var info); if (info?.Marks is { Count: > 0 } m) all.AddRange(m.Where(x => x.Page < pages.Count).OrderBy(x => x.Page).Select(x => new PdfChapter(x.Title, x.Page, 0))); }
         catch (Exception ex) { log.LogWarning("No chapters in {Path}: {Message}", path, ex.Message); }
@@ -145,6 +147,13 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
             return File.Exists(file) ? (await File.ReadAllBytesAsync(file, ct), MimeFor(entry)) : null;
         }
 
+        if (DjvuBooks.Is(item.Path))
+        {
+            var kept = Path.Combine(options.PageCacheDir, $"{item.Id}-{ImageService.KeyFor(item.Signature)[..8]}"); var drawn = Path.Combine(kept, $"{index:D5}.jpg");
+            if (File.Exists(drawn)) return (await File.ReadAllBytesAsync(drawn, ct), "image/jpeg");
+            if (await Task.Run(() => DjvuBooks.Page(item.Path, index), ct) is not { } picture) return null;
+            Directory.CreateDirectory(kept); var part = $"{drawn}.{Guid.NewGuid().ToString("N")[..6]}"; await File.WriteAllBytesAsync(part, picture, CancellationToken.None); File.Move(part, drawn, true); return (picture, "image/jpeg");
+        }
         var type = Detect(item.Path);
         if (type == ArchiveType.Zip)
         {
@@ -174,6 +183,7 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
     {
         try
         {
+            if (DjvuBooks.Is(path)) return DjvuBooks.Page(path, int.Parse(Path.GetFileNameWithoutExtension(entry), System.Globalization.CultureInfo.InvariantCulture) - 1);
             if (Detect(path) == ArchiveType.Zip)
             {
                 using var zip = ZipFile.OpenRead(path);

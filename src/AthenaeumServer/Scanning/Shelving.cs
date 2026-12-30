@@ -14,6 +14,8 @@ public static class Shelving
     {
         var all = books.ToList();
         if (kind == LibraryKind.Podcast) return all.OrderByDescending(i => i.PublishedAt).ThenBy(i => i.FileName, NaturalComparer.Instance).ToList();
+        // Magazines too: today's paper is on top of the pile.
+        if (kind == LibraryKind.Comic && all.Any(i => i.PublishedAt != null)) return all.OrderByDescending(i => i.PublishedAt ?? DateTime.MinValue).ThenByDescending(i => i.Number).ThenBy(i => i.FileName, NaturalComparer.Instance).ToList();
         var plain = all.Where(i => !i.IsSpecial).ToList();
         var sagas = plain.Select(Saga).Where(s => s != null).Distinct().Count();
         List<Item> Then(IEnumerable<Item> first) => [.. first, .. all.Where(i => i.IsSpecial).OrderBy(i => i.Number ?? double.MaxValue).ThenBy(i => i.FileName, NaturalComparer.Instance)];

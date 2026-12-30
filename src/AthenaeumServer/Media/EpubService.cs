@@ -27,6 +27,7 @@ public static class EpubService
         if (!File.Exists(book)) return "missing";
         try
         {
+            book = OtherBooks.Real(book);
             using var stream = new FileStream(book, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
             // Fonts are often scrambled in books that are not protected: only a licence, or an encrypted text, says that a book is.
@@ -38,7 +39,7 @@ public static class EpubService
             }
             return zip.Entries.Any(e => e.FullName.EndsWith(".opf", StringComparison.OrdinalIgnoreCase)) ? null : "damaged";
         }
-        catch (InvalidDataException) { return "damaged"; }
+        catch (InvalidDataException ex) { return ex.Message == "protected" ? "protected" : "damaged"; }
         catch (System.Xml.XmlException) { return null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "locked"; }
     }
@@ -52,6 +53,7 @@ public static class EpubService
         static string Plain(string s) => Uri.UnescapeDataString(s).Replace('\\', '/').TrimStart('/').ToLowerInvariant();
         try
         {
+            book = await Task.Run(() => OtherBooks.Real(book), ct);
             await using var stream = new FileStream(book, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536, FileOptions.Asynchronous | FileOptions.RandomAccess);
             using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
             var entry = zip.GetEntry(name) ?? zip.Entries.FirstOrDefault(e => Plain(e.FullName) == Plain(name));
@@ -72,6 +74,7 @@ public static class EpubService
 
     public static EpubInfo? Read(string path)
     {
+        path = OtherBooks.Real(path);
         using var zip = ZipFile.OpenRead(path);
         var container = zip.GetEntry("META-INF/container.xml");
         if (container == null) return null;
@@ -169,7 +172,7 @@ public static class EpubService
     {
         try
         {
-            using var zip = ZipFile.OpenRead(book);
+            using var zip = ZipFile.OpenRead(OtherBooks.Real(book));
             var list = new List<Metadata.InsidePicture>();
             foreach (var e in zip.Entries.Where(e => Path.GetExtension(e.FullName).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".webp" or ".gif"))
             {
@@ -192,7 +195,7 @@ public static class EpubService
 
     public static byte[]? ReadEntry(string path, string entry)
     {
-        using var zip = ZipFile.OpenRead(path);
+        using var zip = ZipFile.OpenRead(OtherBooks.Real(path));
         var e = zip.GetEntry(entry) ?? zip.Entries.FirstOrDefault(x => x.FullName.Equals(entry, StringComparison.OrdinalIgnoreCase));
         if (e == null) return null;
         using var s = e.Open();

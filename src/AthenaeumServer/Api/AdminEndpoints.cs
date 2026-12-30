@@ -387,7 +387,7 @@ public static class AdminEndpoints
         if (input.KeepBeside != null) { if (input.KeepBeside == false) lib.BesideError = null; lib.KeepBeside = input.KeepBeside.Value; }
         if (input.Rules != null) lib.Rules = input.Rules.Write();
         if (input.SagaPages != null) lib.SagaPages = input.SagaPages.Value;
-        if (input.Category != null || lib.Kind != LibraryKind.Manga) lib.Category = lib.Kind == LibraryKind.Manga && input.Category is "manga" or "manhwa" or "hentai" ? input.Category : null;
+        if (input.Category != null || lib.Kind is not (LibraryKind.Manga or LibraryKind.Comic)) lib.Category = lib.Kind == LibraryKind.Manga && input.Category is "manga" or "manhwa" or "hentai" || lib.Kind == LibraryKind.Comic && input.Category == Scanning.Issues.Category ? input.Category : null;
         // Nobody sees such a library who has not been let in.
         if (lib.Category == "hentai" && input.Adult == null) lib.Adult = true;
         if (input.ReadingMode != null) lib.ReadingMode = Media.Reading.Clean(input.ReadingMode);

@@ -177,7 +177,7 @@ public static class Opds
     private static string FileName(Item i) => i.Format == ItemFormat.ImageFolder ? Podcasts.FeedReader.FileName(i.FileName) + ".cbz" : Path.GetFileName(i.Path);
     private static string Mime(Item i) => i.Format == ItemFormat.ImageFolder ? "application/vnd.comicbook+zip" : Path.GetExtension(i.Path).ToLowerInvariant() switch
     {
-        ".epub" => "application/epub+zip", ".pdf" => "application/pdf", ".cbz" or ".zip" => "application/vnd.comicbook+zip", ".cbr" or ".rar" => "application/vnd.comicbook-rar", ".cb7" or ".7z" => "application/x-cb7",
+        ".epub" or ".kepub" => "application/epub+zip", ".mobi" or ".azw" or ".prc" => "application/x-mobipocket-ebook", ".azw3" => "application/vnd.amazon.ebook", ".fb2" => "application/x-fictionbook+xml", ".txt" => "text/plain", ".djvu" or ".djv" => "image/vnd.djvu", ".pdf" => "application/pdf", ".cbz" or ".zip" => "application/vnd.comicbook+zip", ".cbr" or ".rar" => "application/vnd.comicbook-rar", ".cb7" or ".7z" => "application/x-cb7",
         ".mp3" => "audio/mpeg", ".m4a" or ".m4b" or ".mp4" => "audio/mp4", ".ogg" or ".opus" => "audio/ogg", ".flac" => "audio/flac", _ => "application/octet-stream",
     };
 

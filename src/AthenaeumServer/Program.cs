@@ -163,6 +163,7 @@ try
     s.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
     s.Configure<ForwardedHeadersOptions>(o => Guards.Trust(o, options.TrustedProxies));
 
+    OtherBooks.Folder = Path.Combine(options.CacheRoot, "books");
     var app = builder.Build();
 
     // Database: create or migrate, then tune SQLite for many readers and one writer.

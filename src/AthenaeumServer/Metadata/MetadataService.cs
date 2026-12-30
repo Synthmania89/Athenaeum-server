@@ -954,7 +954,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         foreach (var p in ProvidersFor(lib).Where(p => p.Key != primary.Key))
         {
             // One source after the other, until nothing is missing.
-            if (Complete(i, lib) && !Better(i, lib)) return;
+            // A source that was chosen for one thing is asked even when nothing is missing.
+            if (Complete(i, lib) && !Better(i, lib) && !Chosen(lib.Kind).ContainsValue(p.Key)) continue;
             var r = await Secondary(p, first, ParseIds(i.ProviderIds), null, ct);
             if (r == null)
             {
@@ -1033,6 +1034,15 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         // Lists are stored comma separated, so a comma inside one name ("Mystery, Thriller & Suspense") becomes " / ".
         string.Join(", ", values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Replace(",", " /").Trim()).Distinct(StringComparer.OrdinalIgnoreCase)) is { Length: > 0 } j ? j : null;
 
+    /// <summary>For each kind of library, the source that has the last word on one field: {"book":{"summary":"hardcover"}}. What an administrator typed stays above it.</summary>
+    private (string Raw, Dictionary<string, Dictionary<string, string>> Map) _chosen = ("", []);
+    private Dictionary<string, string> Chosen(LibraryKind? kind)
+    {
+        var raw = settings.Get("metadata.fields");
+        if (_chosen.Raw != raw) { Dictionary<string, Dictionary<string, string>>? map = null; try { map = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(raw); } catch (JsonException) { } _chosen = (raw, map ?? []); }
+        return kind is { } k && _chosen.Map.TryGetValue(k.ToString().ToLowerInvariant(), out var of) ? of : [];
+    }
+
     private static bool Empty(object? v) => v == null || v is string { Length: 0 };
 
     /// <summary>Remembers which source a field was taken from.</summary>
@@ -1040,6 +1050,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     {
         private readonly Dictionary<string, string> _of = ParseIds(json);
         public void From(string field) => _of[field] = provider;
+        public string? Of(string field) => _of.GetValueOrDefault(field);
         public override string ToString() => JsonSerializer.Serialize(_of);
     }
 
@@ -1047,7 +1058,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     {
         var locked = Locks(s.LockedFields);
         var origins = new Origins(s.Sources, r.Provider);
-        bool Can(string f, object? cur) { if (locked.Contains(f) || (fill && !Empty(cur))) return false; origins.From(f); return true; }
+        var asked = Chosen(s.Library?.Kind);
+        bool Can(string f, object? cur) { if (locked.Contains(f) || (!Empty(cur) && (fill ? asked.GetValueOrDefault(f) != r.Provider : asked.GetValueOrDefault(f) is { } q && q != r.Provider && origins.Of(f) == q))) return false; origins.From(f); return true; }
 
         if (!fill && settings.GetBool("metadata.updateTitle") && !locked.Contains("name") && !string.IsNullOrWhiteSpace(r.Title)
             && !string.Equals(s.Name, r.Title, StringComparison.OrdinalIgnoreCase))
@@ -1069,7 +1081,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (r.Year != null && Can("year", s.Year)) s.Year = r.Year;
         if (r.Status != null && Can("status", s.Status)) s.Status = r.Status;
         if (r.AgeRating != null && Can("ageRating", s.AgeRating)) s.AgeRating = r.AgeRating;
-        if (r.Rating != null && !locked.Contains("rating") && (!fill || s.Rating == null)) { s.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
+        if (r.Rating != null && !locked.Contains("rating") && (s.Rating == null || (fill ? asked.GetValueOrDefault("rating") == r.Provider : asked.GetValueOrDefault("rating") is not { } best || best == r.Provider || origins.Of("rating") != best))) { s.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
         if (r.Language != null && s.Language == null && !locked.Contains("language")) s.Language = r.Language;
 
         var kind = s.Library?.Kind ?? LibraryKind.Comic;
@@ -1112,7 +1124,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         var locked = Locks(i.LockedFields);
         var kind = i.Series?.Library?.Kind ?? LibraryKind.Book;
         var origins = new Origins(i.Sources, r.Provider);
-        bool Can(string f, object? cur) { if (locked.Contains(f) || (fill && !Empty(cur))) return false; origins.From(f); return true; }
+        var asked = Chosen(kind);
+        bool Can(string f, object? cur) { if (locked.Contains(f) || (!Empty(cur) && (fill ? asked.GetValueOrDefault(f) != r.Provider : asked.GetValueOrDefault(f) is { } q && q != r.Provider && origins.Of(f) == q))) return false; origins.From(f); return true; }
 
         if (r.Title != null && Can("title", i.Title)) i.Title = r.Title;
         if (r.Summary != null && fill && Foreign(i.Summary, i.Sources, i.LockedFields, i.Series?.Library) && !TextLanguage.IsNot(r.Summary, LanguageOf(i.Series?.Library))) { i.Summary = r.Summary; origins.From("summary"); }
@@ -1124,7 +1137,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         if (r.Narrators.Count > 0 && Can("narrators", i.Narrators)) i.Narrators = Join(r.Narrators);
         if (r.Genres.Count > 0 && Can("genres", i.Genres)) i.Genres = Join(GenreNames.Clean(r.Genres).Take(6));
         if (r.Tags.Count > 0 && Can("tags", i.Tags)) i.Tags = Join(r.Tags.Take(12));
-        if (r.Rating != null && !locked.Contains("rating") && (!fill || i.Rating == null)) { i.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
+        if (r.Rating != null && !locked.Contains("rating") && (i.Rating == null || (fill ? asked.GetValueOrDefault("rating") == r.Provider : asked.GetValueOrDefault("rating") is not { } best || best == r.Provider || origins.Of("rating") != best))) { i.Rating = Math.Round(r.Rating.Value, 1); origins.From("rating"); }
         if (r.AgeRating != null && Can("ageRating", i.AgeRating)) i.AgeRating = r.AgeRating;
         if (r.Publisher != null && Can("publisher", i.Publisher)) i.Publisher = r.Publisher;
         if (r.Language != null && Can("language", i.Language)) i.Language = r.Language;

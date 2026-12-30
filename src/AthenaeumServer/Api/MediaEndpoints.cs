@@ -77,12 +77,18 @@ public static partial class MediaEndpoints
             {
                 ".epub" => "application/epub+zip",
                 ".pdf" => "application/pdf",
+                ".mobi" or ".azw" or ".prc" => "application/x-mobipocket-ebook",
+                ".azw3" => "application/vnd.amazon.ebook",
+                ".fb2" => "application/x-fictionbook+xml",
+                ".djvu" or ".djv" => "image/vnd.djvu",
                 ".cbz" or ".zip" => "application/vnd.comicbook+zip",
                 ".cbr" or ".rar" => "application/vnd.comicbook-rar",
                 _ => "application/octet-stream",
             };
             ctx.Response.Headers.CacheControl = "private, max-age=86400";
             ctx.Response.RegisterForDispose(Courtesy.Serving());
+            // To be read, a Kindle book or a text is an EPUB; to be taken away, it is the file as it is.
+            if (!download && item.Format == ItemFormat.Epub && !OtherBooks.Straight(item.Path)) try { return Results.File(await Task.Run(() => OtherBooks.Real(item.Path), ct), "application/epub+zip", enableRangeProcessing: true); } catch (InvalidDataException ex) { return Results.Json(new { problem = ex.Message }, statusCode: 422); }
             return Results.File(item.Path, mime, download ? Path.GetFileName(item.Path) : null, enableRangeProcessing: true);
         });
 

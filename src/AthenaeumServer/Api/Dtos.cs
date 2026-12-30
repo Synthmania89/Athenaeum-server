@@ -42,6 +42,8 @@ public record ItemCardDto(int Id, int SeriesId, ItemFormat Format, double? Numbe
     /// <summary>The series of books it belongs to ("The Farseer Trilogy", 1), whatever its folder.</summary>
     public string? Saga { get; init; }
     public double? SagaNumber { get; init; }
+    /// <summary>Magazines: "2024-06" or "2024-06-15".</summary>
+    public string? Issued { get; init; }
 }
 
 /// <summary>An episode in the list of its show. Rating: its own, which few have. A person without an id has no page yet.</summary>
@@ -152,7 +154,7 @@ public static class Map
     public static ProgressDto? Progress(Progress? p) => p == null ? null : new ProgressDto(p.Page, p.Locator, p.Position, p.Percent, p.Finished, p.UpdatedAt, p.Locator == null ? p.Pointer : null);
 
     public static ItemCardDto Card(Item i, Progress? p) => new(i.Id, i.SeriesId, i.Format, i.Number, i.NumberKind, i.NumberLabel, i.Title,
-        i.FileName, i.IsSpecial, i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.PageCount, i.Duration, i.Year, i.AddedAt, Progress(p), string.IsNullOrEmpty(i.Genres) ? i.Series?.Genres : i.Genres) { Saga = i.Saga, SagaNumber = i.SagaNumber };
+        i.FileName, i.IsSpecial, i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.PageCount, i.Duration, i.Year, i.AddedAt, Progress(p), string.IsNullOrEmpty(i.Genres) ? i.Series?.Genres : i.Genres) { Issued = i.Format == ItemFormat.Audio ? null : Scanning.Issues.Said(i.PublishedAt), Saga = i.Saga, SagaNumber = i.SagaNumber };
 
     public static SeriesCardDto Card(Series s, double readPercent = 0, int finished = 0, LibraryKind? kind = null, List<string>? formats = null, string? genres = null) =>
         new(s.Id, s.LibraryId, s.Name, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.ItemCount, s.Year, s.Authors ?? s.Artists, s.AddedAt, s.UpdatedAt, readPercent,
