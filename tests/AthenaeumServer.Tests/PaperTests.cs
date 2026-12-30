@@ -43,7 +43,7 @@ public class PaperTests(Server s)
     [Fact]
     public async Task A_photo_full_of_mistakes_is_found_again_and_only_by_who_may_open_the_book()
     {
-        var book = Made(2); Epub(s.At("Shelf/Ida Brook/The Copper Letters/The Copper Letters.epub"), book, "9780141439761"); var lib = await s.Library("Shelf", "book"); var id = await s.ItemId("Shelf/Ida Brook/The Copper Letters/The Copper Letters.epub"); var r = new Random(5);
+        var book = Made(2); Epub(s.At("Paperworks/Ida Brook/The Copper Letters/The Copper Letters.epub"), book, "9780141439761"); var lib = await s.Library("Paperworks", "book"); var id = await s.ItemId("Paperworks/Ida Brook/The Copper Letters/The Copper Letters.epub"); var r = new Random(5);
         string Spoilt(string t) => string.Join(' ', t.Split(' ').Select(w => r.NextDouble() < .2 ? w[..^1] + "l1"[r.Next(2)] : w));
         for (var n = 0; n < 6; n++)
         {

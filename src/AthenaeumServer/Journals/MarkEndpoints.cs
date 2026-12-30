@@ -164,13 +164,13 @@ public static class MarkEndpoints
     private static async Task<IQueryable<Mark>> VisibleAsync(AppDb db, UserService users, int uid, CancellationToken ct)
     {
         var libs = users.AllowedLibraryIds(uid); var adult = users.SeesAdult(uid);
-        var closed = await db.Items.AsNoTracking().Where(i => db.Marks.Any(m => m.UserId == uid && m.ItemId == i.Id)).Where(i => !libs.Contains(i.LibraryId) || !adult && i.Series!.Adult == true && !i.Series.Library!.Adult).Select(i => i.Id).ToListAsync(ct);
+        var open = db.Items.Where(i => libs.Contains(i.LibraryId)).For(adult); var closed = await db.Items.AsNoTracking().Where(i => db.Marks.Any(m => m.UserId == uid && m.ItemId == i.Id) && !open.Any(o => o.Id == i.Id)).Select(i => i.Id).ToListAsync(ct);
         return db.Marks.AsNoTracking().Where(m => m.UserId == uid && !closed.Contains(m.ItemId));
     }
 
     private static async Task<Item?> OpenAsync(AppDb db, UserService users, int uid, int id, CancellationToken ct)
     {
-        var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(x => x!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+        var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(x => x!.Library).For(users.SeesAdult(uid)).FirstOrDefaultAsync(x => x.Id == id, ct);
         return i != null && users.CanOpen(uid, i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult) ? i : null;
     }
 

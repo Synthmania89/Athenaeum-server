@@ -77,7 +77,7 @@ public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQu
         var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == itemId, ct);
         if (i?.Series?.Library == null) return null;
         var s = i.Series;
-        if (userId is { } uid && !users.CanOpen(uid, i.LibraryId, s.Adult == true && !s.Library.Adult)) return null;
+        if (userId is { } uid && (!users.CanOpen(uid, i.LibraryId, s.Adult == true && !s.Library.Adult) || users.SeesAdult(uid) is { Limited: true } eyes && !await db.Items.Where(x => x.Id == itemId).For(eyes).AnyAsync(ct))) return null;
         return new HostBookDetails(Book(i))
         {
             Genres = (i.Genres ?? s.Genres ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),

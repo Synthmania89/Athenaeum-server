@@ -72,7 +72,8 @@ public static partial class MediaEndpoints
         {
             var item = await Lookup(id, db, cache, ct);
             if (item == null || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult) || !File.Exists(item.Path)) return Results.NotFound();
-            if (download && !users.May(ctx.User, Rights.Download)) return Results.Json(new { error = "Ce compte ne peut pas télécharger de fichiers." }, statusCode: 403);
+            // A reader takes an EPUB or a PDF whole to show it. Nothing needs the file of a comic or of an audiobook but taking it away.
+            if ((download || item.Format is not (ItemFormat.Epub or ItemFormat.Pdf)) && !users.May(ctx.User, Rights.Download)) return Results.Json(new { error = "Ce compte ne peut pas télécharger de fichiers." }, statusCode: 403);
             var mime = item.Format == ItemFormat.Pdf ? "application/pdf" : Path.GetExtension(item.Path).ToLowerInvariant() switch
             {
                 ".epub" => "application/epub+zip",

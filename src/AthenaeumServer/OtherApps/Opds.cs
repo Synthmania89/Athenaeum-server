@@ -110,7 +110,7 @@ public static class Opds
         var libs = shelf.Libraries(user).Where(l => l.Kind is not (LibraryKind.Podcast or LibraryKind.Audiobook)).Select(l => l.Id).ToList();
         var adult = shelf.Users.SeesAdult(user);
         // Only what is read: these apps do not play audiobooks.
-        return shelf.Db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).Where(i => libs.Contains(i.LibraryId) && (adult || i.Series!.Adult != true || i.Series.Library!.Adult) && i.Format != ItemFormat.Audio);
+        return shelf.Db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).Where(i => libs.Contains(i.LibraryId) && i.Format != ItemFormat.Audio).For(adult);
     }
 
     private static async Task Zip(Item i, Stream to, CancellationToken ct)

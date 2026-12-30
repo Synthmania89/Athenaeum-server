@@ -30,7 +30,7 @@ public class Shelf(AppDb db, UserService users, PageService pages, ImageService 
 
     public async Task<Item?> Item(int user, int id, CancellationToken ct)
     {
-        var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+        var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(s => s!.Library).For(users.SeesAdult(user)).FirstOrDefaultAsync(x => x.Id == id, ct);
         return i != null && users.CanOpen(user, i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult) ? i : null;
     }
 

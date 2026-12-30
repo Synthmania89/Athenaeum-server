@@ -21,7 +21,7 @@ public static class LinkEndpoints
             if (me == null || !libs.Contains(me.LibraryId)) return Results.NotFound();
             var audio = me.Format == ItemFormat.Audio;
             var pool = db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library)
-                .Where(i => libs.Contains(i.LibraryId) && (audio ? i.Format != ItemFormat.Audio : i.Format == ItemFormat.Audio));
+                .Where(i => libs.Contains(i.LibraryId) && (audio ? i.Format != ItemFormat.Audio : i.Format == ItemFormat.Audio)).For(users.SeesAdult(uid));
 
             var words = NameParser.Normalize(q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
             List<Item> found;

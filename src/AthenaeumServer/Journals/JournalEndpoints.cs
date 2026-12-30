@@ -260,7 +260,7 @@ public static class JournalEndpoints
 
     private static async Task<Item?> MineAsync(AppDb db, UserService users, int uid, int id, CancellationToken ct)
     {
-        var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(x => x!.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
+        var i = await db.Items.AsNoTracking().Include(x => x.Series).ThenInclude(x => x!.Library).For(users.SeesAdult(uid)).FirstOrDefaultAsync(x => x.Id == id, ct);
         return i != null && users.CanOpen(uid, i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult) ? i : null;
     }
 

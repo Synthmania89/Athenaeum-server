@@ -31,7 +31,7 @@ public static class CatalogEndpoints
             var uid = ctx.User.UserId();
             var libs = users.AllowedLibraryIds(uid); var adult = users.SeesAdult(uid);
             var wanted = Enum.TryParse<CreditRole>(role, true, out var r) && Enum.IsDefined(r) ? r : CreditRole.Author;
-            var mine = db.Credits.Where(c => c.Role == wanted && db.Series.Any(s => s.Id == c.SeriesId && libs.Contains(s.LibraryId) && (adult || s.Adult != true || s.Library!.Adult)));
+            var open = db.Series.Where(s => libs.Contains(s.LibraryId)).For(adult); var mine = db.Credits.Where(c => c.Role == wanted && open.Any(s => s.Id == c.SeriesId));
             var people = db.People.AsNoTracking().Where(p => mine.Any(c => c.PersonId == p.Id));
             if (!string.IsNullOrWhiteSpace(q)) foreach (var w in Scanning.NameParser.Normalize(q).Split(' ', StringSplitOptions.RemoveEmptyEntries)) people = people.Where(p => p.SortName.Contains(w));
             var total = await people.CountAsync(ct);

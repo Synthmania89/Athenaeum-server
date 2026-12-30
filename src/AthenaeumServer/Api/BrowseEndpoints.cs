@@ -286,7 +286,7 @@ public static class BrowseEndpoints
             List<int> Chosen(string list) => list.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => int.TryParse(x, out var id) ? id : 0).Where(libs.Contains).ToList();
             // The libraries this person chose, else those of the server, else all of them.
             var pool = spotlightLibraries is { Length: > 0 } && Chosen(spotlightLibraries) is { Count: > 0 } own ? own : Chosen(settings.Get("home.spotlightLibraries")) is { Count: > 0 } usual ? usual : libs.ToList();
-            var q = db.Series.AsNoTracking().Where(s => pool.Contains(s.LibraryId) && (s.BackdropKey != null || s.CoverKey != null));
+            var q = db.Series.AsNoTracking().Where(s => pool.Contains(s.LibraryId) && (s.BackdropKey != null || s.CoverKey != null)).For(adult);
             // No 18+ in the big banner, which everyone around the screen sees, unless an administrator turned it on for this person.
             if (!users.State(uid).AdultInBanner) q = q.Where(s => s.Adult != true && !s.Library!.Adult);
             var readingSeries = recent.Where(p => !p.Finished && p.AsideAt == null).Select(p => p.SeriesId).Distinct().ToList();
@@ -333,7 +333,7 @@ public static class BrowseEndpoints
             foreach (var t in tokens) { sq = sq.Where(s => s.SearchText.Contains(t)); iq = iq.Where(i => i.SearchText.Contains(t)); }
             var series = await sq.OrderBy(s => s.SortName.StartsWith(nq) ? 0 : 1).ThenBy(s => s.SortName).Take(limit).Include(s => s.Library).ToListAsync(ct);
             var items = await iq.OrderBy(i => i.SortKey).Take(limit).Include(i => i.Series).ThenInclude(s => s!.Library).ToListAsync(ct);
-            var pq = db.People.AsNoTracking().Where(p => db.Credits.Any(c => c.PersonId == p.Id && db.Series.Any(s => s.Id == c.SeriesId && libs.Contains(s.LibraryId) && (adult || s.Adult != true || s.Library!.Adult))));
+            var open = db.Series.Where(s => libs.Contains(s.LibraryId)).For(adult); var pq = db.People.AsNoTracking().Where(p => db.Credits.Any(c => c.PersonId == p.Id && open.Any(s => s.Id == c.SeriesId)));
             foreach (var t in tokens) pq = pq.Where(p => p.SortName.Contains(t));
             // A genre or a keyword, for what the title did not say already; and the folders that are a collection or a studio, when there is something in them to see.
             var found = series.Select(s => s.Id).ToList(); var raw = q.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(8).Select(w => $"%{w.Replace("\\", "").Replace("%", "").Replace("_", "\\_")}%").ToList();

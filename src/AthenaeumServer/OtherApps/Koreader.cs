@@ -116,7 +116,7 @@ public static partial class Koreader
             place.Percentage = double.IsFinite(push.Percentage) ? Math.Clamp(push.Percentage, 0, 1) : 0;
             place.Device = Short(push.Device, 100); place.DeviceId = Short(push.Device_id, 100); place.At = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
-            if (await index.Find(doc, ct) is { } id && await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(i => i.Id == id, ct) is { } item && users.CanOpen(user.Id, item.LibraryId, item.Series!.Adult == true && !item.Series.Library!.Adult))
+            if (await index.Find(doc, ct) is { } id && await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).For(users.SeesAdult(user.Id)).FirstOrDefaultAsync(i => i.Id == id, ct) is { } item && users.CanOpen(user.Id, item.LibraryId, item.Series!.Adult == true && !item.Series.Library!.Adult))
                 reading.Saved(await Apply(db, journal, user.Id, item, place, ct), "koreader", place.Device);
             return Results.Ok(new { document = doc, timestamp = Unix(place.At) });
         });
