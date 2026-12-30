@@ -56,7 +56,7 @@ public static partial class SystemEndpoints
             ctx.Response.Headers.CacheControl = "no-cache";
             var all = new List<object>();
             foreach (var source in sources)
-                try { all.Add(new { source.Name, source.Names, drawings = source.Drawings.Where(d => LogoId().IsMatch(d.Id) && d.Mark.Length < 40_000 && LogoPath().IsMatch(d.Word)), mixes = source.Mixes.Where(m => LogoId().IsMatch(m.Id) && m.Colours.Count is 0 or 5 && m.Colours.All(c => Hex().IsMatch(c))) }); }
+                try { all.Add(new { source.Name, source.Names, drawings = source.Drawings.Where(d => LogoId().IsMatch(d.Id) && d.Mark.Length < 40_000 && LogoPath().IsMatch(d.Word)).ToList(), mixes = source.Mixes.Where(m => LogoId().IsMatch(m.Id) && m.Colours.Count is 0 or 5 && m.Colours.All(c => Hex().IsMatch(c))).ToList() }); }
                 catch (Exception e) { log.CreateLogger("Plugins").LogWarning(e, "The logos of {Source} cannot be read", source.GetType().FullName); }
             return Results.Ok(all);
         }).AllowAnonymous();
