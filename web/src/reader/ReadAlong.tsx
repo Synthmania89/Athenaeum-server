@@ -1,6 +1,6 @@
-import { BookOpenCheck, Headphones, List, LoaderCircle, Pause, Play, X } from 'lucide-react'
+import { BookOpenCheck, Crosshair, Headphones, Highlighter, List, LoaderCircle, Pause, Play, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { formatDuration, img, itemLabel, type ItemDetail } from '../api'
+import { api, formatDuration, img, itemLabel, type ItemDetail } from '../api'
 import { useMe } from '../auth'
 import { LinkDialog, startedAt, useCompanions } from '../components/ReadListen'
 import { isRtl, t } from '../i18n'
@@ -9,7 +9,8 @@ import { ways } from '../player/listen'
 import { SkipIcon } from '../player/Tools'
 import { Visualizer } from '../player/Visualizer'
 import { freshItem } from '../progress'
-import { timeMap, type Mark } from './sync'
+import { savePref } from '../userPrefs'
+import { timeMap, type Mark, type TimeMap } from './sync'
 
 /** What a reader lets "read and listen" do. */
 export interface ReaderPort {
@@ -21,9 +22,28 @@ export interface ReaderPort {
   /** The chapters of the text; waits until percentages are exact. */
   marks: () => Promise<Mark[]>
   goTo: (percent: number) => void
+  /** For a text that can be lit sentence by sentence. */
+  voice?: () => VoicePort | null
+}
+/** The sentence that a recording says, in the text. Places are shares of the book, from 0 to 1. */
+export interface VoicePort {
+  share: (part: number, letter: number) => Promise<number>
+  show: (percent: number) => Promise<void>
+  clear: () => void
+  /** The page goes with the voice again. */
+  follow: () => void
+  /** The reader turned the page: the voice does not pull them back. */
+  away: () => boolean
+  /** The next touch on the text gives its sentence; what comes back calls it off. */
+  pick: (done: (part: number, letter: number) => void) => () => void
 }
 
-const mapFor = async (audio: ItemDetail, port: ReaderPort) => timeMap(audio.chapters, audio.card.duration, await port.marks())
+interface Anchor { id: number; part: number; letter: number; second: number }
+const mapFor = async (audio: ItemDetail, port: ReaderPort) => {
+  const voice = port.voice?.(), said: [number, number][] = []
+  if (voice) for (const a of await api.get<Anchor[]>(`api/items/${port.itemId}/spoken/${audio.card.id}`).catch(() => [])) said.push([a.second, await voice.share(a.part, a.letter)])
+  return timeMap(audio.chapters, audio.card.duration, await port.marks(), said)
+}
 
 /** Play an audiobook from its own place, or from the page on screen when it was never started. */
 async function listen(play: (d: ItemDetail, from?: number) => void, audioId: number, port: ReaderPort) {
@@ -66,6 +86,20 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
   const [chapters, setChapters] = useState(false)
   const now = useRef(player)
   now.current = player
+  const [follows, setFollows] = useState(() => { try { return localStorage.getItem('ath.follow') !== 'false' } catch { return true } }), [picking, setPicking] = useState(false), [fixed, setFixed] = useState(0), [said, setSaid] = useState<string | null>(null)
+  const voice = port.voice?.() ?? null, map = useRef<TimeMap | null>(null), audioId = linked ? audio!.card.id : null
+  // What the voice says is lit in the text, and the page turns with it.
+  useEffect(() => { map.current = null; if (audioId == null || !voice || !ready) return; let gone = false; void mapFor(now.current.item!, port).then(m => { if (!gone) map.current = m }); return () => { gone = true } }, [audioId, ready, fixed, port, !voice]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (audioId != null && player.playing && follows && map.current && !picking) void port.voice?.()?.show(map.current.toText(player.position + .2)) }, [audioId, player.position, player.playing, follows, picking, port])
+  useEffect(() => { if (!follows || audioId == null) port.voice?.()?.clear() }, [follows, audioId, port])
+  useEffect(() => {
+    const v = port.voice?.(); if (!picking || !v || audioId == null) return
+    return v.pick((part, letter) => {
+      // Between the ear and the finger, a third of a second.
+      const second = Math.max(0, now.current.position - .35); setPicking(false)
+      void api.post(`api/items/${port.itemId}/spoken/${audioId}`, { part, letter, second }).then(() => { setFixed(n => n + 1); setSaid(t('Le texte est calé sur la voix.')) }, () => setSaid(t('Erreur'))).then(() => window.setTimeout(() => setSaid(null), 2600))
+    })
+  }, [picking, audioId, port])
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
@@ -84,7 +118,7 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
     if (!a) return
     setBusy('book')
     try {
-      const map = await mapFor(a, port)
+      const map = await mapFor(a, port); if (!auto) port.voice?.()?.follow()
       // Meanwhile the reader may have turned pages or closed the book: then the page stays theirs.
       if (alive.current && !(auto && port.moved())) port.goTo(map.toText(now.current.position))
     } finally { setBusy(null) }
@@ -120,11 +154,17 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
   const fill = { ['--fill' as string]: `${total ? (position / total) * 100 : 0}%` }
   const icon = 'btn btn-icon h-9 w-9 shrink-0 hover:bg-current/10'
   const slider = <input type="range" className="slider w-full" min={0} max={total || 1} step={1} value={position} style={fill} aria-label={t('Position')} onChange={e => seek(parseFloat(e.target.value))} />
+  const small = (on: boolean) => `btn h-8 gap-1.5 px-2 text-xs hover:bg-current/10 ${on ? 'text-accent' : ''}`
+  const turnFollow = () => { const off = follows && !port.voice?.()?.away(); setFollows(!off); savePref('ath.follow', String(!off)); if (!off) { port.voice?.()?.follow(); if (map.current) void port.voice?.()?.show(map.current.toText(position)) } }
   const jumps = linked && (
     <div className="flex shrink-0 items-center gap-1">
+      {voice ? <>
+        <button className={small(follows)} aria-pressed={follows} onClick={turnFollow} title={t('Le texte s\'éclaire et la page tourne avec la voix (approximatif)')}><Highlighter size={16} /><span className="hidden lg:inline">{t('Suivre la voix')}</span></button>
+        <button className={small(picking)} aria-pressed={picking} onClick={() => setPicking(v => !v)} title={t('Caler : dire où en est la voix')} aria-label={t('Caler : dire où en est la voix')}><Crosshair size={16} /></button>
+      </> : <>
       <button className="btn h-8 gap-1.5 px-2 text-xs hover:bg-current/10" disabled={busy != null} onClick={() => void toBook()} title={t('Aller à la page où en est la voix (approximatif)')}>
         {busy === 'book' ? <LoaderCircle size={16} className="animate-spin" /> : <BookOpenCheck size={16} />}<span className="hidden lg:inline">{t('Page de la voix')}</span>
-      </button>
+      </button></>}
       <button className="btn h-8 gap-1.5 px-2 text-xs hover:bg-current/10" disabled={busy != null} onClick={() => void toAudio()} title={t('Écouter à partir de la page affichée (approximatif)')}>
         {busy === 'audio' ? <LoaderCircle size={16} className="animate-spin" /> : <Headphones size={16} />}<span className="hidden lg:inline">{t('Écouter d\'ici')}</span>
       </button>
@@ -159,6 +199,7 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
           <button className={`${icon} hidden md:inline-flex`} onClick={close} title={t('Arrêter l\'audio')} aria-label={t('Arrêter l\'audio')}><X size={18} /></button>
         </div>
       </div>
+      {(picking || said) && <div className="pointer-events-none absolute inset-x-3 bottom-[calc(100%+.75rem)] grid place-items-center"><p dir={isRtl() ? 'rtl' : 'ltr'} role="status" className="glass max-w-md rounded-2xl px-4 py-2.5 text-center text-sm font-semibold text-fg shadow-2xl">{said ?? t('Touchez une phrase au moment où la voix la commence.')}</p></div>}
       {chapters && (
         <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute bottom-[calc(100%+.5rem)] right-3 max-h-[60vh] w-[22rem] overflow-y-auto rounded-xl border border-white/10 p-2 text-fg shadow-2xl">
           {audio.chapters.map(c => (

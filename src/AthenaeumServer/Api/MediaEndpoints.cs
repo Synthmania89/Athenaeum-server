@@ -102,6 +102,12 @@ public static partial class MediaEndpoints
                 e.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
                 return await db.AudioTracks.AsNoTracking().Where(t => t.ItemId == id && t.Index == index).Select(t => new { t.Path, t.Mime }).FirstOrDefaultAsync(ct);
             });
+            // Its files were replaced since: what is remembered is looked up again.
+            if (track == null || !File.Exists(track.Path))
+            {
+                cache.Remove($"track:{id}:{index}");
+                track = await db.AudioTracks.AsNoTracking().Where(t => t.ItemId == id && t.Index == index).Select(t => new { t.Path, t.Mime }).FirstOrDefaultAsync(ct);
+            }
             if (track == null || !File.Exists(track.Path)) return Results.NotFound();
             ctx.Response.Headers.CacheControl = "private, max-age=86400";
             return Results.File(track.Path, track.Mime, enableRangeProcessing: true);

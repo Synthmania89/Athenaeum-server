@@ -1,5 +1,11 @@
 /** The text of a chapter as one string, and the way back from a place in it to a place in the page. */
-export interface Flat { text: string; range: (from: number, to: number) => Range | null }
+export interface Flat {
+  text: string; range: (from: number, to: number) => Range | null
+  /** The letter of a place in the page, or -1. */
+  place: (node: Node, offset: number) => number
+  /** The letters of an element. */
+  span: (el: Element) => { from: number; to: number } | null
+}
 
 const BLOCK = /^(p|div|h[1-6]|li|blockquote|pre|td|th|dt|dd|figcaption|section|article|aside|header|footer|tr|table|ul|ol|dl|figure|br|hr|body)$/i
 const SKIP = /^(script|style|noscript|template|rt|rp)$/i
@@ -29,6 +35,11 @@ export function flatten(root: Element, blocks = true): Flat {
   }
   return {
     text,
+    place: (node, offset) => {
+      const one = nodes.find(x => x.node === node); if (one) return one.at + Math.min(offset, one.node.length)
+      const child = node.childNodes[offset] ?? node, after = nodes.find(x => child === x.node || child.contains(x.node) || !!(child.compareDocumentPosition(x.node) & 4)); return after ? after.at : -1
+    },
+    span: el => { const mine = nodes.filter(x => el.contains(x.node)); return mine.length ? { from: mine[0].at, to: mine[mine.length - 1].at + mine[mine.length - 1].node.length } : null },
     range: (from, to) => {
       const a = find(from, false), b = find(to, true)
       if (!a || !b) return null

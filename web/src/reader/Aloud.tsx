@@ -7,7 +7,9 @@ import { hush, say, useVoices, voicesFor } from './speech'
 
 export interface Piece { text: string; /** The chapter and the sentence in it. */ part: number; n: number }
 /** What a reader gives to the voice, sentence after sentence. */
-export interface AloudSource { first: () => Promise<Piece | null>; next: (p: Piece) => Promise<Piece | null>; prev: (p: Piece) => Promise<Piece | null>; /** Puts the sentence on the screen, and shows it. */ show: (p: Piece) => Promise<void>; /** The voice is at this letter. */ word?: (p: Piece, at: number) => void; clear: () => void }
+export interface AloudSource { first: () => Promise<Piece | null>; next: (p: Piece) => Promise<Piece | null>; prev: (p: Piece) => Promise<Piece | null>; /** Puts the sentence on the screen, and shows it. */ show: (p: Piece) => Promise<void>; /** The voice is at this letter. */ word?: (p: Piece, at: number) => void; clear: () => void
+  /** The voice that the book brings (EPUB 3), when it has one: plays the piece; false when this one is not said. `use`: whether it is the one that is chosen. */
+  own?: { has: boolean; use: { current: boolean }; play: (p: Piece, rate: number, done: (ok: boolean) => void) => boolean; hush: () => void } }
 
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 export const RATES = [.7, .8, .9, 1, 1.1, 1.25, 1.5, 1.75, 2]
@@ -18,28 +20,34 @@ export function useAloud(source: AloudSource, lang: string | null) {
   const [voice, setVoiceState] = useState(() => pref(key, '')), [rate, setRateState] = useState(() => Number(pref('ath.aloud.rate', '1')) || 1), [until, setUntil] = useState<number | null>(null)
   const at = useRef<Piece | null>(null), run = useRef(0), o = useRef({ voice, rate, until }); o.current = { voice, rate, until }
   useEffect(() => setVoiceState(pref(key, '')), [key])
+  // The narrator that comes with the book is heard first, until somebody prefers another voice.
+  const [own, setOwn] = useState(() => pref('ath.aloud.own', 'true') !== 'false'), mine0 = !!source.own?.has && own
+  if (source.own) source.own.use.current = mine0
+  const quiet = useCallback(() => { hush(); source.own?.hush() }, [source])
 
-  const stop = useCallback(() => { run.current++; hush(); at.current = null; source.clear(); setState('off'); setUntil(null) }, [source])
+  const stop = useCallback(() => { run.current++; quiet(); at.current = null; source.clear(); setState('off'); setUntil(null) }, [source, quiet])
   const speak = useCallback(async (p: Piece | null) => {
-    const mine = ++run.current; hush()
+    const mine = ++run.current; quiet()
     if (!p) { stop(); return }
     at.current = p; setState('on'); setFailed(false)
     await source.show(p)
     if (mine !== run.current) return
     // Whoever listens is there: the time counts, although nobody touches the screen.
     window.dispatchEvent(new Event('ath:turned'))
-    say(p.text, { voice: o.current.voice || null, lang, rate: o.current.rate }, ok => {
+    const said = (ok: boolean) => {
       if (mine !== run.current) return
       if (!ok) { setFailed(true); setState('paused'); return }
       if (o.current.until != null && Date.now() >= o.current.until) { setUntil(null); setState('paused'); return }
       void source.next(p).then(n => { if (mine === run.current) void speak(n) })
-    }, source.word && (x => source.word!(p, x)))
-  }, [source, lang, stop])
+    }
+    if (source.own?.use.current && source.own.play(p, o.current.rate, said)) return
+    say(p.text, { voice: o.current.voice || null, lang, rate: o.current.rate }, said, source.word && (x => source.word!(p, x)))
+  }, [source, lang, stop, quiet])
   const start = useCallback((from?: Piece | null) => { setState('on'); void (from ? Promise.resolve(from) : source.first()).then(p => (p ? speak(p) : stop())) }, [source, speak, stop])
-  const pause = useCallback(() => { run.current++; hush(); setState('paused') }, [])
+  const pause = useCallback(() => { run.current++; quiet(); setState('paused') }, [quiet])
   const toggle = useCallback(() => { if (state === 'on') pause(); else start(at.current) }, [state, pause, start])
   const step = useCallback((by: 1 | -1) => { const p = at.current; if (p) void (by > 0 ? source.next(p) : source.prev(p)).then(n => { if (n) void speak(n) }) }, [source, speak])
-  useEffect(() => () => { run.current++; hush() }, [])
+  useEffect(() => () => { run.current++; quiet() }, [quiet])
   // The screen stays on while the voice goes: the page follows it.
   useEffect(() => {
     if (state !== 'on') return
@@ -48,10 +56,12 @@ export function useAloud(source: AloudSource, lang: string | null) {
     return () => { gone = true; void lock?.release().catch(() => {}) }
   }, [state])
   const again = () => { if (state === 'on' && at.current) void speak(at.current) }
-  const setVoice = (v: string) => { setVoiceState(v); o.current.voice = v; savePref(key, v); again() }
+  const setVoice = (v: string) => {
+    if (source.own?.has && (v === 'book') !== own) { savePref('ath.aloud.own', String(v === 'book')); setOwn(v === 'book'); source.own.use.current = v === 'book'; at.current = null; if (v !== 'book') { o.current.voice = v; setVoiceState(v); savePref(key, v) } if (state === 'on') start(null); return }
+    setVoiceState(v); o.current.voice = v; savePref(key, v); again() }
   const setRate = (r: number) => { setRateState(r); o.current.rate = r; savePref('ath.aloud.rate', String(r)); again() }
   const mine = useMemo(() => voicesFor(all, lang), [all, lang])
-  return { state, failed, start, stop, pause, toggle, step, speak, voices: mine.length ? mine : all, voice, setVoice, rate, setRate, until, setUntil }
+  return { state, failed, start, stop, pause, toggle, step, speak, voices: mine.length ? mine : all, voice: mine0 ? 'book' : voice, own: !!source.own?.has, setVoice, rate, setRate, until, setUntil }
 }
 export type Aloud = ReturnType<typeof useAloud>
 
@@ -66,7 +76,7 @@ export function AloudBar({ aloud, lang }: { aloud: Aloud; lang: string | null })
       {more && (
         <div className="aloud-more">
           <label><span className="label">{t('Voix')}{lang && <small className="ms-1.5 font-normal text-dim">{languageName(lang)}</small>}</span>
-            <select className="input h-9 text-sm" value={aloud.voice} onChange={e => aloud.setVoice(e.target.value)}><option value="">{t('Celle de l’appareil')}</option>{aloud.voices.map(v => <option key={v.id} value={v.id}>{v.name}{v.here ? '' : ` (${t('en ligne')})`}</option>)}</select></label>
+            <select className="input h-9 text-sm" value={aloud.voice} onChange={e => aloud.setVoice(e.target.value)}>{aloud.own && <option value="book">{t('Le narrateur du livre')}</option>}<option value="">{t('Celle de l’appareil')}</option>{aloud.voices.map(v => <option key={v.id} value={v.id}>{v.name}{v.here ? '' : ` (${t('en ligne')})`}</option>)}</select></label>
           <div><span className="label">{t('S’arrêter dans')}</span><div className="flex flex-wrap gap-1.5">{[0, 10, 20, 30, 45, 60].map(m => <button key={m} className={`chip fopt ${(m === 0 ? !left : left != null && Math.abs(left - m) < 1) ? 'chip-accent' : ''}`} onClick={() => aloud.setUntil(m ? Date.now() + m * 60_000 : null)}>{m ? t('{n} min', { n: m }) : t('Jamais')}</button>)}</div></div>
           {aloud.failed && <p className="text-xs text-amber-300">{t('Cette voix ne répond pas. Essayez-en une autre.')}</p>}
         </div>

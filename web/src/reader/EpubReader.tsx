@@ -21,8 +21,9 @@ import { useLook } from './PaperPanel'
 import { paint } from './papers'
 import { canPaint, draw, flag, isBookmark, onScreen, passageAt, usePassages, type Drawn, type Passage } from './passages'
 import { Peeking } from './Peeking'
+import { clipsOf, hushClip, narrated, playClip, type Clip } from './overlay'
 import { cfiFromPointer, pointerFromCfi } from './pointer'
-import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
+import { ListenButton, ReadAlong, type ReaderPort, type VoicePort } from './ReadAlong'
 import { typingOrDialog, useLeaveReader, ZoomPill } from './Reader'
 import { SelectionBar, type Picked } from './SelectionBar'
 import { canSpeak } from './speech'
@@ -102,11 +103,15 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   const { look } = zoom
 
   const close = useLeaveReader(item.card.seriesId)
-  const go = useCallback((target: string | undefined) => { turned.current = true; return rendition.current?.display(target) }, [])
+  const carry = useCallback((target: string | undefined) => { turned.current = true; return rendition.current?.display(target) }, [])
+  /** Whoever turns the page by hand goes where they like: the voice lights its sentence, and does not pull them back until it is on the page again. */
+  const free = useRef(false), picking = useRef<((part: number, letter: number) => void) | null>(null)
+  const go = useCallback((target: string | undefined) => { free.current = true; return carry(target) }, [carry])
 
   const next = useCallback(() => {
     const r = rendition.current
     if (!r) return
+    free.current = true
     if (atEnd.current) {
       if (item.nextId && !peeking) void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true })
       return
@@ -116,7 +121,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     look.turned(back.current ? 'rtl' : 'ltr')
     void r.next()
   }, [item.nextId, navigate, look, scroll, peeking])
-  const prev = useCallback(() => { const r = rendition.current; if (!r) return; if (!scroll) playPageTurn(back.current ? -1 : 1); turned.current = true; look.turned(back.current ? 'rtl' : 'ltr'); void r.prev() }, [look, scroll])
+  const prev = useCallback(() => { const r = rendition.current; if (!r) return; free.current = true; if (!scroll) playPageTurn(back.current ? -1 : 1); turned.current = true; look.turned(back.current ? 'rtl' : 'ltr'); void r.prev() }, [look, scroll])
   const turn = useRef({ next, prev }); turn.current = { next, prev }
 
   const open = () => (rendition.current?.getContents() as unknown as Contents[] | undefined) ?? []
@@ -210,6 +215,12 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     })
     r.on('click', (e: MouseEvent, x: Contents) => {
       const doc = x?.document ?? (e.target as Node | null)?.ownerDocument, words = doc?.defaultView?.getSelection()
+      if (picking.current && doc?.body) {
+        const d = doc as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null }, p = d.caretPositionFromPoint?.(e.clientX, e.clientY), c = p ? null : d.caretRangeFromPoint?.(e.clientX, e.clientY)
+        const node = p?.offsetNode ?? c?.startContainer, flat = flatten(doc.body), at = node ? flat.place(node, p?.offset ?? c!.startOffset) : -1, one = at < 0 ? null : sentences(flat.text, doc.documentElement.lang || undefined).findLast(q => q.from <= at)
+        if (one) { const f = picking.current; picking.current = null; f(x.sectionIndex, one.from) }
+        return
+      }
       if (words && !words.isCollapsed) return
       if ((e.target as Element | null)?.closest?.('a[href]')) return
       setSettings(false)
@@ -292,7 +303,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
         setError(null)
         setReady(true)
       })
-      .then(() => b.loaded.navigation).then(nav => { if (!gone) setToc(nav.toc) })
+      .then(() => b.loaded.navigation).then(nav => { if (!gone) { setToc(nav.toc); setNarrator(narrated(b)) } })
       // Exact percentages need the whole book cut in "locations"; done after the first page shows.
       .then(async () => {
         if (gone) return
@@ -390,7 +401,9 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   }, [spread, ready, relayout, resize, scroll])
 
   // What "read and listen" needs from this reader.
+  const voiceNow = useRef<VoicePort | null>(null)
   const port = useMemo<ReaderPort>(() => ({
+    voice: () => voiceNow.current,
     itemId: id,
     percent: () => place.current.percent,
     moved: () => place.current.moved,
@@ -409,14 +422,23 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
 
   // ---------------------------------------------------------------- the voice
 
-  const source = useMemo<AloudSource>(() => {
-    let now: { doc: Document; index: number; flat: Flat; list: { from: number; to: number }[]; contents: Contents } | null = null
+  const [narrator, setNarrator] = useState(false), ownVoice = useRef(false)
+  const source = useMemo(() => {
+    interface Now { doc: Document; index: number; flat: Flat; list: { from: number; to: number; clip?: Clip }[]; contents: Contents; own: boolean }
+    let now: Now | null = null
+    /** What the book's own narrator says of each file, once it was asked for. */
+    const told = new Map<number, Clip[] | null>()
     const at = (index: number) => {
       const x = open().find(o => o.sectionIndex === index)
       if (!x?.document.body) return null
-      if (now?.doc !== x.document) { const flat = flatten(x.document.body); now = { doc: x.document, index, flat, contents: x, list: sentences(flat.text, x.document.documentElement.lang || undefined) } }
+      const clips = ownVoice.current ? told.get(index) : null, own = !!clips
+      if (now?.doc !== x.document || now.own !== own) {
+        const flat = flatten(x.document.body), said = clips?.flatMap(clip => { const el = x.document.getElementById(clip.id), s = el && flat.span(el); return s ? [{ ...s, clip }] : [] })
+        now = { doc: x.document, index, flat, contents: x, own, list: said ?? sentences(flat.text, x.document.documentElement.lang || undefined) }
+      }
       return now
     }
+    const prepare = async (index: number) => { const b = book.current; if (ownVoice.current && b && !told.has(index)) told.set(index, await clipsOf(b, index)) }
     const piece = (index: number, n: number): Piece | null => { const s = now?.list[n]; return s && now ? { part: index, n, text: now.flat.text.slice(s.from, s.to) } : null }
     const seen = (r: Range | null) => { const h = host.current?.getBoundingClientRect(); if (!h || !r || !now) return true; const q = [...r.getClientRects()][0]; if (!q) return true; const f = now.doc.defaultView!.frameElement!.getBoundingClientRect(), x = f.left + q.left + 2, y = f.top + q.top + 2; return x >= h.left - 2 && x < h.right && y >= h.top - 2 && y < h.bottom - 8 }
     const range = (p: Piece, from = 0, to = p.text.length) => { const s = now?.list[p.n]; return s ? now!.flat.range(s.from + from, s.from + to) : null }
@@ -425,14 +447,50 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       const all = spineOf(b)
       for (let i = index + by; i >= 0 && i < all.length; i += by) {
         if (all[i].linear === false) continue
-        await go(all[i].href); await new Promise(f => setTimeout(f, 60))
+        await prepare(i); await carry(all[i].href); await new Promise(f => setTimeout(f, 60))
         const x = at(i); if (x?.list.length) return piece(i, by > 0 ? 0 : x.list.length - 1)
       }
       return null
     }
+    const show = async (p: Piece, turn = true) => {
+      if (!at(p.part)) { const b = book.current; if (b && turn) await carry(spineOf(b)[p.part]?.href); if (!at(p.part)) return }
+      const r = range(p); if (!r || !now) return
+      for (const o of open()) flag(o.document, 'voice', o.document === now.doc ? [r] : [])
+      const there = seen(range(p, 0, 1)); if (there) free.current = false; else if (turn) await carry(now.contents.cfiFromRange(r))
+    }
+    const clear = () => { for (const o of open()) flag(o.document, 'voice', []) }
+    // ---- a recording beside the book: where it is, in shares of the book, is lit in the text
+    let starts: Promise<number[]> | null = null, lit = '', busy = false
+    const partStarts = () => (starts ??= (async () => { await cut.current?.done; const b = book.current; return b ? spineOf(b).map(s => b.locations.percentageFromCfi(`epubcfi(${s.cfiBase}!/4/2/1:0)`)) : [] })())
+    const lengths = new Map<number, number>()
+    const lengthOf = async (part: number) => {
+      const known = lengths.get(part) ?? at(part)?.flat.text.length; if (known != null) { lengths.set(part, known); return known }
+      const b = book.current, sec = b && spineOf(b)[part]; if (!b || !sec) return 0
+      const kept = !!sec.document
+      try { const root = await sec.load(b.load.bind(b)), n = flatten((root.querySelector('body') ?? root) as Element).text.length; lengths.set(part, n); return n } catch { return 0 } finally { if (!kept) sec.unload() }
+    }
+    const voice: VoicePort = {
+      share: async (part, letter) => { const s = await partStarts(), end = s.find((v, i) => i > part && v > s[part]) ?? 1, all = await lengthOf(part); return s[part] + (all ? Math.min(1, letter / all) : 0) * (end - s[part]) },
+      show: async pct => {
+        if (busy) return
+        busy = true
+        try {
+          const b = book.current, s = await partStarts(); if (!b || !s.length) return
+          const part = s.findLastIndex((v, i) => v <= pct + 1e-9 && spineOf(b)[i].linear !== false); if (part < 0) return
+          if (!at(part)) { if (free.current) return; await carry(spineOf(b)[part].href); await new Promise(f => setTimeout(f, 60)); if (!at(part)) return }
+          const end = s.find((v, i) => i > part && v > s[part]) ?? 1, letter = (pct - s[part]) / Math.max(1e-9, end - s[part]) * now!.flat.text.length, n = Math.max(0, now!.list.findLastIndex(x => x.from <= letter)), key = `${part}.${n}.${free.current}`
+          if (key === lit || !now!.list[n]) return
+          lit = key; const p = piece(part, n)!; await show(p, !free.current)
+        } finally { busy = false }
+      },
+      clear: () => { lit = ''; clear() }, follow: () => { free.current = false; lit = '' }, away: () => free.current,
+      pick: done => { picking.current = done; return () => { if (picking.current === done) picking.current = null } },
+    }
     return {
+      voice,
       first: async () => {
-        const loc = rendition.current?.currentLocation() as unknown as Location | undefined, index = loc?.start?.index ?? 0, x = at(index)
+        const loc = rendition.current?.currentLocation() as unknown as Location | undefined, index = loc?.start?.index ?? 0
+        await prepare(index); const x = at(index)
         if (!x) return null
         let from = 0
         try {
@@ -443,26 +501,23 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
         } catch { /* from the top of the chapter */ }
         return x.list.length ? piece(index, from) : other(index, 1)
       },
-      next: async p => (at(p.part) && now!.list.length > p.n + 1 ? piece(p.part, p.n + 1) : other(p.part, 1)),
-      prev: async p => (at(p.part) && p.n > 0 ? piece(p.part, p.n - 1) : other(p.part, -1)),
-      show: async p => {
-        if (!at(p.part)) { const b = book.current; if (b) await go(spineOf(b)[p.part]?.href); at(p.part) }
-        const r = range(p); if (!r || !now) return
-        for (const o of open()) flag(o.document, 'voice', o.document === now.doc ? [r] : [])
-        if (!seen(range(p, 0, 1))) await go(now.contents.cfiFromRange(r))
-      },
-      word: (p, n) => { if (!at(p.part)) return; const r = range(p, n, n + 1); if (r && !seen(r) && !turned.current) void go(now!.contents.cfiFromRange(r)) },
-      clear: () => { for (const o of open()) flag(o.document, 'voice', []) },
-    }
-  }, [go])
+      next: async (p: Piece) => (at(p.part) && now!.list.length > p.n + 1 ? piece(p.part, p.n + 1) : other(p.part, 1)),
+      prev: async (p: Piece) => (at(p.part) && p.n > 0 ? piece(p.part, p.n - 1) : other(p.part, -1)),
+      /** The sentence that holds this letter. */
+      from: async (part: number, letter: number) => { await prepare(part); const x = at(part); return x?.list.length ? piece(part, Math.max(0, x.list.findLastIndex(q => q.from <= letter))) : null },
+      show: (p: Piece) => show(p),
+      word: (p: Piece, n: number) => { if (!at(p.part)) return; const r = range(p, n, n + 1); if (r && !seen(r) && !turned.current) void carry(now!.contents.cfiFromRange(r)) },
+      clear,
+      own: { has: narrator, use: ownVoice, hush: hushClip, play: (p: Piece, rate: number, done: (ok: boolean) => void) => { const clip = at(p.part)?.list[p.n]?.clip, b = book.current; if (!clip || !b) return false; void playClip(b, clip, rate, done); return true } },
+    } satisfies AloudSource & { voice: VoicePort; from: (part: number, letter: number) => Promise<Piece | null> }
+  }, [carry, narrator])
+  voiceNow.current = source.voice
   const aloud = useAloud(source, lang)
   const aloudFrom = async () => {
     const p = picked; if (!p) return
     const range = p.contents.window?.getSelection()?.rangeCount ? p.contents.window.getSelection()!.getRangeAt(0) : p.cfi ? p.contents.range(p.cfi) as unknown as Range : null
-    const flat = flatten(p.contents.document.body), list = sentences(flat.text, p.contents.document.documentElement.lang || undefined)
-    const n = range ? list.findIndex(s => { const r = flat.range(s.from, s.to); return !!r && r.compareBoundaryPoints(Range.START_TO_END, range) > 0 }) : -1
-    drop(); await source.first()
-    aloud.start(n >= 0 ? { part: p.contents.sectionIndex, n, text: flat.text.slice(list[n].from, list[n].to) } : null)
+    const letter = range ? flatten(p.contents.document.body).place(range.startContainer, range.startOffset) : -1, part = p.contents.sectionIndex
+    drop(); aloud.start(letter < 0 ? null : await source.from(part, letter))
   }
 
   // ---------------------------------------------------------------- passages and search
@@ -604,7 +659,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
         </div>
         <ListenButton item={item} port={port} className={icon} />
         <AsideButtons at={{ where: 'reader', itemId: id, seriesId: item.card.seriesId, kind: item.kind }} className={icon} />
-        {canSpeak() && <button className={`${icon} ${aloud.state !== 'off' ? 'text-accent' : ''}`} onClick={() => (aloud.state === 'off' ? aloud.start() : aloud.stop())} title={t('Lire à voix haute')} aria-label={t('Lire à voix haute')}><Volume2 size={19} /></button>}
+        {(canSpeak() || narrator) && <button className={`${icon} ${aloud.state !== 'off' ? 'text-accent' : ''}`} onClick={() => (aloud.state === 'off' ? aloud.start() : aloud.stop())} title={narrator ? t('Écouter le narrateur du livre') : t('Lire à voix haute')} aria-label={t('Lire à voix haute')}><Volume2 size={19} /></button>}
         <button className={icon} aria-pressed={!!here} onClick={() => bookmark()} title={here ? t('Enlever le signet') : t('Signet ici')} aria-label={here ? t('Enlever le signet') : t('Signet ici')}><Bookmark size={18} className={here ? 'fill-current text-accent' : ''} /></button>
         <button className={`${icon} hidden sm:inline-flex`} onClick={() => setTab('find')} title={t('Chercher dans le livre')} aria-label={t('Chercher dans le livre')}><Search size={18} /></button>
         <button className={icon} onClick={() => { setSettings(false); setTab(x => (x ? null : 'toc')) }} title={t('Chapitres et passages')} aria-label={t('Chapitres et passages')}><List size={19} /></button>

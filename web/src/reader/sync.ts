@@ -64,7 +64,7 @@ function score(a: ReturnType<typeof readLabel>, b: ReturnType<typeof readLabel>)
  * title on both sides are fixed points, and time runs evenly between them. When the names do not
  * agree (tracks called "001", no table of contents) the whole book is taken as one even stretch.
  */
-export function timeMap(chapters: Chapter[], duration: number, marks: Mark[]): TimeMap {
+export function timeMap(chapters: Chapter[], duration: number, marks: Mark[], /** What people said: at this second, this place in the text. */ said: [number, number][] = []): TimeMap {
   let points: [number, number][] = []
   let matched = 0
   const end = Math.max(duration, 0.001)
@@ -96,6 +96,8 @@ export function timeMap(chapters: Chapter[], duration: number, marks: Mark[]): T
     if (chapters[li + 1] && marks[lj + 1]) points = rising([...points, [chapters[li + 1].start, marks[lj + 1].pct]])
     if (matched === 0) points = []
   }
+  // What somebody showed is worth more than two names that look alike: a chapter that says otherwise gives way.
+  if (said.length) points = [...points.filter(p => said.every(q => Math.abs(p[0] - q[0]) > 20 && (p[0] < q[0]) === (p[1] < q[1]))), ...said].sort((a, b) => a[0] - b[0]).filter((p, i, all) => i === 0 || p[1] > all[i - 1][1])
   const line: [number, number][] = [...points]
   if (!line.length || line[0][0] > 0) line.unshift([0, 0])
   if (line[line.length - 1][0] < end) line.push([end, 1])
