@@ -22,6 +22,7 @@ public sealed class Server : IAsyncLifetime
     private Process? _process;
     public HttpClient Http { get; }
     public string Books => Path.Combine(_home, "library");
+    public string Routes => Path.Combine(_home, "routes.txt");
     public string Db => Path.Combine(_home, "data", "athenaeum.db");
 
     public Server()
@@ -33,6 +34,8 @@ public sealed class Server : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Directory.CreateDirectory(Books);
+        // Our plugins too: what they open is looked at like the rest.
+        foreach (var dll in Directory.GetFiles(AppContext.BaseDirectory, "Athenaeum.*.dll").Where(f => Path.GetFileName(f) != "Athenaeum.Plugins.dll")) { var to = Path.Combine(_home, "data", "plugins", Path.GetFileNameWithoutExtension(dll)); Directory.CreateDirectory(to); File.Copy(dll, Path.Combine(to, Path.GetFileName(dll))); }
         await StartAsync();
         (await Http.PostAsJsonAsync("api/auth/setup", new { username = "Ann", password = "ann-pass", name = "Ann", language = "en" })).EnsureSuccessStatusCode();
         await SignInAsync("Ann", "ann-pass");
@@ -47,6 +50,7 @@ public sealed class Server : IAsyncLifetime
         start.Environment["ATHENAEUM_CONFIG"] = config;
         start.Environment["ATHENAEUM_CATALOG_DELAY"] = "1";
         start.Environment["ATHENAEUM_BESIDE_DELAY"] = "1";
+        start.Environment["ATHENAEUM_ROUTES"] = Routes;
         start.Environment["ATHENAEUM_RELEASES"] = "http://127.0.0.1:1/none";
         _process = Process.Start(start)!;
         _process.OutputDataReceived += (_, _) => { }; _process.ErrorDataReceived += (_, _) => { };

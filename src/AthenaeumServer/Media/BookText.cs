@@ -65,8 +65,16 @@ public static partial class BookText
             XNode? next = s.Groups[1].Value == "text()" ? el.Nodes().OfType<XText>().Where(t => !string.IsNullOrWhiteSpace(t.Value)).ElementAtOrDefault(k - 1) : el.Elements().Where(e => string.Equals(e.Name.LocalName, s.Groups[1].Value, StringComparison.OrdinalIgnoreCase)).ElementAtOrDefault(k - 1);
             if (next == null) break; at = next; if (at is XText && s.Groups[3].Success && int.TryParse(s.Groups[3].Value, out var l)) letter = l;
         }
-        if (at is XText text) { var i = part.Nodes.FindIndex(x => x.Node == text); if (i >= 0) return (n, Math.Min(part.Nodes[i].At + Math.Min(letter, text.Value.Length), i + 1 < part.Nodes.Count ? part.Nodes[i + 1].At : part.Text.Length)); }
+        if (at is XText text) { var i = part.Nodes.FindIndex(x => x.Node == text); if (i >= 0) return (n, Math.Min(part.Nodes[i].At + Read(part, part.Nodes[i].At, text.Value, Math.Min(letter, text.Value.Length)), i + 1 < part.Nodes.Count ? part.Nodes[i + 1].At : part.Text.Length)); }
         var first = part.Nodes.FirstOrDefault(x => at is XElement e ? x.Node.Ancestors().Contains(e) || x.Node.IsAfter(e) : x.Node.IsAfter(at)); return (n, first.Node == null ? part.Text.Length : first.At);
+    }
+
+    private static bool Gap(Part p, int at) => at == 0 || at <= p.Text.Length && p.Text[at - 1] is ' ' or '\n';
+    /// <summary>How many letters are read for the first ones of a piece of text: several spaces are one, and those at the start of a line are none.</summary>
+    private static int Read(Part p, int at, string raw, int letters)
+    {
+        var gap = Gap(p, at); var n = 0; for (var i = 0; i < letters; i++) if (char.IsWhiteSpace(raw[i])) { if (!gap) { n++; gap = true; } } else { n++; gap = false; }
+        return n;
     }
 
     /// <summary>The place of a letter, as the readers write it: the other way round of <see cref="Locate"/>.</summary>
@@ -74,7 +82,7 @@ public static partial class BookText
     {
         var p = parts[part]; var i = p.Nodes.FindLastIndex(x => x.At <= letter && !string.IsNullOrWhiteSpace(x.Node.Value)); if (i < 0) i = p.Nodes.FindIndex(x => !string.IsNullOrWhiteSpace(x.Node.Value)); if (i < 0) return null; var (node, at) = p.Nodes[i];
         // Spaces that were left out count in the file.
-        var n = 0; var seen = at; var gap = at == 0 || p.Text.Length >= at && at > 0 && p.Text[at - 1] is ' ' or '\n';
+        var n = 0; var seen = at; var gap = Gap(p, at);
         for (; n < node.Value.Length && seen < letter; n++) if (char.IsWhiteSpace(node.Value[n])) { if (!gap) { seen++; gap = true; } } else { seen++; gap = false; }
         while (n < node.Value.Length && char.IsWhiteSpace(node.Value[n])) n++;
         var same = node.Parent!.Nodes().OfType<XText>().Where(t => !string.IsNullOrWhiteSpace(t.Value)).ToList(); var steps = new List<string> { $"text()[{same.IndexOf(node) + 1}].{Math.Min(n, Math.Max(0, node.Value.Length - 1))}" };

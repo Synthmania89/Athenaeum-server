@@ -242,6 +242,9 @@ try
     AthenaeumServer.OtherApps.KoreaderPlus.MapKoreaderPlus(app);
     plugins.MapEndpoints(app, app.Logger);
     WebUi.MapWebUiFallback(app);
+    // For the tests: every door there is, and who may go through it.
+    if (Environment.GetEnvironmentVariable("ATHENAEUM_ROUTES") is { Length: > 0 } list) app.Lifetime.ApplicationStarted.Register(() => File.WriteAllLines(list, app.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints.OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>().Select(e =>
+        $"{string.Join(',', e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()?.HttpMethods ?? ["*"])}\t/{e.RoutePattern.RawText?.TrimStart('/')}\t{(e.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null ? "open" : string.Join('+', e.Metadata.GetOrderedMetadata<Microsoft.AspNetCore.Authorization.IAuthorizeData>().Select(a => a.Policy ?? "signed").Concat(e.Metadata.GetOrderedMetadata<Microsoft.AspNetCore.Authorization.AuthorizationPolicy>().Select(p => p.Requirements.OfType<Microsoft.AspNetCore.Authorization.Infrastructure.RolesAuthorizationRequirement>().Any() ? "admin" : "signed"))))}")));
 
     app.Run();
 }

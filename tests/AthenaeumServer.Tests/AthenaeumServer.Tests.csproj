@@ -15,7 +15,18 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AthenaeumServer\AthenaeumServer.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Atlas\Athenaeum.Atlas.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.BookOfTheDay\Athenaeum.BookOfTheDay.csproj" />
     <ProjectReference Include="..\..\plugins\Athenaeum.Collections\Athenaeum.Collections.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Companion\Athenaeum.Companion.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Discord\Athenaeum.Discord.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Enhanced\Athenaeum.Enhanced.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Import\Athenaeum.Import.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Journal\Athenaeum.Journal.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Kobo\Athenaeum.Kobo.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Links\Athenaeum.Links.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Requests\Athenaeum.Requests.csproj" />
+    <ProjectReference Include="..\..\plugins\Athenaeum.Seasons\Athenaeum.Seasons.csproj" />
   </ItemGroup>
 
 </Project>
