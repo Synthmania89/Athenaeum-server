@@ -1,5 +1,17 @@
 # Changes
 
+## 3.0.2
+
+Security, after a complete review of 3.0.1. Update as soon as you can, above all if your server can be reached from outside.
+
+- **The installers carry the .NET of December 2026** (10.0.16). The one inside 3.0.1 and the versions before was a month older, with weaknesses that Microsoft has corrected since then,
+  in the part that answers the network too. A build with an older one now stops by itself. The Docker image takes the newest one each time that it is made.
+- **Another program on the same machine, or under the same domain, can no longer act for you.** A page of a neighbour could send a request to Athenaeum with the session of somebody who
+  was signed in, a plugin included. What changes something now has to come from a page of Athenaeum. Apps, scripts and API keys work as before.
+- **A podcast, or a catalogue of the Requests plugin (2.0.1), that is on the internet can no longer send the server on to a device of your home.** Those that are at home are read as before. Update the plugin too.
+- **Linux app 1.1.1**: components corrected in the last days of December. The Windows app has the same number, and nothing else new.
+- The Android app is part of the list of checksums.
+
 ## 3.0.1
 
 A new way to look at a library, and a server that understands folders: authors, collections, series, and books on their own.

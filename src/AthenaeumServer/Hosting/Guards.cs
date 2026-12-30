@@ -88,6 +88,32 @@ public static class Guards
         return next(ctx);
     });
 
+    /// <summary>
+    /// The browser adds the session to every request that goes to this server, also to one that another page made. "SameSite" stops those of other sites, but not those of
+    /// another program on the same machine (another port) or under the same domain: they are neighbours, for a browser. So whoever changes something with a session has to
+    /// come from a page of this server. Apps and scripts, which are not browsers, say nothing of a page and go through.
+    /// </summary>
+    public static void UseOwnPagesOnly(this WebApplication app) => app.Use(async (ctx, next) =>
+    {
+        if (!ctx.Request.Cookies.ContainsKey(Auth.TokenService.CookieName) || FromOwnPage(ctx.Request)) { await next(ctx); return; }
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await ctx.Response.WriteAsJsonAsync(new { error = "Cette demande vient d'une autre page que celles d'Athenaeum." });
+    });
+
+    public static bool FromOwnPage(HttpRequest r)
+    {
+        if (HttpMethods.IsGet(r.Method) || HttpMethods.IsHead(r.Method) || HttpMethods.IsOptions(r.Method)) return true;
+        // Said by the browser itself, over https and on this machine. No page can write it.
+        if (r.Headers["Sec-Fetch-Site"].ToString() is { Length: > 0 } site) return site is "same-origin" or "none";
+        if (r.Headers.Origin.ToString() is not { Length: > 0 } origin) return true;
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var from)) return false;
+        // The name in the address bar, as this server got it, or as the proxy in front says it was. Another page cannot add these headers: the browser would ask first.
+        var names = new[] { r.Host.Value, r.Headers["X-Original-Host"].ToString() }.Concat(r.Headers["X-Forwarded-Host"].ToString().Split(',')).Select(n => n?.Trim() ?? "").Where(n => n.Length > 0).ToList();
+        if (names.Any(n => Uri.TryCreate($"{from.Scheme}://{n}", UriKind.Absolute, out var mine) && mine.Port == from.Port && string.Equals(mine.IdnHost, from.IdnHost, StringComparison.OrdinalIgnoreCase))) return true;
+        // A proxy that changes the name and does not say which it was: nothing to compare with.
+        return names.Count == 1 && new[] { "X-Forwarded-For", "X-Original-For", "CF-Connecting-IP", "Forwarded", "Via" }.Any(r.Headers.ContainsKey);
+    }
+
     /// <summary>What every answer says to the browser: do not guess types, do not tell other sites which page was open, and who may show this server in a frame.</summary>
     public static void UseGuards(this WebApplication app)
     {

@@ -250,7 +250,7 @@ public class PluginManager(string root)
             return new(null, man?.Guid ?? meta?.Guid ?? before?.Plugin.Id.ToString(), man?.Name ?? meta?.Name ?? before?.Plugin.Name ?? file.Name ?? folder,
                 man?.Version ?? meta?.Version ?? Text(file.Version), before == null ? null : Text(before.Plugin.Version));
         }
-        catch (InvalidDataException) { return new("Fichier zip illisible."); }
+        catch (Exception ex) when (ex is InvalidDataException or ArgumentException or EndOfStreamException) { return new("Fichier zip illisible."); }
         catch (Exception ex) { return new(ex.Message); }
     }
 

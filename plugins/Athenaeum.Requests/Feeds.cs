@@ -84,7 +84,8 @@ public partial class FeedClient
     private async Task<HttpResponseMessage> Get(string url, string? from, Pass? pass, string accept, CancellationToken ct)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) throw new ServiceException("Cette adresse n'est pas valide.", url);
-        var client = from == null || await AtHome(new Uri(from).IdnHost, ct) ? _open : _guarded;
+        // One on the internet does not lead to a device of the house, even by sending the server on to another address.
+        var client = await AtHome(new Uri(from ?? url).IdnHost, ct) ? _open : _guarded;
         using var m = new HttpRequestMessage(HttpMethod.Get, u);
         m.Headers.TryAddWithoutValidation("Accept", accept);
         if (pass != null && u.Host.Equals(pass.Host, StringComparison.OrdinalIgnoreCase)) m.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{pass.User}:{pass.Password}")));

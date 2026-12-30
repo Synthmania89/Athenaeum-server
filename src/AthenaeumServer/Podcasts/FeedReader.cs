@@ -26,7 +26,7 @@ public partial class FeedReader
     private readonly HttpClient _open = Client(true), _guarded = Client(false);
 
     /// <summary>
-    /// The address of a feed is typed by an administrator: it may be on the home network. What a feed itself points to (episodes, pictures)
+    /// The address of a feed is typed by an administrator: it may be on the home network. What a feed itself points to (episodes, pictures, another address)
     /// may not, unless the feed is there too: a feed from the internet has no business with the devices of the house.
     /// </summary>
     private static HttpClient Client(bool home, bool packed = true)
@@ -89,6 +89,8 @@ public partial class FeedReader
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) throw new FeedException("Cette adresse n'est pas celle d'un flux.");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(TimeSpan.FromSeconds(90));
+        // One on the internet does not lead to a device of the house, even by sending the server on to another address.
+        var home = await OnHomeNetwork(url, limit.Token);
         for (var attempt = 0; ; attempt++)
             try
             {
@@ -97,8 +99,8 @@ public partial class FeedReader
                 if (etag != null) req.Headers.TryAddWithoutValidation("If-None-Match", etag);
                 if (modified != null) req.Headers.IfModifiedSince = modified;
                 // By another line each time: the first one leads to the same copy.
-                using var again = attempt == 0 ? null : Client(true, attempt % 2 == 0);
-                using var res = await (again ?? _open).SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+                using var again = attempt == 0 ? null : Client(home, attempt % 2 == 0);
+                using var res = await (again ?? (home ? _open : _guarded)).SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
                 if (res.StatusCode == HttpStatusCode.NotModified) return (null, etag, modified);
                 if (!res.IsSuccessStatusCode)
                 {

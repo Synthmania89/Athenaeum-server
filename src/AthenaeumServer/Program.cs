@@ -194,6 +194,7 @@ try
     app.UseForwardedHeaders();
     app.UseRealVisitor();
     app.UseGuards();
+    app.UseOwnPagesOnly();
     // Base URL: everything also answers under /srv (the IIS proxy keeps the prefix).
     if (!string.IsNullOrWhiteSpace(options.BaseUrl) && options.BaseUrl != "/") app.UsePathBase("/" + options.BaseUrl.Trim('/'));
     app.UseRouting();

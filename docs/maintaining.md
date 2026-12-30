@@ -726,6 +726,7 @@ Give me complete files, and the commands to try it.
 |---|---|
 | **Every week** | issues and pull requests; is the last build green? |
 | **Every month** | tab **Security**: Dependabot and CodeQL. The proposals that are green, merge them. A backup of your own server |
+| **After the second Tuesday** | .NET is corrected on that day, and the installers carry it. A small new version of the server brings it to everybody: raise the number, then **Release › Run workflow**. A build with an older one stops by itself |
 | **With each version** | the changelog, the pictures that no longer look like the screen, the numbers in `README.md` |
 | **Every three months** | are the three copies of the key still there? Does the installer still work on a clean computer? |
 | **Every year** | in November, a new .NET comes out. Version 10 is maintained until November 2028: move to the next long-lived one before that |

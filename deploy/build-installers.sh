@@ -24,11 +24,25 @@ if [ "$WEB" = 1 ]; then
   (cd "$ROOT/web" && npm run build)
 fi
 
+# The server carries the .NET that it runs on, whose weaknesses are corrected every month. A build with an older one would ship them, and nothing else would say so:
+# the SDK that happens to be on a machine may be of another year (global.json keeps to those of .NET 10).
+newest() { # newest <folder of a published server>
+  local have want
+  have="$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' "$1/AthenaeumServer.runtimeconfig.json" | sort -u)"
+  want="$(curl -fsS --retry 3 --max-time 30 https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0/latest.version | tr -cd '0-9.')" || want=""
+  if [ -z "$want" ]; then
+    echo "The newest .NET could not be asked for; this build has $have." >&2
+    if [ -n "${CI:-}" ]; then exit 1; fi
+  elif [ "$have" != "$want" ]; then
+    echo "This build has .NET $have, and $want is out: update the .NET 10 SDK." >&2; exit 1
+  else echo "   with .NET $have, the newest"; fi
+}
 publish() { # publish <rid>
   echo "== dotnet publish $1"
   rm -rf "$OUT/$1"
   dotnet publish "$ROOT/src/AthenaeumServer" -c Release -r "$1" --self-contained true -p:DebugType=none -o "$OUT/$1" >/dev/null
   rm -f "$OUT/$1"/*.pdb "$OUT/$1/web.config"
+  newest "$OUT/$1"
 }
 
 # ---------------------------------------------------------------- Windows
