@@ -8,7 +8,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.7.0</Version>
+    <Version>1.8.0</Version>
     <RootNamespace>Athenaeum.Enhanced</RootNamespace>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
@@ -28,6 +28,7 @@
     <EmbeddedResource Include="web/pop.js" LogicalName="pop.js" />
     <EmbeddedResource Include="web/here.js" LogicalName="here.js" />
     <EmbeddedResource Include="web/bell.js" LogicalName="bell.js" />
+    <EmbeddedResource Include="web/words.js" LogicalName="words.js" />
     <EmbeddedResource Include="web/enhanced.js" LogicalName="enhanced.js" />
     <EmbeddedResource Include="web/themes.json" LogicalName="themes.json" />
     <EmbeddedResource Include="web/logos.json" LogicalName="logos.json" />

@@ -92,7 +92,7 @@ export interface Found { filter: Record<string, string>; query: string; title: s
 export interface Missing { series: number; name: string; kind: string; numbers: number[] }
 
 /** Words chosen in a book that is open (server 4.1). `sentence`: the one they are in. `language`: that of the book, when it says it. `close`: puts the words down. */
-export interface SelectionInfo { itemId: number; seriesId: number; text: string; sentence: string | null; language: string | null; chapter: string | null; close: () => void }
+export interface SelectionInfo { itemId: number; seriesId: number; book: string; text: string; sentence: string | null; language: string | null; chapter: string | null; close: () => void }
 
 /** Something a person marked in a book (server 4.1): as GET api/me/marks gives it. */
 export interface PassageInfo { id: number; itemId: number; book: string; text: string | null; note: string | null; chapter: string | null; color: string; page: number | null }

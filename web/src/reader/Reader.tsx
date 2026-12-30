@@ -294,7 +294,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
       window.clearTimeout(wait)
       wait = window.setTimeout(() => {
         const w = chosenWords(); if (!w) return
-        setPicked({ text: w.text, rect: w.rect, page: w.page, boxes: w.boxes, info: { itemId: item.card.id, seriesId: item.card.seriesId, text: w.text, sentence: w.sentence, language: item.language, chapter: null, close: drop } })
+        setPicked({ text: w.text, rect: w.rect, page: w.page, boxes: w.boxes, info: { itemId: item.card.id, seriesId: item.card.seriesId, book: itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone }), text: w.text, sentence: w.sentence, language: item.language, chapter: null, close: drop } })
       }, 260)
     }
     document.addEventListener('selectionchange', look)
@@ -327,7 +327,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
     if (!window.getSelection()?.isCollapsed) return
     if (picked) { setPicked(null); return }
     const under = markUnder(e.clientX, e.clientY, passages.all)
-    if (under) { const p = under.passage; setPicked({ passage: p, text: p.text ?? '', rect: under.rect, page: p.page!, boxes: [], info: { itemId: item.card.id, seriesId: item.card.seriesId, text: p.text ?? '', sentence: null, language: item.language, chapter: p.chapter, close: drop } }); return }
+    if (under) { const p = under.passage; setPicked({ passage: p, text: p.text ?? '', rect: under.rect, page: p.page!, boxes: [], info: { itemId: item.card.id, seriesId: item.card.seriesId, book: itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone }), text: p.text ?? '', sentence: null, language: item.language, chapter: p.chapter, close: drop } }); return }
     if (mode === 'strip') { setUi(v => !v); return }
     const does = tapped(taps, e.clientX / window.innerWidth, e.clientY / window.innerHeight, dir === 'rtl')
     if (does === 'bars') setUi(v => !v); else go(does === 'next' ? 1 : -1)

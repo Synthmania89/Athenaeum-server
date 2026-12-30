@@ -1,7 +1,7 @@
 /*
  * Athenaeum Enhanced 1.4
  * For books, comics, audiobooks and podcasts:
- * who is here (here.js), the bell (bell.js), poster badges, keyboard shortcuts, random, hidden content, bookmarks, reviews, sleep timer, links.
+ * who is here (here.js), the bell (bell.js), poster badges, keyboard shortcuts, random, hidden content, words and translations (words.js), reviews, links.
  * Runs on window.Athenaeum (the plugin API of the web interface); ICONS comes from icons.js.
  */
 (() => {
@@ -94,7 +94,7 @@
     'pos.format': 'tl', 'pos.new': 'tl', 'pos.read': 'tl', 'pos.genre': 'tr', 'pos.count': 'tr', 'pos.language': 'bl', 'pos.status': 'bl', 'pos.rating': 'br', 'pos.age': 'br',
     'here.button': true, 'bell.button': true, 'random.button': true, 'random.scope': 'current', 'random.unread': false,
     'details.fileInfo': true, 'details.endTime': true, 'details.links': true, 'details.elsewhere': true, 'details.region': 'CA', 'reviews.enabled': true,
-    'links.custom': '', 'links.customAdminOnly': true, 'shortcuts.enabled': true,
+    'links.custom': '', 'links.customAdminOnly': true, 'shortcuts.enabled': true, 'words.enabled': true, 'translate.enabled': true, 'tags.formatLook': 'text',
     'hidden.library': true, 'hidden.home': true, 'hidden.search': false,
     'playback.autoPause': false, 'playback.autoResume': false, 'playback.podcastSkip': 0,
   }
@@ -203,7 +203,7 @@
       const own = card.format === 'imageFolder' ? 'folder' : ext(card.fileName)
       const list = series ? (card.formats ?? []) : [card.format === 'audio' && !FORMATS[own] || card.format === 'audio' && own === 'folder' ? 'audio' : own]
       const known = [...new Set(list)].map(f => FORMATS[f] ?? [f.toUpperCase(), '#4a5568'])
-      if (known.length) out.push({ pos: pos('format'), text: known.map(k => k[0]).join('/'), bg: known[0][1], order: 2 })
+      if (known.length) out.push(get('tags.formatLook') === 'line' ? { pos: 'bl', text: ' ', className: 'ae-line', tint: known[0][1], title: known.map(k => k[0]).join(' / '), order: 99 } : { pos: pos('format'), text: known.map(k => k[0]).join('/'), bg: known[0][1], order: 2 })
     }
     if (series && get('tags.count') && get('tags.replaceBuiltIn') && card.itemCount > 1) {
       const unread = Math.max(0, card.itemCount - (card.finished ?? 0))
@@ -311,50 +311,20 @@
     } catch (e) { console.warn('[Enhanced] random', e) }
   }
 
-  // ================================================================== bookmarks
+  // ================================================================== bookmarks: the server keeps them since 4.1
 
-  let bookmarks = []
-  async function loadBookmarks() {
-    try { bookmarks = await A.api.get('api/plugins/enhanced/bookmarks') } catch { bookmarks = [] }
-    A.refresh()
-  }
-  async function addBookmark() {
-    const p = A.player.state()
-    const r = A.reader.state()
-    let body = null
-    if (A.path().startsWith('/read/') && r) {
-      body = r.format === 'epub'
-        ? { itemId: r.itemId, seriesId: r.seriesId, type: 'epub', cfi: r.locator, percent: r.percent, label: `${Math.round(r.percent * 100)} %` }
-        : { itemId: r.itemId, seriesId: r.seriesId, type: 'page', page: r.page, percent: r.percent, label: tr('Page {n}', { n: r.page + 1 }) }
-    } else if (p && p.itemId) {
-      const ch = [...p.chapters].reverse().find(c => c.start <= p.position + 0.5)
-      body = { itemId: p.itemId, seriesId: p.seriesId, type: 'audio', time: Math.floor(p.position), title: p.title, kind: p.kind,
-        label: ch ? `${ch.title} · ${clock(p.position)}` : clock(p.position) }
+  const addBookmark = () => (A.path().startsWith('/read/') ? A.reader.bookmark() : A.player.state()?.itemId ? A.player.bookmark() : A.toast(tr('Rien à mettre en signet ici.')))
+  /** Those that were kept here before go with the others, once. */
+  async function handOver() {
+    let old = []
+    try { old = await A.api.get('api/plugins/enhanced/bookmarks') } catch { return }
+    for (const b of old) {
+      const own = b.label && !/%$|\d:\d\d$|^\S+ \d+$/.test(b.label) ? b.label : undefined
+      const place = b.type === 'audio' ? { position: b.time ?? 0 } : b.type === 'page' ? { page: b.page ?? 0 } : { cfi: b.cfi }
+      try { await A.api.post(`api/items/${Number(b.itemId)}/marks`, { ...place, percent: b.percent ?? 0, note: own }) } catch (e) { if (e?.status !== 404) continue }
+      try { await A.api.del(`api/plugins/enhanced/bookmarks/${b.id}`) } catch { /* next time */ }
     }
-    if (!body) { A.toast(tr('Rien à mettre en signet ici.')); return }
-    try {
-      const info = await A.api.get(`api/items/${body.itemId}`)
-      body.title = body.title ?? (info.card.title || info.card.numberLabel || info.card.fileName)
-      body.seriesName = info.seriesName; body.kind = info.kind
-    } catch { /* names are a nicety */ }
-    const saved = await A.api.post('api/plugins/enhanced/bookmarks', body)
-    bookmarks.push(saved); A.refresh()
-    A.toast(tr('Signet ajouté : {label}', { label: saved.label ?? '' }))
-  }
-  function openBookmark(b) {
-    if (b.type === 'audio') void A.player.playItem(b.itemId, b.time ?? 0)
-    else if (b.type === 'epub') A.navigate(`/read/${b.itemId}?cfi=${q(b.cfi)}`)
-    else A.navigate(`/read/${b.itemId}?page=${(b.page ?? 0) + 1}`)
-  }
-  async function renameBookmark(b) {
-    const label = prompt(tr('Nouveau nom du signet'), b.label ?? '')
-    if (label == null) return
-    await A.api.put(`api/plugins/enhanced/bookmarks/${b.id}`, { label })
-    b.label = label; A.refresh()
-  }
-  async function deleteBookmark(b) {
-    await A.api.del(`api/plugins/enhanced/bookmarks/${b.id}`)
-    bookmarks = bookmarks.filter(x => x.id !== b.id); A.refresh()
+    if (old.length) A.reload?.()
   }
 
   // ================================================================== player helpers: seek memory, speed, sleep timer
@@ -387,31 +357,11 @@
   }
 
   const SLEEP_STEPS = [0, 15, 30, 45, 60, -1]
-  let sleep = { step: 0, until: 0, timer: 0, fading: false }
+  /** The timer is that of the player: the key goes from one length to the next. */
   function cycleSleep() {
-    sleep.step = (sleep.step + 1) % SLEEP_STEPS.length
-    clearTimeout(sleep.timer)
-    const v = SLEEP_STEPS[sleep.step]
-    if (v === 0) { sleep.until = 0; A.toast(tr('Minuterie désactivée')) }
-    else if (v === -1) { sleep.until = -1; A.toast(tr('Minuterie : fin du chapitre')) }
-    else {
-      sleep.until = Date.now() + v * 60000
-      sleep.timer = setTimeout(goodNight, v * 60000)
-      A.toast(tr('Minuterie : {n} min', { n: v }))
-    }
-  }
-  function goodNight() {
-    const p = A.player.state()
-    sleep = { step: 0, until: 0, timer: 0, fading: false }
-    if (!p?.playing) return
-    // Fade out over 8 s, pause, then put the volume back for next time.
-    const start = p.volume, steps = 16
-    let n = 0
-    const tick = setInterval(() => {
-      n++
-      A.player.setVolume(start * (1 - n / steps))
-      if (n >= steps) { clearInterval(tick); A.player.pause(); A.player.setVolume(start); A.toast(tr('Bonne nuit : lecture en pause.'), 'info', 5000) }
-    }, 500)
+    const t = A.player.sleep, now = t?.state(); if (!t || !A.player.state()?.itemId) return
+    const at = now.end != null ? 5 : now.until != null ? Math.max(0, SLEEP_STEPS.indexOf(now.minutes)) : 0, v = SLEEP_STEPS[(at + 1) % SLEEP_STEPS.length]
+    if (v === 0) { t.off(); A.toast(tr('Minuterie désactivée')) } else if (v === -1) { t.after(1); A.toast(tr('Minuterie : fin du chapitre')) } else { t.in(v); A.toast(tr('Minuterie : {n} min', { n: v })) }
   }
 
   // ================================================================== shortcuts
@@ -425,8 +375,8 @@
     { id: 'play', keys: 'K', scope: 'player', group: 'Lecteur audio', label: 'Lecture / pause', run: () => A.player.toggle() },
     { id: 'back10', keys: 'ArrowLeft', scope: 'player', group: 'Lecteur audio', label: 'Reculer de 10 s', run: () => seekBy(-10) },
     { id: 'fwd10', keys: 'ArrowRight', scope: 'player', group: 'Lecteur audio', label: 'Avancer de 10 s', run: () => seekBy(10) },
-    { id: 'back30', keys: 'J', scope: 'player', group: 'Lecteur audio', label: 'Reculer de 30 s', run: () => seekBy(-30) },
-    { id: 'fwd30', keys: 'L', scope: 'player', group: 'Lecteur audio', label: 'Avancer de 30 s', run: () => seekBy(30) },
+    { id: 'back30', keys: 'J', scope: 'player', group: 'Lecteur audio', label: 'Reculer', run: () => A.player.skip(-1) },
+    { id: 'fwd30', keys: 'L', scope: 'player', group: 'Lecteur audio', label: 'Avancer', run: () => A.player.skip(1) },
     { id: 'faster', keys: '+', scope: 'player', group: 'Lecteur audio', label: 'Plus vite', run: () => speed(0.1) },
     { id: 'slower', keys: '-', scope: 'player', group: 'Lecteur audio', label: 'Moins vite', run: () => speed(-0.1) },
     { id: 'normal', keys: '=', scope: 'player', group: 'Lecteur audio', label: 'Vitesse normale', run: () => speed(0) },
@@ -597,9 +547,6 @@
       out.push({ label: '', title: hidden ? tr('Ne plus masquer') : tr('Masquer'), icon: icon(hidden ? 'eye' : 'eye-off'), active: hidden, run: () => {
         setHidden(d, !hidden); A.toast(hidden ? tr('Série réaffichée.') : tr('Série masquée.'))
       } })
-    } else {
-      const p = A.player.state()
-      if (p?.itemId === d.card.id) out.push({ label: '', title: tr('Signet à ce moment'), icon: icon('bookmark-plus'), run: () => void addBookmark() })
     }
     return out
   }
@@ -664,36 +611,11 @@
     return () => { alive = false }
   }
 
-  function bookmarksSection(el, d) {
-    const list = bookmarks.filter(b => (d.type === 'series' ? b.seriesId === d.id : b.itemId === d.card.id))
-    if (!list.length) return
-    el.innerHTML = `<section class="ae-section"><h2 class="ae-h2">${esc(tr(d.type === 'series' ? 'Signets de cette série' : 'Signets'))} <span class="ae-dim">${list.length}</span></h2>
-      <div class="surface ae-list">${list.map(b => bookmarkRow(b, d.type === 'series')).join('')}</div></section>`
-    wireBookmarkRows(el, list)
-  }
-  function bookmarkRow(b, showTitle) {
-    const where = b.type === 'audio' ? clock(b.time ?? 0) : b.type === 'page' ? tr('Page {n}', { n: (b.page ?? 0) + 1 }) : `${Math.round((b.percent ?? 0) * 100)} %`
-    return `<div class="ae-bm" data-id="${b.id}">
-      <button class="ae-bm-open" title="${esc(tr('Ouvrir'))}">${icon(b.type === 'audio' ? 'play' : 'book-open')}</button>
-      <div class="ae-bm-text"><div class="ae-bm-label">${esc(b.label || where)}</div>
-        <div class="ae-dim">${esc([showTitle ? b.title : null, where, new Date(time(b.createdAt)).toLocaleDateString(locale())].filter(Boolean).join(' · '))}</div></div>
-      <button class="ae-icon-btn ae-bm-rename" title="${esc(tr('Renommer'))}">${icon('pencil')}</button>
-      <button class="ae-icon-btn ae-bm-del" title="${esc(tr('Supprimer'))}">${icon('trash')}</button></div>`
-  }
-  function wireBookmarkRows(root, list, after) {
-    root.querySelectorAll('.ae-bm').forEach(row => {
-      const b = list.find(x => x.id === row.dataset.id)
-      row.querySelector('.ae-bm-open').addEventListener('click', () => { closePanel(); openBookmark(b) })
-      row.querySelector('.ae-bm-rename').addEventListener('click', async () => { await renameBookmark(b); after?.() })
-      row.querySelector('.ae-bm-del').addEventListener('click', async () => { await deleteBookmark(b); after?.() })
-    })
-  }
-
   // ================================================================== the Enhanced panel (? or the user menu)
 
   let panel = null
   const TABS = [['shortcuts', 'Raccourcis', 'keyboard'], ['posters', 'Affiches', 'tag'], ['pages', 'Pages', 'file'], ['listening', 'Écoute', 'headphones'],
-    ['hidden', 'Masqués', 'eye-off'], ['bookmarks', 'Signets', 'bookmark'], ['about', 'À propos', 'info']]
+    ['hidden', 'Masqués', 'eye-off'], ['about', 'À propos', 'info']]
   let tab = 'shortcuts'
   function closePanel() { panel?.remove(); panel = null; document.removeEventListener('keydown', panelKeys, true) }
   function panelKeys(e) { if (e.key === 'Escape' && !capturing) { e.preventDefault(); e.stopPropagation(); closePanel() } }
@@ -718,7 +640,7 @@
     panel.querySelector('.ae-close').addEventListener('click', closePanel)
     panel.querySelectorAll('.ae-tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; drawPanel() }))
     const body = panel.querySelector('.ae-body')
-    ;({ shortcuts: tabShortcuts, posters: tabPosters, pages: tabPages, listening: tabListening, hidden: tabHidden, bookmarks: tabBookmarks, about: tabAbout })[tab](body)
+    ;({ shortcuts: tabShortcuts, posters: tabPosters, pages: tabPages, listening: tabListening, hidden: tabHidden, about: tabAbout })[tab](body)
   }
 
   const toggle = (key, label, help) => `<label class="ae-toggle"><input type="checkbox" data-key="${key}" ${get(key) ? 'checked' : ''}><span>${esc(tr(label))}${help ? `<small>${esc(help)}</small>` : ''}</span></label>`
@@ -758,7 +680,7 @@
     }))
   }
 
-  const LOOKS = [['glass', 'Vitrail'], ['crystal', 'Cristal fumé'], ['enamel', 'Émail']]
+  const LOOKS = [['glass', 'Vitrail'], ['crystal', 'Cristal fumé'], ['enamel', 'Émail'], ['quiet', 'Discret']]
   const POS = [['tl', 'Haut gauche'], ['tr', 'Haut droite'], ['bl', 'Bas gauche'], ['br', 'Bas droite']]
   function tabPosters(body) {
     const rows = [['new', 'tags.new', 'Nouveau'], ['read', 'tags.read', 'Lu'], ['format', 'tags.format', 'Format (EPUB, CBZ, M4B…)'], ['count', 'tags.count', 'Tomes non lus'],
@@ -771,6 +693,7 @@
       <div class="ae-looks" role="radiogroup" aria-label="${esc(tr('Verre des pastilles'))}">${LOOKS.map(([id, label]) => `<button class="ae-look ${get('tags.look') === id ? 'on' : ''}" role="radio" aria-checked="${get('tags.look') === id}" data-look="${id}"><span class="ae-look-pic" data-badges="${id}">${sample}</span>${esc(tr(label))}</button>`).join('')}</div>
       <div class="ae-inline"><span>${esc(tr('Taille des pastilles'))}</span><input type="range" class="slider ae-size" dir="ltr" min="80" max="160" step="5" value="${Number(get('tags.size')) || 100}" aria-label="${esc(tr('Taille des pastilles'))}"><b class="ae-size-n">${Number(get('tags.size')) || 100} %</b></div>
       ${toggle('tags.glint', 'Reflet quand on pointe une affiche')}
+      <div class="ae-inline"><span>${esc(tr('Le format'))}</span>${select('tags.formatLook', [['text', 'En lettres'], ['line', 'Un trait de couleur']])}</div>
       <h3 class="ae-h3">${esc(tr('Pastilles sur les affiches'))}</h3>
       <div class="ae-grid">${rows.map(([p, key, label]) => `<div class="ae-tag-row">${toggle(key, label)}${select(`pos.${p}`, POS)}</div>`).join('')}</div>
       <div class="ae-inline"><span>${esc(tr('Genres affichés'))}</span>${number('tags.genreMax', 1, 5)}<span>${esc(tr('« Nouveau » pendant (jours)'))}</span>${number('tags.newDays', 1, 365)}</div>
@@ -801,8 +724,32 @@
       ${toggle('details.links', 'Liens de recherche')}
       ${toggle('details.elsewhere', 'Où le trouver')}
       <div class="ae-inline"><span>${esc(tr('Région'))}</span>${select('details.region', [['CA', 'Canada'], ['FR', 'France'], ['BE', 'Belgique'], ['CH', 'Suisse'], ['US', 'États-Unis'], ['UK', 'Royaume-Uni']])}</div>
-      ${toggle('reviews.enabled', 'Avis des utilisateurs')}`
+      ${toggle('reviews.enabled', 'Avis des utilisateurs')}
+      <h3 class="ae-h3">${esc(tr('Dans les livres'))}</h3>
+      ${toggle('words.enabled', 'Dictionnaire quand on choisit un mot')}
+      ${toggle('translate.enabled', 'Traduire un passage')}
+      ${A.me()?.isAdmin ? `<div class="ae-dicts"></div>` : ''}`
     wire(body)
+    const dicts = body.querySelector('.ae-dicts')
+    if (dicts) void drawDictionaries(dicts)
+  }
+
+  /** Dictionaries that an administrator brings: StarDict in a zip, or a list with tabulations. Everybody uses them. */
+  async function drawDictionaries(box) {
+    let all = []
+    try { all = await A.api.get('api/plugins/enhanced/dictionaries') } catch { return }
+    box.innerHTML = `<h3 class="ae-h3">${esc(tr('Dictionnaires de ce serveur'))} <span class="ae-dim">${all.length}</span></h3>
+      <p class="ae-dim ae-p">${esc(tr('Un dictionnaire StarDict dans un zip, ou un fichier texte : un mot, une tabulation, son sens. Ils passent avant le Wiktionnaire et marchent sans réseau.'))}</p>
+      ${all.length ? `<div class="ae-list">${all.map(d => `<div class="ae-bm"><span class="ae-bm-text">${esc(d.name)} <span class="ae-dim">${Number(d.words).toLocaleString(locale())}</span></span><button class="ae-icon-btn" data-drop="${esc(d.id)}" title="${esc(tr('Supprimer'))}">${icon('trash')}</button></div>`).join('')}</div>` : ''}
+      <input type="file" accept=".zip,.tsv,.txt" hidden><button class="btn btn-ghost ae-small ae-add">${icon('book-a')}${esc(tr('Ajouter un dictionnaire'))}</button> <span class="ae-dim ae-said" role="status"></span>`
+    const file = box.querySelector('input[type=file]'), said = box.querySelector('.ae-said')
+    box.querySelector('.ae-add').addEventListener('click', () => file.click())
+    file.addEventListener('change', async () => {
+      if (!file.files[0]) return
+      const form = new FormData(); form.append('file', file.files[0]); said.textContent = tr('Un instant…')
+      try { await A.api.post('api/plugins/enhanced/dictionaries', form); void drawDictionaries(box) } catch (e) { said.textContent = tr(e?.message ?? 'Le serveur ne répond pas.') }
+    })
+    box.querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', async () => { await A.api.del(`api/plugins/enhanced/dictionaries/${encodeURIComponent(b.dataset.drop)}`); void drawDictionaries(box) }))
   }
 
   function tabListening(body) {
@@ -811,7 +758,7 @@
       ${toggle('playback.autoPause', 'Pause quand l\'onglet est caché')}
       ${toggle('playback.autoResume', 'Reprendre au retour sur l\'onglet')}
       <div class="ae-inline"><span>${esc(tr('Passer le début des épisodes de podcast (secondes)'))}</span>${number('playback.podcastSkip', 0, 600)}</div>
-      <p class="ae-dim ae-p">${esc(tr('Minuterie de sommeil'))} : T (15, 30, 45, 60 min, ${esc(tr('Minuterie : fin du chapitre').split(': ').pop())}).</p>`
+      <p class="ae-dim ae-p">${esc(tr('La minuterie, la vitesse et les signets sont dans la barre du lecteur.'))}</p>`
     wire(body)
   }
 
@@ -836,19 +783,6 @@
       A.prefs.set('continueHidden', JSON.stringify(contHidden().filter(x => x.id !== Number(b.dataset.uncont)))); A.refresh(); drawPanel()
     }))
     body.querySelectorAll('[data-nav]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); closePanel(); A.navigate(a.dataset.nav) }))
-  }
-
-  function tabBookmarks(body) {
-    if (!bookmarks.length) { body.innerHTML = `<p class="ae-dim ae-p">${esc(tr('Aucun signet. Touche B pendant l\'écoute ou la lecture.'))}</p>`; return }
-    const groups = new Map()
-    for (const b of [...bookmarks].sort((a, c) => (a.seriesName ?? '').localeCompare(c.seriesName ?? '') || (a.time ?? a.page ?? 0) - (c.time ?? c.page ?? 0))) {
-      const k = b.seriesName ?? '—'
-      if (!groups.has(k)) groups.set(k, [])
-      groups.get(k).push(b)
-    }
-    body.innerHTML = [...groups.entries()].map(([name, list]) => `<h3 class="ae-h3">${esc(name)} <span class="ae-dim">${list.length}</span></h3>
-      <div class="ae-list">${list.map(b => bookmarkRow(b, true)).join('')}</div>`).join('')
-    wireBookmarkRows(body, bookmarks, () => drawPanel())
   }
 
   function tabAbout(body) {
@@ -889,10 +823,6 @@
     // A jump made with the slider or a chapter counts as "where you were" for Z.
     if (lastPos != null && Math.abs(p.position - lastPos) > 20 && lastJumpFrom !== lastPos) lastJumpFrom = lastPos
     lastPos = p.position
-    if (sleep.until === -1 && p.playing && p.chapters.length) {
-      const ch = p.chapters.find(c => c.start <= p.position + 0.5 && p.position < c.end)
-      if (ch && ch.end - p.position < 1.2) { sleep.until = 0; sleep.step = 0; A.player.pause(); A.toast(tr('Bonne nuit : lecture en pause.'), 'info', 5000) }
-    }
   })
 
   // ================================================================== apply everything
@@ -920,14 +850,13 @@
   A.details.registerInfo('info', info)
   A.details.registerLinks('links', links)
   A.details.registerActions('actions', actions)
-  A.details.registerSection('bookmarks', bookmarksSection)
   A.details.registerSection('reviews', reviewsSection)
-  A.player.registerMarkers('bookmarks', itemId => bookmarks.filter(b => b.itemId === itemId && b.type === 'audio').map(b => ({ time: b.time ?? 0, label: b.label ?? '' })))
   A.menu.register('panel', { label: 'Athenaeum Enhanced', icon: icon('sparkles'), run: () => openPanel() })
   window.addEventListener('ath:prefs', () => { mine = json('settings', {}); apply() })
 
   apply()
   void A.api.get('api/plugins/enhanced/config').then(c => { admin = c || {}; apply() }).catch(() => {})
-  void loadBookmarks()
+  void handOver()
+  theWords({ A, tr, esc, icon, locale, get })
   void loadAside()
 })()

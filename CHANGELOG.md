@@ -1,5 +1,15 @@
 # Changes
 
+## 4.1.0
+
+One sentence that says what this version is about.
+
+**New**
+- 
+
+**Fixed**
+- 
+
 ## 3.0.4
 
 - **A light note instead of the book that unfolded.** Stay on a cover for a second, and what it is about appears next to it, with a button to read. The cover does not move, keeps its badges and can be

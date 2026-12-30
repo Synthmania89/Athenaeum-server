@@ -140,8 +140,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     let sentence: string | null = null
     const block = range && (range.startContainer.nodeType === 1 ? range.startContainer as Element : range.startContainer.parentElement)?.closest('p, li, blockquote, dd, h1, h2, h3, h4, td, div')
     if (block) { const all = (block.textContent ?? '').replace(/\s+/g, ' ').trim(); sentence = sentences(all, lang ?? undefined).map(s => all.slice(s.from, s.to)).find(s => s.includes(text)) ?? null }
-    return { itemId: id, seriesId: item.card.seriesId, text, sentence, language: x.document.documentElement.lang || lang, chapter: inside.current || null, close: drop }
-  }, [id, item.card.seriesId, lang, drop])
+    return { itemId: id, seriesId: item.card.seriesId, book: itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone }), text, sentence, language: x.document.documentElement.lang || lang, chapter: inside.current || null, close: drop }
+  }, [id, item, lang, drop])
 
   // Open the book: once, and again when pages become one long text.
   useEffect(() => {

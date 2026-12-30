@@ -1,7 +1,7 @@
 {
   "name": "athenaeum-web",
   "private": true,
-  "version": "3.0.4",
+  "version": "4.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

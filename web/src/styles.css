@@ -397,9 +397,10 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 
 /* ---------------------------------------------------------------- plugin badges and card actions (window.Athenaeum) */
 /* Badges are small panes of coloured glass: the cover shows through, light catches the top edge. The colour is --tint; a plugin
-   may choose another kind of glass for the whole page with <html data-badges="crystal|enamel"> and their size with --badge-scale. */
+   may choose another kind of glass for the whole page with <html data-badges="crystal|enamel|quiet"> and their size with --badge-scale. */
 :root, [data-badges=glass] { --b-top: 80%; --b-low: 50%; --b-base: rgba(12, 12, 20, .26); --b-ink: 0%; --b-rim: 0%; --b-sheen: .3; --b-blur: blur(9px) saturate(1.7); }
 [data-badges=crystal] { --b-top: 20%; --b-low: 6%; --b-base: rgba(10, 11, 20, .5); --b-ink: 45%; --b-rim: 75%; --b-sheen: .16; --b-blur: blur(12px) saturate(1.5); }
+[data-badges=quiet] { --b-top: 10%; --b-low: 4%; --b-base: rgba(10, 11, 18, .58); --b-ink: 70%; --b-rim: 100%; --b-sheen: 0; --b-blur: none; }
 [data-badges=enamel] { --b-top: 100%; --b-low: 100%; --b-base: transparent; --b-ink: 0%; --b-rim: 0%; --b-sheen: .26; --b-blur: none; }
 .ath-badges { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: .3rem; pointer-events: none; max-width: calc(100% - 14px); font-size: calc(.71rem * var(--badge-scale, 1)); }
 .ath-badges-tl { inset-inline-start: 8px; top: 8px; align-items: flex-start; }

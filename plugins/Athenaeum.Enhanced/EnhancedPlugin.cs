@@ -34,10 +34,11 @@ public class EnhancedPlugin : IPlugin
         new("themes.dark", "Thèmes sombres (12)", SettingType.Bool, "true"),
         new("themes.vivid", "Thèmes vifs (15)", SettingType.Bool, "true"),
         new("themes.mixed", "Thèmes de plusieurs couleurs (28)", SettingType.Bool, "true"),
-        new("tags.look", "Verre des pastilles", SettingType.Select, "glass", null, ["glass", "crystal", "enamel"]),
+        new("tags.look", "Verre des pastilles", SettingType.Select, "glass", null, ["glass", "crystal", "enamel", "quiet"]),
         new("tags.size", "Taille des pastilles (%)", SettingType.Number, "100"),
         new("tags.glint", "Reflet quand on pointe une affiche", SettingType.Bool, "true"),
         new("tags.format", "Pastille de format (EPUB, CBZ, M4B…)", SettingType.Bool, "true"),
+        new("tags.formatLook", "Le format : en lettres, ou en un trait de couleur", SettingType.Select, "text", null, ["text", "line"]),
         new("tags.genre", "Icônes de genres", SettingType.Bool, "true"),
         new("tags.language", "Pastille de langue", SettingType.Bool, "true"),
         new("tags.rating", "Note", SettingType.Bool, "true"),
@@ -60,6 +61,12 @@ public class EnhancedPlugin : IPlugin
         new("links.custom", "Liens personnalisés", SettingType.TextArea, "",
             "Un par ligne : Nom|https://exemple/recherche?q={title}. Variables : {title} {author} {isbn} {asin} {year} {series}."),
         new("links.customAdminOnly", "Liens personnalisés visibles des administrateurs seulement", SettingType.Bool, "true"),
+        new("words.enabled", "Dictionnaire quand on choisit un mot dans un livre", SettingType.Bool, "true"),
+        new("words.online", "Chercher aussi dans le Wiktionnaire (libre, en ligne)", SettingType.Bool, "true", "Le serveur pose la question : le dictionnaire ne sait pas qui lit."),
+        new("translate.enabled", "Traduire un passage", SettingType.Bool, "true"),
+        new("translate.engine", "Traducteur", SettingType.Select, "mymemory", "MyMemory est gratuit et sans compte, avec une limite par jour. LibreTranslate peut tourner chez vous. DeepL demande une clé.", ["mymemory", "libre", "deepl", "off"]),
+        new("translate.url", "Adresse de LibreTranslate", SettingType.Text, "", "Par exemple http://192.0.2.10:5000"),
+        new("translate.key", "Clé de DeepL ou de LibreTranslate", SettingType.Password, ""),
         new("shortcuts.enabled", "Raccourcis clavier activés par défaut", SettingType.Bool, "true"),
         new("playback.autoPause", "Pause quand l'onglet est caché (par défaut)", SettingType.Bool, "false"),
     ];
@@ -70,7 +77,7 @@ public class EnhancedPlugin : IPlugin
         new("js", $"api/plugins/enhanced/enhanced.js?v={Asset.Version}"),
     ];
 
-    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddSingleton<IThemeSource, EnhancedThemes>().AddSingleton<ILogoSource, EnhancedLogos>().AddSingleton<ILogoSource, EnhancedMascots>();
+    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddSingleton<Words>().AddSingleton<IThemeSource, EnhancedThemes>().AddSingleton<ILogoSource, EnhancedLogos>().AddSingleton<ILogoSource, EnhancedMascots>();
 
     public void MapEndpoints(IEndpointRouteBuilder routes)
     {
@@ -86,7 +93,7 @@ public class EnhancedPlugin : IPlugin
         api.MapGet("/config", (IPluginSettings settings) =>
         {
             var saved = settings.All(PluginId);
-            return Results.Ok(Settings.ToDictionary(s => s.Key, s => saved.TryGetValue(s.Key, out var v) ? v : s.Default ?? ""));
+            return Results.Ok(Settings.Where(s => s.Type != SettingType.Password && s.Key != "translate.url").ToDictionary(s => s.Key, s => saved.TryGetValue(s.Key, out var v) ? v : s.Default ?? ""));
         });
 
         // ------------------------------------------------------------ who is here: each page says so, and is told who else is
@@ -104,7 +111,38 @@ public class EnhancedPlugin : IPlugin
         api.MapPost("/bell/seen", async (HttpContext ctx, Follows follows) => { await follows.SeenAsync(Uid(ctx)); return Results.NoContent(); });
         api.MapPut("/follow/{series:int}", async (int series, FollowInput input, HttpContext ctx, Follows follows, CancellationToken ct) => await follows.SetAsync(Uid(ctx), series, input.On, ct) ? Results.NoContent() : Results.NotFound());
 
-        // ------------------------------------------------------------ bookmarks (one file per user)
+        // ------------------------------------------------------------ words: what they mean, in another language, and those a person keeps
+        api.MapGet("/define", async (string word, HttpContext ctx, Words words, CancellationToken ct, string ui = "en", string? name = null) =>
+        {
+            if (word.Length > 80) return Results.Ok(Array.Empty<Entry>());
+            var all = words.InOwn(word);
+            try { if (await words.DefineAsync(word, ui, name, ct) is { } e) all.Add(e); } catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested) { /* the dictionary is away */ }
+            return Results.Ok(all);
+        });
+        api.MapPost("/translate", async (TranslateInput input, HttpContext ctx, Words words, IPluginSettings settings, CancellationToken ct) =>
+        {
+            if (settings.Get(PluginId, "translate.enabled") == "false") return Results.NotFound();
+            var (text, error) = await words.TranslateAsync(input, ct);
+            return text == null ? Results.BadRequest(new { error }) : Results.Ok(new { text, engine = words.Engine switch { "deepl" => "DeepL", "libre" => "LibreTranslate", _ => "MyMemory" } });
+        });
+        api.MapGet("/words", async (HttpContext ctx, EnhancedStore store) => Results.Ok((await store.Words(Uid(ctx))).OrderByDescending(w => w.At)));
+        api.MapGet("/words/export", async (HttpContext ctx, EnhancedStore store) => Results.File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(string.Concat((await store.Words(Uid(ctx))).OrderBy(w => w.Word).Select(w => string.Join('\t', new[] { w.Word, w.Meaning, w.Sentence, w.Book }.Select(x => (x ?? "").Replace('\t', ' ').ReplaceLineEndings(" "))) + "\r\n")))).ToArray(), "text/tab-separated-values; charset=utf-8", "words.tsv"));
+        api.MapPost("/words", async (WordInput input, HttpContext ctx, EnhancedStore store) => string.IsNullOrWhiteSpace(input.Word) || input.Word.Length > 80 ? Results.BadRequest(new { error = "Quel mot ?" }) : await store.KeepWord(Uid(ctx), input) is { } w ? Results.Ok(w) : Results.BadRequest(new { error = "Il y a trop de mots." }));
+        api.MapPut("/words/{id}", async (string id, KnownInput input, HttpContext ctx, EnhancedStore store) => await store.KnowWord(Uid(ctx), id, input.Known) is { } w ? Results.Ok(w) : Results.NotFound());
+        api.MapDelete("/words/{id}", async (string id, HttpContext ctx, EnhancedStore store) => await store.DropWord(Uid(ctx), id) ? Results.NoContent() : Results.NotFound());
+        // Dictionaries of one's own: an administrator brings them, everybody uses them.
+        api.MapGet("/dictionaries", (HttpContext ctx, Words words) => ctx.User.IsInRole("admin") ? Results.Ok(words.Dictionaries()) : Results.Forbid());
+        api.MapPost("/dictionaries", async (HttpContext ctx, Words words, CancellationToken ct) =>
+        {
+            if (!ctx.User.IsInRole("admin")) return Results.Forbid();
+            if (ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = 600L << 20;
+            var form = await ctx.Request.ReadFormAsync(new Microsoft.AspNetCore.Http.Features.FormOptions { MultipartBodyLengthLimit = 600L << 20 }, ct); var file = form.Files.FirstOrDefault(); if (file == null) return Results.BadRequest(new { error = "Aucun fichier." });
+            await using var data = file.OpenReadStream();
+            return await words.AddAsync(file.FileName, data, ct) is { } error ? Results.BadRequest(new { error }) : Results.Ok(words.Dictionaries());
+        });
+        api.MapDelete("/dictionaries/{id}", (string id, HttpContext ctx, Words words) => !ctx.User.IsInRole("admin") ? Results.Forbid() : words.Remove(id) ? Results.NoContent() : Results.NotFound());
+
+        // ------------------------------------------------------------ bookmarks from before server 4.1, which keeps them now: read once, then erased
         api.MapGet("/bookmarks", async (HttpContext ctx, EnhancedStore store) => Results.Ok(await store.Bookmarks(Uid(ctx))));
         api.MapPost("/bookmarks", async (BookmarkInput input, HttpContext ctx, EnhancedStore store) =>
         {
@@ -197,6 +235,28 @@ public class EnhancedStore(IPluginStorage storage)
         try { return await work(); } finally { _lock.Release(); }
     }
 
+    // ------------------------------------------------------------ words
+
+    private static string WordFile(int uid) => $"words-{uid}.json";
+    public Task<List<KeptWord>> Words(int uid) => Locked(() => Read<List<KeptWord>>(WordFile(uid)));
+    private static string? Cut(string? s, int most) => s?.Trim() is { Length: > 0 } t ? t.Length > most ? t[..most] : t : null;
+    public Task<KeptWord?> KeepWord(int uid, WordInput x) => Locked(async () =>
+    {
+        var all = await Read<List<KeptWord>>(WordFile(uid)); var word = x.Word.Trim();
+        if (all.FirstOrDefault(w => w.Word.Equals(word, StringComparison.OrdinalIgnoreCase)) is { } had) return had;
+        if (all.Count >= 5000) return null;
+        var made = new KeptWord(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(5)), word, Cut(x.Language, 10), Cut(x.Sentence, 600), Cut(x.Meaning, 1000), x.ItemId, Cut(x.Book, 200), DateTime.UtcNow);
+        all.Add(made); await Write(WordFile(uid), all); return made;
+    });
+    private static readonly int[] Again = [0, 1, 3, 7, 21, 60];
+    public Task<KeptWord?> KnowWord(int uid, string id, bool known) => Locked(async () =>
+    {
+        var all = await Read<List<KeptWord>>(WordFile(uid)); var i = all.FindIndex(w => w.Id == id); if (i < 0) return null;
+        var box = known ? Math.Min(5, all[i].Box + 1) : 0;
+        all[i] = all[i] with { Box = box, Due = DateTime.UtcNow.AddDays(Again[box]) }; await Write(WordFile(uid), all); return (KeptWord?)all[i];
+    });
+    public Task<bool> DropWord(int uid, string id) => Locked(async () => { var all = await Read<List<KeptWord>>(WordFile(uid)); if (all.RemoveAll(w => w.Id == id) == 0) return false; await Write(WordFile(uid), all); return true; });
+
     private static string BookmarkFile(int uid) => $"bookmarks-{uid}.json";
 
     public Task<List<Bookmark>> Bookmarks(int uid) => Locked(() => Read<List<Bookmark>>(BookmarkFile(uid)));
@@ -273,7 +333,7 @@ public class EnhancedStore(IPluginStorage storage)
 /// <summary>The embedded browser files: icons.js, lang.js and enhanced.js as one script, enhanced.css.</summary>
 internal static class Asset
 {
-    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("pop.js") + "\n" + Text("here.js") + "\n" + Text("bell.js") + "\n" + Text("enhanced.js") + "\n})()\n");
+    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("pop.js") + "\n" + Text("here.js") + "\n" + Text("bell.js") + "\n" + Text("words.js") + "\n" + Text("enhanced.js") + "\n})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Text("enhanced.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..10];
 
