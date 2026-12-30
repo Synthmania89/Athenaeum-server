@@ -28,10 +28,13 @@ Who is here, a bell for what is new, 95 more themes, badges, shortcuts, bookmark
 
 <img src="../../docs/images/themes-picker.webp" alt="The themes in the profile: the soft ones, each with a sun and a moon to choose the light or the dark version">
 
-- **54 simple logos**, in *My profile › Logo*, and for the whole server in *Administration*: an owl of one line, an open book, the letter A, five books, facets and a feather, each in eight mixes of
-  colours or in that of your theme (server 3.0.3).
+- **Logos**, in *My profile › Logo*, and for the whole server in *Administration*, the sign-in page included (server 3.0.4):
+  - **Sixteen mascots**: our owl in stained glass, in the worlds that a library holds. Desert, stars, antiquity, a wreck in space, woods, dwarves, dragons, storms, shadows, webs, vampires, ghosts, machines, jungles,
+    samurai and visitors.
+  - **Twenty-two simple drawings**: the same worlds, and an owl of one line, an open book, the letter A, five books, facets and a feather.
+  - The name is in letters that go with each, in nine mixes of colours or in that of your theme.
 
-<img src="../../docs/images/logos-simple.webp" width="760" alt="The logos in the profile: three in stained glass, and six simple drawings with the name in the same colours, from orange to violet">
+<img src="../../docs/images/logos-simple.webp" alt="The sixteen mascots, and under them the same worlds as simple drawings">
 
 - **Badges on the covers**, each one on or off, in the corner that you want: format, new, read, unread volumes, language,
   status, rating, age, and genres whose name slides out when you point at the card.

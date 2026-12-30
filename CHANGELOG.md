@@ -4,6 +4,9 @@
 
 - **A light note instead of the book that unfolded.** Stay on a cover for a second, and what it is about appears next to it, with a button to read. The cover does not move, keeps its badges and can be
   clicked at any time. The note comes and goes in a moment, and is gone as soon as the page moves. It can still be turned off in your profile.
+- **Enhanced 1.7: mascots for the logo.** Our owl in stained glass, in sixteen worlds of stories: a nomad of the desert, a probe among the stars, a centurion, a wreck in space, a woodland ranger, a king of the
+  dwarves, the friend of a dragon, a storm knight, a shadow, a weaver, a midnight count, a lantern, an inventor, an adventurer, a samurai and a visitor. The same worlds are there as simple drawings, which makes
+  twenty-two of them, and a tenth mix of colours, gold. It needs server 3.0.4.
 
 ## 3.0.3
 

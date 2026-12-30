@@ -6,7 +6,9 @@ import { getTheme, isLight } from './theme'
 // ground of the theme. Nothing in a picture can run.
 
 type Names = Record<string, string> | null | undefined
-export interface Drawing { id: string; name: string; names?: Names; mark: string; word: string; wordWidth: number }
+export interface Drawing { id: string; name: string; names?: Names; mark: string; word: string; wordWidth: number
+  /** The colours that suit it best. */
+  mix?: string | null }
 export interface Mix { id: string; name: string; names?: Names; colours: string[] }
 export interface LogoGroup { name: string; names?: Names; drawings: Drawing[]; mixes: Mix[] }
 
@@ -63,7 +65,9 @@ export function coloursOf(mix: Mix, theme: string): string[] {
 }
 
 const picture = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
-export const markPicture = (d: Drawing, colours: string[]) => picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${d.mark.replace(/\{([1-5])\}/g, (_, n: string) => colours[Number(n) - 1])}</svg>`)
+/** A drawing that is a picture of its own, with its colours and its frame. */
+export const framed = (d: Drawing) => !d.mark.startsWith('<')
+export const markPicture = (d: Drawing, colours: string[]) => (framed(d) ? d.mark : picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${d.mark.replace(/\{([1-5])\}/g, (_, n: string) => colours[Number(n) - 1])}</svg>`))
 /** How wide the name is for its height. */
 export const wordRatio = (d: Drawing) => (d.wordWidth + 4) / 100
 export const wordPicture = (d: Drawing, colours: string[]) => picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -76 ${d.wordWidth + 4} 100"><defs><linearGradient id="a" x2="${d.wordWidth}" gradientUnits="userSpaceOnUse">${colours.map((c, i) => `<stop offset="${i / 4}" stop-color="${c}"/>`).join('')}</linearGradient></defs><path fill="url(#a)" d="${d.word}"/></svg>`)

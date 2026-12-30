@@ -70,7 +70,7 @@ public class EnhancedPlugin : IPlugin
         new("js", $"api/plugins/enhanced/enhanced.js?v={Asset.Version}"),
     ];
 
-    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddSingleton<IThemeSource, EnhancedThemes>().AddSingleton<ILogoSource, EnhancedLogos>();
+    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddSingleton<IThemeSource, EnhancedThemes>().AddSingleton<ILogoSource, EnhancedLogos>().AddSingleton<ILogoSource, EnhancedMascots>();
 
     public void MapEndpoints(IEndpointRouteBuilder routes)
     {
@@ -81,6 +81,8 @@ public class EnhancedPlugin : IPlugin
         var api = routes.MapGroup(Prefix).RequireAuthorization();
 
         // Admin defaults, merged with each user's own choices in the browser.
+        // The mascots, for the sign-in page too.
+        routes.MapGet($"{Prefix}/logos/{{id}}.webp", (string id, HttpContext ctx) => EnhancedMascots.Picture(id) is { } picture ? Asset.Serve(ctx, picture, "image/webp") : Results.NotFound()).AllowAnonymous();
         api.MapGet("/config", (IPluginSettings settings) =>
         {
             var saved = settings.All(PluginId);

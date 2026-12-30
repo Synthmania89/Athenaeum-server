@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { t } from '../i18n'
-import { coloursOf, loadLogos, markPicture, nameOf, useLogoGroups, wordPicture, type LogoGroup } from '../logos'
+import { coloursOf, framed, loadLogos, markPicture, nameOf, useLogoGroups, wordPicture, type Drawing, type LogoGroup } from '../logos'
 import { getTheme, logoPalette } from '../theme'
 import { LOGO_STYLES, logoUrl, type LogoStyle } from './Logo'
 
@@ -29,16 +29,17 @@ function Group({ g, theme, bg, value, onPick }: { g: LogoGroup; theme: string; b
   const [d, m] = value.split('.'), here = g.drawings.some(x => x.id === d) && g.mixes.some(x => x.id === m)
   const mix = g.mixes.find(x => here && x.id === m) ?? g.mixes[1] ?? g.mixes[0], form = here ? d : g.drawings[0]?.id
   if (!mix || !form) return null
-  const colours = coloursOf(mix, theme)
+  // The colours that were chosen for this group; before that, each drawing in those that suit it.
+  const mixOf = (x: Drawing) => (here ? mix : g.mixes.find(y => y.id === x.mix) ?? mix)
   return (
     <>
       <h3 className="mb-2 mt-6 text-sm font-semibold text-dim">{nameOf(g)}</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {g.drawings.map(x => (
-          <button key={x.id} type="button" onClick={() => onPick(`${x.id}.${mix.id}`)} aria-pressed={here && x.id === d} className={choice(here && x.id === d)}>
-            <span className={`${ground} gap-2.5`} style={{ background: bg }}><img src={markPicture(x, colours)} alt="" className="h-[38px] w-[38px] shrink-0" /><img src={wordPicture(x, colours)} alt="" className="h-[21px] min-w-0 object-contain" /></span>{nameOf(x)}
+        {g.drawings.map(x => { const own = mixOf(x), colours = coloursOf(own, theme); return (
+          <button key={x.id} type="button" onClick={() => onPick(`${x.id}.${own.id}`)} aria-pressed={here && x.id === d} className={choice(here && x.id === d)}>
+            <span className={`${ground} gap-2.5`} style={{ background: bg }}><img src={markPicture(x, colours)} alt="" loading="lazy" className={`shrink-0 ${framed(x) ? 'h-12 w-12' : 'h-[38px] w-[38px]'}`} /><img src={wordPicture(x, colours)} alt="" className="h-[21px] min-w-0 object-contain" /></span>{nameOf(x)}
           </button>
-        ))}
+        ) })}
       </div>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('Couleurs')}>
         {g.mixes.map(x => (

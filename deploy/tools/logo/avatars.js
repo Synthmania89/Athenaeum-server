@@ -90,7 +90,7 @@ const LOOKS={
 };
 const owl=(id,p)=>{const[[x,y,h],draw]=LOOKS[id];return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x-h} ${y-h} ${2*h} ${2*h}"><defs>${em('').match(/<defs>([\s\S]*)<\/defs>/)[1]}</defs><g filter="url(#glass)">${draw(PLUMES[p])}</g></svg>`};
 
-module.exports={MUG,baby,grown,star,LOOKS,PLUMES,BACKS,owl,back};
+module.exports={MUG,baby,grown,star,LOOKS,PLUMES,BACKS,owl,back,W,T,look,smile,shut,brow,body,roundHead,crestHead,beak,bigEyes,flower,rim};
 if(require.main===module)(async()=>{
  const out=process.argv[2],sheet=process.argv[3]==='sheet';fs.mkdirSync(out,{recursive:true});
  const b=await chromium.launch();const S=256,p=await b.newPage({viewport:{width:S,height:S}});

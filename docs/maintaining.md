@@ -512,6 +512,9 @@ python export.py out --avatars
 
 The first `node` makes `look/sheet.png`, a page to see them all. The two last lines draw every plumage and put them in place. The new look needs its name in `web/src/owls.ts`, in French, and its translations. Python needs one library: `pip install pillow`.
 
+The mascots for the logo are made the same way, by `mascots.js` in the same folder: each one is a scene and an owl. `node mascots.js out`, then `python export.py out --mascots`. Their names, and the simple
+drawings, are in `plugins/Athenaeum.Enhanced/web/logos.json`. Draw a kind of story, never the character or the emblem of somebody else.
+
 <!-- owl: knight, hue: 96 -->
 ## The apps and the signing key
 

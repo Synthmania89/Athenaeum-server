@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { coloursOf, drawn, isDrawn, markPicture, useLogoGroups, wordPicture, wordRatio } from '../logos'
+import { coloursOf, drawn, framed, isDrawn, markPicture, useLogoGroups, wordPicture, wordRatio } from '../logos'
 import { currentTheme, logoPalette } from '../theme'
 
 // The stained-glass owl. Every image is drawn once per interface theme by deploy/tools/logo (public/logo/<theme>-<style>-<part>.webp).
@@ -34,7 +34,7 @@ export function LogoMark({ size = 44, className = '', style }: { size?: number; 
   useLogoGroups()
   const own = useStyle(), theme = useThemeId(), which = style ?? own, d = isDrawn(which) ? drawn(which) : null
   // A drawing without a round window around it looks as large when it is a little smaller.
-  if (d !== null) return <span className={`grid shrink-0 place-items-center ${className}`} style={{ width: size, height: size }}>{d && <img src={markPicture(d.drawing, coloursOf(d.mix, theme))} data-logo={which} alt="" width={size * .84} height={size * .84} draggable={false} />}</span>
+  if (d !== null) return <span className={`grid shrink-0 place-items-center ${className}`} style={{ width: size, height: size }}>{d && <img src={markPicture(d.drawing, coloursOf(d.mix, theme))} data-logo={which} alt="" width={size * (framed(d.drawing) ? 1 : .84)} height={size * (framed(d.drawing) ? 1 : .84)} draggable={false} />}</span>
   return <img src={logoUrl(logoPalette(theme), glass(which), 'mark')} alt="" width={size} height={size} draggable={false} className={`shrink-0 ${className}`} style={{ width: size, height: size }} />
 }
 

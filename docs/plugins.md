@@ -346,6 +346,9 @@ public class MyLogos : ILogoSource
 public void ConfigureServices(IServiceCollection services) => services.AddSingleton<ILogoSource, MyLogos>();
 ```
 
+`Mark` can also be the address of a square picture that your plugin serves without an account, `api/plugins/my-plugin/logos/moon.webp` (server 3.0.4): it keeps its own colours, and the mix is for the name.
+`Mix` says which mix suits a drawing best.
+
 Choose colours for a dark page: on a light theme they are drawn darker. The account keeps `moon.sunset`, so do not change the ids; when the plugin is gone, the logo of the server comes back.
 Those of Enhanced are in one file: [logos.json](../plugins/Athenaeum.Enhanced/web/logos.json).
 

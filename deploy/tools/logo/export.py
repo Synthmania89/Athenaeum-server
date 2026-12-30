@@ -8,6 +8,10 @@ if '--avatars' in sys.argv:  # after "node avatars.js ./out": the owls people pi
     for f in glob.glob(O + '*.png'):
         if os.path.basename(f) != 'sheet.png': Image.open(f).save(R + 'web/public/avatars/' + os.path.basename(f)[:-4] + '.webp', quality=82, alpha_quality=90, method=6)
     sys.exit()
+if '--mascots' in sys.argv:  # after "node mascots.js ./out": the mascots of Enhanced
+    T = R + 'plugins/Athenaeum.Enhanced/logos'; os.makedirs(T, exist_ok=True)
+    for f in glob.glob(O + 'mascot-*.png'): Image.open(f).save(T + '/' + os.path.basename(f)[7:-4] + '.webp', quality=84, alpha_quality=90, method=6)
+    sys.exit()
 if '--icons' not in sys.argv:
     os.makedirs(R + 'web/public/logo', exist_ok=True)
     for f in [f for f in glob.glob(O + '*-[ab]-*.png') if not f.endswith('-b-small.png')] + glob.glob(O + 'owl-*.png'):

@@ -448,11 +448,14 @@ public interface IThemeSource
 
 /// <summary>
 /// A drawing for the logo, and the name "Athenaeum" in letters that go with it (server 3.0.3).
-/// <c>Mark</c> is what stands inside an SVG of 100 by 100, with <c>{1}</c> to <c>{5}</c> where a colour goes. <c>Word</c> is one path, its line at 0 and its letters about
+/// <c>Mark</c> is what stands inside an SVG of 100 by 100, with <c>{1}</c> to <c>{5}</c> where a colour goes; or, since 3.0.4, the address of a square picture that the
+/// plugin serves without an account (<c>api/plugins/my-plugin/logos/moon.webp</c>), which keeps its own colours. <c>Word</c> is one path, its line at 0 and its letters about
 /// 70 high, and <c>WordWidth</c> its width: it goes through the five colours from left to right.
 /// </summary>
 public record LogoDrawing(string Id, string Name, string Mark, string Word, double WordWidth)
 {
+    /// <summary>The mix that suits it best, for the first time that somebody chooses it (server 3.0.4).</summary>
+    public string? Mix { get; init; }
     /// <summary>The name in other languages: "fr", "en", "es"… Without: <c>Name</c>.</summary>
     public IReadOnlyDictionary<string, string>? Names { get; init; }
 }

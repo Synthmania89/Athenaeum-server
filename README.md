@@ -437,7 +437,7 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
 - With Enhanced, **95 more themes**: soft ones in a light and a dark version, light, dark, vivid, and of several colours.
-- With Enhanced, **54 simple logos** next to those in stained glass: six drawings, each in eight mixes of colours or in that of your theme.
+- With Enhanced, **sixteen mascots for the logo**, from a nomad of the desert to a storm knight, and **twenty-two simple drawings**, each in nine mixes of colours or in that of your theme.
 - With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
 - Covers **as large or as small as you want**, with a slider in your profile. The columns and the room between them follow.
 - **Pick up where you left off**: each card has the rating, the age, the year, who made it and what it is about. The cards of your collections too.
@@ -445,7 +445,7 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 
 <img src="docs/images/continue.webp" alt="The home page: the cards of what was begun, each with who made it, its first words and how far it was read, and under them the cards of the collections">
 
-<img src="docs/images/logos-simple.webp" alt="The logos: three in stained glass, and the six simple drawings of Enhanced with the name in the same colours">
+<img src="docs/images/logos-simple.webp" alt="The mascots of Enhanced, our owl in sixteen worlds of stories, and under them the same worlds as simple drawings">
 
 <img src="docs/images/themes-more.webp" alt="Twenty-four of the themes of Enhanced, from soft pink to neon and to the northern lights">
 

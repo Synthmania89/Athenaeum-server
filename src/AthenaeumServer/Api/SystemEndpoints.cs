@@ -56,7 +56,7 @@ public static partial class SystemEndpoints
             ctx.Response.Headers.CacheControl = "no-cache";
             var all = new List<object>();
             foreach (var source in sources)
-                try { all.Add(new { source.Name, source.Names, drawings = source.Drawings.Where(d => LogoId().IsMatch(d.Id) && d.Mark.Length < 40_000 && LogoPath().IsMatch(d.Word)).ToList(), mixes = source.Mixes.Where(m => LogoId().IsMatch(m.Id) && m.Colours.Count is 0 or 5 && m.Colours.All(c => Hex().IsMatch(c))).ToList() }); }
+                try { all.Add(new { source.Name, source.Names, drawings = source.Drawings.Where(d => LogoId().IsMatch(d.Id) && (d.Mark.StartsWith('<') ? d.Mark.Length < 40_000 : LogoPicture().IsMatch(d.Mark)) && LogoPath().IsMatch(d.Word)).ToList(), mixes = source.Mixes.Where(m => LogoId().IsMatch(m.Id) && m.Colours.Count is 0 or 5 && m.Colours.All(c => Hex().IsMatch(c))).ToList() }); }
                 catch (Exception e) { log.CreateLogger("Plugins").LogWarning(e, "The logos of {Source} cannot be read", source.GetType().FullName); }
             return Results.Ok(all);
         }).AllowAnonymous();
@@ -89,6 +89,7 @@ public static partial class SystemEndpoints
     }
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")] private static partial Regex Hex();
     [GeneratedRegex("^[a-z0-9-]{1,40}$")] private static partial Regex LogoId();
+    [GeneratedRegex(@"^api/plugins/[a-z0-9-]+(/[a-z0-9_-]+)*/[a-z0-9_-]+\.(webp|png|svg)(\?v=[a-z0-9.]+)?$")] private static partial Regex LogoPicture();
     [GeneratedRegex("^[MmLlHhVvCcSsQqTtAaZzEe0-9 ,.+-]{1,60000}$")] private static partial Regex LogoPath();
     [GeneratedRegex("^[a-z0-9-]{1,60}$")] private static partial Regex Slug();
     [GeneratedRegex(@"^(?!.*url)[-#\w\s(),.%/]{1,1200}$", RegexOptions.IgnoreCase)] private static partial Regex Paint();
