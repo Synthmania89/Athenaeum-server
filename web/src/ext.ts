@@ -1,4 +1,5 @@
 import { clean, told, type Filter } from './find'
+import { worker } from './shelf'
 import { useSyncExternalStore } from 'react'
 import { api, type ContinueEntry, type Episode, type ItemCard, type LibraryKind, type Me, type SeriesCard, type ShelfPart } from './api'
 import * as charts from './charts'
@@ -379,5 +380,7 @@ export function installGlobal() {
     on,
     /** Covers, rows, episodes and windows drawn by the interface itself (server 2.8). Each takes an element of its own and gives a function that takes them away. */
     get ui() { return ui },
+    /** The service worker of this site (server 4.1): it shows the notices that a server sends to a browser. Started the first time that it is asked for; refused where the site is not on https. */
+    worker,
   }
 }

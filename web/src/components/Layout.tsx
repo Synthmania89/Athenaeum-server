@@ -10,7 +10,7 @@ import { api, type AuthState, type Library } from '../api'
 import { BackForward } from './BackForward'
 import { useMe } from '../auth'
 import { useHere } from '../here'
-import { useOffline } from '../offline'
+import { byeOffline, useOffline } from '../offline'
 import { KeptPage } from '../pages/Kept'
 import { ExtOutlet } from './ExtUi'
 import { DisplayButton } from './DisplayMenu'
@@ -237,7 +237,7 @@ function UserMenu() {
   const [open, setOpen] = useState(false)
   const quickOn = qc.getQueryData<AuthState>(['auth'])?.quick !== false
   const [quick, setQuick] = useState(false)
-  const logout = async () => { await api.post('api/auth/logout'); qc.clear(); location.reload() }
+  const logout = async () => { await api.post('api/auth/logout'); await byeOffline(); qc.clear(); location.reload() }
   return (
     <div className="relative">
       <button className="ms-1 block rounded-full ring-2 ring-transparent transition hover:ring-accent" onClick={() => setOpen(v => !v)} aria-expanded={open} title={me.name}><Avatar name={me.name} k={me.avatar} size={40} /></button>

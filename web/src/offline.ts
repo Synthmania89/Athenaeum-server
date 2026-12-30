@@ -2,21 +2,27 @@ import { useSyncExternalStore } from 'react'
 import { api, img, itemLabel, pageUrl, trackUrl, fileUrl, type ItemCard, type ItemDetail, type Me } from './api'
 import { logoFiles, savedLogo, type LogoStyle } from './components/Logo'
 import { isPhoto, parseOwl } from './owls'
+import { browserShelf, knowsWifi } from './shelf'
 import { currentTheme } from './theme'
 
 /**
- * Books kept on the device, by the Android app (window.AthenaeumApp.offline). The app stores addresses and gives them back when the server
+ * Books kept on the device, by the Android app (window.AthenaeumApp.offline) or by the browser itself (shelf.ts). It stores addresses and gives them back when the server
  * is out of reach; which addresses make up a book is decided here, so a new server never needs a new app for that.
  */
-interface Native { send(method: string, args: unknown): void; listen(hear: (s: Partial<State> & { one?: Kept }) => void): void }
+export interface Native { send(method: string, args: unknown): unknown; listen(hear: (s: Partial<State> & { one?: Kept }) => void): void }
 export interface Kept { id: string; state: 'waiting' | 'running' | 'done' | 'error'; share: number; bytes: number; error?: string; version?: string; at?: number; info?: { title: string; item: ItemDetail } | null }
 interface State { offline: boolean; wifiOnly: boolean; waiting: 'wifi' | 'network' | null; free: number; shell: string; items: Kept[] }
 
-const native = (window as unknown as { AthenaeumApp?: { offline?: Native } }).AthenaeumApp?.offline
+const app = (window as unknown as { AthenaeumApp?: { offline?: Native } }).AthenaeumApp?.offline
+const native = app ?? browserShelf() as Native | undefined
 export const canKeep = !!native
+/** In a browser the download lives as long as the page; an app goes on by itself, and always knows whether it is on Wi-Fi. */
+export const inBrowser = !!native && !app
+export const hasWifi = !!app || (!!native && knowsWifi())
 
 let state: State = { offline: false, wifiOnly: true, waiting: null, free: 0, shell: '', items: [] }
 const listeners = new Set<() => void>()
+let greeted = ''
 const change = (next: State) => { const was = state.offline; state = next; listeners.forEach(f => f()); if (was !== next.offline) window.dispatchEvent(new Event(next.offline ? 'ath:offline' : 'ath:online')) }
 
 native?.listen(s => {
@@ -75,8 +81,10 @@ async function keepShell(me: Me) {
   })
 }
 
+/** Somebody signs out. */
+export const byeOffline = async () => { greeted = ''; if (inBrowser) await native?.send('bye', {}) }
+
 /** Once the person is known. The shelf is theirs alone. */
-let greeted = ''
 export function startOffline(me: Me) {
   if (!native) return
   if (greeted !== String(me.id)) {

@@ -24,7 +24,7 @@ public static class WebUi
                 var path = ctx.File.Name;
                 ctx.Context.Response.Headers[HeaderNames.CacheControl] =
                     ctx.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable"
-                    : path == "index.html" ? "no-cache" : "public, max-age=86400";
+                    : path is "index.html" or "sw.js" ? "no-cache" : "public, max-age=86400";
             },
         });
     }

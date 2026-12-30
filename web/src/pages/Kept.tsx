@@ -8,7 +8,7 @@ import { Owl } from '../components/Logo'
 import { Modal } from '../components/Modal'
 import { Toggle } from '../admin/ui'
 import { locale, t } from '../i18n'
-import { canKeep, keep, keepCards, keptId, keptOf, retryKept, setWifiOnly, unkeep, useOffline, type Kept } from '../offline'
+import { canKeep, hasWifi, inBrowser, keep, keepCards, keptId, keptOf, retryKept, setWifiOnly, unkeep, useOffline, type Kept } from '../offline'
 import { placeOf } from '../places'
 import { playItem, useNow } from '../player/Player'
 
@@ -30,7 +30,7 @@ export function KeptPage() {
   for (const k of done) { const id = k.info!.item.card.seriesId; by.set(id, [...by.get(id) ?? [], k]) }
   const alone = [...by.values()].filter(l => l.length === 1).flat().sort((a, b) => a.info!.title.localeCompare(b.info!.title))
   const series = [...by.values()].filter(l => l.length > 1).sort((a, b) => a[0].info!.item.seriesName.localeCompare(b[0].info!.item.seriesName))
-  const wifi = canKeep && <div className="mb-4"><Toggle checked={s.wifiOnly} onChange={setWifiOnly} label={t('Télécharger seulement en Wi-Fi')} /></div>
+  const wifi = hasWifi && <div className="mb-4"><Toggle checked={s.wifiOnly} onChange={setWifiOnly} label={t('Télécharger seulement en Wi-Fi')} /></div>
   const open = (item: ItemDetail) => { if (item.card.format === 'audio') void playItem(player, item.card.id); else void navigate({ to: '/read/$id', params: { id: String(item.card.id) } }) }
   return (
     <div className="page max-w-5xl">
@@ -52,6 +52,7 @@ export function KeptPage() {
           <h2 className="sect-title mb-4">{t('En téléchargement')}<small>{coming.length}</small></h2>
           {s.waiting && <p className="mb-3 text-sm text-dim">{s.waiting === 'wifi' ? t('En attente du Wi-Fi.') : t('En attente du réseau.')}</p>}
           {s.waiting === 'wifi' && wifi}
+          {!s.waiting && inBrowser && <p className="mb-3 text-sm text-dim">{t('Gardez cette page ouverte pendant le téléchargement.')}</p>}
           <ul className="surface divide-y divide-[var(--hair)]">{coming.map(k => <Row key={k.id} k={k} />)}</ul>
         </section>
       )}
@@ -103,12 +104,13 @@ function Row({ k, whole, onOpen }: { k: Kept; whole?: boolean; onOpen?: () => vo
   )
 }
 
-/** On the page of a book. Nothing outside the Android app. */
+/** On the page of a book. In a browser it is a small button until it is used; an app is made for that, and says it in words. */
 export function KeepButton({ item }: { item: ItemDetail }) {
   const s = useOffline()
   if (!canKeep) return null
   const k = s.items.find(x => x.id === keptId(item.card.id))
   const busy = k && k.state !== 'done' && k.state !== 'error'
+  if (inBrowser && !k) return <button className="btn btn-ghost btn-icon" title={t('Garder sur l\'appareil')} aria-label={t('Garder sur l\'appareil')} onClick={() => keep(item)}><Smartphone size={18} /></button>
   return (
     <button className="btn btn-ghost" onClick={() => (!k ? keep(item) : k.state === 'error' ? retryKept() : unkeep(k.id))} title={busy ? t('Arrêter le téléchargement') : k?.state === 'done' ? t('Retirer de l\'appareil') : undefined}>
       <Smartphone size={18} className={k?.state === 'done' ? 'text-accent' : ''} />
@@ -129,7 +131,7 @@ export function KeepSeries({ s }: { s: SeriesDetail }) {
   const go = async (list: typeof fresh) => { setBusy(true); try { await keepCards(list) } finally { setBusy(false); setOpen(false) } }
   return (
     <>
-      <button className="btn btn-ghost" onClick={() => setOpen(true)} disabled={fresh.length === 0}><Smartphone size={18} className={fresh.length === 0 ? 'text-accent' : ''} />{fresh.length === 0 ? t('Sur cet appareil') : t('Garder sur l\'appareil')}</button>
+      <button className={`btn btn-ghost ${inBrowser ? 'btn-icon' : ''}`} title={inBrowser ? (fresh.length === 0 ? t('Sur cet appareil') : t('Garder sur l\'appareil')) : undefined} onClick={() => setOpen(true)} disabled={fresh.length === 0}><Smartphone size={18} className={fresh.length === 0 ? 'text-accent' : ''} />{inBrowser ? null : fresh.length === 0 ? t('Sur cet appareil') : t('Garder sur l\'appareil')}</button>
       {open && (
         <Modal title={t('Garder sur l\'appareil')} onClose={() => setOpen(false)}>
           <p className="mb-4 text-sm text-dim">{t('Pour lire ou écouter sans connexion.')}</p>

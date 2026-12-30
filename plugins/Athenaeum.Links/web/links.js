@@ -47,7 +47,7 @@ const canBrowser = () => 'serviceWorker' in navigator && 'PushManager' in window
 /** Asks the browser for the right to tell something, and for the address where it can be told. */
 async function subscribe() {
   if (await Notification.requestPermission() !== 'granted') throw new Error(tr('Ce navigateur n\'a pas donné sa permission.'))
-  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error(tr('Ce navigateur ne sait pas recevoir d\'avis ici.'))), 6000))])
+  const reg = await Promise.race([A.worker ? A.worker() : navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error(tr('Ce navigateur ne sait pas recevoir d\'avis ici.'))), 8000))])
   const raw = atob(known.browserKey.replace(/-/g, '+').replace(/_/g, '/')), key = Uint8Array.from(raw, c => c.charCodeAt(0))
   const old = await reg.pushManager.getSubscription(); if (old) await old.unsubscribe().catch(() => {})
   const s = (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })).toJSON()

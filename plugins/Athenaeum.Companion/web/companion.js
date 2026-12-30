@@ -65,7 +65,7 @@ function companion(el, at, { start, quote } = {}) {
 
   const reading = () => {
     const j = x.job
-    if (j?.running) return h('div.cp-read', h('div.cp-bar', h('i', { style: `width:${j.all ? (j.done / j.all) * 100 : 4}%` })), h('p', j.all ? tr('Je lis : {n} chapitres sur {all}', { n: num(j.done), all: num(j.all) }) : tr('J\'ouvre le livre…')), btn(tr('Arrêter'), 'stop', () => void doing(async () => { await A.api.delete(`${API}/books/${id}/read`); await nap(600); await load() })))
+    if (j?.running) return h('div.cp-read', h('div.cp-bar', h('i', { style: `width:${j.all ? (j.done / j.all) * 100 : 4}%` })), h('p', j.all ? tr('Je lis : {n} chapitres sur {all}', { n: num(j.done), all: num(j.all) }) : tr('J\'ouvre le livre…')), btn(tr('Arrêter'), 'stop', () => void doing(async () => { await A.api.del(`${API}/books/${id}/read`); await nap(600); await load() })))
     return h('div.cp-read', j?.error && h('p.cp-bad', tr(j.error)), h('p', many(x.todo, 'Il me reste {n} chapitre à lire, que vous avez déjà fini. Rien après votre page.', 'Il me reste {n} chapitres à lire, que vous avez déjà finis. Rien après votre page.')), h('div.cp-foot', x.cost > 0 && h('small', tr('Environ {p}', { p: price(x.cost, x.money) })), btn(tr('Lire jusqu\'ici'), 'play', () => void doing(async () => { await A.api.post(`${API}/books/${id}/read?lang=${A.lang()}`); story = null; auto = tab === 'story'; await nap(300); await load() }), 'btn-primary')))
   }
 
@@ -133,7 +133,7 @@ async function setup(el) {
   const month = m => new Date(`${m}-15`).toLocaleDateString(A.locale(), { month: 'short', year: '2-digit' }), chart = h('div')
   root.append(h('header', h('h1.page-title', tr('Compagnon')), h('p.cp-dim', tr('Quelqu\'un qui a lu le livre avec chacun, jusqu\'à sa page. Il apparaît dans le lecteur, dans la barre d\'écoute et sur la page d\'un livre commencé.'))), form,
     s.months.length > 0 && h('section.surface', h('h2', tr('Ce mois-ci')), h('div.cp-facts', !s.home && h('span', h('b', price(s.spent, s.money)), h('small', s.limit ? tr('sur {n}', { n: `${num(s.limit)} ${s.money}` }) : tr('dépensé'))), h('span', h('b', num(s.months.at(-1).calls)), h('small', tr('demandes'))), h('span', h('b', num(s.months.at(-1).in + s.months.at(-1).out)), h('small', tr('jetons')))), s.months.length > 1 && chart),
-    s.books > 0 && h('section.surface.cp-keep', h('span', h('b', many(s.books, '{n} livre lu', '{n} livres lus')), h('small', tr('{w} de notes, gardées pour ne pas relire deux fois.', { w: weight(s.bytes) }))), btn(tr('Tout oublier'), 'trash', async () => { if (await A.ui.confirm({ title: tr('Tout oublier'), text: tr('Ses notes sur les livres sont effacées. Il les relira quand on le lui demandera.'), yes: tr('Tout oublier'), danger: true })) { await doing(() => A.api.delete(`${API}/setup/notes`)); root.remove(); void setup(el) } })))
+    s.books > 0 && h('section.surface.cp-keep', h('span', h('b', many(s.books, '{n} livre lu', '{n} livres lus')), h('small', tr('{w} de notes, gardées pour ne pas relire deux fois.', { w: weight(s.bytes) }))), btn(tr('Tout oublier'), 'trash', async () => { if (await A.ui.confirm({ title: tr('Tout oublier'), text: tr('Ses notes sur les livres sont effacées. Il les relira quand on le lui demandera.'), yes: tr('Tout oublier'), danger: true })) { await doing(() => A.api.del(`${API}/setup/notes`)); root.remove(); void setup(el) } })))
   if (s.months.length > 1) A.charts?.columns?.(chart, { label: tr('Jetons par mois'), data: s.months.map(m => ({ label: month(m.name), value: m.in + m.out })) })
 }
 
