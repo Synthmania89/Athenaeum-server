@@ -1211,3 +1211,38 @@ a.cell:hover, a.cell:focus-visible { outline: 2px solid var(--accent); outline-o
 .aside[data-where=reader] { top: 0; right: 0; bottom: var(--reader-audio, 0px); width: var(--reader-side); border-left: 1px solid var(--hair-strong); } .aside[data-where=player] { z-index: 39; top: calc(var(--bar-h) + var(--bar-gap) * 2 + .4rem); bottom: calc(var(--player-h) + var(--nav-h) + .9rem); inset-inline-end: var(--deck-gap); width: min(34rem, calc(100vw - 1rem)); overflow: hidden; border: 1px solid var(--hair-strong); border-radius: 1.2rem; box-shadow: 0 30px 60px -20px var(--shade); }
 @media (max-width: 899px) { .aside[data-where=reader] { top: auto; left: 0; width: 100%; height: var(--reader-low); border: 0; border-top: 1px solid var(--hair-strong); } } @media (max-width: 639px) { .aside[data-where=player] { z-index: 60; inset: auto 0 0 0; width: 100%; height: 72dvh; border-radius: 1.3rem 1.3rem 0 0; } }
 .ath-tool { display: grid; place-items: center; } .ath-tool svg { width: 100%; height: 100%; }
+
+/* ---------------------------------------------------------------- behind the sign-in page */
+.scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* What is written stays easy to read: the middle is calmer. */
+.scene > span { position: absolute; inset: 0; background: radial-gradient(ellipse 62% 70% at 50% 50%, color-mix(in srgb, var(--bg) 82%, transparent) 25%, color-mix(in srgb, var(--bg) 25%, transparent) 100%); }
+.scene[data-scene=aurora] > span, .scene[data-scene=rain] > span { background: radial-gradient(ellipse 40% 55% at 50% 50%, color-mix(in srgb, var(--bg) 55%, transparent), transparent); }
+.scene[data-scene=stars] > span { background: radial-gradient(ellipse 45% 60% at 50% 50%, color-mix(in srgb, var(--bg) 60%, transparent), transparent); }
+.scene-dot, .scene-star { fill: color-mix(in srgb, var(--accent-text) 30%, var(--text)); } .scene-dot { opacity: .5; } .scene-star { animation: twinkle 5.5s ease-in-out infinite; }
+.scene-owl { fill: none; stroke: var(--accent-text); stroke-width: .1; opacity: .38; }
+@keyframes twinkle { 50% { opacity: .25; } }
+.scene-shelves { opacity: .5; } .scene-board { fill: color-mix(in srgb, var(--accent) 22%, var(--bg)); } .scene-book { fill: color-mix(in srgb, var(--accent) 34%, var(--bg)); }
+.scene-book-1 { fill: color-mix(in srgb, var(--accent) 18%, var(--bg)); } .scene-book-2 { fill: color-mix(in srgb, var(--text) 16%, var(--bg)); } .scene-book-3 { fill: color-mix(in srgb, var(--accent-text) 26%, var(--bg)); }
+.scene[data-scene=shelves]::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 108%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 55%); animation: candle 6s ease-in-out infinite; }
+@keyframes candle { 0%, 100% { opacity: .9; } 23% { opacity: .7; } 31% { opacity: .95; } 58% { opacity: .75; } 70% { opacity: 1; } }
+.scene > b { position: absolute; inset: -30% -20% 20%; background: conic-gradient(from 200deg at 50% 120%, transparent 0 8%, color-mix(in srgb, var(--accent) 42%, transparent) 14%, transparent 22%, color-mix(in srgb, var(--accent-text) 34%, transparent) 30%, transparent 40%); filter: blur(38px) saturate(1.3); opacity: 1; animation: aurora 24s ease-in-out infinite alternate; }
+.scene > b:nth-child(2) { animation-duration: 33s; animation-direction: alternate-reverse; opacity: .8; transform: scaleX(-1); } .scene > b:nth-child(3) { animation-duration: 41s; opacity: .4; }
+@keyframes aurora { to { translate: 9% 5%; rotate: 9deg; } }
+.scene-rain { position: absolute; inset: 0; background: linear-gradient(color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%); }
+.scene-rain i { position: absolute; top: 0; width: 2px; filter: brightness(1.4); border-radius: 2px; background: linear-gradient(transparent, color-mix(in srgb, var(--accent-text) 60%, var(--text))); animation: rain linear infinite; }
+@keyframes rain { from { transform: translateY(-20vh); } to { transform: translateY(115vh); } }
+@media (prefers-reduced-motion: reduce) { .scene *, .scene::after { animation: none !important; } .scene-rain i { transform: translateY(calc(var(--n, 1) * 40vh)); } }
+
+/* ---------------------------------------------------------------- the care of the library */
+.care-row { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .42rem .55rem; border-radius: .6rem; font-size: .93rem; }
+.care-row:hover { background: color-mix(in srgb, var(--text) 5%, transparent); } .care-row-on { background: var(--accent-alpha); }
+.care-row i { flex: 1; height: .45rem; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, transparent); } .care-row b { display: block; height: 100%; border-radius: 9px; background: var(--accent); }
+.score { display: grid; place-items: center; flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; background: radial-gradient(closest-side, var(--panel) 79%, transparent 81%), conic-gradient(var(--accent) calc(var(--v) * 1%), color-mix(in srgb, var(--text) 13%, transparent) 0); }
+.pick-bar { position: sticky; bottom: 1rem; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; width: fit-content; max-width: 100%; margin: 1.25rem auto 0; padding: .55rem .6rem .55rem 1.1rem; border-radius: 1.1rem; background: var(--panel-solid, var(--panel)); border: 1px solid var(--hair); box-shadow: 0 18px 44px -16px var(--shade); backdrop-filter: blur(18px); animation: pick-up .2s ease-out; }
+@keyframes pick-up { from { opacity: 0; transform: translateY(.7rem); } } @media (prefers-reduced-motion: reduce) { .pick-bar { animation: none; } }
+@media (max-width: 1023px) { .pick-bar { bottom: 5.2rem; } }
+.dropzone { padding-inline: 1.25rem; text-align: center; border: 2px dashed color-mix(in srgb, var(--text) 20%, transparent); border-radius: 1rem; transition: border-color .15s, background .15s; }
+.dropzone[data-over=true] { border-color: var(--accent); background: var(--accent-alpha); }
+.drop-veil { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(5px); pointer-events: none; }
+.drop-veil p { display: flex; align-items: center; gap: .9rem; padding: 1.6rem 2.2rem; border: 2px dashed var(--accent); border-radius: 1.3rem; font-size: 1.2rem; font-weight: 700; background: var(--panel); }

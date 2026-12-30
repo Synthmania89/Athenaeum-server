@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Check, ChevronDown, Compass, Eye, EyeOff, Feather, Home, Info, PanelLeftClose, PanelLeftOpen, Settings, SlidersHorizontal, Smartphone, X, type LucideIcon } from 'lucide-react'
+import { Anchor, BookPlus, ArrowDown, ArrowUp, Check, ChevronDown, Compass, Eye, EyeOff, Feather, Home, Info, PanelLeftClose, PanelLeftOpen, Settings, SlidersHorizontal, Smartphone, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Library } from '../api'
+import { useMay } from '../auth'
 import { ext, useExt } from '../ext'
 import { num, t } from '../i18n'
 import { canKeep } from '../offline'
@@ -38,7 +39,7 @@ export function inOrder(libs: Listed[] | undefined): Listed[] {
 /** The menu: everything that can be opened, the same one kept beside the page, reduced to its icons, or sliding over it. */
 export function SideMenu({ way, all, admin, path, here, onPin, onClose }: { way: 'open' | 'slim' | 'drawer'; all: Listed[]; admin: boolean; path: string; here: number | null; onPin?: () => void; onClose?: () => void }) {
   useExt()
-  const qc = useQueryClient(), slim = way === 'slim'
+  const qc = useQueryClient(), slim = way === 'slim', may = useMay()
   const [folded, setFolded] = useState(() => read(FOLDED).split(',').filter(Boolean)), [editing, setEditing] = useState(false), [list, setList] = useState(all)
   useEffect(() => { if (!editing) setList(all) }, [all, editing])
   const fold = (id: string) => { const n = folded.includes(id) ? folded.filter(x => x !== id) : [...folded, id]; setFolded(n); savePref(FOLDED, n.join(',')) }
@@ -60,6 +61,8 @@ export function SideMenu({ way, all, admin, path, here, onPin, onClose }: { way:
         {item('/', t('Accueil'), Home)}
         {item('/books', t('Explorer'), Compass)}
         {item('/people', t('Auteurs et narrateurs'), Feather)}
+        {may('add') && <button type="button" onClick={() => { onClose?.(); window.dispatchEvent(new Event('ath:add-books')) }} title={slim ? t('Ajouter des livres') : undefined} aria-label={slim ? t('Ajouter des livres') : undefined}><BookPlus /><span>{t('Ajouter des livres')}</span></button>}
+        {may('shelve') && !admin && item('/admin/quay', t('Le quai'), Anchor)}
         {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
         {all.length > 0 && group('libs', t('Bibliothèques'), editing && !slim ? (
           <div className="side-edit">{list.map((l, i) => { const Icon = kindIcon(l.library.kind, l.library.category, l.library.icon); return (

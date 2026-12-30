@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Ban, CheckCircle2, ChevronDown, ExternalLink, KeyRound, ListRestart, Loader2, Plus, RefreshCw, Save, Trash2, XCircle, Zap } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { api, formatHours, itemLabel, kindLabel, type ArtSource, type ItemCard, type LibraryKind } from '../api'
+import { api, kindLabel, type ArtSource, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Spinner } from '../components/Modal'
 import { LANGUAGES, t } from '../i18n'
@@ -345,37 +345,6 @@ export function RatingsCard({ values, flash }: { values: Record<string, string>;
           {r.waiting > 0 && search && <span className="flex items-center gap-1.5 text-dim"><Loader2 size={13} className="animate-spin" />{r.current ? t('Cherche : {name}', { name: r.current }) : t('{n} à chercher', { n: r.waiting })}</span>}
         </div>
       )}
-    </Card>
-  )
-}
-
-interface Double { title: string; authors: string | null; items: { card: ItemCard; seriesName: string; library: string; kind: LibraryKind; path: string; size: number; narrators: string | null }[] }
-
-/** The same book twice. Nothing is deleted from here: the paths say where to look. */
-export function DoublesCard() {
-  const [open, setOpen] = useState(false)
-  const { data, isLoading } = useQuery({ queryKey: ['admin', 'doubles'], queryFn: () => api.get<Double[]>('api/admin/metadata/doubles'), enabled: open })
-  return (
-    <Card title={t('Livres en double')} actions={!open && <button className="btn btn-ghost h-9" onClick={() => setOpen(true)}>{t('Chercher')}</button>}>
-      <p className="-mt-2 text-sm text-dim">{t('Le même livre, dans la même langue et du même type, présent plusieurs fois. Rien n\'est effacé.')}</p>
-      {open && (isLoading || !data ? <Spinner /> : data.length === 0 ? <p className="mt-4 text-sm">{t('Aucun double.')}</p> : (
-        <ul className="mt-4 divide-y divide-[var(--hair)]">
-          {data.map(d => (
-            <li key={d.items[0].card.id} className="py-3.5">
-              <div className="font-semibold">{d.title}{d.authors && <span className="font-normal text-dim">, {d.authors}</span>}</div>
-              <ul className="mt-1.5 space-y-1.5">
-                {d.items.map(i => (
-                  <li key={i.card.id} className="text-sm">
-                    <Link to="/item/$id" params={{ id: String(i.card.id) }} className="hover:text-accent">{itemLabel(i.card)}</Link>
-                    <span className="text-dim"> ({[i.library, i.card.format === 'audio' ? formatHours(i.card.duration) : i.card.format.toUpperCase(), `${(i.size / 1_048_576).toFixed(1)} ${t('Mo')}`].join(', ')})</span>
-                    <span dir="ltr" className="block text-start font-mono text-xs text-dim [overflow-wrap:anywhere]">{i.path}</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      ))}
     </Card>
   )
 }

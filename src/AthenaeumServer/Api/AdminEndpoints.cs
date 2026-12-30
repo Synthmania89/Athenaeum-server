@@ -194,7 +194,7 @@ public static class AdminEndpoints
             var rules = await db.UserLibraryAccess.AsNoTracking().ToListAsync(ct);
             return Results.Ok(users.Select(u => new
             {
-                u.Id, u.Username, u.Role, u.FirstSeenAt, u.LastSeenAt, local = u.PasswordHash != null, u.Disabled, u.HiddenOnLogin, seesAdult = u.SeesAdult, u.AdultInBanner, avatar = Media.Owls.Of(u.AvatarUrl, u.Username),
+                u.Id, u.Username, u.Role, u.FirstSeenAt, u.LastSeenAt, local = u.PasswordHash != null, u.Disabled, u.HiddenOnLogin, seesAdult = u.SeesAdult, u.AdultInBanner, single = u.Subject != null, u.Rights, u.MaxAge, u.Unrated, u.HiddenGenres, u.Email, avatar = Media.Owls.Of(u.AvatarUrl, u.Username),
                 lockedUntil = accounts.LockedUntil(u), alerts = alerts[u.Id].Count(),
                 access = rules.Where(r => r.UserId == u.Id).ToDictionary(r => r.LibraryId.ToString(), r => r.Allowed),
             }));

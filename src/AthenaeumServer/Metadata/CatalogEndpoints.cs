@@ -177,18 +177,6 @@ public static class CatalogEndpoints
             return Results.Accepted();
         });
 
-        // The same book twice: works with several files of the same kind, in the same language.
-        admin.MapGet("/metadata/doubles", async (AppDb db, CancellationToken ct) =>
-        {
-            var many = await db.Items.AsNoTracking().Where(i => i.WorkId != null).GroupBy(i => i.WorkId).Where(g => g.Count() > 1).Select(g => g.Key!.Value).Take(2000).ToListAsync(ct);
-            var items = await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).Where(i => i.WorkId != null && many.Contains(i.WorkId.Value)).ToListAsync(ct);
-            // Two readings of a book are not a double: a recording has a twin when it is as long, within three per cent.
-            static List<Item> Twins(IEnumerable<Item> group) { var all = group.ToList(); return all.Where(a => a.Format != ItemFormat.Audio || all.Any(b => b.Id != a.Id && a.Duration > 0 && Math.Abs(a.Duration - b.Duration) < a.Duration * .03)).ToList(); }
-            return Results.Ok(items.GroupBy(i => (i.WorkId, Audio: i.Format == ItemFormat.Audio, Language: CatalogService.LanguageName(i.Language) ?? "", i.Number)).Select(Twins).Where(g => g.Count > 1)
-                .Select(g => new { title = g.First().Title ?? g.First().Series!.Name, authors = g.First().Authors, items = g.Select(i => new { card = Map.Card(i, null), seriesName = i.Series!.Name, library = i.Series.Library!.Name, kind = i.Series.Library.Kind, path = i.Path, size = i.Size, i.Narrators }) })
-                .OrderBy(g => g.title).Take(300));
-        });
-
         // ---------------- pictures sent by an administrator, with what they say of their author
         admin.MapPost("/{what}/{id:int}/art/{kind}", async (string what, int id, string kind, HttpRequest request, AppDb db, ImageService images, CancellationToken ct) =>
         {

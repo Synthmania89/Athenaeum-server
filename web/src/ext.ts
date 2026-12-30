@@ -223,6 +223,8 @@ let path = '/'
 
 export const bindMe = (m: Me) => { me = m }
 export const bindNavigate = (f: (path: string) => void) => { navigateFn = f }
+/** To a page of the site, from outside of the pages. */
+export const goTo = (path: string) => navigateFn?.(path)
 export const bindPlayer = (p: PlayerBridge) => { player = p }
 let ui: UiBridge | null = null
 export const bindUi = (u: UiBridge) => { ui = u }

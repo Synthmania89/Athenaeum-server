@@ -4,6 +4,7 @@ import { Folder, HardDrive, KeyRound, Save } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Field } from './fields'
 import { ADMIN_GROUPS } from './links'
+import { useMe } from '../auth'
 import { api, type Category, type LibraryKind, type SourceTerms } from '../api'
 import { Modal, Spinner, Toast } from '../components/Modal'
 import { t } from '../i18n'
@@ -23,7 +24,7 @@ export const KINDS: LibraryKind[] = ['comic', 'manga', 'book', 'audiobook', 'pod
 
 /** A page of the administration: its menu on the side, a title, its buttons. */
 export function Page({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
-  const path = useRouterState({ select: x => x.location.pathname })
+  const path = useRouterState({ select: x => x.location.pathname }), admin = useMe().isAdmin
   const strip = useRef<HTMLElement>(null), hash = useRouterState({ select: x => x.location.hash })
   // A card asked for by its name: in view, and lit for a moment. It may still be on its way.
   useEffect(() => {
@@ -36,10 +37,10 @@ export function Page({ title, subtitle, actions, children }: { title: string; su
   // On a phone the menu is a strip: bring the page on screen into view.
   useEffect(() => { const on = strip.current?.querySelector<HTMLElement>('[aria-current=page]'); if (on && strip.current) strip.current.scrollLeft = on.offsetLeft - 60 }, [path])
   return (
-    <div className="page max-w-[90rem] lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
-      <nav ref={strip} className="side mb-6 lg:sticky lg:top-[6.75rem] lg:mb-0 lg:self-start" aria-label={t('Administration')}>
+    <div className={`page max-w-[90rem] ${admin ? 'lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10' : ''}`}>
+      {admin && <nav ref={strip} className="side mb-6 lg:sticky lg:top-[6.75rem] lg:mb-0 lg:self-start" aria-label={t('Administration')}>
         {ADMIN_GROUPS.map(g => <Fragment key={g.name}><h3 className="side-title">{t(g.name)}</h3>{g.links.map(({ to, name, Icon }) => <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={path === to || (to === '/admin/libraries' && /^\/admin\/(folders|review)\//.test(path)) ? 'page' : undefined}><Icon />{t(name)}</Link>)}</Fragment>)}
-      </nav>
+      </nav>}
       <div className="min-w-0">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0 max-w-3xl"><h1 className="page-title">{title}</h1>{subtitle && <p className="mt-2 text-pretty text-[.97rem] leading-relaxed text-dim">{subtitle}</p>}</div>
@@ -141,7 +142,7 @@ export function PluginCard({ plugin, onSaved }: { plugin: PluginInfo; onSaved: (
   )
 }
 
-export function CoreSettings({ id, title, values, fields, onSaved }: { id?: string; title: string; values: Record<string, string>; fields: Field[]; onSaved: () => void }) {
+export function CoreSettings({ id, title, values, fields, onSaved, children }: { id?: string; title: string; values: Record<string, string>; fields: Field[]; onSaved: () => void; children?: ReactNode }) {
   const qc = useQueryClient()
   const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(([k]) => [k, values[k] ?? ''])))
   const [busy, setBusy] = useState(false)
@@ -149,10 +150,13 @@ export function CoreSettings({ id, title, values, fields, onSaved }: { id?: stri
   return (
     <Card id={id} title={t(title)} actions={<button className="btn btn-primary h-9" disabled={busy} onClick={() => void save()}><Save size={15} />{t('Enregistrer')}</button>}>
       <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
-        {fields.map(([k, label, type, help]) => type === 'bool'
+        {fields.map(([k, label, type, help, options]) => type === 'bool'
           ? <Toggle key={k} checked={v[k] === 'true'} onChange={x => setV(o => ({ ...o, [k]: String(x) }))} label={t(label)} help={help && t(help)} />
-          : <div key={k}><label className="label">{t(label)}</label><input className="input" type={type === 'number' ? 'number' : 'text'} value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))} />{help && <p className="mt-1 text-xs text-dim">{t(help)}</p>}</div>)}
+          : <div key={k}><label className="label" htmlFor={k}>{t(label)}</label>{type === 'select'
+            ? <select id={k} className="input" value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))}>{options!.map(([x, n]) => <option key={x} value={x}>{t(n)}</option>)}</select>
+            : <input id={k} className="input" type={type === 'number' ? 'number' : type === 'password' ? 'password' : 'text'} autoComplete={type === 'password' ? 'new-password' : 'off'} value={v[k]} onChange={e => setV(o => ({ ...o, [k]: e.target.value }))} />}{help && <p className="mt-1 text-xs text-dim">{t(help)}</p>}</div>)}
       </div>
+      {children}
     </Card>
   )
 }

@@ -65,7 +65,7 @@ public static class LocalAccountEndpoints
                 signedIn = result.Succeeded,
                 user = result.Succeeded ? new { id = result.Principal!.UserId(), name = result.Principal.Identity!.Name, isAdmin = result.Principal.IsAdmin() } : null,
                 siteName = settings.Get("site.name"),
-                ui = new { font = settings.Get("ui.font"), theme = settings.Get("ui.theme"), logo = settings.Get("ui.logo"), css = CssVersion(settings.Get("ui.customCss")), titles = Titles.Order(settings.Get(Titles.Setting)) },
+                ui = new { font = settings.Get("ui.font"), theme = settings.Get("ui.theme"), logo = settings.Get("ui.logo"), css = CssVersion(settings.Get("ui.customCss")), scene = settings.Get("login.scene"), titles = Titles.Order(settings.Get(Titles.Setting)) },
                 portal = settings.Get("auth.portalUrl") is { Length: > 0 } purl ? new { url = purl, name = settings.Get("auth.portalName") } : null,
                 quick = settings.GetBool("login.quick"),
                 single = doors.SingleOn ? new { name = settings.Get("oidc.name") } : null,

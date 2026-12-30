@@ -70,10 +70,11 @@ public class MayHandler(UserService users, IHttpContextAccessor http) : Authoriz
     ];
 
     /// <summary>What an address of the administration asks of somebody who is not an administrator. Null: nothing opens it.</summary>
-    public static Rights? Needed(string? route, string method)
+    public static Rights? Needed(string? route, string method, string path = "")
     {
         if (route == null) return null;
         route = "/" + route.Trim('/');
+        if (route.StartsWith("/api/admin/{what}/{id:int}/art", StringComparison.Ordinal)) return path.StartsWith("/api/admin/items/", StringComparison.Ordinal) || path.StartsWith("/api/admin/series/", StringComparison.Ordinal) ? Rights.Edit : null;
         foreach (var of in new[] { "/api/admin/items/{id:int}", "/api/admin/series/{id:int}" })
             if (route.StartsWith(of, StringComparison.Ordinal))
             {
@@ -89,7 +90,7 @@ public class MayHandler(UserService users, IHttpContextAccessor http) : Authoriz
     {
         if (context.User.IsInRole("admin")) { context.Succeed(requirement); return; }
         if (http.HttpContext is not { } ctx || context.User.Identity?.IsAuthenticated != true || KeyScope.Now != null || context.User.HasClaim(c => c.Type == KeyScope.Claim)) return;
-        if (Needed((ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText, ctx.Request.Method) is not { } right || !users.May(context.User, right)) return;
+        if (Needed((ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText, ctx.Request.Method, ctx.Request.Path.Value ?? "") is not { } right || !users.May(context.User, right)) return;
         if (right == Rights.Shelve) { context.Succeed(requirement); return; }
         // Only what they may open themselves.
         if (!int.TryParse(ctx.Request.RouteValues["id"]?.ToString(), out var id)) return;

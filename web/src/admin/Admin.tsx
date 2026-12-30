@@ -1,26 +1,24 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Check, Eye, EyeOff, X, ShieldAlert, ShieldCheck, LockOpen } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Plus, RefreshCw, Save, ShieldAlert, Wand2 } from 'lucide-react'
 import { FONTS } from '../fonts'
-import { Avatar } from '../components/Avatar'
 import { UpdateNotice } from './UpdateNotice'
 import { Coffee } from '../components/Coffee'
-import { OwlPicker } from '../components/OwlPicker'
 import { type LogoStyle, Owl } from '../components/Logo'
 import { LogoPicker } from '../components/LogoPicker'
 import { ThemeSelect } from '../components/ThemePicker'
 import { useEffect, useState } from 'react'
-import { api, ApiError, type LibraryKind } from '../api'
+import { api, type LibraryKind } from '../api'
 import { Title } from '../components/Title'
 import { setTitleOrder, TITLE_ORDER, titleParts, type Titled, type TitlePart } from '../titles'
 import { kindIcon } from '../components/Layout'
-import { useMe } from '../auth'
-import { Modal, Spinner } from '../components/Modal'
+import { Spinner } from '../components/Modal'
 import { locale, t, tn } from '../i18n'
-import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
+import { ago, Card, CoreSettings, Page, useFlash, type AdminLibrary } from './ui'
 import { METADATA_FIELDS, SETTINGS } from './fields'
-import { BannersCard, DoublesCard, EngineCard, PictureOrders, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
-import { alertCount, SecurityCard, SecurityDialog, PasswordDialog, useSecurity } from './Security'
+import { BannersCard, EngineCard, PictureOrders, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
+import { alertCount, useSecurity } from './Security'
+import { MailTry } from './Users'
 import { CustomCss, HomeSettings, RestartBanner, ServerCard, ServerPaths } from './System'
 
 interface ScanResult { libraryId: number; libraryName: string; startedAt: string; seconds: number; found: number; added: number; updated: number; removed: number; unchanged: number; errors: number; message: string | null }
@@ -180,7 +178,6 @@ export function AdminMetadata() {
       </> : tab === 'people' ? <>
         <EngineCard values={settings.data} flash={flash} />
         <RatingsCard values={settings.data} flash={flash} />
-        <DoublesCard />
       </> : (
         <>
         <TitleOrder value={settings.data[TITLES] ?? ''} flash={flash} />
@@ -247,115 +244,6 @@ function SecurityNotice() {
 
 // ------------------------------------------------------------------ users
 
-interface AdminUser { id: number; username: string; role: string; firstSeenAt: string; lastSeenAt: string; local: boolean; disabled: boolean; hiddenOnLogin: boolean; seesAdult: boolean; adultInBanner: boolean; avatar: string | null; lockedUntil: string | null; alerts: number; access: Record<string, boolean> }
-
-export function AdminUsers() {
-  const me = useMe()
-  const qc = useQueryClient()
-  const { flash, node } = useFlash()
-  const users = useQuery({ queryKey: ['admin', 'users'], queryFn: () => api.get<AdminUser[]>('api/admin/users') })
-  const libs = useQuery({ queryKey: ['admin', 'libraries'], queryFn: () => api.get<AdminLibrary[]>('api/admin/libraries') })
-  const [adding, setAdding] = useState(false)
-  const [picking, setPicking] = useState<AdminUser | null>(null)
-  const reload = () => { void qc.invalidateQueries({ queryKey: ['admin', 'users'] }); void qc.invalidateQueries({ queryKey: ['me'] }) }
-  const setAvatar = async (u: AdminUser, file: File) => {
-    const form = new FormData(); form.append('file', file)
-    try { await api.post(`api/admin/accounts/${u.id}/avatar`, form); reload(); flash(t('Avatar enregistré.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
-  }
-  const setOwl = async (u: AdminUser, owl: string) => {
-    try { await api.put(`api/admin/accounts/${u.id}/avatar`, { owl }); reload(); flash(t('Avatar enregistré.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
-  }
-  const update = async (u: AdminUser, body: { role?: string; disabled?: boolean; hiddenOnLogin?: boolean; allowAdult?: boolean; adultInBanner?: boolean }) => {
-    try { await api.put(`api/admin/accounts/${u.id}`, body); reload(); flash(t('Enregistré.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
-  }
-  const setAccess = async (u: AdminUser, libId: number, value: boolean | null) => { await api.put(`api/admin/users/${u.id}/access`, { [libId]: value }); reload() }
-  const [changing, setChanging] = useState<AdminUser | null>(null)
-  const [watching, setWatching] = useState<AdminUser | null>(null)
-  const unlock = async (u: AdminUser) => {
-    try { await api.post(`api/admin/accounts/${u.id}/unlock`); reload(); void qc.invalidateQueries({ queryKey: ['admin', 'security'] }); flash(t('Compte débloqué.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
-  }
-  const remove = async (u: AdminUser) => {
-    if (!confirm(t('Supprimer le compte local « {name} » et sa progression ?', { name: u.username }))) return
-    try { await api.del(`api/admin/accounts/${u.id}`); reload(); flash(t('Compte supprimé.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') }
-  }
-  return (
-    <Page title={t('Utilisateurs')} subtitle={t('Comptes de ce serveur et, si un portail est configuré, ceux qui s\'y connectent. Pour chacun : les bibliothèques ouvertes et le droit au contenu 18+.')}
-      actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Plus size={16} />{t('Compte local')}</button>}>
-      <SecurityCard onSeen={reload} />
-      {users.isLoading || !libs.data ? <Spinner /> : users.data?.map(u => (
-        <section key={u.id} className={`surface mb-4 p-5 sm:p-6 ${u.disabled ? 'opacity-70' : ''}`}>
-          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-4">
-            <button className="rounded-full ring-2 ring-transparent transition hover:ring-accent" title={t('Changer l\'avatar')} aria-label={t('Changer l\'avatar')} onClick={() => setPicking(u)}><Avatar name={u.username} k={u.avatar} size={60} /></button>
-            <div className="min-w-0 flex-[1_1_12rem]">
-              <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold leading-tight">{u.username}{u.role === 'admin' && <span className="chip chip-accent h-6 text-xs">{t('Administrateur')}</span>}{u.disabled && <span className="chip h-6 text-xs">{t('désactivé')}</span>}
-                {u.lockedUntil && <span className="chip h-6 bg-red-500/20 text-xs">{t('Bloqué jusqu\'à {time}', { time: new Date(u.lockedUntil).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })}</span>}
-                {u.alerts > 0 && <button className="chip h-6 gap-1 bg-amber-500/25 text-xs hover:bg-amber-500/40" onClick={() => setWatching(u)}><ShieldAlert size={13} />{alertCount(u.alerts)}</button>}</h2>
-              <p className="mt-0.5 text-sm text-dim">{u.local ? t('compte local') : t('portail')}, {t('vu {when}', { when: ago(u.lastSeenAt) })}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {u.id !== me.id && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void update(u, { role: u.role === 'admin' ? 'user' : 'admin' })}>{u.role === 'admin' ? t('Retirer admin') : t('Rendre admin')}</button>}
-              <button className="btn btn-ghost h-9 px-3.5 text-sm" title={t('Sur la page de connexion')} onClick={() => void update(u, { hiddenOnLogin: !u.hiddenOnLogin })}>{u.hiddenOnLogin ? <EyeOff size={15} /> : <Eye size={15} />}{u.hiddenOnLogin ? t('Caché à la connexion') : t('Visible à la connexion')}</button>
-              {u.id !== me.id && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => void update(u, { disabled: !u.disabled })}>{u.disabled ? t('Activer') : t('Désactiver')}</button>}
-              {u.lockedUntil && <button className="btn btn-primary h-9 px-3.5 text-sm" onClick={() => void unlock(u)}><LockOpen size={15} />{t('Débloquer')}</button>}
-              <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => setWatching(u)}><ShieldCheck size={15} />{t('Sécurité')}</button>
-              {u.local && <button className="btn btn-ghost h-9 px-3.5 text-sm" onClick={() => setChanging(u)}><KeyRound size={15} />{t('Mot de passe')}</button>}
-              {u.local && u.id !== me.id && <button className="btn btn-danger btn-icon h-9 w-9" title={t('Supprimer')} aria-label={t('Supprimer')} onClick={() => void remove(u)}><Trash2 size={15} /></button>}
-            </div>
-          </div>
-          <div className="space-y-4">
-            <div>
-            <Toggle checked={u.seesAdult} onChange={v => void update(u, { allowAdult: v })} label={t('Peut voir le contenu 18+')} help={t('Séries classées 18+ dans toutes les bibliothèques, et bibliothèques adultes. Sans ce droit, elles n\'apparaissent nulle part pour ce compte.')} />
-              {u.seesAdult && <div className="ms-6"><Toggle checked={u.adultInBanner} onChange={v => void update(u, { adultInBanner: v })} label={t('Aussi dans le carrousel de l\'accueil')} /></div>}
-            </div>
-            <div>
-              <div className="label">{t('Bibliothèques')}</div>
-              <div className="flex flex-wrap gap-2">
-                {libs.data.map(l => {
-                  const usual = !l.adult || u.seesAdult
-                  const rule = u.access[String(l.id)]
-                  const allowed = rule ?? usual
-                  return (
-                    <button key={l.id} type="button" role="switch" aria-checked={allowed} onClick={() => void setAccess(u, l.id, !allowed === usual ? null : !allowed)}
-                      className={`chip h-8 gap-1.5 px-3 ${allowed ? 'chip-accent' : 'text-dim line-through decoration-1 opacity-70'}`} title={allowed ? t('Ouverte : cliquez pour la fermer à ce compte') : t('Fermée : cliquez pour l\'ouvrir à ce compte')}>
-                      {allowed ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}{l.name}{l.adult && <span className="rounded bg-well px-1 text-[10px] font-bold no-underline">18+</span>}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-      ))}
-      {picking && <OwlPicker value={picking.avatar} onPick={owl => setOwl(picking, owl)} onPhoto={f => setAvatar(picking, f)} onClose={() => setPicking(null)} />}
-      {changing && <PasswordDialog id={changing.id} name={changing.username} onClose={() => setChanging(null)} onSaved={() => { reload(); flash(t('Mot de passe changé.')) }} />}
-      {watching && <SecurityDialog id={watching.id} name={watching.username} onClose={() => { setWatching(null); reload() }} />}
-      {adding && <NewUserDialog onClose={() => setAdding(false)} onSaved={() => { reload(); flash(t('Compte créé.')) }} />}
-      {node}
-    </Page>
-  )
-}
-
-function NewUserDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [admin, setAdmin] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const save = async () => {
-    try { await api.post('api/admin/accounts', { username, password, role: admin ? 'admin' : 'user' }); onSaved(); onClose() }
-    catch (e) { setError(e instanceof ApiError ? e.message : t('Erreur')) }
-  }
-  return (
-    <Modal title={t('Nouveau compte local')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-primary" onClick={() => void save()}>{t('Créer')}</button></>}>
-      <div className="space-y-4">
-        <div><label className="label">{t('Nom d\'utilisateur')}</label><input className="input" value={username} onChange={e => setUsername(e.target.value)} /></div>
-        <div><label className="label">{t('Mot de passe')}</label><input className="input" type="password" value={password} onChange={e => setPassword(e.target.value)} /></div>
-        <Toggle checked={admin} onChange={setAdmin} label={t('Administrateur')} />
-        {error && <p className="text-sm text-red-400">{error}</p>}
-      </div>
-    </Modal>
-  )
-}
-
 // ------------------------------------------------------------------ settings
 
 export function AdminSettings() {
@@ -366,7 +254,7 @@ export function AdminSettings() {
     <Page title={t('Réglages')} subtitle={t('Le port et la Base URL se changent avec l\'installateur, ou dans le fichier de configuration.')}>
       <RestartBanner />
       {!settings.data ? <Spinner /> : <>
-        {SETTINGS.map(c => <CoreSettings key={c.id} id={c.id} title={c.title} values={settings.data} onSaved={saved} fields={c.fields} />)}
+        {SETTINGS.map(c => <CoreSettings key={c.id} id={c.id} title={c.title} values={settings.data} onSaved={saved} fields={c.fields}>{c.id === 'mail' && <MailTry flash={flash} />}</CoreSettings>)}
         <div id="folders"><ServerPaths onSaved={() => flash(t('Dossiers enregistrés : redémarrez le serveur pour les utiliser.'))} /></div>
       </>}
       {node}
@@ -416,53 +304,3 @@ function Appearance({ values, onSaved }: { values: Record<string, string>; onSav
 
 // ------------------------------------------------------------------ API keys
 
-interface ApiKeyRow { id: number; name: string; prefix: string; createdAt: string; lastUsedAt: string | null; owner: string | null }
-
-/** Dashboard → API Keys. A key acts as the admin who created it. */
-export function AdminApiKeys() {
-  const qc = useQueryClient()
-  const { flash, node } = useFlash()
-  const keys = useQuery({ queryKey: ['admin', 'apikeys'], queryFn: () => api.get<ApiKeyRow[]>('api/admin/apikeys') })
-  const [name, setName] = useState('')
-  const [created, setCreated] = useState<{ name: string; key: string } | null>(null)
-  const create = async () => {
-    const r = await api.post<{ name: string; key: string }>('api/admin/apikeys', { name })
-    setCreated(r); setName(''); void qc.invalidateQueries({ queryKey: ['admin', 'apikeys'] })
-  }
-  const revoke = async (k: ApiKeyRow) => {
-    if (!confirm(t('Révoquer la clé « {name} » ? Les applications qui l\'utilisent n\'auront plus accès.', { name: k.name }))) return
-    await api.del(`api/admin/apikeys/${k.id}`); void qc.invalidateQueries({ queryKey: ['admin', 'apikeys'] }); flash(t('Clé révoquée.'))
-  }
-  const base = new URL(document.baseURI)
-  return (
-    <Page title={t('Clés API')} subtitle={t('Pour les applications et les scripts : en-tête X-Api-Key, ou ?api_key= dans l\'adresse. Une clé agit avec les droits de l\'administrateur qui l\'a créée.')}>
-      <Card title={t('Nouvelle clé')}>
-        <div className="flex flex-wrap gap-2">
-          <input className="input h-10 flex-1" placeholder={t('Nom de l\'application')} value={name} onChange={e => setName(e.target.value)} />
-          <button className="btn btn-primary" disabled={!name.trim()} onClick={() => void create()}><Plus size={16} />{t('Créer')}</button>
-        </div>
-        <p className="mt-3 font-mono text-xs text-dim">curl -H "X-Api-Key: …" {base.origin}{base.pathname}api/libraries</p>
-      </Card>
-      {keys.isLoading ? <Spinner /> : (keys.data?.length ?? 0) === 0 ? <p className="py-8 text-center text-dim">{t('Aucune clé.')}</p> : keys.data!.map(k => (
-        <div key={k.id} className="surface mb-3 flex flex-wrap items-center gap-4 p-4">
-          <KeyRound size={18} className="text-accent" />
-          <div className="min-w-0 flex-1">
-            <div className="font-semibold">{k.name}</div>
-            <div className="text-xs text-dim"><span className="font-mono">{k.prefix}…</span> · {k.owner} · {t('utilisée {when}', { when: ago(k.lastUsedAt) })}</div>
-          </div>
-          <button className="btn btn-danger h-8 px-3 text-xs" onClick={() => void revoke(k)}>{t('Révoquer')}</button>
-        </div>
-      ))}
-      {created && (
-        <Modal title={t('Clé créée : {name}', { name: created.name })} onClose={() => setCreated(null)} footer={<button className="btn btn-primary" onClick={() => setCreated(null)}>{t('Terminé')}</button>}>
-          <p className="mb-3 text-sm text-dim">{t('Copiez-la maintenant : elle ne sera plus affichée.')}</p>
-          <div className="flex items-center gap-2 rounded-lg bg-well p-3">
-            <code className="flex-1 break-all text-sm">{created.key}</code>
-            <button className="btn btn-ghost btn-icon h-9 w-9" onClick={() => { void navigator.clipboard?.writeText(created.key); flash(t('Copiée.')) }}><Copy size={16} /></button>
-          </div>
-        </Modal>
-      )}
-      {node}
-    </Page>
-  )
-}

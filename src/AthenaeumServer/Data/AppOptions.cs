@@ -108,6 +108,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["auth.portalVerifyUrl"] = "",
         // Login page: every member's picture and name to pick from.
         ["login.showProfiles"] = "true",
+        // What is behind the sign-in page: "glass", "stars", "shelves", "aurora", "rain" or "none".
+        ["login.scene"] = "glass",
         // Quick sign-in with a code, from a device that is already signed in.
         ["login.quick"] = "true",
         // The dashboard asks GitHub whether a newer server is out.

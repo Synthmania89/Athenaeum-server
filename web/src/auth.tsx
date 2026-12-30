@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, LogIn, MonitorSmartphone } from 'lucide-react'
+import { ArrowLeft, Check, KeyRound, LogIn, MonitorSmartphone, UserPlus, UsersRound } from 'lucide-react'
 import { createContext, lazy, Suspense, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { api, ApiError, type AuthState, type Me } from './api'
+import { api, ApiError, type AuthState, type Me, type Right } from './api'
 import { setTitleOrder } from './titles'
 import { t } from './i18n'
 import { hydrate } from './userPrefs'
@@ -14,11 +14,12 @@ import { Spinner } from './components/Modal'
 import { codeFromAddress, QuickSignInForm } from './components/QuickSignIn'
 import { isPhoto, parseOwl } from './owls'
 import { LogoMark, Owl, setServerDefaultLogo, SiteName, Wordmark, type OwlPose } from './components/Logo'
+import { SignInScene } from './components/SignInScene'
 import { LanguagePicker } from './components/LanguagePicker'
 import { setServerDefaultFont } from './fonts'
 import { setServerDefaultTheme } from './theme'
 
-import { bindMe } from './ext'
+import { bindMe, goTo } from './ext'
 
 const SetupWizard = lazy(() => import('./pages/Wizard'))
 export const WIZARD_KEY = 'ath.wizard'
@@ -51,12 +52,19 @@ function loadPluginAssets() {
 
 const MeCtx = createContext<Me | null>(null)
 export const useMe = () => useContext(MeCtx)!
+/** May whoever is here do that? The server decides in the end; this is for what buttons to show. */
+export const useMay = () => { const me = useMe(); return (right: Right) => me.isAdmin || (me.rights ?? ['download', 'ask']).includes(right) }
 
 /**
  * A fresh server shows the setup page (create the administrator), otherwise the
  * login page. A portal session (a cookie signed with the same key) signs in by itself.
  */
 export { Center, Brand }
+
+/** "/invitation/…" and "/mot-de-passe/…": from a link in a letter or a message. */
+const asked = (() => { const m = /\/(invitation|mot-de-passe)\/([0-9a-f]{48})\/?$/.exec(location.pathname); return m ? { kind: m[1], code: m[2] } : null })()
+/** The address without what was in the link: it is of no use twice. */
+const home = () => window.history.replaceState(null, '', document.baseURI)
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
@@ -89,11 +97,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return () => { window.clearTimeout(h); window.removeEventListener('ath:online', back); window.removeEventListener('online', network) }
   }, [user, qc])
   useEffect(() => { if (me.data) startOffline(me.data) }, [me.data])
+  // In: the link has done its work.
+  useEffect(() => { if (me.data && asked) { home(); goTo('/') } }, [me.data])
 
   if (state.isLoading) return <Spinner />
   if (state.error) return <Center><Owl pose="asleep" size={200} className="mb-4" /><p className="text-center text-dim">{t('Serveur injoignable : {msg}', { msg: (state.error as Error).message })}</p></Center>
   if (state.data?.setupRequired) return <Setup siteName={state.data.siteName} />
-  if (!state.data?.signedIn) return <Login siteName={state.data?.siteName ?? 'Athenaeum'} portal={state.data?.portal ?? null} quick={state.data?.quick !== false} />
+  // A link that was sent: it is followed whoever is signed in.
+  const link = asked && !state.data?.signedIn ? asked : null
+  if (link) return link.kind === 'invitation' ? <Invited code={link.code} siteName={state.data?.siteName ?? 'Athenaeum'} /> : <NewPassword code={link.code} />
+  if (!state.data?.signedIn) return <Login siteName={state.data?.siteName ?? 'Athenaeum'} portal={state.data?.portal ?? null} quick={state.data?.quick !== false} single={state.data?.single ?? null} forgot={state.data?.forgot ?? false} />
   if (!me.data) return <Spinner />
   // First start: the wizard goes on after the administrator account exists.
   if (me.data.isAdmin && wizardPending()) return <MeCtx.Provider value={me.data}><Suspense fallback={<Spinner />}><SetupWizard /></Suspense></MeCtx.Provider>
@@ -106,7 +119,7 @@ function ChangeServer() {
   return app?.changeServer ? <button type="button" className="btn btn-ghost w-full" onClick={() => app.changeServer!()}>{t('Changer de serveur')}</button> : null
 }
 
-const WindowLight = () => <div className="window-light" aria-hidden><img src="avatars/back-violet.webp" alt="" /></div>
+const WindowLight = () => { const qc = useQueryClient(); return <SignInScene scene={qc.getQueryData<AuthState>(['auth'])?.ui.scene} /> }
 
 function Center({ children, coffee }: { children: ReactNode; coffee?: boolean }) {
   return (
@@ -157,11 +170,11 @@ function Face({ p, size }: { p: Profile; size: number }) {
  * Sign-in: everyone's picture, pick yours, type your password. Members of a portal use their
  * portal password here. With the list off (admin setting) or empty, a plain name and password form.
  */
-function Login({ siteName, portal, quick }: { siteName: string; portal: { url: string; name: string } | null; quick: boolean }) {
+function Login({ siteName, portal, quick, single, forgot }: { siteName: string; portal: { url: string; name: string } | null; quick: boolean; single: { name: string } | null; forgot: boolean }) {
   const qc = useQueryClient()
   const [given] = useState(codeFromAddress)
   const profiles = useQuery({ queryKey: ['auth', 'profiles'], queryFn: () => api.get<Profile[]>('api/auth/profiles').catch(() => [] as Profile[]), staleTime: 60_000 })
-  const [who, setWho] = useState<Profile | 'other' | 'quick' | null>(given && quick ? 'quick' : null)
+  const [who, setWho] = useState<Profile | 'other' | 'quick' | 'forgot' | null>(given && quick ? 'quick' : null)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [find, setFind] = useState('')
@@ -173,7 +186,7 @@ function Login({ siteName, portal, quick }: { siteName: string; portal: { url: s
   // Whoever used this device last comes first.
   const all = [...(profiles.data ?? [])].sort((a, b) => Number(b.id === last) - Number(a.id === last))
   const shown = all.filter(p => p.name.toLowerCase().includes(find.trim().toLowerCase()))
-  const pick = (p: Profile | 'other' | 'quick') => { clear(); setPassword(''); setWho(p) }
+  const pick = (p: Profile | 'other' | 'quick' | 'forgot') => { clear(); setPassword(''); setWho(p) }
   const signIn = (e: FormEvent) => {
     e.preventDefault()
     const name = who && typeof who === 'object' ? who.name : username
@@ -188,6 +201,10 @@ function Login({ siteName, portal, quick }: { siteName: string; portal: { url: s
       <QuickSignInForm first={given} onDone={() => void qc.invalidateQueries({ queryKey: ['auth'] })} back={<button className="btn btn-ghost w-full" onClick={() => setWho(null)}><ArrowLeft size={17} />{t('Retour')}</button>} />
     </Center>
   )
+  if (who === 'forgot') return <Forgot first={username} onBack={() => setWho(all.length ? null : 'other')} />
+  // The one account of the house; what went wrong on the way back is said here.
+  const singleButton = single && <a href={`api/auth/oidc?to=${encodeURIComponent(location.pathname === new URL(document.baseURI).pathname ? '/' : '/' + location.pathname.slice(new URL(document.baseURI).pathname.length) + location.search.replace(/[?&]signin=[^&]*/, ''))}`} className="btn btn-ghost w-full"><UsersRound size={17} />{single.name ? t('Se connecter avec {name}', { name: single.name }) : t('Se connecter avec le compte unique')}</a>
+  const wrong = new URLSearchParams(location.search).get('signin'), wrongLine = wrong && <p className="mb-4 rounded-xl bg-red-500/15 px-4 py-2.5 text-center text-sm" role="alert">{t(wrong)}</p>
   const quickButton = quick && <button type="button" className="btn btn-ghost w-full" onClick={() => pick('quick')}><MonitorSmartphone size={17} />{t('Connexion rapide')}</button>
 
   if (all.length > 0 && who === null) {
@@ -210,6 +227,7 @@ function Login({ siteName, portal, quick }: { siteName: string; portal: { url: s
         </ul>
         {shown.length === 0 && <p className="text-dim">{t('Aucun membre ne porte ce nom.')}</p>}
         <div className="mt-9 w-full max-w-xs space-y-3">
+          {wrongLine}{singleButton}
           <button className="btn btn-ghost w-full" onClick={() => pick('other')}>{t('Taper mon nom')}</button>
           {quickButton}
           {portal && <a href={portal.url} className="btn btn-ghost w-full">{portalText}</a>}
@@ -235,10 +253,61 @@ function Login({ siteName, portal, quick }: { siteName: string; portal: { url: s
         {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
         <button className="btn btn-primary w-full" disabled={busy || !password || (!picked && !username)}><LogIn size={18} />{t('Se connecter')}</button>
       </form>
-      {!picked && quick && <div className="mt-3">{quickButton}</div>}
+      {forgot && <button type="button" className="mt-3 block w-full text-center text-sm text-dim hover:text-fg" onClick={() => { if (picked) setUsername(picked.name); pick('forgot') }}>{t('Mot de passe oublié ?')}</button>}
+      {!picked && <div className="mt-3 space-y-3">{wrongLine}{singleButton}{quickButton}</div>}
       {portalLink}
       {all.length === 0 && <div className="mt-3"><ChangeServer /></div>}
       {all.length > 0 && <button className="btn btn-ghost mt-3 w-full" onClick={() => { clear(); setWho(null) }}><ArrowLeft size={17} />{t('Choisir une autre personne')}</button>}
+    </Center>
+  )
+}
+
+/** Whoever forgot their password: a link goes to the address of the account. The answer is the same for everybody. */
+function Forgot({ first, onBack }: { first: string; onBack: () => void }) {
+  const [who, setWho] = useState(first), [sent, setSent] = useState(false), [error, setError] = useState<string | null>(null)
+  const ask = async (e: FormEvent) => { e.preventDefault(); setError(null); try { await api.post('api/auth/forgot', { who }); setSent(true) } catch (x) { setError(x instanceof ApiError ? x.message : t('Erreur réseau')) } }
+  return (
+    <Center>
+      <h1 className="mb-2 text-2xl font-bold">{t('Mot de passe oublié')}</h1>
+      {sent ? <p className="mb-6 flex gap-3 leading-relaxed text-dim"><Check className="mt-0.5 shrink-0 text-accent" />{t('Si ce compte existe et a une adresse, un lien vient de partir. Il est bon une heure.')}</p> : (
+        <form onSubmit={e => void ask(e)} className="mb-3 space-y-4"><p className="text-sm text-dim">{t('Un lien est envoyé à l\'adresse du compte. Sans adresse, demandez à l\'administrateur.')}</p>
+          <div><label className="label" htmlFor="forgot-name">{t('Nom ou courriel')}</label><input id="forgot-name" className="input" autoFocus autoComplete="username" value={who} onChange={e => setWho(e.target.value)} /></div>
+          {error && <p className="text-sm text-red-400" role="alert">{error}</p>}<button className="btn btn-primary w-full" disabled={who.trim().length < 2}>{t('Envoyer le lien')}</button></form>)}
+      <button className="btn btn-ghost w-full" onClick={onBack}><ArrowLeft size={17} />{t('Retour')}</button>
+    </Center>
+  )
+}
+
+function NewPassword({ code }: { code: string }) {
+  const [password, setPassword] = useState(''), { submit, error, busy } = useSubmit('api/auth/reset')
+  return (
+    <Center>
+      <h1 className="mb-4 text-2xl font-bold">{t('Choisir un nouveau mot de passe')}</h1>
+      <form className="space-y-4" onSubmit={e => { e.preventDefault(); void submit({ code, password }).then(() => { if (!error) home() }) }}>
+        <div><label className="label" htmlFor="new-password">{t('Nouveau mot de passe')}</label><input id="new-password" className="input" type="password" autoFocus autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></div>
+        {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
+        <button className="btn btn-primary w-full" disabled={busy || password.length < 6}><KeyRound size={17} />{t('Enregistrer')}</button>
+      </form>
+      <a href="./" className="btn btn-ghost mt-3 w-full">{t('Aller à la connexion')}</a>
+    </Center>
+  )
+}
+
+/** Somebody follows an invitation: a name, a password, and they are in. */
+function Invited({ code, siteName }: { code: string; siteName: string }) {
+  const { data, error: gone } = useQuery({ queryKey: ['invite', code], queryFn: () => api.get<{ by: string; site: string }>(`api/auth/invite/${code}`), retry: false })
+  const [username, setUsername] = useState(''), [password, setPassword] = useState(''), { submit, error, busy } = useSubmit('api/auth/invite')
+  if (gone) return <Center><Owl pose="oops" size={180} className="mx-auto mb-4" /><p className="mb-5 text-center text-dim">{gone.message}</p><a href="./" className="btn btn-ghost w-full">{t('Aller à la connexion')}</a></Center>
+  if (!data) return <Spinner />
+  return (
+    <Center>
+      <Brand siteName={siteName} subtitle={t('{name} vous invite dans sa bibliothèque.', { name: data.by })} />
+      <form className="space-y-4" onSubmit={e => { e.preventDefault(); void submit({ code, username, password }) }}>
+        <div><label className="label" htmlFor="inv-name">{t('Votre nom')}</label><input id="inv-name" className="input" autoFocus autoComplete="username" maxLength={60} value={username} onChange={e => setUsername(e.target.value)} /></div>
+        <div><label className="label" htmlFor="inv-pass">{t('Votre mot de passe')}</label><input id="inv-pass" className="input" type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /><p className="mt-1 text-xs text-dim">{t('6 caractères au moins.')}</p></div>
+        {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
+        <button className="btn btn-primary w-full" disabled={busy || username.trim().length < 2 || password.length < 6}><UserPlus size={17} />{t('Entrer')}</button>
+      </form>
     </Center>
   )
 }

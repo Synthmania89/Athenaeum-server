@@ -1,11 +1,17 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
-import { AdminApiKeys, AdminDashboard, AdminLook, AdminMetadata, AdminSettings, AdminUsers } from './admin/Admin'
+import { AdminDashboard, AdminLook, AdminMetadata, AdminSettings } from './admin/Admin'
+import { AdminApiKeys, AdminUsers } from './admin/Users'
 import { AdminObservatory } from './admin/Observatory'
 import { AdminLibraries } from './admin/Libraries'
 import { AdminFolders } from './admin/Folders'
+import { AdminCare } from './admin/Care'
+import { AdminQuay } from './admin/Quay'
+import { AdminChanges, AdminTasks } from './admin/Tasks'
+import { ChaptersPage } from './pages/Chapters'
 import { AdminPlugins } from './admin/Plugins'
 import { AdminReview } from './admin/Review'
-import { useMe } from './auth'
+import { type Right } from './api'
+import { useMay, useMe } from './auth'
 import { PluginPageView } from './components/ExtSlots'
 import { Layout } from './components/Layout'
 import { Owl } from './components/Logo'
@@ -33,6 +39,8 @@ function AdminOnly({ children }: { children: React.ReactNode }) {
   const me = useMe()
   return me.isAdmin ? <>{children}</> : <div className="pt-32 text-center text-dim">{t('Réservé aux administrateurs.')}</div>
 }
+/** Pages that somebody may open without being an administrator, when they were given the right. */
+function Needs({ right, children }: { right: Right; children: React.ReactNode }) { return useMay()(right) ? <>{children}</> : <div className="pt-32 text-center text-dim">{t('Votre compte ne permet pas cela.')}</div> }
 const admin = (path: string, C: () => React.ReactNode) => createRoute({ getParentRoute: () => shell, path, component: () => <AdminOnly><C /></AdminOnly> })
 
 const routeTree = root.addChildren([
@@ -56,6 +64,11 @@ const routeTree = root.addChildren([
     admin('/admin', AdminDashboard),
     admin('/admin/observatory', AdminObservatory),
     admin('/admin/apikeys', AdminApiKeys),
+    admin('/admin/care', AdminCare),
+    admin('/admin/tasks', AdminTasks),
+    admin('/admin/changes', AdminChanges),
+    createRoute({ getParentRoute: () => shell, path: '/admin/quay', component: () => <Needs right="shelve"><AdminQuay /></Needs> }),
+    createRoute({ getParentRoute: () => shell, path: '/chapters/$id', component: () => <Needs right="edit"><ChaptersPage /></Needs> }),
     admin('/admin/libraries', AdminLibraries),
     admin('/admin/folders/$id', AdminFolders),
     admin('/admin/review/$id', AdminReview),

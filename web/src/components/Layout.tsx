@@ -18,6 +18,7 @@ import { kindIcon } from './LibraryIcon'
 import { LogoMark, Wordmark } from './Logo'
 import { Peek } from './Peek'
 import { PlayerBar } from '../player/Player'
+import { DropAnywhere } from './AddBooks'
 import { SearchEverywhere } from './SearchEverywhere'
 import { inOrder, SideMenu, useSide } from './SideMenu'
 import { t } from '../i18n'
@@ -104,6 +105,7 @@ export function Layout() {
       <PlayerBar />
       <Peek />
       <ExtOutlet />
+      <DropAnywhere />
       <Dock path={path} tabs={tabs} admin={me.isAdmin} onMenu={() => setDrawer(true)} onSeek={() => setSeeking(true)} />
     </div>
   )

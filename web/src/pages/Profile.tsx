@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpen, Camera, Check, Download, Feather, History, Home as HomeIcon, KeyRound, Languages, Link2, Music4, Palette, Rows3, ShieldCheck, TabletSmartphone, Trash2, Type, User, type LucideIcon } from 'lucide-react'
+import { BookOpen, Camera, Check, Download, Feather, History, Home as HomeIcon, KeyRound, Languages, Link2, Mail, MonitorSmartphone, Music4, Palette, Rows3, ShieldCheck, TabletSmartphone, Trash2, Type, User, UsersRound, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { HomeRows, RowsValue } from '../components/HomeRows'
 import { type AuthState, api, ApiError, formatHours, img } from '../api'
 import { OtherApps } from './OtherApps'
 import { useMe } from '../auth'
+import { Devices } from '../components/Devices'
 import { Fold } from '../components/Fold'
 import { FontPicker } from '../components/FontPicker'
 import { LanguagePicker } from '../components/LanguagePicker'
@@ -34,7 +35,7 @@ const TABS: { id: Tab; name: string; Icon: LucideIcon; folds: string[] }[] = [
   { id: 'look', name: 'Apparence', Icon: Palette, folds: ['theme', 'logo', 'font'] },
   { id: 'home', name: 'Accueil et pages', Icon: HomeIcon, folds: ['rows', 'carousel', 'songs'] },
   { id: 'reading', name: 'Ma lecture', Icon: BookOpen, folds: ['journal', 'apps'] },
-  { id: 'account', name: 'Mon compte', Icon: User, folds: ['lang', 'accounts', 'password'] },
+  { id: 'account', name: 'Mon compte', Icon: User, folds: ['lang', 'accounts', 'email', 'password', 'devices'] },
 ]
 
 /** "My profile": a few parts, and in each of them lines that open. What is closed is not even drawn. */
@@ -135,7 +136,9 @@ export function ProfilePage() {
                   ))}
                 </div>
               ))}
+              <Contact asked={hash} flash={flash} />
               {fold('password', KeyRound, t('Mot de passe'), null, <Password local={me.local} flash={flash} />)}
+              {fold('devices', MonitorSmartphone, t('Mes appareils'), null, <Devices />)}
             </>}
           </div>
         </div>
@@ -149,6 +152,29 @@ export function ProfilePage() {
 }
 
 type Flash = (text: string, tone?: 'ok' | 'error') => void
+
+/** The address letters are sent to; and the one account of the house, when the server has one. */
+function Contact({ asked, flash }: { asked: string; flash: Flash }) {
+  const qc = useQueryClient(), mail = useQuery({ queryKey: ['me', 'email'], queryFn: () => api.get<{ ready: boolean; email: string | null }>('api/me/email') }).data, single = useQuery({ queryKey: ['me', 'oidc'], queryFn: () => api.get<{ on: boolean; name: string; tied: boolean; password: boolean }>('api/me/oidc') }).data
+  const [email, setEmail] = useState<string | null>(null), [password, setPassword] = useState(''), now = email ?? mail?.email ?? ''
+  const save = async () => { try { await api.put('api/me/email', { email: now, password }); setPassword(''); setEmail(null); await qc.invalidateQueries({ queryKey: ['me', 'email'] }); flash(t('Enregistré.')) } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') } }
+  const tie = async () => { try { location.href = (await api.post<{ url: string }>('api/me/oidc')).url } catch (e) { flash(e instanceof ApiError ? e.message : t('Erreur'), 'error') } }
+  const untie = async () => { await api.del('api/me/oidc'); await qc.invalidateQueries({ queryKey: ['me', 'oidc'] }) }
+  if (!mail) return null
+  return <>
+    <Fold id="email" icon={<Mail size={19} />} title={t('Courriel')} value={mail.email} asked={asked === 'email'}>
+      <p className="mb-3 max-w-2xl text-sm text-dim">{mail.ready ? t('Pour retrouver un mot de passe oublié. Personne d\'autre que l\'administrateur ne le voit.') : t('Ce serveur n\'envoie pas encore de courriel : l\'administrateur peut le régler.')}</p>
+      <form className="flex max-w-2xl flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void save() }}>
+        <div className="flex-[1_1_14rem]"><label className="label" htmlFor="my-mail">{t('Courriel')}</label><input id="my-mail" className="input" type="email" autoComplete="email" value={now} onChange={e => setEmail(e.target.value)} /></div>
+        {email !== null && email !== (mail.email ?? '') && <>{single?.password !== false && <div className="flex-[1_1_12rem]"><label className="label" htmlFor="my-mail-pass">{t('Mot de passe actuel')}</label><input id="my-mail-pass" className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></div>}<button className="btn btn-primary">{t('Enregistrer')}</button></>}
+      </form>
+    </Fold>
+    {single?.on && <Fold id="single" icon={<UsersRound size={19} />} title={single.name || t('Compte unique')} value={single.tied ? t('Relié') : null} asked={asked === 'single'}>
+      <p className="mb-3 max-w-2xl text-sm text-dim">{single.tied ? t('Vous pouvez entrer ici avec ce compte.') : t('Reliez-le une fois, et vous entrerez ici sans taper de mot de passe.')}</p>
+      {!single.tied ? <button className="btn btn-primary" onClick={() => void tie()}>{t('Relier mon compte')}</button> : single.password && <button className="btn btn-ghost" onClick={() => void untie()}>{t('Ne plus relier')}</button>}
+    </Fold>}
+  </>
+}
 
 function Password({ local, flash }: { local: boolean; flash: Flash }) {
   const [current, setCurrent] = useState(''), [next, setNext] = useState('')
