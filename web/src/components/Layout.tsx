@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
-import { ChevronDown, CloudOff, History, Home, Library as LibIcon, LogOut, Menu, MonitorSmartphone, Plus, Search, Settings, UserCog } from 'lucide-react'
+import { ChevronDown, CloudOff, History, Home, Library as LibIcon, LogOut, Menu, MonitorSmartphone, Plus, Search, Settings, Sparkles, UserCog } from 'lucide-react'
 import { Avatar } from './Avatar'
 import { QuickSignInDialog } from './QuickSignIn'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -11,6 +11,7 @@ import { BackForward } from './BackForward'
 import { useMe } from '../auth'
 import { useHere } from '../here'
 import { byeOffline, useOffline } from '../offline'
+import { NewsDialog, Tour } from './Welcome'
 import { KeptPage } from '../pages/Kept'
 import { ExtOutlet } from './ExtUi'
 import { DisplayButton } from './DisplayMenu'
@@ -81,7 +82,7 @@ export function Layout() {
   return (
     <div className="min-h-full" data-side={pinned ? side : undefined} style={{ paddingBottom: 'calc(var(--player-h) + var(--nav-h))' }}>
       <header className="bar" data-scrolled={scrolled}>
-        <button className="btn btn-icon hidden h-10 w-10 hover:bg-fg/10 sm:inline-flex" onClick={() => pinned ? setSide(side === 'open' ? 'slim' : 'open') : setDrawer(true)} title={pinned ? side === 'open' ? t('Réduire le menu') : t('Agrandir le menu') : t('Menu')} aria-label={t('Menu')}><Menu size={21} /></button>
+        <button data-tour="menu" className="btn btn-icon hidden h-10 w-10 hover:bg-fg/10 sm:inline-flex" onClick={() => pinned ? setSide(side === 'open' ? 'slim' : 'open') : setDrawer(true)} title={pinned ? side === 'open' ? t('Réduire le menu') : t('Agrandir le menu') : t('Menu')} aria-label={t('Menu')}><Menu size={21} /></button>
         <BackForward />
         <Link to="/" className="me-1 flex min-w-0 items-center gap-2 sm:shrink-0" aria-label={t('Accueil')}>
           <span className="shrink-0"><LogoMark size={44} /></span>
@@ -92,7 +93,7 @@ export function Layout() {
           {offline && <Link to="/kept" className="chip me-1 inline-flex items-center gap-1.5 whitespace-nowrap"><CloudOff size={15} />{t('Hors ligne')}</Link>}
           <ExtHeaderButtons />
           <DisplayButton />
-          <button className="find-open" onClick={() => setSeeking(true)} title={t('Rechercher (Ctrl+K)')} aria-label={t('Rechercher')}><Search size={17} /><span>{t('Rechercher…')}</span><kbd>/</kbd></button>
+          <button data-tour="find" className="find-open" onClick={() => setSeeking(true)} title={t('Rechercher (Ctrl+K)')} aria-label={t('Rechercher')}><Search size={17} /><span>{t('Rechercher…')}</span><kbd>/</kbd></button>
           {me.isAdmin && <Link to="/admin" className="btn btn-icon hidden sm:inline-flex" title={t('Administration')} aria-label={t('Administration')} aria-current={path.startsWith('/admin') ? 'page' : undefined}><Settings size={20} /></Link>}
         </div>
         <UserMenu />
@@ -133,7 +134,7 @@ function Dock({ path, tabs, admin, onMenu, onSeek }: { path: string; tabs: Tab[]
           </div>
         </div>
       )}
-      <nav className="dock sm:hidden" aria-label={t('Menu')}>
+      <nav data-tour="dock" className="dock sm:hidden" aria-label={t('Menu')}>
         <Link to="/" aria-current={path === '/' && !open ? 'page' : undefined}><Home />{t('Accueil')}</Link>
         <button onClick={() => setOpen(v => !v)} aria-expanded={open} aria-current={inLibrary ? 'page' : undefined}><LibIcon />{t('Bibliothèques')}</button>
         <button onClick={onSeek} aria-current={path === '/search' ? 'page' : undefined}><Search />{t('Recherche')}</button>
@@ -236,11 +237,11 @@ function UserMenu() {
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const quickOn = qc.getQueryData<AuthState>(['auth'])?.quick !== false
-  const [quick, setQuick] = useState(false)
+  const [quick, setQuick] = useState(false), [news, setNews] = useState<'news' | 'tour' | null>(null)
   const logout = async () => { await api.post('api/auth/logout'); await byeOffline(); qc.clear(); location.reload() }
   return (
     <div className="relative">
-      <button className="ms-1 block rounded-full ring-2 ring-transparent transition hover:ring-accent" onClick={() => setOpen(v => !v)} aria-expanded={open} title={me.name}><Avatar name={me.name} k={me.avatar} size={40} /></button>
+      <button data-tour="me" className="ms-1 block rounded-full ring-2 ring-transparent transition hover:ring-accent" onClick={() => setOpen(v => !v)} aria-expanded={open} title={me.name}><Avatar name={me.name} k={me.avatar} size={40} /></button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
@@ -253,6 +254,7 @@ function UserMenu() {
               <Link to="/profile" onClick={() => setOpen(false)} className="entry"><UserCog size={18} />{t('Mon profil')}</Link>
               <Link to="/history" onClick={() => setOpen(false)} className="entry"><History size={18} />{t('Mes lectures')}</Link>
               {quickOn && <button onClick={() => { setOpen(false); setQuick(true) }} className="entry"><MonitorSmartphone size={18} />{t('Connexion rapide')}</button>}
+              <button onClick={() => { setOpen(false); setNews('news') }} className="entry"><Sparkles size={18} />{t('Nouveautés et visite')}</button>
               <ExtMenuEntries onPick={() => setOpen(false)} className="entry" />
             </div>
             <div className="mx-4 border-t border-line-dark" />
@@ -261,6 +263,8 @@ function UserMenu() {
         </>
       )}
       {quick && <QuickSignInDialog onClose={() => setQuick(false)} />}
+      {news === 'news' && <NewsDialog onClose={() => setNews(null)} onTour={() => setNews('tour')} />}
+      {news === 'tour' && <Tour onClose={() => setNews(null)} />}
     </div>
   )
 }

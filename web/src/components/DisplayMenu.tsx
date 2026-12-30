@@ -72,7 +72,7 @@ export function DisplayButton() {
   const [open, setOpen] = useState(false)
   return (
     <div className="relative">
-      <button className="btn btn-icon" onClick={() => setOpen(v => !v)} aria-expanded={open} title={t('Affichage')} aria-label={t('Affichage')}><Palette size={20} /></button>
+      <button data-tour="display" className="btn btn-icon" onClick={() => setOpen(v => !v)} aria-expanded={open} title={t('Affichage')} aria-label={t('Affichage')}><Palette size={20} /></button>
       {open && <>
         <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
         <div role="dialog" aria-label={t('Affichage')} onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }} className="pop display-pop z-50 overflow-y-auto fade-in"><DisplayPanel onPick={() => setOpen(false)} /></div>

@@ -25,7 +25,7 @@ public static class BrowseEndpoints
         api.MapGet("/me", (HttpContext ctx, UserService users) =>
         {
             var id = ctx.User.UserId();
-            return Results.Ok(new { id, name = ctx.User.Identity!.Name, role = ctx.User.IsAdmin() ? "admin" : "user", isAdmin = ctx.User.IsAdmin(), rights = users.RightsOf(ctx.User),
+            return Results.Ok(new { id, name = ctx.User.Identity!.Name, role = ctx.User.IsAdmin() ? "admin" : "user", isAdmin = ctx.User.IsAdmin(), rights = users.RightsOf(ctx.User), since = users.State(id).Since,
                 avatar = Media.Owls.Of(users.State(id).Avatar, ctx.User.Identity!.Name ?? ""), local = id >= 1_000_001, preferences = users.Preferences(id) });
         });
 

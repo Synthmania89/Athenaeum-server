@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Check, Plus, RefreshCw, Save, ShieldAlert, Wand2, Anchor, CirclePause, CircleAlert } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Plus, RefreshCw, Save, ShieldAlert, Wand2, Anchor, CirclePause, CircleAlert, Waypoints } from 'lucide-react'
+import { Fold } from '../components/Fold'
+import { HouseMap } from './House'
 import { FONTS } from '../fonts'
 import { UpdateNotice } from './UpdateNotice'
 import { Coffee } from '../components/Coffee'
@@ -70,6 +72,7 @@ export function AdminDashboard() {
       <SecurityNotice />
       <Waiting />
       <ServerCard />
+      <div className="mb-5"><Fold id="house" icon={<Waypoints size={19} />} title={t('Le trajet des livres')}><HouseMap /></Fold></div>
       <div className="grid gap-5 md:grid-cols-2">
         <Card title={t('Scan')} actions={round && busy ? <span className="chip chip-accent h-7">{round.all ? t('Toutes les bibliothèques') : round.asked.length > 1 ? t('{n} bibliothèques', { n: round.asked.length }) : t('Une bibliothèque')}</span> : undefined}>
           {st?.running ? (

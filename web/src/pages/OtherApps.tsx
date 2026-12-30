@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Download } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api'
+import { apple, install, useInstall } from '../install'
 import { t } from '../i18n'
+import { savePref } from '../userPrefs'
 
 interface Apps { on: boolean; name: string; koreader: boolean }
 
@@ -11,7 +13,9 @@ export function OtherApps() {
   const qc = useQueryClient()
   const apps = useQuery({ queryKey: ['me', 'apps'], queryFn: () => api.get<Apps>('api/me/apps') }).data
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null), way = useInstall()
+  // One of the first steps: to have seen what there is.
+  useEffect(() => { try { if (localStorage.getItem('ath.apps') !== '1') savePref('ath.apps', '1') } catch { /* off */ } }, [])
   if (!apps) return null
   if (!apps.on) return <p className="text-sm text-dim">{t('L\'administrateur a fermé cet accès.')}</p>
   const server = document.baseURI.replace(/\/$/, '')
@@ -21,6 +25,13 @@ export function OtherApps() {
   }
   return (
     <>
+      {way && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl bg-[var(--well)] p-4">
+          <img src="icon-192.png" alt="" width={52} height={52} className="rounded-xl" />
+          <div className="min-w-0 flex-[1_1_14rem]"><h3 className="font-semibold">{t('Athenaeum sur cet appareil')}</h3><p className="mt-0.5 text-sm text-dim">{apple ? t('Touchez Partager, puis « Sur l\'écran d\'accueil » : il s\'ouvre comme une application, et garde vos livres.') : t('Il s\'ouvre comme une application, dans sa propre fenêtre, et garde vos livres sans connexion.')}</p></div>
+          {way === 'ask' && <button className="btn btn-primary" onClick={() => void install()}><Download size={16} />{t('Installer')}</button>}
+        </div>
+      )}
       <p className="mb-5 max-w-[60ch] text-[.95rem] text-dim">{t('Vos livres s\'ouvrent aussi dans d\'autres applications. Connectez-vous-y avec votre nom ({name}) et votre mot de passe d\'ici.', { name: apps.name })}</p>
       <div className="space-y-5">
         <Where title={t('Mihon, pour les mangas et les BD')} address={server}

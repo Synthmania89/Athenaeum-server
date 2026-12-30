@@ -131,7 +131,7 @@ public class UserService(IDbContextFactory<AppDb> dbf)
         if (u == null && id >= LocalAccountEndpoints.FirstLocalId) return new UserState(true, "user", null, null);
         return new UserState(u?.Disabled ?? false, u != null && (u.PasswordHash != null || u.RoleSetHere) ? u.Role : null, u?.Username, u?.AvatarUrl, u?.SeesAdult ?? false, u is { SeesAdult: true, AdultInBanner: true },
             u is { PasswordHash: not null, SessionsFrom: { } from } ? new DateTimeOffset(DateTime.SpecifyKind(from, DateTimeKind.Utc)).ToUnixTimeSeconds() : null, u?.Role)
-        { Eyes = new(u?.SeesAdult ?? false, u is { IsAdmin: false } ? u.MaxAge : null, u?.Unrated ?? true, u is { IsAdmin: false } ? u.HiddenGenres : null), Rights = u == null ? Rights.Usual : (Rights)u.Rights };
+        { Eyes = new(u?.SeesAdult ?? false, u is { IsAdmin: false } ? u.MaxAge : null, u?.Unrated ?? true, u is { IsAdmin: false } ? u.HiddenGenres : null), Rights = u == null ? Rights.Usual : (Rights)u.Rights, Since = u?.FirstSeenAt };
     });
 
     public static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -160,6 +160,8 @@ public class PreferenceChanges
 
 public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false, long? SessionsFrom = null, string? Role = null)
 {
+    /// <summary>When they came for the first time.</summary>
+    public DateTime? Since { get; init; }
     /// <summary>What they may see.</summary>
     public Sight Eyes { get; init; }
     public Rights Rights { get; init; } = Rights.Usual;

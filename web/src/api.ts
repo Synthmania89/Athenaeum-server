@@ -129,7 +129,7 @@ export interface Home {
   libraries: { library: { id: number; name: string; kind: LibraryKind }; recentlyAdded: SeriesCard[]; releases: ContinueEntry[] }[]
 }
 export type Right = 'download' | 'ask' | 'add' | 'shelve' | 'edit' | 'delete'
-export interface Me { id: number; name: string; role: string; isAdmin: boolean; /** Server 4.1. */ rights?: Right[]; avatar: string | null; local: boolean; preferences: { hiddenLibraries: number[]; theme: string | null; font: string | null; language: string | null; reader: Record<string, string> } }
+export interface Me { id: number; name: string; role: string; isAdmin: boolean; /** Server 4.1. */ rights?: Right[]; /** When they came for the first time. */ since?: string | null; avatar: string | null; local: boolean; preferences: { hiddenLibraries: number[]; theme: string | null; font: string | null; language: string | null; reader: Record<string, string> } }
 export interface AuthState { quick?: boolean; /** One account for the whole house, when the server has one. */ single?: { name: string } | null; forgot?: boolean; setupRequired: boolean; signedIn: boolean; user: { id: number; name: string; isAdmin: boolean } | null; siteName: string; version: string; ui: { font: string; theme: string; logo?: string; css: string | null; titles?: string[]; scene?: string }; portal: { url: string; name: string } | null }
 export interface Candidate { provider: string; externalId: string; title: string; year: number | null; author: string | null; coverUrl: string | null; description: string | null; url: string | null; score: number
   /** The same book at other sources. */

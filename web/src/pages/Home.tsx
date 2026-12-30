@@ -12,6 +12,7 @@ import { Img } from '../components/Img'
 import { binding, ContinueCard, itemInfo, ItemPoster, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { Spinner } from '../components/Modal'
 import { Row } from '../components/Row'
+import { Welcome } from '../components/Welcome'
 import { Wide } from './Series'
 import { locale, t } from '../i18n'
 import { seriesLabel, shelfName } from '../titles'
@@ -55,6 +56,7 @@ export function HomePage() {
     <div className="pb-6">
       {data.spotlight.length > 0 ? <SpotlightHero items={data.spotlight} /> : <div style={{ height: 'var(--page-top)' }} />}
       <div className={data.spotlight.length > 0 ? 'relative z-10 -mt-14 sm:-mt-16' : ''}>
+        <Welcome home={data} />
         {homeOrder(sections).map(k => <Fragment key={k}>{k.startsWith('plugin:') ? <ExtHomeSection id={k} /> : rows[k]}</Fragment>)}
         {empty && (
           <div className="mx-auto max-w-lg px-6 py-20 text-center">

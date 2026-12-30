@@ -14,6 +14,7 @@ import { applyFont, hasOwnFont, savedFont } from './fonts'
 import '@fontsource/uncial-antiqua/latin-400.css'
 import '@fontsource/cinzel-decorative/latin-900.css'
 import './styles.css'
+import './install'
 import { bindNavigate, installGlobal, setRoute } from './ext'
 
 applyTheme(savedTheme(), false)
