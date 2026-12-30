@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { isSquare, type ContinueEntry, type SeriesCard } from '../api'
-import { useCardSize } from '../cardSize'
+import { CardGrid } from './CardGrid'
 import { bindUi, type UiCard, type UiDialog } from '../ext'
 import { t } from '../i18n'
 import { playItem, useNow } from '../player/Player'
@@ -91,13 +91,10 @@ function Holder({ el }: { el: HTMLElement }) {
 }
 
 function Grid({ cards, square }: { cards: UiCard[]; square?: boolean }) {
-  const scale = useCardSize()
   // Tall and square ones together: the narrower column, so that none is cut.
   const sq = square ?? cards.every(wide)
   return (
-    <div className="grid items-start gap-x-5 gap-y-7" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${(sq ? 168 : 144) * scale}px), 1fr))` }}>
-      {cards.map(c => <div key={cardKey(c)} className="ath-cell"><Card c={c} /></div>)}
-    </div>
+    <CardGrid square={sq}>{cards.map(c => <div key={cardKey(c)} className="ath-cell"><Card c={c} /></div>)}</CardGrid>
   )
 }
 

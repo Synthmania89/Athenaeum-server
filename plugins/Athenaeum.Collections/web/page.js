@@ -307,7 +307,7 @@ function drawBooks(body, x, by, turn) {
     } else if (s.type === 'year') {
       // A year is as wide as its books: the years follow each other like the pages of a calendar.
       const n = s.cards.length, line = body.lastElementChild?.classList.contains('co-years-line') ? body.lastElementChild : body.appendChild(h('div.co-years-line'))
-      line.append(h('section', { 'data-part': s.key, style: { width: `min(100%, calc(${n} * 10.25rem * var(--card-scale, 1) + ${(n - 1) * 1.25}rem))` } }, h('h2', s.title ?? tr('Sans date'), n > 1 && h('small', num(s.count))), shelf))
+      line.append(h('section', { 'data-part': s.key, style: { width: `min(100%, calc(${n} * 10.25rem * var(--card-scale, 1) + ${n - 1} * var(--card-gap, 1.25rem) * 1.14))` } }, h('h2', s.title ?? tr('Sans date'), n > 1 && h('small', num(s.count))), shelf))
       undo.push(A.ui.grid(shelf, { square: false, cards: s.cards.map(k => ({ ...k, under: authorOf(k) ?? undefined })) }))
     } else {
       body.append(h('section.co-solo', { 'data-part': s.key },

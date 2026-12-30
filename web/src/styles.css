@@ -112,6 +112,12 @@ img { user-select: none; -webkit-user-drag: none; }
   .poster-wide { width: calc(22rem * var(--card-scale, 1)); }
   .poster-wide-img { height: calc(10rem * var(--card-scale, 1)); }
 }
+/* The room between covers follows their size, and so do the words under them, a little. */
+:root { --card-gap: calc(1.1rem * (.55 + .45 * var(--card-scale, 1))); --card-type: clamp(.94, .72 + .28 * var(--card-scale, 1), 1.2); }
+/* Covers in rows (CardGrid.tsx), and covers of several widths that follow each other. */
+.card-grid { display: grid; align-items: start; }
+.cards-flow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(var(--card-gap) * 1.45) calc(var(--card-gap) * 1.15); }
+@media (max-width: 639px) { :root { --card-gap: calc(.9rem * (.55 + .45 * var(--card-scale, 1))); } .card-grid { justify-content: center; } }
 /* Covers that take the width of what they are in. */
 .ath-cell > * { width: 100%; }
 /* A book without a cover: its title on a plain cloth binding, in the colours of the theme. */
@@ -123,7 +129,7 @@ img { user-select: none; -webkit-user-drag: none; }
 .reader-box::-webkit-scrollbar { display: none; }
 
 /* Horizontal rows: no scrollbar, snap to cards. */
-.row-scroll { display: flex; gap: 1.1rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: .25rem; }
+.row-scroll { display: flex; gap: var(--card-gap); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: .25rem; }
 .row-scroll::-webkit-scrollbar { display: none; }
 .row-scroll > * { scroll-snap-align: start; flex: none; }
 
@@ -547,7 +553,7 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 .lane-part > h3 small { margin-inline-start: .45rem; font-size: .9rem; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums; }
 .lane-part + .lane-part { position: relative; }
 .lane-part + .lane-part::before { content: ""; position: absolute; inset-block: .15rem 3.4rem; inset-inline-start: -1.2rem; width: 1px; background: linear-gradient(180deg, var(--hair-strong), transparent); }
-.lane-books { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 1), auto); gap: 1.2rem 1.1rem; align-items: start; }
+.lane-books { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 1), auto); gap: calc(var(--card-gap) * 1.1) var(--card-gap); align-items: start; }
 .lane-cell { --cell: calc(8.6rem * var(--card-scale, 1) * var(--shrink)); width: var(--cell); scroll-snap-align: start; }
 .lane-square .lane-cell { --cell: calc(10rem * var(--card-scale, 1) * var(--shrink)); }
 .lane-cell > * { width: 100%; }
@@ -849,3 +855,9 @@ button.tree-fold[aria-expanded=true] svg { transform: rotate(90deg); }
 @keyframes peek-up { from { transform: translateY(2.5rem) scale(.96); opacity: 0; } }
 .peek[data-touch=true][data-going=true] { transform: translateY(1.5rem); opacity: 0; transition: transform .16s ease-in, opacity .16s; animation: none; }
 @media (prefers-reduced-motion: reduce) { .peek, .peek-cover, .peek-leaf, .peek[data-going=true] .peek-cover, .peek[data-going=true] .peek-leaf { animation: fade .12s both; } }
+
+/* A PDF read on another paper: what is black becomes the ink, what is white the paper. */
+.tinted .reader-box img { filter: url(#ath-ink); }
+.tinted .reader-bar { background: linear-gradient(to var(--bar, bottom), var(--page-bg) 62%, transparent); }
+.tinted .reader-bar.bottom-0 { --bar: top; }
+.tinted .reader-wait > span { border-color: currentColor; border-top-color: transparent; }

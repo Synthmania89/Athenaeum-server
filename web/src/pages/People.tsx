@@ -4,7 +4,7 @@ import { Brush, Building2, ExternalLink, Feather, ImageUp, ListFilter, MessagesS
 import { useDeferredValue, useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError, isSquare, type PersonCard, type PersonPage as PersonData, type PersonShelf, type Role } from '../api'
 import { useMe } from '../auth'
-import { useCardSize } from '../cardSize'
+import { CardGrid } from '../components/CardGrid'
 import { PictureCreditLine } from '../components/About'
 import { ItemPoster, SeriesPoster } from '../components/Cards'
 import { kindIcon } from '../components/Layout'
@@ -27,7 +27,6 @@ export function PeoplePage() {
   const [filter, setFilter] = useState('')
   const [many, setMany] = useState(120)
   const q = useDeferredValue(filter.trim())
-  const scale = useCardSize()
   useEffect(() => { sessionStorage.setItem('ath.people.role', role); sessionStorage.setItem('ath.people.sort', sort) }, [role, sort])
   useEffect(() => setMany(120), [role, sort, q])
   const { data, isLoading } = useQuery({
@@ -49,7 +48,7 @@ export function PeoplePage() {
       </div>
       {isLoading && !data ? <Spinner /> : !data || data.items.length === 0 ? <div className="py-14 text-center text-dim"><Owl pose="searching" size={220} className="mb-3" />{q ? t('Rien trouvé.') : t('Personne pour l\'instant. Les noms arrivent avec les livres.')}</div> : (
         <>
-          <div className="grid gap-x-6 gap-y-8" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${132 * scale}px), 1fr))` }}>{data.items.map(p => <PersonPoster key={p.id} p={p} />)}</div>
+          <CardGrid base={140}>{data.items.map(p => <PersonPoster key={p.id} p={p} />)}</CardGrid>
           {data.total > data.items.length && <div className="mt-9 text-center"><button className="btn btn-ghost" onClick={() => setMany(n => n + 240)}>{t('En voir plus')}</button></div>}
         </>
       )}
@@ -110,7 +109,7 @@ export function PersonPage() {
           return (
             <section key={r.role} className="mt-12">
               <h2 className="sect-title mb-5">{t(DID[r.role])}<small>{n}</small></h2>
-              <div className="flex flex-wrap gap-x-5 gap-y-7">
+              <div className="cards-flow">
                 {r.series.map(s => <SeriesPoster key={`s${s.id}`} s={s} square={!!s.kind && isSquare(s.kind)} kind={s.kind ?? undefined} />)}
                 {r.books.map(b => <ItemPoster key={b.item.id} i={b.item} square={isSquare(b.kind)} kind={b.kind} seriesName={b.seriesName} />)}
               </div>

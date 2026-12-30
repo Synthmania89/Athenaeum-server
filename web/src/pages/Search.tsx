@@ -26,7 +26,7 @@ export function SearchPage() {
           {data.series.length > 0 && (
             <section className="mb-11">
               <h2 className="sect-title mb-4">{t('Séries')}<small>{data.series.length}</small></h2>
-              <div className="flex flex-wrap gap-x-5 gap-y-7">{data.series.filter(s => visible(seriesInfo(s.card, 'search'))).map(s => <SeriesPoster key={s.card.id} s={s.card} square={isSquare(s.kind)} kind={s.kind} context="search" />)}</div>
+              <div className="cards-flow">{data.series.filter(s => visible(seriesInfo(s.card, 'search'))).map(s => <SeriesPoster key={s.card.id} s={s.card} square={isSquare(s.kind)} kind={s.kind} context="search" />)}</div>
             </section>
           )}
           {!!data.people?.length && (
@@ -38,7 +38,7 @@ export function SearchPage() {
           {data.items.length > 0 && (
             <section>
               <h2 className="sect-title mb-4">{t('Livres, tomes et épisodes')}<small>{data.items.length}</small></h2>
-              <div className="flex flex-wrap gap-x-5 gap-y-7">{data.items.map(i => <ItemPoster key={i.card.id} i={i.card} square={isSquare(i.kind)} kind={i.kind} seriesName={i.seriesName} />)}</div>
+              <div className="cards-flow">{data.items.map(i => <ItemPoster key={i.card.id} i={i.card} square={isSquare(i.kind)} kind={i.kind} seriesName={i.seriesName} />)}</div>
             </section>
           )}
         </>

@@ -7,6 +7,7 @@ import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, use
 import { api, isSquare, kindLabel, type DrawnType, type Library, type LibraryKind, type PagedSeries, type ShelfBlock, type ShelfPart, type Shelves, type Way } from '../api'
 import { useMe } from '../auth'
 import { useCardSize } from '../cardSize'
+import { fitCards } from '../components/CardGrid'
 import { Atmosphere } from '../components/Atmosphere'
 import { ContinueCard, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { ExtLibraryButtons } from '../components/ExtSlots'
@@ -209,25 +210,21 @@ function VirtualGrid({ items, square, kind }: { items: PagedSeries['items']; squ
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const cardW = (width < 640 ? (square ? 168 : 144) : square ? 184 : 164) * useCardSize()
-  const gap = width < 640 ? 14 : 20
-  const cols = Math.max(1, Math.floor((width + gap) / (cardW + gap)))
-  // The posters fill the row, so they are a little wider than asked.
-  const real = (width - gap * (cols - 1)) / cols
-  const rowH = (square ? real : real * 1.5) + 52
+  const { cols, gap, real, rowGap } = fitCards(width, square, useCardSize())
+  const rowH = (square ? real : real * 1.5) + 56
   const rows = useMemo(() => Math.ceil(items.length / cols), [items.length, cols])
   // The name of a trilogy, the volume and the title take three lines.
   const tall = (r: number) => items.slice(r * cols, r * cols + cols).some(s => s.only)
-  const v = useWindowVirtualizer({ count: rows, estimateSize: r => rowH + gap + (tall(r) ? 42 : 0), overscan: 4, scrollMargin: offset })
+  const v = useWindowVirtualizer({ count: rows, estimateSize: r => rowH + rowGap + (tall(r) ? 42 : 0), overscan: 4, scrollMargin: offset })
   useEffect(() => { v.measure() }, [rowH, v, items, cols])
 
   if (items.length === 0) return <div className="py-14 text-center text-dim"><Owl pose={square ? 'listening' : 'searching'} size={220} className="mb-3" />{t('Aucune série.')}</div>
   return (
     <div ref={box} className="relative pb-10" style={{ height: v.getTotalSize() }}>
       {v.getVirtualItems().map(r => (
-        <div key={r.key} className="absolute inset-x-0 grid" style={{ transform: `translateY(${r.start - offset}px)`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap }}>
+        <div key={r.key} className="absolute inset-x-0 grid" style={{ transform: `translateY(${r.start - offset}px)`, gridTemplateColumns: `repeat(${cols}, minmax(0, ${real}px))`, columnGap: gap }}>
           {items.slice(r.index * cols, r.index * cols + cols).map(s => (
-            <div key={s.id} className="[&>a]:w-full"><SeriesPoster s={s} square={square} kind={kind} /></div>
+            <div key={s.id} className="ath-cell"><SeriesPoster s={s} square={square} kind={kind} /></div>
           ))}
         </div>
       ))}

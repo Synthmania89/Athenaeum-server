@@ -9,6 +9,7 @@ import { SeriesPoster } from '../components/Cards'
 import { useMe } from '../auth'
 import { LanguagePicker } from '../components/LanguagePicker'
 import { Toast } from '../components/Modal'
+import { peekOn, setPeek } from '../components/Peek'
 import { Svg } from '../components/ExtSlots'
 import { ext, useExt } from '../ext'
 import { FONTS, savedFont } from '../fonts'
@@ -109,7 +110,7 @@ export function ProfilePage() {
 
             <Section id="lang" icon={<Languages size={19} />} title={t('Langue')}><LanguagePicker save={me.preferences} /></Section>
 
-            <Section id="cards" icon={<Images size={19} />} title={t('Taille des cartes')}><CardSize /></Section>
+            <Section id="cards" icon={<Images size={19} />} title={t('Cartes')}><CardSize /></Section>
 
             <Section id="logo" icon={<Feather size={19} />} title={t('Logo')}>
               <LogoPicker theme={theme} value={logo} onPick={s => { setLogo(s); savePref('ath.logo', s); window.dispatchEvent(new Event('ath:look')) }} />
@@ -207,7 +208,7 @@ function useSection(ids: string[]) {
 
 /** Bigger or smaller posters on the home page, in the libraries and in a series, shown on real ones while the slider moves. */
 function CardSize() {
-  const size = useCardSize()
+  const size = useCardSize(), [peek, setOn] = useState(peekOn)
   const home = useQuery({ queryKey: ['home', 'cardSize'], queryFn: () => api.get<Home>('api/home?spotlight=off'), staleTime: 300_000 })
   // One of each kind first, so books and audiobooks are both there.
   const samples = (home.data?.libraries ?? []).map(l => ({ s: l.recentlyAdded[0], kind: l.library.kind })).filter(x => x.s).slice(0, 6)
@@ -224,6 +225,8 @@ function CardSize() {
       </div>
       <p className="mt-3 text-sm text-dim">{t('Pour l\'accueil, les bibliothèques et les tomes d\'une série. Gardé avec votre compte, sur tous vos appareils.')}</p>
       {percent !== 100 && <button className="btn btn-ghost mt-3 h-8 px-3 text-xs" onClick={() => saveCardSize(1)}>{t('Taille normale')}</button>}
+      <label className="mt-4 flex cursor-pointer items-start gap-3 border-t border-line pt-4"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" checked={peek} onChange={e => { setOn(e.target.checked); setPeek(e.target.checked) }} />
+        <span><span className="font-semibold">{t('Aperçu des livres')}</span><span className="block text-sm text-dim">{t('Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.')}</span></span></label>
       {samples.length > 0 && <div className="row-scroll mt-5 items-end">{samples.map(x => <SeriesPoster key={x.s.id} s={x.s} kind={x.kind} square={isSquare(x.kind)} context="home" />)}</div>}
     </>
   )

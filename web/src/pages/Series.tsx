@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { api, ApiError, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
 import { useInLibrary } from '../here'
-import { useCardSize } from '../cardSize'
+import { CardGrid } from '../components/CardGrid'
 import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtMenu, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
@@ -246,7 +246,6 @@ export function Details({ rows, links, detail, foot }: { rows: [string, ReactNod
 
 /** The books of the series, right under its name: on a shelf that opens where one is, or all of them on the page. */
 function Volumes({ title, main, specials, s, at }: { title: string; main: ItemCard[]; specials: ItemCard[]; s: SeriesDetail; at?: number }) {
-  const scale = useCardSize()
   const [spread, setSpread] = useState(() => { try { return localStorage.getItem('ath.volumes') === 'grid' } catch { return false } })
   const square = isSquare(s.kind), only = s.items.length === 1
   const box = useRef<HTMLElement>(null)
@@ -269,9 +268,7 @@ function Volumes({ title, main, specials, s, at }: { title: string; main: ItemCa
       {spread ? parts.map((p, n) => (
         <div key={p.key} className={n > 0 ? 'mt-10' : ''}>
           {n > 0 && <h2 className="sect-title mb-4">{p.key}<small>{p.list.length}</small></h2>}
-          <div className="grid gap-x-5 gap-y-7" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${(square ? 168 : 144) * scale}px), 1fr))` }}>
-            {p.list.map(i => <div key={i.id} className="[&>*]:w-full">{card(i)}</div>)}
-          </div>
+          <CardGrid square={square}>{p.list.map(i => <div key={i.id} className="ath-cell">{card(i)}</div>)}</CardGrid>
         </div>
       )) : (
         <div className="lane-out">
