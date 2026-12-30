@@ -82,7 +82,7 @@ function scene(now) {
 }
 /** A small hat for the owl of the bar. */
 function dress(name) {
-  const logo = document.querySelector('.bar a img[src*="logo/"]'), r = logo?.getBoundingClientRect()
+  const logo = document.querySelector('.bar a img:is([src*="logo/"], [data-logo^="line."], [data-logo^="book."], [data-logo^="shelf."], [data-logo^="facets."])'), r = logo?.getBoundingClientRect()
   if (!r?.width) { hat?.remove(); hat = null; return }
   if (!hat) { hat = make('img', 'fete-hat', document.body); hat.alt = '' }
   if (!hat.src.includes(`hat-${name}.`)) hat.src = art(`hat-${name}`)
@@ -162,6 +162,6 @@ whenReady(() => { apply(); setTimeout(() => void refreshHouse(), 900) })
 /** For screenshots and tests: Athenaeum.seasons.day('2026-10-31'), .steady() so that a slow machine keeps its snow. */
 window.Athenaeum.seasons = {
   day: s => { testDay = s ? dayOf(...s.split('-').map(Number)) : null; apply() },
-  steady: () => { Sky.steady = true; try { sessionStorage.removeItem('ath.seasons.calm') } catch { /* off */ } apply() },
+  steady: () => { Sky.steady = true; try { sessionStorage.removeItem('ath.seasons.rest') } catch { /* off */ } apply() },
   state: () => { const c = current(); return { feast: c?.f.id ?? null, scene: c?.scene ?? null, boxes: Ledges.count(), ...Sky.state() } },
 }

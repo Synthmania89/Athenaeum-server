@@ -1,11 +1,11 @@
 // ================================================================== what falls
 // One canvas between the bar and the player, a few dozen small pictures made once, 30 images a second at most. It stops when the page is
-// not looked at, in the readers, after ten minutes without a hand on the mouse, and by itself on a computer that has better things to do.
+// not looked at, in the readers and after ten minutes without a hand on the mouse, and there is less of it on a computer that has better things to do.
 
 const Sky = (() => {
   let canvas = null, ctx = null, w = 0, h = 0, dpr = 1, look = null, amount = 0, frame = 0, before = 0, wind = 0, started = 0
-  let falling = [], loose = [], sprites = [], ledges = [], share = 1, tired = 0, ticks = 0, tickTime = 0, touched = Date.now(), asleep = false
-  const AMOUNT = { calm: 16, normal: 32, lots: 64 }, STEP = 1000 / 30 - 5
+  let falling = [], loose = [], sprites = [], ledges = [], share = 1, tired = 0, rested = 0, ticks = 0, tickTime = 0, touched = Date.now(), asleep = false
+  const AMOUNT = { calm: 16, normal: 32, lots: 64 }, STEP = 1000 / 30 - 5, CALM = 'ath.seasons.rest'
 
   // ------------------------------------------------ the small pictures
   const sheet = size => { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(size * dpr); const x = c.getContext('2d'); x.scale(c.width / 24, c.height / 24); x.translate(12, 12); return [c, x] }
@@ -128,13 +128,21 @@ const Sky = (() => {
     ctx.globalAlpha = 1
     if (Date.now() - touched > 6e5) { asleep = true; pause() }
   }
-  /** Fewer than 38 images a second, twice in a row: half of them, then none until the next visit. */
+  /**
+   * A page that is drawn 30 times a second is a good page: a screen or a browser that saves power does no more, and what falls needs no more. Under 22, twice in a
+   * row, less falls: three fifths, then a third. Only a page that hardly moves any more, under 11, has none, for ten minutes. When it goes well again, it all comes back.
+   */
+  const SHARES = [1, .6, .3]
   function weigh() {
-    const slow = tickTime / ticks > 26; ticks = tickTime = 0
-    tired = slow ? tired + 1 : 0
-    if (tired < 2 || Sky.steady) return
-    tired = 0; share = share > .5 ? .5 : 0; fill()
-    if (!share) { stop(); try { sessionStorage.setItem('ath.seasons.calm', '1') } catch { /* off */ } }
+    const pace = tickTime / ticks; ticks = tickTime = 0
+    if (Sky.steady) return
+    tired = pace > 45 ? tired + 1 : 0; rested = pace < 36 ? rested + 1 : 0
+    const at = SHARES.indexOf(share)
+    if (tired >= 2) {
+      tired = 0
+      if (at < 2) { share = SHARES[at + 1]; fill() }
+      else if (pace > 90) { stop(); try { sessionStorage.setItem(CALM, String(Date.now())) } catch { /* off */ } }
+    } else if (rested >= 6 && at > 0) { rested = 0; share = SHARES[at - 1]; fill() }
   }
   function run() { if (canvas && !frame && !asleep && !document.hidden) { before = 0; loop.last = undefined; started = performance.now(); frame = requestAnimationFrame(t => { before = t; frame = requestAnimationFrame(loop) }) } }
   function pause() { cancelAnimationFrame(frame); frame = 0; if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height) } }
@@ -156,7 +164,7 @@ const Sky = (() => {
   return {
     steady: false,
     start(next, much) {
-      try { if (sessionStorage.getItem('ath.seasons.calm') && !Sky.steady) return } catch { /* off */ }
+      try { if (Date.now() - Number(sessionStorage.getItem(CALM) ?? 0) < 6e5 && !Sky.steady) return } catch { /* off */ }
       const n = AMOUNT[much] ?? AMOUNT.normal
       if (canvas && look === next && amount === n) return
       const changed = look !== next
