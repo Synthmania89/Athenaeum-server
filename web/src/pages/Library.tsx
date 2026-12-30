@@ -7,6 +7,7 @@ import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, use
 import { api, isSquare, kindLabel, type DrawnType, type Library, type LibraryKind, type PagedSeries, type ShelfBlock, type ShelfPart, type Shelves, type Way } from '../api'
 import { useMe } from '../auth'
 import { useCardSize } from '../cardSize'
+import { SHELF_SORTS, SORTS } from '../sorts'
 import { fitCards } from '../components/CardGrid'
 import { Atmosphere } from '../components/Atmosphere'
 import { ContinueCard, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
@@ -20,8 +21,6 @@ import { SubscribeButton, WaitingShows } from '../podcasts/Podcasts'
 import { savePref } from '../userPrefs'
 import { t, tn } from '../i18n'
 
-const SORTS = [['name', 'Nom'], ['added', 'Date d\u2019ajout'], ['updated', 'Dernier ajout'], ['released', 'Dernière sortie'], ['year', 'Année'], ['count', 'Nombre de tomes'], ['random', 'Aléatoire']] as const
-const SHELF_SORTS = [['name', 'Nom'], ['added', 'Dernier ajout'], ['year', 'Année'], ['count', 'Nombre de livres']] as const
 const TYPE_NAMES: Record<DrawnType, string> = { manga: 'Mangas', manhwa: 'Manhwas', manhua: 'Manhuas' }
 const LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 const WAYS: Record<Way, [string, LucideIcon]> = { author: ['Auteurs', Feather], artist: ['Artistes', Brush], studio: ['Studios', Building2], series: ['Séries', Layers], collection: ['Collections', SquareLibrary] }
@@ -45,14 +44,16 @@ function LibraryView({ id, lib }: { id: string; lib?: Library }) {
   const [letter, setLetter] = useState<string | null>(null)
   const [seen, setSeen] = useState<string | null>(null)
   const [arrange, setArrange] = useState(false)
-  const [shelfSort, setShelfSort] = useState(() => sessionStorage.getItem(`ath.shelves.sort.${id}`) ?? 'name')
-  const [sort, setSort] = useState(() => sessionStorage.getItem(`ath.sort.${id}`) ?? 'name')
-  // Dates and numbers begin with the last ones, names with A.
-  const [dir, setDir] = useState<'asc' | 'desc'>(() => (['name', 'random'].includes(sort) ? 'asc' : 'desc'))
-  useEffect(() => { sessionStorage.setItem(`ath.sort.${id}`, sort); sessionStorage.setItem(`ath.shelves.sort.${id}`, shelfSort) }, [id, sort, shelfSort])
+  // What somebody chose here lasts as long as the visit. Before that, the order that the administrator gave to the library.
+  const [picked, setPicked] = useState(() => ({ grid: sessionStorage.getItem(`ath.sort.${id}`), shelves: sessionStorage.getItem(`ath.shelves.sort.${id}`) }))
+  const pick = (k: 'grid' | 'shelves', v: string) => { setPicked(p => ({ ...p, [k]: v })); sessionStorage.setItem(k === 'grid' ? `ath.sort.${id}` : `ath.shelves.sort.${id}`, v); setTurned(false) }
+  const [turned, setTurned] = useState(false)
   // The first page says what the administrator chose, and which ways this library has.
   const first = useQuery({ queryKey: ['shelves', id, 'first'], queryFn: () => api.get<Shelves>(`api/libraries/${id}/shelves?limit=1${by ? `&by=${by}` : ''}`), staleTime: 60_000 })
   const now = mode ?? first.data?.mode ?? null
+  const usual = first.data?.sort ?? 'name', sort = picked.grid ?? usual, shelfSort = picked.shelves ?? (SHELF_SORTS.some(([k]) => k === usual) ? usual : 'name')
+  // Dates and numbers begin with the last ones, names with A.
+  const up = ['name', 'author', 'random'].includes(sort) !== turned, dir = up ? 'asc' : 'desc'
   const way = by && first.data?.ways.includes(by) ? by : first.data?.by ?? null
   const turn = (m: 'grid' | 'shelves') => { setMode(m); savePref(`ath.view.${id}`, m); setLetter(null) }
   const order = (w: Way) => { setBy(w); savePref(`ath.by.${id}`, w); setLetter(null); if (now !== 'shelves') turn('shelves') }
@@ -85,15 +86,15 @@ function LibraryView({ id, lib }: { id: string; lib?: Library }) {
         <div className="ms-auto flex w-full min-w-0 gap-2 sm:w-auto">
           <div className="find min-w-0 flex-1 sm:w-56 sm:flex-none"><ListFilter size={16} /><input className="input" placeholder={t('Filtrer…')} aria-label={t('Filtrer…')} value={filter} onChange={e => setFilter(e.target.value)} /></div>
           {now === 'shelves' && (
-            <select className="input h-[2.35rem] w-40 shrink-0 rounded-full text-[.9rem]" value={shelfSort} onChange={e => setShelfSort(e.target.value)} aria-label={t('Ordre')}>
+            <select className="input h-[2.35rem] w-40 shrink-0 rounded-full text-[.9rem]" value={shelfSort} onChange={e => pick('shelves', e.target.value)} aria-label={t('Ordre')}>
               {SHELF_SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
             </select>
           )}
           {now === 'grid' && <>
-            <select className="input h-[2.35rem] w-40 shrink-0 rounded-full text-[.9rem]" value={sort} onChange={e => { setSort(e.target.value); setDir(['name', 'random'].includes(e.target.value) ? 'asc' : 'desc') }} aria-label={t('Ordre')}>
+            <select className="input h-[2.35rem] w-40 shrink-0 rounded-full text-[.9rem]" value={sort} onChange={e => pick('grid', e.target.value)} aria-label={t('Ordre')}>
               {SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
             </select>
-            <button className="btn btn-ghost btn-icon h-[2.35rem] w-[2.35rem] shrink-0" onClick={() => setDir(d => (d === 'asc' ? 'desc' : 'asc'))} title={t('Ordre')} aria-label={t('Ordre')}>{dir === 'asc' ? <ArrowDownAZ size={18} /> : <ArrowUpZA size={18} />}</button>
+            <button className="btn btn-ghost btn-icon h-[2.35rem] w-[2.35rem] shrink-0" onClick={() => setTurned(x => !x)} title={t('Ordre')} aria-label={t('Ordre')}>{dir === 'asc' ? <ArrowDownAZ size={18} /> : <ArrowUpZA size={18} />}</button>
           </>}
         </div>
       </div>

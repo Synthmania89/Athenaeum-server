@@ -15,6 +15,8 @@ A new way to look at a library, and a server that understands folders: authors, 
   your profile.
 - The background of a library takes the colours of what you look at. It can be turned off.
 - Going back returns to the same place in the page, and on the same shelf.
+- **Search** also finds a genre, a keyword, and the folders that are a collection or a studio. A library can be in the order of its authors or of its ratings, and an administrator
+  chooses the order in which it opens.
 - A library of manga can be one of manga, manhwa or hentai, the last one only for accounts that may see 18+ content.
 
 **New, for the books of text**

@@ -335,7 +335,7 @@ choice is their own, and is kept.
 
 **Layout**, at the top of the page or in **Administration › Libraries**, is for administrators, one library at a time, with a preview:
 
-- how it opens, and one, two or three rows on each shelf;
+- how it opens, in which order, and one, two or three rows on each shelf;
 - the order of the parts, by drag and drop or with the arrow keys, and the parts to leave out;
 - what is at the top of the page: *Resume*, *Recently added*, *Latest releases*;
 - the blurred picture behind the page.

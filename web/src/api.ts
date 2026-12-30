@@ -37,11 +37,11 @@ export interface ShelfBlock {
   key: string; type: Way | 'alone' | 'unknown'; id: number | null; name: string | null; portrait: string | null; blurhash: string | null; backdrop: string | null; cover: string | null
   form: Form | null; authors: string | null; within: GroupLink | null; series: number; books: number; finished: number; from: number | null; to: number | null; rows: number; parts: ShelfPart[]
 }
-export interface Shelves { by: Way; mode: 'shelves' | 'grid'; rows: number; backdrop: boolean; total: number; blocks: ShelfBlock[]; ways: Way[]; kinds: Record<string, number>; top: ShelfPart[] | null }
+export interface Shelves { by: Way; mode: 'shelves' | 'grid'; sort?: string; rows: number; backdrop: boolean; total: number; blocks: ShelfBlock[]; ways: Way[]; kinds: Record<string, number>; top: ShelfPart[] | null }
 /** The shelves of somebody in one library. */
 export interface PersonShelf { library: number; name: string; kind: LibraryKind; category: Category | null; block: ShelfBlock }
 export interface MakerView { parts?: ShelfOn[] | null; rows?: number | null; name?: string | null }
-export interface LibraryView { mode: 'shelves' | 'grid'; by: Way; rows: number; backdrop: boolean; top: ShelfOn[]; parts: ShelfOn[]; makers: Record<string, MakerView> }
+export interface LibraryView { mode: 'shelves' | 'grid'; by: Way; sort: string; rows: number; backdrop: boolean; top: ShelfOn[]; parts: ShelfOn[]; makers: Record<string, MakerView> }
 export interface GroupPage {
   id: number; name: string; role: GroupLink['role']; personId: number | null; summary: string | null; libraryId: number; libraryName: string; kind: LibraryKind; cover: string | null; backdrop: string | null; poster: string | null
   hand: string[]; within: GroupLink | null; series: number; books: number; from: number | null; to: number | null; duration: number; pages: number; finished: number; nextItemId: number | null; rows: number; blocks: ShelfBlock[]; shelf: ShelfBlock | null; category: Category | null; people: Credited[]

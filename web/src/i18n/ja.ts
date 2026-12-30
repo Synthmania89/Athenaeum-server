@@ -840,7 +840,6 @@ const ja: Record<string, string> = {
   'Ouvrir la bibliothèque aux autres applications': 'ほかのアプリにライブラリを開く',
   'Mihon, KOReader et les lecteurs OPDS se connectent avec le nom et le mot de passe de chacun. Les adresses sont dans le profil.': 'Mihon、KOReader、OPDS対応アプリは、各自の名前とパスワードでサインインします。アドレスはプロフィールにあります。',
   'Chercher les nouveaux épisodes de podcasts toutes les (heures)': 'ポッドキャストの新しいエピソードを探す間隔（時間）',
-  'Un titre, un auteur, un narrateur…': 'タイトル、著者、ナレーター…',
   '{n} sur {total} terminés': '{total}件中{n}件読了',
   'Volume': '音量',
   'S\'abonner à un podcast': 'ポッドキャストを購読',
@@ -1822,5 +1821,9 @@ const ja: Record<string, string> = {
   'Aperçu des livres': '本のプレビュー',
   'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'マウスを止めるか指で長押しすると、本が棚から少し出て、あらすじの始まりが見えます。',
   '{h} h {m}': '{h}時間{m}分',
+  'Dans cet ordre': '並び順',
+  'Collections et studios': 'コレクションとスタジオ',
+  'Dans leurs genres et mots-clés': 'ジャンルとキーワードから',
+  'Un titre, une personne, une collection, un genre…': 'タイトル、人物、コレクション、ジャンル…',
 }
 export default ja

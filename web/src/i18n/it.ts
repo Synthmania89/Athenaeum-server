@@ -840,7 +840,6 @@ const it: Record<string, string> = {
   'Ouvrir la bibliothèque aux autres applications': 'Apri la libreria ad altre app',
   'Mihon, KOReader et les lecteurs OPDS se connectent avec le nom et le mot de passe de chacun. Les adresses sont dans le profil.': 'Mihon, KOReader e i lettori OPDS accedono con il nome e la password di ognuno. Gli indirizzi sono nel profilo.',
   'Chercher les nouveaux épisodes de podcasts toutes les (heures)': 'Cerca nuovi episodi dei podcast ogni (ore)',
-  'Un titre, un auteur, un narrateur…': 'Un titolo, un autore, un narratore…',
   '{n} sur {total} terminés': '{n} di {total} finiti',
   'Volume': 'Volume',
   'S\'abonner à un podcast': 'Iscriviti a un podcast',
@@ -1822,5 +1821,9 @@ const it: Record<string, string> = {
   'Aperçu des livres': 'Anteprima dei libri',
   'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'Il libro esce un poco dallo scaffale, con l\'inizio della trama, quando il mouse si ferma lì o il dito resta sopra.',
   '{h} h {m}': '{h} h {m}',
+  'Dans cet ordre': 'In questo ordine',
+  'Collections et studios': 'Collezioni e studi',
+  'Dans leurs genres et mots-clés': 'Nei loro generi e parole chiave',
+  'Un titre, une personne, une collection, un genre…': 'Un titolo, una persona, una collezione, un genere…',
 }
 export default it

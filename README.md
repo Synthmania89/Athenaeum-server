@@ -234,7 +234,7 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 - What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags.
 - **What was found stays with your books.** Information, numbers and chosen pictures are written in your folders, next to each book. Add them to another
   server, and everything is there at once. [How it works](docs/folders.md#what-athenaeum-writes-there)
-- Search that forgives accents and word order, and finds people too.
+- Search that forgives accents and word order, and finds people, collections and genres too.
 
 ### Shelves, by author, series or collection
 

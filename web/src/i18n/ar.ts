@@ -840,7 +840,6 @@ const ar: Record<string, string> = {
   'Ouvrir la bibliothèque aux autres applications': 'فتح المكتبة للتطبيقات الأخرى',
   'Mihon, KOReader et les lecteurs OPDS se connectent avec le nom et le mot de passe de chacun. Les adresses sont dans le profil.': 'يدخل Mihon وKOReader وقارئات OPDS باسم كل شخص وكلمة مروره. العناوين موجودة في الملف الشخصي.',
   'Chercher les nouveaux épisodes de podcasts toutes les (heures)': 'البحث عن حلقات بودكاست جديدة كل (ساعات)',
-  'Un titre, un auteur, un narrateur…': 'عنوان أو مؤلف أو راوٍ…',
   '{n} sur {total} terminés': 'اكتمل {n} من {total}',
   'Volume': 'مستوى الصوت',
   'S\'abonner à un podcast': 'الاشتراك في بودكاست',
@@ -1822,5 +1821,9 @@ const ar: Record<string, string> = {
   'Aperçu des livres': 'معاينة الكتب',
   'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'يخرج الكتاب قليلًا من الرف مع بداية ملخصه عندما تتوقف الفأرة عليه أو يبقى الإصبع فوقه.',
   '{h} h {m}': '{h} س {m} د',
+  'Dans cet ordre': 'بهذا الترتيب',
+  'Collections et studios': 'المجموعات والاستوديوهات',
+  'Dans leurs genres et mots-clés': 'في أنواعها وكلماتها المفتاحية',
+  'Un titre, une personne, une collection, un genre…': 'عنوان أو شخص أو مجموعة أو نوع…',
 }
 export default ar

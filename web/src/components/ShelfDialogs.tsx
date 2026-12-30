@@ -3,6 +3,7 @@ import { RotateCcw, Save } from 'lucide-react'
 import { useDeferredValue, useEffect, useState } from 'react'
 import { api, ApiError, type Category, type LibraryKind, type LibraryView, type MakerView, type ShelfBlock, type ShelfOn, type Shelves, type Way } from '../api'
 import { t } from '../i18n'
+import { SORTS } from '../sorts'
 import { Toggle } from '../admin/ui'
 import { Modal, Spinner } from './Modal'
 import { OrderList } from './OrderList'
@@ -82,6 +83,7 @@ export function ViewDialog({ id, onClose }: { id: number; onClose: () => void })
           </div>
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <div><div className="label">{t('Rangées par étagère')}</div><RowsPick value={v.rows} onChange={rows => set({ rows })} /></div>
+            <label className="block min-w-44"><span className="label">{t('Dans cet ordre')}</span><select className="input h-9" value={v.sort} onChange={e => set({ sort: e.target.value })}>{SORTS.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></label>
           </div>
           <Toggle checked={v.backdrop} onChange={backdrop => set({ backdrop })} label={t('Fond flou')} help={t('L\'image de ce qu\'on regarde, floue, derrière toute la page.')} />
           <div><div className="label">{t('En haut de la page')}</div><Parts list={v.top} kind={kind} onChange={top => set({ top })} /></div>

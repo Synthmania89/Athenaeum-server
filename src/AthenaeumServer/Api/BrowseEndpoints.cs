@@ -124,6 +124,11 @@ public static class BrowseEndpoints
                 ("count", false) => query.OrderBy(s => s.ItemCount),
                 ("count", true) => query.OrderByDescending(s => s.ItemCount),
                 ("random", _) => query.OrderBy(s => EF.Functions.Random()),
+                ("rating", false) => query.OrderBy(s => s.Rating == null).ThenBy(s => s.Rating).ThenBy(s => s.SortName),
+                ("rating", true) => query.OrderByDescending(s => s.Rating).ThenBy(s => s.SortName),
+                // The one of the cover, then in the order of the names. Those that have none are last.
+                ("author", false) => query.OrderBy(s => s.Authors == null || s.Authors == "").ThenBy(s => s.Authors).ThenBy(s => s.SortName),
+                ("author", true) => query.OrderByDescending(s => s.Authors).ThenBy(s => s.SortName),
                 (_, true) => query.OrderByDescending(s => s.SortName),
                 _ => query.OrderBy(s => s.SortName),
             };
@@ -345,8 +350,19 @@ public static class BrowseEndpoints
             var items = await iq.OrderBy(i => i.SortKey).Take(limit).Include(i => i.Series).ThenInclude(s => s!.Library).ToListAsync(ct);
             var pq = db.People.AsNoTracking().Where(p => db.Credits.Any(c => c.PersonId == p.Id && db.Series.Any(s => s.Id == c.SeriesId && libs.Contains(s.LibraryId) && (adult || s.Adult != true || s.Library!.Adult))));
             foreach (var t in tokens) pq = pq.Where(p => p.SortName.Contains(t));
+            // A genre or a keyword, for what the title did not say already; and the folders that are a collection or a studio, when there is something in them to see.
+            var found = series.Select(s => s.Id).ToList(); var raw = q.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(8).Select(w => $"%{w.Replace("\\", "").Replace("%", "").Replace("_", "\\_")}%").ToList();
+            var tq = db.Series.AsNoTracking().Where(s => libs.Contains(s.LibraryId) && !found.Contains(s.Id) && (s.Genres != null || s.Tags != null)).For(adult);
+            foreach (var w in raw) tq = tq.Where(s => EF.Functions.Like(s.Genres!, w, "\\") || EF.Functions.Like(s.Tags!, w, "\\"));
+            var themed = await tq.OrderByDescending(s => s.Rating).ThenBy(s => s.SortName).Take(limit).Include(s => s.Library).ToListAsync(ct);
+            var gq = db.Groups.AsNoTracking().Where(g => libs.Contains(g.LibraryId) && (g.Role == FolderRole.Collection || g.Role == FolderRole.Studio));
+            foreach (var t in tokens) gq = gq.Where(g => g.SortName.Contains(t));
+            var seen = db.Series.AsNoTracking().Where(s => libs.Contains(s.LibraryId)).For(adult);
+            var groups = await gq.Where(g => seen.Any(s => s.GroupId == g.Id) || db.Groups.Any(x => x.ParentId == g.Id && seen.Any(s => s.GroupId == x.Id))).OrderBy(g => g.SortName).Take(12)
+                .Select(g => new { g.Id, g.Name, role = g.Role == FolderRole.Studio ? "studio" : "collection", libraryName = db.Libraries.Where(l => l.Id == g.LibraryId).Select(l => l.Name).FirstOrDefault() }).ToListAsync(ct);
             return Results.Ok(new
             {
+                groups, themes = (await Cards(db, ctx.User.UserId(), themed, ct)).Select((c, n) => new { card = c, libraryName = themed[n].Library!.Name, kind = themed[n].Library!.Kind }),
                 people = await pq.OrderByDescending(p => db.Credits.Count(c => c.PersonId == p.Id)).Take(Math.Min(limit, 12)).Select(p => new PersonDto(p.Id, p.Name, p.PortraitKey, p.PortraitBlurhash, db.Credits.Count(c => c.PersonId == p.Id))).ToListAsync(ct),
                 series = (await Cards(db, ctx.User.UserId(), series, ct)).Select((c, n) => new { card = c, libraryName = series[n].Library!.Name, kind = series[n].Library!.Kind }),
                 items = items.Select(i => new { card = Map.Card(i, null), seriesName = i.Series!.Name, libraryId = i.LibraryId, kind = i.Series.Library!.Kind }),

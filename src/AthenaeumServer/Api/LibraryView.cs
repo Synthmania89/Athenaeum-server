@@ -15,6 +15,8 @@ public sealed record LibraryView
     public string Mode { get; init; } = "shelves";
     /// <summary>"author", "artist", "studio", "series" or "collection".</summary>
     public string By { get; init; } = "author";
+    /// <summary>In which order, until somebody chooses another one: one of <see cref="Sorts"/>. The shelves know the first five.</summary>
+    public string Sort { get; init; } = "name";
     /// <summary>How many rows of covers a shelf has: one, two or three.</summary>
     public int Rows { get; init; } = 1;
     /// <summary>The picture of what is looked at, out of focus behind the page.</summary>
@@ -27,6 +29,7 @@ public sealed record LibraryView
     public Dictionary<string, MakerView> Makers { get; init; } = [];
 
     public static readonly string[] Ways = ["author", "artist", "studio", "series", "collection"];
+    public static readonly string[] Sorts = ["name", "added", "year", "count", "random", "updated", "released", "author", "rating"];
     private static readonly string[] Tops = ["continue", "added", "released"], AllParts = ["trilogy", "saga", "series", "alone", "added"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
@@ -67,7 +70,7 @@ public sealed record LibraryView
         var usual = Default(kind);
         return v with
         {
-            Mode = v.Mode is "grid" or "shelves" ? v.Mode : usual.Mode, By = Ways.Contains(v.By) ? v.By : usual.By, Rows = Math.Clamp(v.Rows, 1, 3), Top = All(v.Top, Tops, usual.Top), Parts = All(v.Parts, AllParts, usual.Parts),
+            Mode = v.Mode is "grid" or "shelves" ? v.Mode : usual.Mode, By = Ways.Contains(v.By) ? v.By : usual.By, Sort = Sorts.Contains(v.Sort) ? v.Sort : usual.Sort, Rows = Math.Clamp(v.Rows, 1, 3), Top = All(v.Top, Tops, usual.Top), Parts = All(v.Parts, AllParts, usual.Parts),
             Makers = (v.Makers ?? []).Where(m => m.Key.Length is > 0 and <= 120 && m.Value != null && (m.Value.Parts is { Count: > 0 } || m.Value.Rows != null)).Take(2000)
                 .ToDictionary(m => m.Key, m => m.Value with { Parts = m.Value.Parts is { Count: > 0 } p ? All(p, AllParts, usual.Parts) : null, Rows = m.Value.Rows is { } r ? Math.Clamp(r, 1, 3) : null, Name = m.Value.Name is { Length: > 0 } n ? n[..Math.Min(n.Length, 200)] : null }),
         };

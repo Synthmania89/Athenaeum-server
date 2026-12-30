@@ -840,7 +840,6 @@ const ru: Record<string, string> = {
   'Ouvrir la bibliothèque aux autres applications': 'Открыть библиотеку другим приложениям',
   'Mihon, KOReader et les lecteurs OPDS se connectent avec le nom et le mot de passe de chacun. Les adresses sont dans le profil.': 'Mihon, KOReader и программы с OPDS входят с именем и паролем каждого человека. Адреса указаны в профиле.',
   'Chercher les nouveaux épisodes de podcasts toutes les (heures)': 'Искать новые выпуски подкастов каждые (часов)',
-  'Un titre, un auteur, un narrateur…': 'Название, автор, чтец…',
   '{n} sur {total} terminés': 'закончено {n} из {total}',
   'Volume': 'Громкость',
   'S\'abonner à un podcast': 'Подписаться на подкаст',
@@ -1822,5 +1821,9 @@ const ru: Record<string, string> = {
   'Aperçu des livres': 'Предпросмотр книг',
   'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'Книга немного выдвигается с полки и показывает начало описания, когда на ней задерживается мышь или палец.',
   '{h} h {m}': '{h} ч {m}',
+  'Dans cet ordre': 'В этом порядке',
+  'Collections et studios': 'Коллекции и студии',
+  'Dans leurs genres et mots-clés': 'В жанрах и ключевых словах',
+  'Un titre, une personne, une collection, un genre…': 'Название, человек, коллекция, жанр…',
 }
 export default ru

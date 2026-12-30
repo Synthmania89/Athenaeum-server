@@ -159,7 +159,7 @@ public static class ShelvesEndpoints
         var page = await FillAsync(db, users, uid, lib, view, blocks.Skip(offset).Take(limit).ToList(), groups, ct);
         return new
         {
-            by, view.Mode, view.Rows, view.Backdrop, total = blocks.Count, blocks = page,
+            by, view.Mode, view.Sort, view.Rows, view.Backdrop, total = blocks.Count, blocks = page,
             ways = Ways(all, groups, lib.Kind), kinds = blocks.Where(b => b.Type is not ("alone" or "unknown")).GroupBy(b => b.Type).ToDictionary(g => g.Key, g => g.Count()),
             top = offset == 0 && words.Length == 0 && string.IsNullOrEmpty(x.Letter) && x.Key == null ? await TopAsync(db, users, uid, lib, view, ct) : null,
         };

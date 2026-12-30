@@ -10,7 +10,7 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/me` | the account and its settings |
 | `GET /api/home?spotlight=` | the home page. `spotlight` is the carousel: `updated` (new releases), `recent`, `random`, `topRated`, `unread`, `continue`, `off`; without it, what the server is set to. A slide with an `item` is about that volume or that episode. `releases`, in each library: what came out last |
 | `GET /api/libraries` | the libraries this account can see |
-| `GET /api/libraries/{id}/series?sort=&q=&letter=&offset=&limit=` | the series of a library. `sort`: `name`, `added`, `released`, `updated`, `year`, `count` or `random`, with `dir=asc\|desc` |
+| `GET /api/libraries/{id}/series?sort=&q=&letter=&offset=&limit=` | the series of a library. `sort`: `name`, `added`, `released`, `updated`, `year`, `count`, `rating`, `author` or `random`, with `dir=asc\|desc` |
 | `GET /api/libraries/{id}/shelves?by=author\|artist\|studio\|collection\|series&sort=&q=&letter=&offset=&limit=` | the library as shelves: `blocks`, each with its `parts` and their cards. Without `by`, the way of the library (server 3.0.1) |
 | `GET /api/groups/{id}` | the page of a folder that is a collection: its series, its books on their own, its years and its people |
 | `GET /api/people/{id}/shelves` | the shelves of a person, in each library |
@@ -18,7 +18,7 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/series/{id}/episodes?q=&order=newest\|oldest&show=all\|new\|started\|done&offset=&limit=` | the episodes of a podcast, 100 at most at a time: `item`, the first words of its `summary`, `publishedAt`, `rating`, `people` |
 | `GET /api/peek/item/{id}`, `GET /api/peek/series/{id}` | a few words about a book or a series, for a preview: the beginning of the summary, the people, the year, the volumes, and `next`, the one to open (server 3.0.1) |
 | `GET /api/items/{id}/following?way=newer\|older` | the episode after this one |
-| `GET /api/search?q=` | search: series, books and people |
+| `GET /api/search?q=` | search: `series`, `items` and `people`, the folders that are a collection or a studio in `groups`, and in `themes` what only its genres or keywords say (the last two since server 3.0.1) |
 | `GET /api/items/{id}/about`, `GET /api/series/{id}/about` | its people, its series of books, the same book in other forms, and the credits of its pictures and texts (server 2.2) |
 | `GET /api/items/{id}/editions` | the editions that the sources know |
 | `GET /api/people?role=author\|artist\|narrator\|guest&sort=name\|books&q=&offset=&limit=`, `GET /api/people/{id}` | the people, and one of them with their books |
