@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 // Interface fonts, all bundled with the server (no Google Fonts call). A font file is only
 // downloaded by the browser when it is the one in use.
 import '@fontsource-variable/outfit'
@@ -46,12 +47,34 @@ world.textContent = `@font-face{font-family:"Ath World";font-weight:200 800;font
 document.head.append(world)
 const BEHIND = '"Ath World", system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif'
 
+/** A family that somebody brought: the files of its weights and slopes. Its id is "own:My Letter". */
+export interface OwnFace { id: string; name: string; style: string; weight: number; mine: boolean; url: string }
+export interface OwnFont { id: string; name: string; family: string; mine: boolean; faces: OwnFace[] }
+let asked: Promise<OwnFont[]> | null = null
+export const forgetOwnFonts = () => { asked = null }
+/** The families of this account and of the server. The browser is told of all of them, and only downloads the one that is used. */
+export function loadOwnFonts() {
+  return asked ??= fetch('api/fonts').then(r => (r.ok ? r.json() as Promise<OwnFace[]> : [])).then(all => {
+    const out = new Map<string, OwnFont>()
+    for (const f of all) { const id = `own:${f.name}`, had = out.get(id); if (had) had.faces.push(f); else out.set(id, { id, name: f.name, family: `own ${f.name}`, mine: f.mine, faces: [f] }) }
+    const list = [...out.values()]
+    let el = document.getElementById('ath-own-fonts'); if (!el) { el = document.createElement('style'); el.id = 'ath-own-fonts'; document.head.append(el) }
+    el.textContent = list.map(f => faceCss(f)).join('')
+    return list
+  }).catch(() => { asked = null; return [] })
+}
+/** The names of fonts are letters, digits and spaces (Fonts.cs). `base`: for a page that has another address, like that of a book. A variable font has all its weights in one file. */
+export const faceCss = (f: OwnFont, base = document.baseURI) => f.faces.map(x => `@font-face{font-family:"${f.family}";font-style:${x.style === 'italic' ? 'italic' : 'normal'};font-weight:${f.faces.filter(y => y.style === x.style).length === 1 ? '100 900' : x.weight};font-display:swap;src:url("${new URL(x.url, base).href}")}`).join('')
+export const useOwnFonts = () => useQuery({ queryKey: ['fonts'], queryFn: loadOwnFonts, staleTime: 600_000 }).data ?? []
+export const fontName = (id: string) => (id.startsWith('own:') ? id.slice(4) : FONTS.find(f => f.id === id)?.name ?? FONTS[0].name)
+
 const KEY = 'ath.font'
 let serverDefault = 'Outfit'
 
 /** `own`: picked by this person, so it also wins over a font set on the page by the administrator's custom CSS. */
 export function applyFont(id: string, own = true) {
-  const f = FONTS.find(x => x.id === id) ?? FONTS[0]
+  if (id.startsWith('own:')) void loadOwnFonts()
+  const f = id.startsWith('own:') ? { family: `"own ${id.slice(4).replace(/[^\p{L}\p{N} .+-]/gu, '')}"` } : FONTS.find(x => x.id === id) ?? FONTS[0]
   let el = document.getElementById('ath-font') as HTMLStyleElement | null
   if (!el) { el = document.createElement('style'); el.id = 'ath-font'; document.head.insertBefore(el, document.getElementById('ath-custom-css')) }
   el.textContent = `:root{--font-ui:${f.family}, ${BEHIND}}${own ? 'body{font-family:var(--font-ui)!important}' : ''}`

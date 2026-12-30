@@ -107,50 +107,18 @@ public static class BrowseEndpoints
         });
 
         // Series grid of one library: sort, filter, paging. limit=0 returns everything.
-        api.MapGet("/libraries/{id:int}/series", async (int id, HttpContext ctx, UserService users, AppDb db, CancellationToken ct,
-            string sort = "name", string dir = "asc", int offset = 0, int limit = 100, string? q = null, string? letter = null) =>
+        api.MapGet("/libraries/{id:int}/series", async (int id, [AsParameters] Filter f, HttpContext ctx, UserService users, AppDb db, CancellationToken ct,
+            string sort = "name", string dir = "asc", string? then = null, string? thenDir = null, int offset = 0, int limit = 100) =>
         {
-            if (!users.AllowedLibraryIds(ctx.User.UserId()).Contains(id)) return Results.NotFound();
-            var query = db.Series.AsNoTracking().Where(s => s.LibraryId == id).For(users.SeesAdult(ctx.User.UserId()));
-            if (!string.IsNullOrWhiteSpace(q))
-            {
-                foreach (var token in NameParser.Normalize(q).Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                    query = query.Where(s => s.SearchText.Contains(token));
-            }
-            if (!string.IsNullOrWhiteSpace(letter))
-            {
-                var l = letter.ToLowerInvariant();
-                query = l == "#" ? query.Where(s => string.Compare(s.SortName, "a") < 0) : query.Where(s => s.SortName.StartsWith(l));
-            }
-            var desc = dir.Equals("desc", StringComparison.OrdinalIgnoreCase);
-            query = (sort, desc) switch
-            {
-                // What came in on one day is in the order of its release.
-                ("added", false) => query.OrderBy(s => s.AddedAt.Date).ThenBy(s => s.Year).ThenBy(s => s.AddedAt),
-                ("added", true) => query.OrderByDescending(s => s.AddedAt.Date).ThenByDescending(s => s.Year).ThenByDescending(s => s.AddedAt),
-                ("updated", false) => query.OrderBy(s => s.Items.Max(i => (DateTime?)i.AddedAt)),
-                ("updated", true) => query.OrderByDescending(s => s.Items.Max(i => (DateTime?)i.AddedAt)),
-                // By its last episode, or by the year of its last volume.
-                ("released", false) => query.OrderBy(s => (s.Items.Max(i => i.PublishedAt != null ? i.PublishedAt.Value.Year : i.Year) ?? s.Year) == null).ThenBy(s => s.Items.Max(i => i.PublishedAt != null ? i.PublishedAt.Value.Year : i.Year) ?? s.Year).ThenBy(s => s.Items.Max(i => i.PublishedAt)).ThenBy(s => s.SortName),
-                ("released", true) => query.OrderByDescending(s => s.Items.Max(i => i.PublishedAt != null ? i.PublishedAt.Value.Year : i.Year) ?? s.Year).ThenByDescending(s => s.Items.Max(i => i.PublishedAt)).ThenBy(s => s.SortName),
-                ("year", false) => query.OrderBy(s => s.Year == null).ThenBy(s => s.Year).ThenBy(s => s.SortName),
-                ("year", true) => query.OrderByDescending(s => s.Year).ThenBy(s => s.SortName),
-                ("count", false) => query.OrderBy(s => s.ItemCount),
-                ("count", true) => query.OrderByDescending(s => s.ItemCount),
-                ("random", _) => query.OrderBy(s => EF.Functions.Random()),
-                ("rating", false) => query.OrderBy(s => s.Rating == null).ThenBy(s => s.Rating).ThenBy(s => s.SortName),
-                ("rating", true) => query.OrderByDescending(s => s.Rating).ThenBy(s => s.SortName),
-                // The one of the cover, then in the order of the names. Those that have none are last.
-                ("author", false) => query.OrderBy(s => s.Authors == null || s.Authors == "").ThenBy(s => s.Authors).ThenBy(s => s.SortName),
-                ("author", true) => query.OrderByDescending(s => s.Authors).ThenBy(s => s.SortName),
-                (_, true) => query.OrderByDescending(s => s.SortName),
-                _ => query.OrderBy(s => s.SortName),
-            };
+            var uid = ctx.User.UserId();
+            if (!users.AllowedLibraryIds(uid).Contains(id)) return Results.NotFound();
+            var query = Finder.Apply(db.Series.AsNoTracking().Where(s => s.LibraryId == id).For(users.SeesAdult(uid)), f, db, uid);
             var total = await query.CountAsync(ct);
+            query = Finder.Order(query, db, uid, sort, dir.Equals("desc", StringComparison.OrdinalIgnoreCase), then, "desc".Equals(thenDir, StringComparison.OrdinalIgnoreCase));
             if (offset > 0) query = query.Skip(offset);
             if (limit > 0) query = query.Take(Math.Min(limit, 1000));
             var page = await query.ToListAsync(ct);
-            return Results.Ok(new PagedDto<SeriesCardDto>(total, await Cards(db, ctx.User.UserId(), page, ct)));
+            return Results.Ok(new PagedDto<SeriesCardDto>(total, await Cards(db, uid, page, ct)));
         });
 
         api.MapGet("/series/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, SettingsService settings, CancellationToken ct) =>

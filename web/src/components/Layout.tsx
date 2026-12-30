@@ -1,8 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Feather, Info, BookOpen, ChevronDown, CloudOff, Headphones, Home, Languages, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Palette, Plus, Search, Settings, ScrollText, Smartphone, Type, UserCog, X, BookText, Layers } from 'lucide-react'
-import { FONTS, savedFont } from '../fonts'
-import { saveFont, saveLanguage, saveTheme } from '../userPrefs'
+import { Compass, Feather, Info, BookOpen, ChevronDown, CloudOff, Headphones, History, Home, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Plus, Search, Settings, ScrollText, Smartphone, UserCog, X, BookText, Layers } from 'lucide-react'
 import { Avatar } from './Avatar'
 import { QuickSignInDialog } from './QuickSignIn'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -15,13 +13,12 @@ import { useMe } from '../auth'
 import { useHere } from '../here'
 import { canKeep, useOffline } from '../offline'
 import { KeptPage } from '../pages/Kept'
-import { getTheme, themeName, useCurrentTheme } from '../theme'
 import { ExtOutlet } from './ExtUi'
-import { ThemeSwatches } from './ThemePicker'
+import { DisplayButton } from './DisplayMenu'
 import { LogoMark, Wordmark } from './Logo'
 import { Peek } from './Peek'
 import { PlayerBar } from '../player/Player'
-import { getLang, LANGUAGES, t, type Lang } from '../i18n'
+import { t } from '../i18n'
 
 /** Only the page itself is "current", not the ones above it. */
 export const EXACT = { exact: true }
@@ -79,6 +76,7 @@ export function Layout() {
         <div className="tray">
           {offline && <Link to="/kept" className="chip me-1 inline-flex items-center gap-1.5 whitespace-nowrap"><CloudOff size={15} />{t('Hors ligne')}</Link>}
           <ExtHeaderButtons />
+          <DisplayButton />
           <SearchBox path={path} />
           {me.isAdmin && <Link to="/admin" className="btn btn-icon hidden sm:inline-flex" title={t('Administration')} aria-label={t('Administration')} aria-current={path.startsWith('/admin') ? 'page' : undefined}><Settings size={20} /></Link>}
         </div>
@@ -225,7 +223,7 @@ function Drawer({ onClose, libraries, admin, path }: { onClose: () => void; libr
         <nav className="side side-tall">
           {item('/', t('Accueil'), Home)}
           {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
-          {libraries.length > 0 && group(t('Bibliothèques'), <>{libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind, l.category)))}{item('/people', t('Auteurs et narrateurs'), Feather)}</>)}
+          {libraries.length > 0 && group(t('Bibliothèques'), <>{libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind, l.category)))}{item('/books', t('Explorer'), Compass)}{item('/people', t('Auteurs et narrateurs'), Feather)}</>)}
           {pages.length > 0 && group(t('Plugins'), pages.map(p => (
             <Link key={p.path} to={p.path} aria-current={path === p.path || (p.tab && tabOn(p.path, path)) ? 'page' : undefined}>
               <Svg html={p.icon} className="ath-header-icon" />{p.title}{!!p.badge && <span className="ms-auto rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent">{p.badge}</span>}
@@ -271,12 +269,9 @@ function UserMenu() {
   const me = useMe()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
-  const theme = useCurrentTheme()
-  const [font, setFont] = useState(savedFont)
   const quickOn = qc.getQueryData<AuthState>(['auth'])?.quick !== false
   const [quick, setQuick] = useState(false)
   const logout = async () => { await api.post('api/auth/logout'); qc.clear(); location.reload() }
-  const heading = (Icon: typeof Home, name: string, value?: string) => <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Icon size={15} className="text-accent" />{name}{value && <span className="ms-auto text-xs font-medium text-dim">{value}</span>}</div>
   return (
     <div className="relative">
       <button className="ms-1 block rounded-full ring-2 ring-transparent transition hover:ring-accent" onClick={() => setOpen(v => !v)} aria-expanded={open} title={me.name}><Avatar name={me.name} k={me.avatar} size={40} /></button>
@@ -290,22 +285,12 @@ function UserMenu() {
             </Link>
             <div className="px-2 pb-2">
               <Link to="/profile" onClick={() => setOpen(false)} className="entry"><UserCog size={18} />{t('Mon profil')}</Link>
+              <Link to="/history" onClick={() => setOpen(false)} className="entry"><History size={18} />{t('Mes lectures')}</Link>
               {canKeep && <Link to="/kept" onClick={() => setOpen(false)} className="entry"><Smartphone size={18} />{t('Sur cet appareil')}</Link>}
               {quickOn && <button onClick={() => { setOpen(false); setQuick(true) }} className="entry"><MonitorSmartphone size={18} />{t('Connexion rapide')}</button>}
               <ExtMenuEntries onPick={() => setOpen(false)} className="entry" />
             </div>
-            <div className="space-y-4 border-y border-line-dark px-4 py-4">
-              <div>
-                {heading(Palette, t('Thème'), themeName(getTheme(theme)))}
-                <ThemeSwatches theme={theme} onPick={saveTheme} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label>{heading(Languages, t('Langue'))}
-                  <select className="input h-9 text-sm" value={getLang()} onChange={e => saveLanguage(e.target.value as Lang)}>{LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-                <label>{heading(Type, t('Police'))}
-                  <select className="input h-9 text-sm" value={font} onChange={e => { setFont(e.target.value); saveFont(e.target.value) }}>{FONTS.map(f => <option key={f.id} value={f.id} style={{ fontFamily: f.family }}>{f.name}</option>)}</select></label>
-              </div>
-            </div>
+            <div className="mx-4 border-t border-line-dark" />
             <div className="p-2"><button onClick={logout} className="entry"><LogOut size={18} className="flip" />{t('Se déconnecter')}</button></div>
           </div>
         </>

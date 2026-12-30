@@ -1,13 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ExternalLink, GalleryHorizontal, Headphones, LayoutGrid, Play, RotateCcw, PencilLine } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, CircleDashed, ExternalLink, GalleryHorizontalEnd, Grid3x3, Headphones, LayoutGrid, Play, RotateCcw, PencilLine, type LucideIcon } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
 import { useInLibrary } from '../here'
+import { Cells, gapOf, ranges } from '../components/Cells'
 import { CardGrid } from '../components/CardGrid'
 import { binding, ItemPoster } from '../components/Cards'
 import { ExtActions, ExtMenu, ExtSections, Svg, useExtDetails } from '../components/ExtSlots'
+import { GenreChips } from './Books'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout, VolumesSection } from '../components/About'
 import { Path } from '../components/Path'
 import { PersonOut, scopesOf } from '../components/Corrections'
@@ -19,7 +21,7 @@ import { Lead, Summary } from '../components/Summary'
 import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
-import type { DetailInfo } from '../ext'
+import { ext, useExt, type DetailInfo } from '../ext'
 import { titleParts } from '../titles'
 import { Title } from '../components/Title'
 import { Img } from '../components/Img'
@@ -88,7 +90,7 @@ export function SeriesPage() {
   const pageAbout = (top?: boolean) => (
         <div className={`grid ${top ? '' : 'mt-10'} grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]`}>
           <div>
-            {s.genres && <div className="mb-5 flex flex-wrap gap-2">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
+            <GenreChips genres={s.genres} />
             {/* Of a series with its volumes, it stands at the top, under the name. */}
             {lead ? null : s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
             {/* What people think of it, then who made it, then the rest. */}
@@ -171,7 +173,7 @@ export function SeriesPage() {
         {out && <PersonOut name={out.name} roles={out.roles} scopes={scopesOf({ type: 'series', data: s })} onClose={() => setOut(null)} onDone={() => { for (const k of ['series', 'item', 'person', 'people', 'home', 'shelves', 'group']) void qc.invalidateQueries({ queryKey: [k] }) }} />}
         {people && <PeopleDialog target={{ type: 'series', data: s }} onClose={() => setPeople(false)} onSaved={() => { for (const k of [['series', s.id], ['series', s.id], ['person'], ['people'], ['home']]) void qc.invalidateQueries({ queryKey: k }) }} />}
 
-        {s.kind !== 'podcast' && <Volumes key={s.id} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} main={main} specials={specials} s={s} at={started && !finishedAll ? cont?.id : undefined} />}
+        {s.kind !== 'podcast' && <Volumes key={s.id} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} main={main} specials={specials} s={s} at={started && !finishedAll ? cont?.id : undefined} onOpen={open} />}
 
         {s.kind === 'podcast' ? <div className="mt-10"><ShowBody s={s} onPlay={open} about={<>{pageAbout(true)}<FeedSection seriesId={s.id} name={s.name} /></>} aside={(s.summary || (about?.people.length ?? 0) > 0) && <>
           {s.summary && <div><h2 className="sect-title mb-3">{t('À propos')}</h2><Summary key={s.id} text={s.summary} short /></div>}
@@ -248,27 +250,33 @@ export function Details({ rows, links, detail, foot }: { rows: [string, ReactNod
 }
 
 /** The books of the series, right under its name: on a shelf that opens where one is, or all of them on the page. */
-function Volumes({ title, main, specials, s, at }: { title: string; main: ItemCard[]; specials: ItemCard[]; s: SeriesDetail; at?: number }) {
-  const [spread, setSpread] = useState(() => { try { return localStorage.getItem('ath.volumes') === 'grid' } catch { return false } })
+type VolumesWay = 'lane' | 'grid' | 'cells'
+const VOLUME_WAYS: [VolumesWay, string, LucideIcon][] = [['lane', 'Sur une étagère', GalleryHorizontalEnd], ['grid', 'Tout étaler', LayoutGrid], ['cells', 'En petites cases', Grid3x3]]
+
+function Volumes({ title, main, specials, s, at, onOpen }: { title: string; main: ItemCard[]; specials: ItemCard[]; s: SeriesDetail; at?: number; onOpen: (i: ItemCard) => void }) {
+  const [way, setWay] = useState<VolumesWay>(() => { try { const w = localStorage.getItem('ath.volumes'); return w === 'grid' || w === 'cells' ? w : 'lane' } catch { return 'lane' } })
+  const spread = way !== 'lane', gap = useMemo(() => (s.kind === 'podcast' ? null : gapOf(main)), [main, s.kind])
+  useExt()
   const square = isSquare(s.kind), only = s.items.length === 1
   const box = useRef<HTMLElement>(null)
   // The one that is being read is on the screen, with the one before it.
   useLayoutEffect(() => {
     const run = box.current?.querySelector<HTMLElement>('.lane-run'), cell = at ? box.current?.querySelector<HTMLElement>(`[data-item="${at}"]`) : null
     if (run && cell) run.scrollBy({ left: cell.getBoundingClientRect().left - run.getBoundingClientRect().left - (cell.offsetWidth + 18) })
-  }, [at, spread])
+  }, [at, way])
   if (main.length + specials.length === 0) return null
   const parts = [{ key: title, list: main }, { key: t('Hors-série'), list: specials }].filter(p => p.list.length > 0)
   const rows = main.length > 72 ? 3 : main.length > 28 ? 2 : 1
   const card = (i: ItemCard) => <ItemPoster i={i} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} here alone={only} even={!spread} />
-  const turn = () => { setSpread(!spread); savePref('ath.volumes', spread ? 'lane' : 'grid') }
+  const turn = (w: VolumesWay) => { setWay(w); savePref('ath.volumes', w) }
   return (
     <section ref={box} className="mt-10">
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="sect-title">{parts[0].key}<small>{parts[0].list.length}</small></h2>
-        {s.items.length > 6 && <button className="btn btn-ghost btn-icon ms-auto h-9 w-9" onClick={turn} title={spread ? t('Sur une étagère') : t('Tout étaler')} aria-label={spread ? t('Sur une étagère') : t('Tout étaler')}>{spread ? <GalleryHorizontal size={17} /> : <LayoutGrid size={17} />}</button>}
+        {gap && <span className="gap-line"><CircleDashed size={15} />{t('Il manque :')} <b>{ranges(gap.numbers)}</b>{ext.missing({ series: s.id, name: s.name, kind: gap.kind, numbers: gap.numbers }).map((a, n) => <button key={n} title={a.title} onClick={() => a.run()}>{a.label}</button>)}</span>}
+        {s.items.length > 4 && <div className="segments segments-icons ms-auto" role="group" aria-label={t('Présentation')}>{VOLUME_WAYS.map(([w, name, Icon]) => <button key={w} aria-pressed={way === w} onClick={() => turn(w)} title={t(name)} aria-label={t(name)}><Icon size={17} /></button>)}</div>}
       </div>
-      {spread ? parts.map((p, n) => (
+      {way === 'cells' ? <Cells items={[...main, ...specials]} gap={gap} at={at} onOpen={onOpen} /> : spread ? parts.map((p, n) => (
         <div key={p.key} className={n > 0 ? 'mt-10' : ''}>
           {n > 0 && <h2 className="sect-title mb-4">{p.key}<small>{p.list.length}</small></h2>}
           <CardGrid square={square}>{p.list.map(i => <div key={i.id} className="ath-cell">{card(i)}</div>)}</CardGrid>

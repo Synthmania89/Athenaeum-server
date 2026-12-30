@@ -7,6 +7,8 @@ import { useMe } from './auth'
 import { PluginPageView } from './components/ExtSlots'
 import { Layout } from './components/Layout'
 import { Owl } from './components/Logo'
+import { BooksPage } from './pages/Books'
+import { clean, type Filter } from './find'
 import { GroupPage } from './pages/Group'
 import { HomePage } from './pages/Home'
 import { ItemPage } from './pages/Item'
@@ -14,6 +16,7 @@ import { KeptPage } from './pages/Kept'
 import { LibraryPage } from './pages/Library'
 import { SearchPage } from './pages/Search'
 import { SeriesPage } from './pages/Series'
+import { ReadingsPage, type ReadingsTab } from './pages/Readings'
 import { ProfilePage } from './pages/Profile'
 import { PeoplePage, PersonPage } from './pages/People'
 import { SourcesPage } from './pages/Sources'
@@ -39,7 +42,9 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/item/$id', component: ItemPage }),
     createRoute({ getParentRoute: () => shell, path: '/search', component: SearchPage, validateSearch: (s: Record<string, unknown>) => ({ q: typeof s.q === 'string' ? s.q : '' }) }),
     createRoute({ getParentRoute: () => shell, path: '/profile', component: ProfilePage }),
+    createRoute({ getParentRoute: () => shell, path: '/history', component: ReadingsPage, validateSearch: (s: Record<string, unknown>): { tab?: ReadingsTab } => (typeof s.tab === 'string' ? { tab: s.tab as ReadingsTab } : {}) }),
     createRoute({ getParentRoute: () => shell, path: '/kept', component: KeptPage }),
+    createRoute({ getParentRoute: () => shell, path: '/books', component: BooksPage, validateSearch: (s: Record<string, unknown>): Filter => clean(Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v == null ? undefined : String(v)]))) }),
     createRoute({ getParentRoute: () => shell, path: '/people', component: PeoplePage }),
     createRoute({ getParentRoute: () => shell, path: '/person/$id', component: PersonPage }),
     createRoute({ getParentRoute: () => shell, path: '/sources', component: SourcesPage }),

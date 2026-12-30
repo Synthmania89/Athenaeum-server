@@ -1,3 +1,4 @@
+import { toParams, told, type Filter } from '../find'
 import { useParams } from '@tanstack/react-router'
 import { MoreVertical } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -58,6 +59,13 @@ export const ExtMenuLines = ({ list, onPick }: { list: ExtAction[]; onPick: () =
 export function ExtLibraryButtons({ library }: { library: { id: number; kind: LibraryKind; name: string; /** It has folders that are collections, and a way to see them. */ collections?: boolean } }) {
   useExt()
   return <>{ext.library(library).map((a, i) => <button key={i} className="btn btn-ghost h-[2.35rem]" title={a.title} onClick={() => a.run()}><Svg html={a.icon} className="ath-menu-line" />{a.label}</button>)}</>
+}
+
+/** Buttons that plugins put beside what is filtered. */
+export function ExtFilterButtons({ filter, title, total }: { filter: Filter; title: string | null; total: number }) {
+  useExt()
+  const query = toParams(filter).toString(), text = told(filter).map(x => (x.not ? `– ${x.text}` : x.text)).join(', ')
+  return <>{ext.finds({ filter: filter as Record<string, string>, query, title, text, total }).map((a, i) => <button key={i} className="btn btn-ghost h-[2.35rem]" title={a.title} onClick={() => a.run()}><Svg html={a.icon} className="ath-menu-line" /><span>{a.label}</span></button>)}</>
 }
 
 /** A row of the home page drawn by a plugin. */

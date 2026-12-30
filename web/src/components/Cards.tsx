@@ -103,7 +103,7 @@ export function SeriesPoster({ s, square, kind, context = 'library', hand, note 
           <div className="progress-track absolute inset-x-0 bottom-0"><div className="progress-bar" style={{ width: `${s.readPercent * 100}%` }} /></div>
         )}
       </div>
-      <div className="mt-2.5 px-0.5">
+      <div className="cap">
         <div className={`${s.only ? 'line-clamp-3' : 'truncate'} text-[length:calc(.94rem*var(--card-type,1))] font-semibold leading-snug text-fg`} title={name}><Title parts={seriesParts(s)} /></div>
         <div className="flex gap-2 text-[length:calc(.82rem*var(--card-type,1))] text-dim"><span className="truncate">{note ?? (s.authors?.split(',')[0] || (s.year ? '' : '\u00a0'))}</span>{s.year && <span className="shrink-0 opacity-75">{s.year}</span>}</div>
       </div>
@@ -129,7 +129,7 @@ export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover, u
         {builtIn && i.progress?.finished && <span className="absolute start-1.5 top-1.5 z-[2] grid h-6 w-6 place-items-center rounded-full bg-accent text-on-accent shadow"><Check size={14} strokeWidth={3} /></span>}
         {pct > 0 && pct < 1 && <div className="progress-track absolute inset-x-0 bottom-0"><div className="progress-bar" style={{ width: `${pct * 100}%` }} /></div>}
       </div>
-      <div className="mt-2.5 px-0.5">
+      <div className="cap">
         <div className={`${parts.length > 2 ? 'line-clamp-3' : 'line-clamp-2'} text-[length:calc(.94rem*var(--card-type,1))] font-semibold leading-snug text-fg`} title={name}><Title parts={parts} /></div>
         <div className="truncate text-[length:calc(.82rem*var(--card-type,1))] text-dim">{under ? under : i.format === 'audio' ? formatHours(i.duration) : i.pageCount ? tn('{n} page', '{n} pages', i.pageCount) : i.format.toUpperCase()}</div>
       </div>

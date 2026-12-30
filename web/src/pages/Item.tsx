@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { BookOpen, Check, ChevronLeft, ChevronRight, Download, Headphones, Play, RotateCcw, PencilLine } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Download, Headphones, Play, PencilLine } from 'lucide-react'
 import { useState } from 'react'
 import { api, fileUrl, formatDuration, formatHours, isSquare, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
@@ -10,6 +10,7 @@ import { Spinner } from '../components/Modal'
 import { playItem, useNow } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtMenu, ExtSections } from '../components/ExtSlots'
+import { GenreChips } from './Books'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
 import { PersonOut, scopesOf } from '../components/Corrections'
 import { PeopleRow, peopleRows, type Maker } from '../components/People'
@@ -28,6 +29,7 @@ import { binding } from '../components/Cards'
 import { locale, t, tn } from '../i18n'
 import { freshItem } from '../progress'
 import { KeepButton } from './Kept'
+import { MyReadings, StateButton } from '../components/ReadState'
 
 export function ItemPage() {
   const { id } = useParams({ strict: false }) as { id: string }
@@ -98,9 +100,7 @@ export function ItemPage() {
               {readable && d.companions.length > 0 && <button className="btn btn-ghost" onClick={() => void together(d.companions[0].card.id, i.id)}><Headphones size={18} />{t('Lire et écouter')}</button>}
               <KeepButton item={d} />
               <a className="btn btn-ghost btn-icon" href={fileUrl(i.id)} download title={t('Télécharger')}><Download size={18} /></a>
-              <button className="btn btn-ghost btn-icon" title={i.progress?.finished ? t('Marquer non lu') : t('Marquer comme lu')} onClick={() => void mark(!i.progress?.finished)}>
-                {i.progress?.finished ? <RotateCcw size={18} /> : <Check size={18} />}
-              </button>
+              <StateButton id={i.id} finished={!!i.progress?.finished} onFinished={mark} />
               {d.prevId && <Link to="/item/$id" params={{ id: String(d.prevId) }} className="btn btn-ghost btn-icon" title={t('Précédent')}><ChevronLeft size={18} className="flip" /></Link>}
               {d.nextId && <Link to="/item/$id" params={{ id: String(d.nextId) }} className="btn btn-ghost btn-icon" title={t('Suivant')}><ChevronRight size={18} className="flip" /></Link>}
               <ThemeSong url={d.theme} />
@@ -115,7 +115,7 @@ export function ItemPage() {
 
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
-            {d.genres && <div className="mb-5 flex flex-wrap gap-2">{d.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
+            <GenreChips genres={d.genres} />
             {d.summary && !(d.seriesSummary && d.kind === 'podcast') ? <Summary key={i.id} text={d.summary} /> : <p className="text-dim">{d.kind === 'podcast' ? t('Cet épisode n\'a pas encore de fiche.') : t('Aucun résumé.')}{d.kind === 'podcast' && me.isAdmin && <> {t('« Identifier », dans le menu, la cherche sur le net.')}</>}</p>}
 
             <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} onOut={me.isAdmin ? setOut : undefined} />
@@ -141,6 +141,7 @@ export function ItemPage() {
                 </div>
               </section>
             )}
+            <MyReadings id={i.id} />
             {all && <ExtSections detail={all} />}
           </div>
           <Details detail={detail} rows={[

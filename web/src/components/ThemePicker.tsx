@@ -3,6 +3,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { t } from '../i18n'
 import { isLight, themeGroups, themeName, themeVars, useThemes } from '../theme'
 import type { Theme } from '../themes'
+import { Fold } from './Fold'
 
 /** The shelf that is open: the one where the theme in use stands, until another is asked for. */
 function useShelf(theme: string) {
@@ -13,13 +14,13 @@ function useShelf(theme: string) {
   return { groups, group, setOpen }
 }
 
-function Shelves({ groups, on, pick, small }: { groups: { id: string; name: string; themes: Theme[] }[]; on: string; pick: (id: string) => void; small?: boolean }) {
+function Shelves({ groups, on, pick }: { groups: { id: string; name: string; themes: Theme[] }[]; on: string; pick: (id: string) => void }) {
   if (groups.length < 2) return null
   return (
-    <div className={`flex flex-wrap ${small ? 'mb-2.5 gap-1' : 'mb-4 gap-1.5'}`} role="tablist">
+    <div className="mb-2.5 flex flex-wrap gap-1" role="tablist">
       {groups.map(g => (
-        <button key={g.id} role="tab" aria-selected={g.id === on} onClick={() => pick(g.id)} className={`chip ${small ? 'h-6 px-2 text-[.72rem]' : ''} ${g.id === on ? 'chip-accent' : ''}`}>
-          {g.name}{!small && <span className="font-medium opacity-70">{g.themes.length}</span>}
+        <button key={g.id} role="tab" aria-selected={g.id === on} onClick={() => pick(g.id)} className={`chip h-6 px-2 text-[.72rem] ${g.id === on ? 'chip-accent' : ''}`}>
+          {g.name}
         </button>
       ))}
     </div>
@@ -38,7 +39,7 @@ export function ThemeSwatches({ theme, onPick }: { theme: string; onPick: (id: s
   const { groups, group, setOpen } = useShelf(theme)
   return (
     <>
-      <Shelves small groups={groups} on={group.id} pick={setOpen} />
+      <Shelves groups={groups} on={group.id} pick={setOpen} />
       <div className="grid grid-cols-8 gap-2">
         {group.themes.map(x => (
           <button key={x.id} onClick={() => onPick(x.id)} title={full(x)} aria-label={full(x)} aria-pressed={theme === x.id} className="swatch" style={{ background: swatch(x) }} />
@@ -62,20 +63,29 @@ function Room({ x }: { x: Theme }) {
   )
 }
 
-/** The large picker of the profile. The light one and the dark one of a family share a card. */
+/** The large picker of the profile: a line for each kind of themes, with a glimpse of its colours. The kind of the one in use is open. */
 export function ThemeShelf({ theme, onPick }: { theme: string; onPick: (id: string) => void }) {
-  const { groups, group, setOpen } = useShelf(theme)
+  const { groups, group } = useShelf(theme)
+  if (groups.length < 2) return <ThemeCards themes={group.themes} theme={theme} onPick={onPick} />
+  return <>{groups.map(g => (
+    <Fold key={g.id} id={`theme-${g.id}`} inside start={g.id === group.id} title={g.name} value={<><span className="tabular-nums">{g.themes.length}</span><span className="glimpse" aria-hidden>{g.themes.filter((_, n) => n % Math.max(1, Math.floor(g.themes.length / 7)) === 0).slice(0, 7).map(x => <i key={x.id} style={{ background: swatch(x) }} />)}</span></>}>
+      <ThemeCards themes={g.themes} theme={theme} onPick={onPick} />
+    </Fold>
+  ))}</>
+}
+
+/** The light one and the dark one of a family share a card. */
+function ThemeCards({ themes, theme, onPick }: { themes: Theme[]; theme: string; onPick: (id: string) => void }) {
   const cards = useMemo(() => {
     const out: Theme[][] = []
-    for (const x of group.themes) {
+    for (const x of themes) {
       const pair = x.family ? out.find(c => c[0].family === x.family) : undefined
       if (pair) pair.push(x); else out.push([x])
     }
     return out
-  }, [group])
+  }, [themes])
   return (
     <>
-      <Shelves groups={groups} on={group.id} pick={setOpen} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {cards.map(c => c.length === 1 ? (
           <button key={c[0].id} aria-pressed={theme === c[0].id} onClick={() => onPick(c[0].id)} className={`choice overflow-hidden !p-0 ${theme === c[0].id ? 'choice-on' : ''}`}>

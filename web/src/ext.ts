@@ -80,6 +80,12 @@ export interface ReaderState { itemId: number; seriesId: number; format: string;
   /** Title of the chapter that is open, for a book that has some (server 2.1.1). */
   chapter?: string | null }
 
+/** What somebody filters, in a library or in all of them (server 4.1): `query` is what GET api/find takes, `text` says it in words, `title` when it is one thing (a genre). */
+export interface Found { filter: Record<string, string>; query: string; title: string | null; text: string; total: number }
+
+/** The volumes that a series does not have between two that it has (server 4.1). */
+export interface Missing { series: number; name: string; kind: string; numbers: number[] }
+
 type Fn<A, R> = (a: A) => R
 const registry = {
   badges: new Map<string, Fn<CardInfo, Badge[] | null | undefined>>(),
@@ -98,6 +104,8 @@ const registry = {
   menus: new Map<string, Fn<DetailInfo, ExtAction[] | null | undefined>>(),
   home: new Map<string, HomeSection>(),
   groups: new Map<string, Fn<number, string | null | undefined | Promise<string | null | undefined>>>(),
+  missing: new Map<string, Fn<Missing, ExtAction[] | null | undefined>>(),
+  finds: new Map<string, Fn<Found, ExtAction[] | null | undefined>>(),
   library: new Map<string, Fn<{ id: number; kind: LibraryKind; name: string; collections?: boolean }, ExtAction[] | null | undefined>>(),
 }
 let hideBuiltInBadges = false
@@ -140,6 +148,8 @@ export const ext = {
   markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),
   menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
   library: (l: { id: number; kind: LibraryKind; name: string; collections?: boolean }) => collect(registry.library, l, 'library'),
+  missing: (m: Missing) => collect(registry.missing, m, 'missing'),
+  finds: (f: Found) => collect(registry.finds, f, 'filter'),
   /** The page a plugin has for a collection that a folder makes; null: that of the interface. */
   groupPage: async (id: number) => { for (const [k, f] of registry.groups) { try { const to = await f(id); if (to) return to } catch (e) { console.warn(`[Athenaeum plugin] group ${k}`, e) } } return null },
   groupPages: () => registry.groups.size,
@@ -247,9 +257,11 @@ function makePublic(ns: string) {
   return {
     badges: { register: reg(registry.badges), hideBuiltIn: (on = true) => { hideBuiltInBadges = on; refresh() } },
     cards: { registerFilter: reg(registry.filters), registerActions: reg(registry.cardActions) },
-    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections), registerMenu: reg(registry.menus) },
+    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections), registerMenu: reg(registry.menus), /** What can be done about missing volumes: a small button beside them (server 4.1). */ registerMissing: reg(registry.missing) },
     home: { register: reg(registry.home) },
     library: { registerActions: reg(registry.library) },
+    /** Buttons beside a filter that is on, in a library or in Explore (server 4.1): to keep it, to do something with what it finds. */
+    filters: { registerActions: reg(registry.finds) },
     /** The page of a collection that a folder makes (IGroupHost), when the plugin has its own (server 3.0.1): the path for this number, or null. */
     groups: { registerPage: reg(registry.groups) },
     shortcuts: {

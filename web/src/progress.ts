@@ -7,6 +7,28 @@ import { forgetPlaces, openPlaces, placeOf, remember, settled, unsent } from './
 
 export interface ProgressBody { page?: number; locator?: string; pointer?: string; position?: number; percent?: number; finished?: boolean }
 
+/**
+ * The seconds really spent in a book since its last save: the page is on the screen and somebody is there, or it plays. The server believes them only
+ * as far as its own clock allows, and keeps them for that person alone (their journal), unless they turned it off.
+ */
+const spent = new Map<number, number>()
+export const spend = (id: number, seconds: number) => { if (seconds > 0 && seconds < 120) spent.set(id, (spent.get(id) ?? 0) + seconds) }
+const take = (id: number) => { const s = Math.round(spent.get(id) ?? 0); spent.delete(id); return s > 0 ? s : undefined }
+
+/** A book open in front of somebody. After three minutes without a sign of them, the time does not count any more. */
+export function useAttention(id: number) {
+  useEffect(() => {
+    let last = Date.now(), at = Date.now()
+    const here = () => { last = Date.now() }
+    const count = () => { const now = Date.now(); if (document.visibilityState === 'visible' && now - last < 180_000) spend(id, (now - at) / 1000); at = now }
+    const names = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'ath:turned'] as const
+    names.forEach(n => window.addEventListener(n, here, { passive: true, capture: true }))
+    const timer = window.setInterval(count, 5000)
+    document.addEventListener('visibilitychange', count)
+    return () => { count(); window.clearInterval(timer); names.forEach(n => window.removeEventListener(n, here, { capture: true })); document.removeEventListener('visibilitychange', count) }
+  }, [id])
+}
+
 /** Saves on their way to the server, by item: opening a book waits for them. */
 const inflight = new Map<number, Promise<unknown>>()
 const order = new Map<number, number>()
@@ -18,9 +40,10 @@ const order = new Map<number, number>()
 export function saveProgress(qc: QueryClient, itemId: number, body: ProgressBody): Promise<void> {
   const n = (order.get(itemId) ?? 0) + 1
   order.set(itemId, n)
+  const seconds = take(itemId)
   const show = (progress: Progress) => qc.setQueryData<ItemDetail>(['item', itemId], old => (old ? { ...old, card: { ...old.card, progress } } : old))
   const run = fetch(`api/items/${itemId}/progress`, {
-    method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(seconds ? { ...body, spent: seconds } : body),
   }).then(async res => {
     if (res.status === 401) window.dispatchEvent(new Event('ath:unauthorized'))
     if (res.headers.has('x-offline')) throw new Error('offline')
@@ -32,7 +55,7 @@ export function saveProgress(qc: QueryClient, itemId: number, body: ProgressBody
   }).catch(() => {
     // The server is out of reach: the place waits here until it is back.
     show(remember(itemId, body, qc.getQueryData<ItemDetail>(['item', itemId])?.card.progress ?? keptOf(itemId)?.info?.item.card.progress))
-    lost()
+    lost(); if (seconds) spent.set(itemId, (spent.get(itemId) ?? 0) + seconds)
   })
   const all = Promise.all([inflight.get(itemId), run])
   inflight.set(itemId, all)
@@ -61,7 +84,7 @@ export function sendPlaces(qc?: QueryClient): Promise<void> {
     let sent = 0
     for (const p of unsent()) {
       try {
-        const res = await fetch(`api/items/${p.id}/progress`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p.send, ago: Math.max(0.001, (Date.now() - p.at) / 1000) }) })
+        const res = await fetch(`api/items/${p.id}/progress`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p.send, spent: take(p.id), ago: Math.max(0.001, (Date.now() - p.at) / 1000) }) })
         if (res.ok) { settled(p.id, await res.json() as Progress, p.at); sent++ }
         else if (res.status === 404 || res.status === 400) settled(p.id, null, p.at)
         else break
@@ -89,6 +112,7 @@ export async function syncPlaces(qc: QueryClient, user: number) {
  */
 export function useProgressSaver(itemId: number, seriesId: number) {
   const qc = useQueryClient()
+  useAttention(itemId)
   const pending = useRef<ProgressBody | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const saver = useRef({

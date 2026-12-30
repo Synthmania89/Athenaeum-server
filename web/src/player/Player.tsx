@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api, formatDuration, img, itemLabel, trackUrl, type ItemCard, type ItemDetail } from '../api'
 import { useMe } from '../auth'
 import { LinkDialog, useCompanions, useReadAndListen } from '../components/ReadListen'
-import { freshItem, saveProgress } from '../progress'
+import { freshItem, saveProgress, spend } from '../progress'
 import { holdThemeSong, stopThemeSong } from '../themeSong'
 import { savePref } from '../userPrefs'
 import { t } from '../i18n'
@@ -137,6 +137,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setAnalyser(an)
     } catch { /* Web Audio unavailable: plain element volume */ }
   }, [volume])
+
+  // The time really listened to, whatever the speed: for the journal of whoever listens.
+  const playingId = playing ? item?.card.id : undefined
+  useEffect(() => {
+    if (playingId == null) return
+    let at = Date.now()
+    const count = () => { const now = Date.now(); spend(playingId, (now - at) / 1000); at = now }
+    const timer = window.setInterval(count, 5000)
+    return () => { count(); window.clearInterval(timer) }
+  }, [playingId])
 
   const sync = useCallback((force = false) => {
     const a = audio.current

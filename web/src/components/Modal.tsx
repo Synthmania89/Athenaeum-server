@@ -55,3 +55,12 @@ export function Spinner({ label = t('Chargement…') }: { label?: string }) {
 export function Toast({ text, tone = 'ok' }: { text: string; tone?: 'ok' | 'error' }) {
   return <div className={`fixed bottom-24 left-1/2 z-[70] -translate-x-1/2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-2xl fade-in ${tone === 'ok' ? 'bg-accent text-on-accent' : 'bg-red-600 text-white'}`}>{text}</div>
 }
+
+/** One question before something that cannot be undone. */
+export function Confirm({ title, text, yes, onYes, onClose }: { title: string; text?: string; yes: string; onYes: () => void; onClose: () => void }) {
+  return (
+    <Modal title={title} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{t('Annuler')}</button><button className="btn btn-danger" onClick={onYes}>{yes}</button></>}>
+      {text && <p className="leading-relaxed text-dim">{text}</p>}
+    </Modal>
+  )
+}
