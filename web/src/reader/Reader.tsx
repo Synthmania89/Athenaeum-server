@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, ImagePlus, KeyRound, LayoutGrid, List, Maximize, Minus, MonitorSmartphone, MoveHorizontal, Plus, RectangleVertical, Search, Settings2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, Focus, ImagePlus, KeyRound, LayoutGrid, List, Maximize, Minus, MonitorSmartphone, MoveHorizontal, Plus, RectangleVertical, Search, Settings2, X } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError, itemLabel, pageUrl, type ItemDetail } from '../api'
 import { AsideButtons, AsideHost } from '../components/Aside'
@@ -21,6 +21,8 @@ import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
 import { PaperPanel, useLook } from './PaperPanel'
 import { inkTables } from './papers'
 import { useZoom, type Zoom } from './zoom'
+import { FrameView } from './FrameView'
+import { type Frame } from './frames'
 import { Elsewhere } from './Elsewhere'
 import { boxesTo, chosenWords, markUnder, PageLayer, Thumbs, type Box } from './PageLayer'
 import { Chapters, FindTab, minutes, PassageList, ReaderPanel, TAB_ICONS, type Chapter, type Finder, type Tab as PanelTab } from './Panel'
@@ -35,8 +37,8 @@ const EpubReader = lazy(() => import('./EpubReader'))
 /** From right to left (manga), from left to right (comics), or one long strip downwards (manhwa, webtoons). */
 type Reading = 'rtl' | 'ltr' | 'vertical'
 type Fit = 'height' | 'width' | 'original'
-/** Single page, two pages side by side, or two pages only when the screen is landscape. */
-type Spread = 'single' | 'double' | 'auto'
+/** Single page, two pages side by side, two pages only when the screen is landscape, or one frame after the other. */
+type Spread = 'single' | 'double' | 'auto' | 'frames'
 
 const pref = <T extends string>(k: string, d: T): T => { try { return (localStorage.getItem(k) as T) ?? d } catch { return d } }
 const setPref = (k: string, v: string) => savePref(k, v)
@@ -129,10 +131,11 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const reading = choice?.way ?? auto
   const mode = reading === 'vertical' ? 'strip' : 'paged'
   const dir = reading === 'rtl' ? 'rtl' : 'ltr'
-  const zoom = useZoom(mode)
   const [fit, setFit] = useState<Fit>('height')
   const [stripWidth, setStripWidth] = useState(() => Math.min(100, Math.max(30, Number(pref<string>('ath.reader.strip.width', '100')) || 100)))
   const [spreadMode, setSpreadMode] = useState<Spread>('single')
+  const framed = mode === 'paged' && spreadMode === 'frames', zoom = useZoom(framed ? 'frames' : mode)
+  const [frames, setFrames] = useState<Frame[]>([]), [frame, setFrame] = useState(-1), cameFrom = useRef<'before' | 'after'>('before'), [wholeFirst, setWholeFirst] = useState(() => pref<string>('ath.reader.frames.whole', 'false') === 'true')
   const [coverAlone, setCoverAlone] = useState(true)
   const [wide, setWide] = useState<Set<number>>(() => new Set())
   const [landscape, setLandscape] = useState(() => window.innerWidth > window.innerHeight)
@@ -211,7 +214,8 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const lastShown = shown[shown.length - 1]
   // The next page keeps the zoom, and starts at its first corner.
   useLayoutEffect(() => { if (mode === 'paged') zoom.look.turned(dir) }, [shown[0], mode, dir, fit, double, zoom.look])
-  const width = useMemo(() => pageWidth(fit, double, mode === 'strip' ? 9 * stripWidth : null), [fit, double, mode, stripWidth])
+  // A frame fills the screen: the page is asked for larger.
+  const width = useMemo(() => (framed ? 2000 : pageWidth(fit, double, mode === 'strip' ? 9 * stripWidth : null)), [fit, double, mode, stripWidth, framed])
   const url = useCallback((n: number) => (item ? pageUrl(item.card.id, n, item.version, width) : ''), [item, width])
 
   // Save the place. A finished book opened again stays finished until a page is turned.
@@ -251,7 +255,17 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
     return () => { gone = true }
   }, [lastShown, there, count, mode, url, measured])
 
+  // One frame after the other, then the next page; back, the last frame of the page before.
+  const cutPage = useCallback((all: Frame[]) => { setFrames(all); setFrame(!all.length ? -1 : cameFrom.current === 'after' ? all.length - 1 : wholeFirst ? -1 : 0) }, [wholeFirst])
+  const pictured = useCallback((im: HTMLImageElement) => { const n = page; measured(n, im.naturalWidth, im.naturalHeight); setCome(h => [...h.slice(-7), url(n)]) }, [page, measured, url])
+  useEffect(() => { setFrames([]); setFrame(-1) }, [page, framed])
+
   const go = useCallback((delta: number) => {
+    if (framed) {
+      const to = frame + delta
+      if (frames.length && to < frames.length && to >= (wholeFirst ? -1 : 0)) { setFrame(to); return }
+      cameFrom.current = delta < 0 ? 'after' : 'before'
+    }
     const next = spreadIndex + delta
     if (next >= spreads.length) {
       if (item.nextId) void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true })
@@ -260,10 +274,10 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
     const target = spreads[Math.max(0, next)][0]
     if (target !== spreads[spreadIndex]?.[0]) playPageTurn((delta > 0) === (dir === 'ltr') ? -1 : 1)
     setPage(target)
-  }, [spreadIndex, spreads, item, navigate, dir])
+  }, [spreadIndex, spreads, item, navigate, dir, framed, frame, frames, wholeFirst])
 
   /** Slider, "go to the audio": the long strip has to scroll there too. */
-  const jumpTo = useCallback((n: number) => { setPage(n); setJump({ page: n }) }, [])
+  const jumpTo = useCallback((n: number) => { cameFrom.current = 'before'; setPage(n); setJump({ page: n }) }, [])
   const at = useRef({ page, count, opened: page })
   at.current.page = page; at.current.count = count
   const port = useMemo<ReaderPort>(() => ({
@@ -347,7 +361,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
     <div dir="ltr" className={`reader-frame fixed left-0 top-0 z-50 select-none bg-black text-white ${tint ? 'tinted' : ''}`} style={{ ...(tint && { background: tint.bg, color: tint.fg, '--page-bg': tint.bg }) } as React.CSSProperties}>
       {tint && <svg aria-hidden className="absolute h-0 w-0"><filter id="ath-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0" />
         <feComponentTransfer><feFuncR type="table" tableValues={inkTables(tint)[0]} /><feFuncG type="table" tableValues={inkTables(tint)[1]} /><feFuncB type="table" tableValues={inkTables(tint)[2]} /></feComponentTransfer></filter></svg>}
-      {mode === 'paged' ? (
+      {framed ? <div className="absolute inset-0" onClick={tap}><FrameView key={url(page)} src={url(page)} alt={t('Page {n}', { n: page + 1 })} rtl={dir === 'rtl'} at={frame} frames={frames} onFrames={cutPage} onImage={pictured} /></div> : mode === 'paged' ? (
         <div ref={zoom.box} className="reader-box absolute inset-0 overflow-auto" onClick={tap}>
           {/* It grows with a page larger than the window: a page centred in the window itself would lose its top and its left side. */}
           <div ref={zoom.stage} className={`relative flex origin-top-left items-center justify-center ${fit === 'height' ? 'h-full w-full' : fit === 'width' ? 'min-h-full w-full' : 'min-h-full w-max min-w-full'} ${dir === 'rtl' ? 'flex-row-reverse' : ''}`} style={shown.length > 1 && gap ? { gap } : undefined}>
@@ -407,9 +421,11 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
           )}
           {mode === 'paged' && (
             <>
-              <Choice label={t('Double page')} value={spreadMode} onChange={change<Spread>('spread', setSpreadMode)}
-                options={[['single', t('Page simple'), <RectangleVertical size={15} />], ['double', t('Double page'), <BookOpen size={15} />], ['auto', t('Auto (double en paysage)'), <MonitorSmartphone size={15} />]]} />
-              {spreadMode !== 'single' && (
+              <Choice label={t('Affichage')} value={spreadMode} onChange={change<Spread>('spread', setSpreadMode)}
+                options={[['single', t('Page simple'), <RectangleVertical size={15} />], ['double', t('Double page'), <BookOpen size={15} />], ['auto', t('Auto (double en paysage)'), <MonitorSmartphone size={15} />],
+                  ...(item.kind === 'comic' || item.kind === 'manga' ? [['frames', <Way key="f" name={t('Case par case')} what={t('Pour les petits écrans')} />, <Focus size={15} />] as [Spread, React.ReactNode, React.ReactNode]] : [])]} />
+              {framed && <label className="flex cursor-pointer items-center gap-2 px-1"><input type="checkbox" className="accent-[var(--accent)]" checked={wholeFirst} onChange={e => { setWholeFirst(e.target.checked); setPref('ath.reader.frames.whole', String(e.target.checked)) }} />{t('La page entière d\'abord')}</label>}
+              {(spreadMode === 'double' || spreadMode === 'auto') && (
                 <label className="flex cursor-pointer items-center gap-2 px-1">
                   <input type="checkbox" className="accent-[var(--accent)]" checked={coverAlone}
                     onChange={e => { setCoverAlone(e.target.checked); setPref(`${kindKey}.coverAlone`, String(e.target.checked)) }} />
@@ -423,8 +439,8 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
               </>}
             </>
           )}
-          {mode === 'paged' && <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />}
-          <ZoomChoice zoom={zoom} />
+          {mode === 'paged' && !framed && <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />}
+          {!framed && <ZoomChoice zoom={zoom} />}
           {item.card.format === 'pdf' && <PaperPanel look={paper} printed />}
           {mode === 'paged' && <TapChoice taps={taps} setTaps={setTaps} />}
           {mode === 'paged' && <SoundToggle />}
