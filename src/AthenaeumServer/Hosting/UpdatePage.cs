@@ -17,6 +17,7 @@ public sealed class UpdatePage : IAsyncDisposable
 
     private readonly WebApplication _app;
     private readonly Stopwatch _since = Stopwatch.StartNew();
+    private readonly string _nonce = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
     private volatile string _step = "copy";
     /// <summary>copy, update or tidy.</summary>
     public string Step { set => _step = value; }
@@ -33,14 +34,14 @@ public sealed class UpdatePage : IAsyncDisposable
             builder.Logging.ClearProviders();
             ServerConfig.AddTo(builder.Configuration);
             if (!ServerConfig.HasExplicitUrls(builder.Configuration)) builder.WebHost.UseUrls(ServerConfig.DefaultUrls);
-            builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 64 * 1024);
+            builder.WebHost.ConfigureKestrel(k => { k.Limits.MaxRequestBodySize = 64 * 1024; k.AddServerHeader = false; });
             app = builder.Build();
             var page = new UpdatePage(app);
             var root = "/" + (string.IsNullOrWhiteSpace(options.BaseUrl) || options.BaseUrl == "/" ? "" : options.BaseUrl.Trim('/') + "/");
             using var file = typeof(UpdatePage).Assembly.GetManifestResourceStream("updating.html")!;
             using var reader = new StreamReader(file);
             // As JSON, which leaves no "<" as it is: it goes in a script.
-            var html = (await reader.ReadToEndAsync()).Replace("\"{{BASE}}\"", JsonSerializer.Serialize(root));
+            var html = (await reader.ReadToEndAsync()).Replace("\"{{BASE}}\"", JsonSerializer.Serialize(root)).Replace("<script>", $"<script nonce=\"{page._nonce}\">");
 
             var font = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "wwwroot", "assets")) ? Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "wwwroot", "assets"), "outfit-latin-wght-normal*.woff2").FirstOrDefault() : null;
             html = html.Replace("/*FONT*/", font == null ? "" : $"@font-face {{ font-family: Outfit; src: url({root}assets/{Path.GetFileName(font)}) format('woff2'); font-weight: 100 900; font-display: swap; }}");
@@ -65,6 +66,7 @@ public sealed class UpdatePage : IAsyncDisposable
     {
         var h = ctx.Response.Headers;
         h.CacheControl = "no-store"; h.XContentTypeOptions = "nosniff"; h.XFrameOptions = "SAMEORIGIN"; h["Referrer-Policy"] = "same-origin";
+        h.ContentSecurityPolicy = $"default-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-{_nonce}'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
         var path = ctx.Request.Path;
         if (path == "/api/health")
         {

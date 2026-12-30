@@ -53,6 +53,10 @@ A new way to look at a library, and a server that understands folders: authors, 
 - The first start after an update **makes a copy of the database first**, and puts it back if anything goes wrong.
 - Whoever comes in the meantime sees a page that says so, and the library opens by itself when it is ready.
 
+**Security**
+- The pages only run the scripts of the server and of its plugins. Words that come from a book, a feed or a source can never become one.
+- The answers of the server no longer say what it is made of, and each step that builds a release is pinned to an exact version.
+
 **Fixed**
 - With large covers, the books on the page of a series touched each other. The columns, and the room between them, now follow the size that you choose.
 - On a phone, the open player showed two waveforms.

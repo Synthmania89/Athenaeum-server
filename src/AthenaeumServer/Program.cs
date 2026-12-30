@@ -44,6 +44,8 @@ try
     // Port, Base URL and folders: the machine file written by the installers and the admin page.
     ServerConfig.AddTo(builder.Configuration);
     if (!ServerConfig.HasExplicitUrls(builder.Configuration)) builder.WebHost.UseUrls(ServerConfig.DefaultUrls);
+    // What it is made of is nobody's business.
+    builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
 
     var options = builder.Configuration.GetSection("Athenaeum").Get<AppOptions>() ?? new AppOptions();
     if (string.IsNullOrWhiteSpace(options.DataDir)) options.DataDir = ServerConfig.DefaultDataDir();

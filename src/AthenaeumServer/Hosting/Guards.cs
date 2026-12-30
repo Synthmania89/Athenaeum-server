@@ -101,9 +101,10 @@ public static class Guards
                 h["Referrer-Policy"] = "same-origin";
                 if (h.ContentSecurityPolicy.Count == 0)
                 {
+                    // Only the scripts that the server gives, its own and those of the plugins: words from a book or from a source can never become one.
                     // The portal that signs people in may show the server in a page of its own.
                     var portal = Uri.TryCreate(settings.Get("auth.portalUrl"), UriKind.Absolute, out var u) && u.Scheme is "http" or "https" ? " " + u!.GetLeftPart(UriPartial.Authority) : "";
-                    h.ContentSecurityPolicy = $"object-src 'none'; base-uri 'self'; frame-ancestors 'self'{portal}";
+                    h.ContentSecurityPolicy = $"script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'{portal}";
                 }
                 return Task.CompletedTask;
             });

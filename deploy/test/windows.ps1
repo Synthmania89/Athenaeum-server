@@ -4,7 +4,7 @@ param([Parameter(Mandatory)][string]$Setup, [string]$Before = '', [string]$Data 
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $url = 'http://localhost:8100'; $script:bad = 0
 function Ok($what, $good, $more = '') { if ($good) { "ok    $what" } else { $script:bad++; "FAIL  $what  $more" } }
-function Answers { foreach ($i in 1..60) { try { return Invoke-RestMethod "$url/api/health" -TimeoutSec 3 } catch { Start-Sleep 1 } }; return $null }
+function Answers { foreach ($i in 1..60) { try { $h = Invoke-RestMethod "$url/api/health" -TimeoutSec 3; if ($h.status -ne 'updating') { return $h } } catch { }; Start-Sleep 1 }; return $null }
 function Setup($file) { $p = Start-Process $file -ArgumentList '/S', "/DATADIR=$Data", '/NOTRAY' -Wait -PassThru; return $p.ExitCode }
 function Json($method, $path, $body, $session) {
     try { Invoke-RestMethod "$url/$path" -Method $method -Body ($body | ConvertTo-Json) -ContentType 'application/json' -WebSession $session } catch { "ERR $($_.Exception.Message)" }
@@ -25,6 +25,12 @@ $now = Answers; Ok "it answers: $($now.version)" ($null -ne $now)
 if (-not $Before) { $null = Json POST 'api/auth/setup' $account $me }
 $state = Invoke-RestMethod "$url/api/auth/state" -WebSession $me
 Ok 'the administrator is signed in, also after an update' ($state.signedIn -and $state.user.isAdmin) ($state | ConvertTo-Json -Compress)
+# The database of a version before 3.0.1 has to change: a copy is made first, which is not for the other accounts either.
+if ($Before -and [version]$old.version -lt [version]'3.0.1') {
+    $copy = @(Get-ChildItem "$Data\backups\athenaeum-before-*.db" -ErrorAction SilentlyContinue)
+    Ok 'the database was copied before it changed' ($copy.Count -eq 1 -and $copy[0].Length -gt 0) ($copy | Out-String)
+    if ($copy) { Ok 'and the copy is closed to the other accounts' ((Others $copy[0].FullName).Count -eq 0) }
+}
 Ok 'the service is there and runs' ((Get-Service AthenaeumServer).Status -eq 'Running')
 
 foreach ($p in $Data, "$Data\plugins", "$Data\token-secret.txt", "$Data\athenaeum.db", "$env:ProgramData\Athenaeum Server", "$env:ProgramData\Athenaeum Server\athenaeum.json") {

@@ -79,7 +79,7 @@ export function titleParts(i: Titled, a: Around = {}): Part[] {
   const label = i.numberLabel ?? (i.number != null ? String(i.number) : null)
   if (i.numberKind === 'episode' || a.kind === 'podcast') {
     // "#1169 - Elon Musk" has its number already.
-    const told = i.title && label && new RegExp(`(^|\\D)0*${label.replace('.', '\\.')}(\\D|$)`).test(i.title)
+    const told = i.title && label && new RegExp(`(^|\\D)0*${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\D|$)`).test(i.title)
     return [{ part: 'title', text: label && !told ? [t('Épisode {n}', { n: label }), i.title].filter(Boolean).join(' · ') : i.title ?? i.fileName, before: '' }]
   }
   const drawn = a.kind === 'comic' || a.kind === 'manga'

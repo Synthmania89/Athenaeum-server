@@ -3,15 +3,19 @@
 #   sudo linux.sh athenaeum-server-x.run athenaeum-server_x.deb [older.run]
 run="$1"; deb="$2"; old="$3"; url=http://localhost:8100; data=/var/lib/athenaeum; bad=0; jar="$(mktemp)"
 ok() { if [ "$2" = 0 ]; then echo "ok    $1"; else echo "FAIL  $1  $3"; bad=$((bad+1)); fi; }
-answers() { for i in $(seq 60); do curl -fs "$url/api/health" && return 0; sleep 1; done; return 1; }
+answers() { local h; for i in $(seq 60); do h="$(curl -fs "$url/api/health")" && [[ "$h" != *'"updating"'* ]] && { echo "$h"; return 0; }; sleep 1; done; return 1; }
 sent() { curl -s -b "$jar" -c "$jar" -H 'Content-Type: application/json' -X "$1" "$url/$2" -d "$3"; }
 account='{"username":"Ann","password":"ann-pass-1","name":"Test","language":"en"}'
-if [ -n "$old" ]; then bash "$old" --yes > /dev/null; ok 'the older version installs' $?; answers; echo; sent POST api/auth/setup "$account" > /dev/null; fi
+if [ -n "$old" ]; then bash "$old" --yes > /dev/null; ok 'the older version installs' $?; was="$(answers | sed 's/.*"version":"\([^"]*\)".*/\1/')"; echo "      $was"; sent POST api/auth/setup "$account" > /dev/null; fi
 bash "$run" --yes; ok 'the .run installs' $?
 answers; ok ' and answers' $?
 [ -n "$old" ] || sent POST api/auth/setup "$account" > /dev/null
 curl -s -b "$jar" "$url/api/auth/state" | grep -q '"signedIn":true'; ok 'the administrator is signed in, also after an update' $?
 [ "$(systemctl is-active athenaeum)" = active ]; ok 'the service runs' $?
+if [ -n "$old" ] && [ "$was" != 3.0.1 ] && [ "$(printf '%s\n3.0.1\n' "$was" | sort -V | head -n 1)" = "$was" ]; then
+  # The database of a version before 3.0.1 has to change: a copy is made first, which is for the server alone.
+  copy="$(ls "$data"/backups/athenaeum-before-*.db 2> /dev/null)"; [ -s "$copy" ] && [ "$(stat -c %a "$copy")" = 600 ]; ok 'the database was copied before it changed' $? "$(ls -la "$data/backups" 2>&1)"
+fi
 sudo -u nobody ls "$data" > /dev/null 2>&1 && r=1 || r=0; ok 'the data folder is closed to the other accounts' $r "$(stat -c '%A %U' "$data")"
 sudo -u nobody cat /etc/athenaeum/athenaeum.json > /dev/null 2>&1 && r=1 || r=0; ok 'the settings too' $r
 [ "$(stat -c %a "$data/athenaeum.db")" = 640 ]; ok 'the database is for the server' $? "$(stat -c %a "$data/athenaeum.db")"

@@ -277,6 +277,9 @@ bright. Text on the accent colour is `var(--on-accent)`, and text in the accent 
 **Languages**: the interface speaks nine. English is enough for a first version; a table by language, as in the example, does
 the rest. Arabic is written from right to left: use `margin-inline-start` rather than `margin-left`, and your page follows.
 
+**Your scripts come from the server.** The page runs the files that your plugin gives (`script.js` and what it loads from its own address), and nothing else: no script from another
+site, no `onclick="…"` in HTML, no `eval`. Use `addEventListener`, and put text in the page with `textContent`. Since server 3.0.1.
+
 ### Covers and windows
 
 `A.ui` lends you what the interface draws with, so that your covers have their badges, their progress and their links like all the others:

@@ -1,0 +1,11 @@
+# The steps of the builds are pinned to an exact version. Once a month, one proposal brings them all up to date.
+# (Libraries with a known weakness are proposed as soon as it is known: that is a setting of the repository.)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
