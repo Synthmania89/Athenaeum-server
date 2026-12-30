@@ -1,4 +1,4 @@
-import { ext, homeOrder, useExt } from '../ext'
+import { ext, HOME_ROWS, homeOrder, useExt } from '../ext'
 import { VersionState } from './UpdateNotice'
 import { Owl } from '../components/Logo'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -144,9 +144,6 @@ export function CustomCss({ values, onSaved }: { values: Record<string, string>;
 
 // ------------------------------------------------------------------ home
 
-const SECTIONS: [string, string][] = [
-  ['continue', 'Continuer'], ['upNext', 'À suivre'], ['recentlyAdded', 'Ajouts récents (par bibliothèque)'], ['recentlyUpdated', 'Nouvelles sorties (par bibliothèque)'],
-]
 export const SPOTLIGHT_SOURCES: [string, string][] = [
   ['random', 'Au hasard'], ['recent', 'Récemment ajoutés'], ['updated', 'Nouvelles sorties'], ['topRated', 'Les mieux notés'],
   ['continue', 'En cours de lecture'], ['unread', 'Pas encore commencés'], ['off', 'Masqué'],
@@ -166,7 +163,7 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
   const initial = (values['home.sections'] ?? 'continue,upNext,recentlyAdded,recentlyUpdated').split(',').filter(Boolean)
   // Those of plugins too, where they stand until somebody moves them. Their scripts may come after this page.
   const told = useExt()
-  const shown = homeOrder(initial), rowNames = new Map([...SECTIONS.map(([k, n]) => [k, t(n)] as const), ...ext.home().map(s => [s.id, s.title] as const)])
+  const shown = homeOrder(initial), rowNames = new Map([...HOME_ROWS.map(([k, n]) => [k, t(n)] as const), ...ext.home().map(s => [s.id, s.title] as const)])
   const [sections, setSections] = useState<string[]>(() => [...shown, ...[...rowNames.keys()].filter(k => !shown.includes(k))].filter(k => rowNames.has(k)))
   const [on, setOn] = useState<Set<string>>(() => new Set(shown))
   useEffect(() => {
@@ -180,7 +177,7 @@ export function HomeSettings({ values, onSaved }: { values: Record<string, strin
   const save = async () => {
     await api.put('api/admin/settings', {
       'home.spotlight': source, 'home.spotlightCount': count, 'home.spotlightRequireBanner': String(banner),
-      'home.spotlightLibraries': pool.join(','), 'home.sections': sections.filter(s => on.has(s) || s.startsWith('plugin:')).map(s => (on.has(s) ? s : `-${s}`)).join(','),
+      'home.spotlightLibraries': pool.join(','), 'home.sections': sections.map(s => (on.has(s) ? s : `-${s}`)).join(','),
     })
     void qc.invalidateQueries({ queryKey: ['home'] }); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }); onSaved()
   }

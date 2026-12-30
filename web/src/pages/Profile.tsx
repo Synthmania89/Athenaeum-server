@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpen, Camera, Check, Download, Feather, History, Home as HomeIcon, KeyRound, Languages, Link2, Music4, Palette, ShieldCheck, TabletSmartphone, Trash2, Type, User, type LucideIcon } from 'lucide-react'
+import { BookOpen, Camera, Check, Download, Feather, History, Home as HomeIcon, KeyRound, Languages, Link2, Music4, Palette, Rows3, ShieldCheck, TabletSmartphone, Trash2, Type, User, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { HomeRows, RowsValue } from '../components/HomeRows'
 import { type AuthState, api, ApiError, formatHours, img } from '../api'
 import { OtherApps } from './OtherApps'
 import { useMe } from '../auth'
@@ -31,7 +32,7 @@ type Tab = 'look' | 'home' | 'reading' | 'account'
 /** What is in each part of the profile. An address like "/profile#logo" opens the part, and that line of it. */
 const TABS: { id: Tab; name: string; Icon: LucideIcon; folds: string[] }[] = [
   { id: 'look', name: 'Apparence', Icon: Palette, folds: ['theme', 'logo', 'font'] },
-  { id: 'home', name: 'Accueil et pages', Icon: HomeIcon, folds: ['carousel', 'songs'] },
+  { id: 'home', name: 'Accueil et pages', Icon: HomeIcon, folds: ['rows', 'carousel', 'songs'] },
   { id: 'reading', name: 'Ma lecture', Icon: BookOpen, folds: ['journal', 'apps'] },
   { id: 'account', name: 'Mon compte', Icon: User, folds: ['lang', 'accounts', 'password'] },
 ]
@@ -103,6 +104,7 @@ export function ProfilePage() {
               {fold('font', Type, t('Police'), fontName(font), <FontPicker value={font} onPick={id => { setFont(id); saveFont(id) }} />)}
             </>}
             {tab.id === 'home' && <>
+              {fold('rows', Rows3, t('Ce que montre l\'accueil'), <RowsValue />, <HomeRows />)}
               {fold('carousel', HomeIcon, t('Carrousel de l\'accueil'), t(SPOTLIGHT_SOURCES.find(([k]) => k === spot)?.[1] ?? 'Choix du serveur'), <>
                 <select id="spot" className="input max-w-sm" aria-label={t('Carrousel de l\'accueil')} value={spot} onChange={e => { setSpot(e.target.value); savePref('ath.home.spotlight', e.target.value); void qc.invalidateQueries({ queryKey: ['home'] }) }}>
                   <option value="">{t('Choix du serveur')}</option>

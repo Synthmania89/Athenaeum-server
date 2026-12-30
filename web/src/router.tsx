@@ -42,7 +42,7 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/item/$id', component: ItemPage }),
     createRoute({ getParentRoute: () => shell, path: '/search', component: SearchPage, validateSearch: (s: Record<string, unknown>) => ({ q: typeof s.q === 'string' ? s.q : '' }) }),
     createRoute({ getParentRoute: () => shell, path: '/profile', component: ProfilePage }),
-    createRoute({ getParentRoute: () => shell, path: '/history', component: ReadingsPage, validateSearch: (s: Record<string, unknown>): { tab?: ReadingsTab } => (typeof s.tab === 'string' ? { tab: s.tab as ReadingsTab } : {}) }),
+    createRoute({ getParentRoute: () => shell, path: '/history', component: ReadingsPage, validateSearch: (s: Record<string, unknown>): { tab?: ReadingsTab; item?: number } => ({ ...(typeof s.tab === 'string' ? { tab: s.tab as ReadingsTab } : {}), ...(Number(s.item) > 0 ? { item: Number(s.item) } : {}) }) }),
     createRoute({ getParentRoute: () => shell, path: '/kept', component: KeptPage }),
     createRoute({ getParentRoute: () => shell, path: '/books', component: BooksPage, validateSearch: (s: Record<string, unknown>): Filter => clean(Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v == null ? undefined : String(v)]))) }),
     createRoute({ getParentRoute: () => shell, path: '/people', component: PeoplePage }),

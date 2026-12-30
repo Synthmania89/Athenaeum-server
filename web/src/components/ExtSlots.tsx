@@ -3,7 +3,7 @@ import { useParams } from '@tanstack/react-router'
 import { MoreVertical } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { LibraryKind } from '../api'
-import { ext, useExt, type DetailInfo, type ExtAction, type SectionRenderer } from '../ext'
+import { ext, useExt, type DetailInfo, type ExtAction, type SectionRenderer , type PassageInfo } from '../ext'
 import { t } from '../i18n'
 import { Spinner } from './Modal'
 
@@ -59,6 +59,12 @@ export const ExtMenuLines = ({ list, onPick }: { list: ExtAction[]; onPick: () =
 export function ExtLibraryButtons({ library }: { library: { id: number; kind: LibraryKind; name: string; /** It has folders that are collections, and a way to see them. */ collections?: boolean } }) {
   useExt()
   return <>{ext.library(library).map((a, i) => <button key={i} className="btn btn-ghost h-[2.35rem]" title={a.title} onClick={() => a.run()}><Svg html={a.icon} className="ath-menu-line" />{a.label}</button>)}</>
+}
+
+/** Small buttons that plugins put on a passage. */
+export function ExtPassageActions({ passage }: { passage: PassageInfo }) {
+  useExt()
+  return <>{ext.passages(passage).map((a, i) => <button key={i} title={a.title ?? a.label} aria-label={a.label} onClick={() => a.run()}>{a.icon ? <Svg html={a.icon} /> : a.label}</button>)}</>
 }
 
 /** Buttons that plugins put beside what is filtered. */

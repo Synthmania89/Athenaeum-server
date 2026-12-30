@@ -313,6 +313,7 @@ public static class BrowseEndpoints
                 continueItems = inProgressIds.Where(items.ContainsKey).Take(size).Select(C).ToList(),
                 upNext = upNextIds.Where(items.ContainsKey).Take(size).Select(C).ToList(),
                 libraries = rows,
+                wanted = await Journals.JournalEndpoints.WantedAsync(db, users, uid, size, ct),
             });
         });
 

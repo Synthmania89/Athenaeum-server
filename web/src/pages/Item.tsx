@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { BookOpen, ChevronLeft, ChevronRight, Download, Headphones, Play, PencilLine } from 'lucide-react'
+import { BookOpen, BookOpenText, ChevronLeft, ChevronRight, Download, Headphones, Play, PencilLine } from 'lucide-react'
 import { useState } from 'react'
 import { api, fileUrl, formatDuration, formatHours, isSquare, type Role, type SeriesDetail } from '../api'
 import { useMe } from '../auth'
@@ -11,6 +11,7 @@ import { playItem, useNow } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtMenu, ExtSections } from '../components/ExtSlots'
 import { GenreChips } from './Books'
+import { BookPassages } from './Passages'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
 import { PersonOut, scopesOf } from '../components/Corrections'
 import { PeopleRow, peopleRows, type Maker } from '../components/People'
@@ -97,6 +98,7 @@ export function ItemPage() {
                 <Headphones size={18} />{playingThis && player.playing ? t('Pause') : d.companions.length > 0 ? t('Audio seulement') : pct > 0 && pct < 1 ? t('Reprendre') : t('Écouter')}
               </button>}
               {readable && <button className="btn btn-primary" onClick={() => void navigate({ to: '/read/$id', params: { id: String(i.id) } })}><Play size={18} />{pct > 0 && pct < 1 ? t('Reprendre') : t('Lire')}</button>}
+              {readable && <button className="btn btn-ghost btn-icon" title={t('Feuilleter, sans changer votre place')} aria-label={t('Feuilleter, sans changer votre place')} onClick={() => void navigate({ to: '/read/$id', params: { id: String(i.id) }, search: { peek: 1 } as never })}><BookOpenText size={18} /></button>}
               {readable && d.companions.length > 0 && <button className="btn btn-ghost" onClick={() => void together(d.companions[0].card.id, i.id)}><Headphones size={18} />{t('Lire et écouter')}</button>}
               <KeepButton item={d} />
               <a className="btn btn-ghost btn-icon" href={fileUrl(i.id)} download title={t('Télécharger')}><Download size={18} /></a>
@@ -142,6 +144,7 @@ export function ItemPage() {
               </section>
             )}
             <MyReadings id={i.id} />
+            <BookPassages id={i.id} />
             {all && <ExtSections detail={all} />}
           </div>
           <Details detail={detail} rows={[

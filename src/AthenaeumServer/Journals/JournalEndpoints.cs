@@ -29,6 +29,15 @@ public static class JournalEndpoints
         return seconds >= 600 && part >= .02 ? Math.Round(Math.Clamp(seconds / part, 60, 3_000_000)) : null;
     }
 
+    /// <summary>What a person wants to read, the last one they thought of first.</summary>
+    internal static async Task<List<ContinueDto>> WantedAsync(AppDb db, UserService users, int uid, int limit, CancellationToken ct)
+    {
+        var ids = await db.WantedBooks.AsNoTracking().Where(x => x.UserId == uid).OrderByDescending(x => x.At).Take(limit).Select(x => x.ItemId).ToListAsync(ct);
+        if (ids.Count == 0) return [];
+        var cards = await CardsAsync(db, users, uid, ids, ct);
+        return ids.Where(cards.ContainsKey).Select(i => cards[i]).ToList();
+    }
+
     private static readonly DateTime Oldest = new(1900, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     public static void MapJournal(this IEndpointRouteBuilder app)
@@ -153,10 +162,7 @@ public static class JournalEndpoints
         // ------------------------------------------------------------ to read
         me.MapGet("/wanted", async (HttpContext ctx, AppDb db, UserService users, CancellationToken ct, int limit = 200) =>
         {
-            var uid = ctx.User.UserId();
-            var ids = await db.WantedBooks.AsNoTracking().Where(x => x.UserId == uid).OrderByDescending(x => x.At).Take(Math.Clamp(limit, 1, 1000)).Select(x => x.ItemId).ToListAsync(ct);
-            var cards = await CardsAsync(db, users, uid, ids, ct);
-            return Results.Ok(ids.Where(cards.ContainsKey).Select(i => cards[i]));
+            return Results.Ok(await WantedAsync(db, users, ctx.User.UserId(), Math.Clamp(limit, 1, 1000), ct));
         });
 
         // ------------------------------------------------------------ about one book

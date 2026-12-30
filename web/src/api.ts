@@ -118,6 +118,8 @@ export interface Home {
   sections: string[]
   continueItems: ContinueEntry[]
   upNext: ContinueEntry[]
+  /** What this person wants to read (server 4.1). */
+  wanted?: ContinueEntry[]
   libraries: { library: { id: number; name: string; kind: LibraryKind }; recentlyAdded: SeriesCard[]; releases: ContinueEntry[] }[]
 }
 export interface Me { id: number; name: string; role: string; isAdmin: boolean; avatar: string | null; local: boolean; preferences: { hiddenLibraries: number[]; theme: string | null; font: string | null; language: string | null; reader: Record<string, string> } }

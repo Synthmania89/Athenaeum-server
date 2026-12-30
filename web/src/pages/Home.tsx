@@ -6,6 +6,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { useMe } from '../auth'
 import { api, img, isSquare, itemLabel, kindLabel, type ContinueEntry, type Home as HomeData, type SeriesCard, type Spotlight } from '../api'
 import { homeOrder } from '../ext'
+import { homeHidden, homeRows } from '../components/HomeRows'
 import { ExtHomeSection } from '../components/ExtSlots'
 import { Img } from '../components/Img'
 import { binding, ContinueCard, itemInfo, ItemPoster, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
@@ -25,7 +26,9 @@ export function HomePage() {
   const visible = useVisible()
   if (isLoading || !data) return <div className="pt-24"><Spinner /></div>
   const empty = data.libraries.length === 0
-  const sections = data.sections?.length ? data.sections : ['continue', 'upNext', 'recentlyAdded', 'recentlyUpdated']
+  const sections = homeRows() ?? (data.sections?.length ? data.sections : ['continue', 'upNext', 'recentlyAdded', 'recentlyUpdated'])
+  // The libraries that this person does not want on this page; they are still theirs to open.
+  const aside = homeHidden(), shelves = data.libraries.filter(r => !aside.includes(r.library.id))
   // Plugins may hide some cards (hidden content, "remove from Continue").
   const cont = data.continueItems.filter(c => visible(itemInfo(c.item, 'continue', c.kind, c.seriesName)))
   const next = data.upNext.filter(c => visible(itemInfo(c.item, 'upNext', c.kind, c.seriesName)))
@@ -36,12 +39,13 @@ export function HomePage() {
   const rows: Record<string, React.ReactNode> = {
     continue: cont.length > 0 && <Row key="continue" title={<><span className="block text-[1.6rem] leading-tight sm:text-3xl">{hello}</span><span className="mt-1 block text-base font-medium text-dim">{t('On reprend où vous en étiez.')}</span></>}>{cont.map(c => <ContinueCard key={c.item.id} c={c} />)}</Row>,
     upNext: next.length > 0 && <Row key="upNext" title={t('À suivre')}>{next.map(c => <ContinueCard key={c.item.id} c={c} context="upNext" />)}</Row>,
-    recentlyAdded: data.libraries.map(r => shown(r.recentlyAdded).length > 0 && (
+    wanted: (data.wanted ?? []).length > 0 && <Row key="wanted" title={t('À lire')} to="/history" search={{ tab: 'want' }}>{out(data.wanted!).map(c => <ItemPoster key={c.item.id} i={c.item} square={isSquare(c.kind)} kind={c.kind} seriesName={c.seriesName} alone={c.alone} even />)}</Row>,
+    recentlyAdded: shelves.map(r => shown(r.recentlyAdded).length > 0 && (
       <Row key={`a${r.library.id}`} title={<Titled what={t('Ajouts récents')} name={r.library.name} />} to="/library/$id" params={{ id: String(r.library.id) }}>
         {shown(r.recentlyAdded).map(s => <SeriesPoster key={s.id} s={s} square={isSquare(r.library.kind)} kind={r.library.kind} context="home" />)}
       </Row>
     )),
-    recentlyUpdated: data.libraries.map(r => out(r.releases).length > 0 && (
+    recentlyUpdated: shelves.map(r => out(r.releases).length > 0 && (
       <Row key={`u${r.library.id}`} title={<Titled what={t('Nouvelles sorties')} name={r.library.name} />} to="/library/$id" params={{ id: String(r.library.id) }}>
         {out(r.releases).map(c => <Release key={c.item.id} c={c} />)}
       </Row>

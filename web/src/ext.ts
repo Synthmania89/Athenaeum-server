@@ -89,6 +89,9 @@ export interface Missing { series: number; name: string; kind: string; numbers: 
 /** Words chosen in a book that is open (server 4.1). `sentence`: the one they are in. `language`: that of the book, when it says it. `close`: puts the words down. */
 export interface SelectionInfo { itemId: number; seriesId: number; text: string; sentence: string | null; language: string | null; chapter: string | null; close: () => void }
 
+/** Something a person marked in a book (server 4.1): as GET api/me/marks gives it. */
+export interface PassageInfo { id: number; itemId: number; book: string; text: string | null; note: string | null; chapter: string | null; color: string; page: number | null }
+
 type Fn<A, R> = (a: A) => R
 const registry = {
   badges: new Map<string, Fn<CardInfo, Badge[] | null | undefined>>(),
@@ -108,6 +111,7 @@ const registry = {
   home: new Map<string, HomeSection>(),
   groups: new Map<string, Fn<number, string | null | undefined | Promise<string | null | undefined>>>(),
   selection: new Map<string, Fn<SelectionInfo, ExtAction[] | null | undefined>>(),
+  passages: new Map<string, Fn<PassageInfo, ExtAction[] | null | undefined>>(),
   missing: new Map<string, Fn<Missing, ExtAction[] | null | undefined>>(),
   finds: new Map<string, Fn<Found, ExtAction[] | null | undefined>>(),
   library: new Map<string, Fn<{ id: number; kind: LibraryKind; name: string; collections?: boolean }, ExtAction[] | null | undefined>>(),
@@ -153,6 +157,7 @@ export const ext = {
   menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
   library: (l: { id: number; kind: LibraryKind; name: string; collections?: boolean }) => collect(registry.library, l, 'library'),
   selection: (s: SelectionInfo) => collect(registry.selection, s, 'selection'),
+  passages: (p: PassageInfo) => collect(registry.passages, p, 'passage'),
   missing: (m: Missing) => collect(registry.missing, m, 'missing'),
   finds: (f: Found) => collect(registry.finds, f, 'filter'),
   /** The page a plugin has for a collection that a folder makes; null: that of the interface. */
@@ -162,8 +167,11 @@ export const ext = {
   home: () => [...registry.home.entries()].map(([id, x]) => ({ id: `plugin:${id}`, ...x })),
 }
 /** The rows of the home page in their order: those of the setting, and the ones of plugins that it does not know yet. A row that was turned off is there with a "-". */
+export const HOME_ROWS: [string, string][] = [['continue', 'Continuer'], ['upNext', 'À suivre'], ['wanted', 'À lire'], ['recentlyAdded', 'Ajouts récents (par bibliothèque)'], ['recentlyUpdated', 'Nouvelles sorties (par bibliothèque)']]
 export function homeOrder(saved: string[]) {
   const order = saved.filter(k => !k.startsWith('-'))
+  // A row that came with a new version stands in its place until somebody moves it or turns it off.
+  if (!saved.includes('wanted') && !saved.includes('-wanted')) order.splice(Math.max(order.indexOf('continue'), order.indexOf('upNext')) + 1, 0, 'wanted')
   for (const s of ext.home()) {
     if (saved.includes(s.id) || saved.includes(`-${s.id}`)) continue
     const at = s.place === 'first' ? 0 : s.place === 'last' ? order.length : Math.max(order.indexOf('continue'), order.indexOf('upNext')) + 1
@@ -284,7 +292,15 @@ function makePublic(ns: string) {
       playItem: (id: number, from?: number) => player?.playItem(id, from),
       registerMarkers: reg(registry.markers),
     },
-    reader: { state: () => reader },
+    reader: {
+      state: () => reader,
+      /** Buttons for the words that are chosen in a book (server 4.1): a dictionary, a translation… */
+      registerSelection: reg(registry.selection),
+      /** Puts a bookmark where the reader is, or takes it away (server 4.1). */
+      bookmark: () => { window.dispatchEvent(new Event('ath:bookmark')) },
+    },
+    /** What people mark in their books (server 4.1): a small button on each passage. */
+    passages: { registerActions: reg(registry.passages) },
     /** Per-user values saved on the server with the account (roaming), under this plugin's name. */
     prefs: {
       get: (key: string) => { try { return localStorage.getItem(`ath.plugin.${ns}.${key}`) } catch { return null } },
