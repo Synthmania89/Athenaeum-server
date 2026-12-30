@@ -1,7 +1,10 @@
-import { Bookmark, BookmarkPlus, Check, Clock3, List, LoaderCircle, MessageSquareText, Search, Trash2, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Camera, Bookmark, BookmarkPlus, Check, Clock3, List, LoaderCircle, MessageSquareText, Search, Trash2, X, type LucideIcon } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { PaperPlace } from './Paper'
 import { isRtl, t, tn } from '../i18n'
 import { COLORS, INKS, isBookmark, type Color, type Passage } from './passages'
+
+const Paper = lazy(() => import('./Paper'))
 
 export interface Tab<K extends string> { id: K; name: string; icon: LucideIcon; count?: number; body: ReactNode }
 
@@ -108,7 +111,8 @@ export interface Hit { key: string; before: string; match: string; after: string
 /** `run` looks through the book and says what it finds as it goes; it stops when `stop` says so. */
 export type Finder = (words: string, found: (some: Hit[], done: number) => void, stop: () => boolean) => Promise<void>
 
-export function FindTab({ run, start, onStart, onPick, onClear }: { run: Finder; start: string; onStart: (q: string) => void; onPick: () => void; onClear: () => void }) {
+export function FindTab({ run, start, onStart, onPick, onClear, paper }: { run: Finder; start: string; onStart: (q: string) => void; onPick: () => void; onClear: () => void; /** The same book of paper, open on the table. */ paper?: { item: number; language: string | null; go: (p: PaperPlace) => void } }) {
+  const [photo, setPhoto] = useState(false)
   const [q, setQ] = useState(start), [hits, setHits] = useState<Hit[]>([]), [done, setDone] = useState(1), [at, setAt] = useState(-1), [asked, setAsked] = useState('')
   const turn = useRef(0), field = useRef<HTMLInputElement>(null)
   const go = useMemo(() => (words: string) => {
@@ -124,6 +128,8 @@ export function FindTab({ run, start, onStart, onPick, onClear }: { run: Finder;
     <>
       <form className="find mb-2" onSubmit={e => { e.preventDefault(); go(q) }}><Search size={16} /><input ref={field} className="input" enterKeyHint="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('Un mot, un nom, une phrase…')} aria-label={t('Chercher dans le livre')} />
         {q && <button type="button" className="find-x" onClick={() => { setQ(''); go('') }} aria-label={t('Effacer')}><X size={15} /></button>}</form>
+      {paper && !asked && <button type="button" className="find-paper" onClick={() => setPhoto(true)}><Camera size={17} /><span>{t('Je le lis aussi sur papier')}<small>{t('Une photo de la page, et le livre s\'ouvre au même endroit.')}</small></span></button>}
+      {photo && paper && <Suspense fallback={null}><Paper item={paper.item} language={paper.language} onGo={p => { paper.go(p); onPick() }} onClose={() => setPhoto(false)} /></Suspense>}
       {asked.trim().length >= 2 && <p className="flex items-center gap-2 px-2 pb-1 text-xs text-dim" role="status">{done < 1 && <LoaderCircle size={13} className="animate-spin" />}{done >= 1 && hits.length === 0 ? t('Rien trouvé.') : hits.length >= 500 ? t('Les 500 premiers endroits') : tn('{n} endroit', '{n} endroits', hits.length)}</p>}
       {groups.map((g, n) => (
         <section key={n}>{g.where && <h4 className="find-where">{g.where}</h4>}

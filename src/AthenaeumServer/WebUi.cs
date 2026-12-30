@@ -39,7 +39,7 @@ public static class WebUi
             if (_files != null) return Results.Ok(_files);
             var assets = new DirectoryInfo(Path.Combine(AppContext.BaseDirectory, "wwwroot", "assets"));
             if (!assets.Exists) return Results.NotFound();
-            var list = assets.GetFiles().Where(f => f.Extension is ".js" or ".css" or ".woff2").OrderBy(f => f.Name, StringComparer.Ordinal).Select(f => new { url = "assets/" + f.Name, size = f.Length }).ToList();
+            var list = assets.GetFiles().Where(f => (f.Extension is ".js" or ".css" or ".woff2") && !f.Name.StartsWith("tesseract") && !f.Name.StartsWith("worker.min")).OrderBy(f => f.Name, StringComparer.Ordinal).Select(f => new { url = "assets/" + f.Name, size = f.Length }).ToList();
             // Their names change with their content.
             var version = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', list.Select(f => f.url)))))[..12];
             return Results.Ok(_files = new { version, files = list });

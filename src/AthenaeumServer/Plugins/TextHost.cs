@@ -32,6 +32,45 @@ public class TextHost(IDbContextFactory<AppDb> dbf, UserService users, PdfServic
         return new(item.Id, item.Title ?? item.Series!.Name, item.Authors ?? item.Series!.Authors, item.Language ?? item.Series!.Language, item.Signature, words.Parts) { Part = here.Item1, Letter = Math.Clamp(here.Item2, 0, words.Parts[here.Item1].Text.Length), Percent = done ? 1 : Math.Max(place?.Percent ?? 0, heard ?? 0), Finished = done };
     }
 
+    /// <param name="Page">Of a PDF, from 0.</param>
+    /// <param name="Sure">How much of what was asked is there: 0 to 1.</param>
+    public record PaperPlace(double Percent, string? Pointer, int? Page, string Said, double Sure);
+
+    /// <summary>
+    /// The page of paper whose words these are. A photo is read with mistakes, so no line is looked for as it is: every three words that follow each other say where the
+    /// page would begin if they were right, and the place that most of them agree on is the one.
+    /// </summary>
+    public async Task<PaperPlace?> PaperAsync(int itemId, int userId, string text, CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct); var libs = users.AllowedLibraryIds(userId);
+        if (await db.Items.AsNoTracking().Include(i => i.Series).Where(i => libs.Contains(i.LibraryId)).For(users.SeesAdult(userId)).FirstOrDefaultAsync(i => i.Id == itemId && (i.Format == ItemFormat.Epub || i.Format == ItemFormat.Pdf), ct) is not { } item || await WordsAsync(item, ct) is not { } book) return null;
+        var asked = Split(text).Select(w => w.Word).Take(600).ToList(); if (asked.Count < 3) return null;
+        var all = new List<(string Word, int Part, int At)>(); for (var p = 0; p < book.Parts.Count; p++) foreach (var (w, at) in Split(book.Parts[p].Text)) all.Add((w, p, at));
+        var three = new Dictionary<(string, string, string), List<int>>(); for (var j = 0; j + 2 < all.Count; j++) { var k = (all[j].Word, all[j + 1].Word, all[j + 2].Word); if (!three.TryGetValue(k, out var l)) three[k] = l = []; if (l.Count < 200) l.Add(j); }
+        var votes = new Dictionary<int, double>(); var firsts = new Dictionary<int, int>(); var most = 0.0;
+        for (var i = 0; i + 2 < asked.Count; i++)
+        {
+            most++; if (!three.TryGetValue((asked[i], asked[i + 1], asked[i + 2]), out var at)) continue;
+            // Two boxes that overlap: a page that falls on the edge of one is whole in the other. Words that are everywhere say little.
+            foreach (var j in at) foreach (var b in new[] { (j - i + 60) / 60 * 2, (j - i + 90) / 60 * 2 + 1 }) { votes[b] = votes.GetValueOrDefault(b) + 1.0 / Math.Sqrt(at.Count); if (!firsts.TryGetValue(b, out var f) || j < f) firsts[b] = j; }
+        }
+        if (votes.Count == 0) return null; var best = votes.MaxBy(v => v.Value); var sure = best.Value / most; if (best.Value < Math.Min(2, most * .6) || sure < .08) return null;
+        var (_, part, letter) = all[firsts[best.Key]]; double letters = Math.Max(1, book.Parts.Sum(p => (double)p.Text.Length)), before = book.Parts.Take(part).Sum(p => (double)p.Text.Length); var whole = book.Parts[part].Text;
+        int? page = null; if (book.Pages is { } pages) { var n = 0; var on = 0; for (var k = 0; k < pages.Count; k++) { if (k > 0 && pages[k] == 0) on++; if (on == part && pages[k] <= letter) n = k; } page = n; }
+        return new((before + letter) / letters, book.Epub == null ? null : BookText.Pointer(book.Epub, part, letter), page, whole.Substring(letter, Math.Min(160, whole.Length - letter)).Replace('\n', ' '), Math.Round(sure, 2));
+    }
+    /// <summary>The words, without accents nor capitals; a script without spaces gives its letters one by one.</summary>
+    private static IEnumerable<(string Word, int At)> Split(string s)
+    {
+        var b = new System.Text.StringBuilder(); var from = 0;
+        for (var i = 0; i < s.Length; i++)
+        {
+            var c = PdfWords.Plain(s[i]); if (c > 0x2E80 && char.IsLetter(c)) { if (b.Length > 0) { yield return (b.ToString(), from); b.Clear(); } yield return (c.ToString(), i); continue; }
+            if (char.IsLetterOrDigit(c)) { if (b.Length == 0) from = i; b.Append(c); } else if (b.Length > 0 && c is not ('\'' or '-' or '\u00ad')) { yield return (b.ToString(), from); b.Clear(); }
+        }
+        if (b.Length > 0) yield return (b.ToString(), from);
+    }
+
     private Task<Words?> WordsAsync(Item item, CancellationToken ct) => cache.GetOrCreateAsync($"words:{item.Id}:{item.Signature}", async e =>
     {
         e.Size = 8; e.SlidingExpiration = TimeSpan.FromMinutes(5);

@@ -134,7 +134,9 @@ public static class Guards
                     // Only the scripts that the server gives, its own and those of the plugins: words from a book or from a source can never become one.
                     // The portal that signs people in may show the server in a page of its own.
                     var portal = Uri.TryCreate(settings.Get("auth.portalUrl"), UriKind.Absolute, out var u) && u.Scheme is "http" or "https" ? " " + u!.GetLeftPart(UriPartial.Authority) : "";
-                    h.ContentSecurityPolicy = $"script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'{portal}";
+                    // The worker that reads the letters of a photo is compiled code, and the only file here that may be.
+                    var letters = ctx.Request.Path.Value is { } asked && asked.Contains("/assets/worker.min", StringComparison.Ordinal) ? " 'wasm-unsafe-eval'" : "";
+                    h.ContentSecurityPolicy = $"script-src 'self'{letters}; object-src 'none'; base-uri 'self'; frame-ancestors 'self'{portal}";
                 }
                 return Task.CompletedTask;
             });

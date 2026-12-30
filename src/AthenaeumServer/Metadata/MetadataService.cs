@@ -133,6 +133,13 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         }).ToList();
     }
 
+    /// <summary>What the sources of the books say has this number, or null. The one that says the most of it.</summary>
+    public async Task<MetadataCandidate?> ByIsbnAsync(string isbn, CancellationToken ct)
+    {
+        var found = await IdentifyAsync(ProvidersFor(LibraryKind.Book), new MetadataQuery(MediaKind.Book, "", Isbn: isbn, Ids: new Dictionary<string, string> { ["isbn"] = isbn }), ct);
+        return found.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Title) && !string.IsNullOrWhiteSpace(c.Author)) ?? found.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Title));
+    }
+
     public async Task<List<MetadataCandidate>> IdentifySeriesAsync(int id, IdentifyInput input, CancellationToken ct)
     {
         await using var db = await dbf.CreateDbContextAsync(ct);

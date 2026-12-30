@@ -69,6 +69,19 @@ public static partial class BookText
         var first = part.Nodes.FirstOrDefault(x => at is XElement e ? x.Node.Ancestors().Contains(e) || x.Node.IsAfter(e) : x.Node.IsAfter(at)); return (n, first.Node == null ? part.Text.Length : first.At);
     }
 
+    /// <summary>The place of a letter, as the readers write it: the other way round of <see cref="Locate"/>.</summary>
+    public static string? Pointer(IReadOnlyList<Part> parts, int part, int letter)
+    {
+        var p = parts[part]; var i = p.Nodes.FindLastIndex(x => x.At <= letter && !string.IsNullOrWhiteSpace(x.Node.Value)); if (i < 0) i = p.Nodes.FindIndex(x => !string.IsNullOrWhiteSpace(x.Node.Value)); if (i < 0) return null; var (node, at) = p.Nodes[i];
+        // Spaces that were left out count in the file.
+        var n = 0; var seen = at; var gap = at == 0 || p.Text.Length >= at && at > 0 && p.Text[at - 1] is ' ' or '\n';
+        for (; n < node.Value.Length && seen < letter; n++) if (char.IsWhiteSpace(node.Value[n])) { if (!gap) { seen++; gap = true; } } else { seen++; gap = false; }
+        while (n < node.Value.Length && char.IsWhiteSpace(node.Value[n])) n++;
+        var same = node.Parent!.Nodes().OfType<XText>().Where(t => !string.IsNullOrWhiteSpace(t.Value)).ToList(); var steps = new List<string> { $"text()[{same.IndexOf(node) + 1}].{Math.Min(n, Math.Max(0, node.Value.Length - 1))}" };
+        for (var e = node.Parent; e != null && e.Name.LocalName != "body"; e = e.Parent) steps.Add($"{e.Name.LocalName}[{e.ElementsBeforeSelf(e.Name).Count() + 1}]");
+        steps.Reverse(); return $"/body/DocFragment[{part + 1}]/body/{string.Join('/', steps)}";
+    }
+
     // ------------------------------------------------------------------ inside the file
 
     /// <summary>The names that the table of contents gives to the files. The first one of a file is the one of its beginning.</summary>

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { BookText, Clock3, CornerDownLeft, Moon, Search, SlidersHorizontal, Tag, User, type LucideIcon } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { BookText, Clock3, CornerDownLeft, Moon, ScanBarcode, Search, SlidersHorizontal, Tag, User, type LucideIcon } from 'lucide-react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, img, itemLabel, type ItemCard, type LibraryKind, type PersonCard, type SeriesCard } from '../api'
 import { useMe } from '../auth'
 import { saveDensity, useLook } from '../cardSize'
@@ -15,6 +15,7 @@ import { saveTheme } from '../userPrefs'
 import { Svg } from './ExtSlots'
 import { kindIcon, useLibraries } from './Layout'
 
+const Scan = lazy(() => import('./Scan'))
 interface Line { key: string; name: ReactNode; about?: ReactNode; pic?: string | null; round?: boolean; Icon?: LucideIcon; svg?: string; run: () => void }
 interface Results { people?: PersonCard[]; series: { card: SeriesCard; libraryName: string; kind: LibraryKind }[]; items: { card: ItemCard; seriesName: string; kind: LibraryKind }[] }
 const LAST = 'ath.search.last'
@@ -25,6 +26,7 @@ export function SearchEverywhere({ onClose }: { onClose: () => void }) {
   useExt()
   const go = useNavigate(), me = useMe(), libs = useLibraries(), look = useLook(), player = usePlayer(), theme = getTheme(useCurrentTheme()), themes = useThemes()
   const [text, setText] = useState(''), q = useDeferredValue(text.trim()), [at, setAt] = useState(0), box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
+  const [scan, setScan] = useState(false)
   const { data, isFetching } = useQuery({ queryKey: ['search', 'quick', q], queryFn: () => api.get<Results>(`api/search?q=${encodeURIComponent(q)}&limit=6`), enabled: q.length > 1, placeholderData: p => p, staleTime: 30_000 })
   const to = (path: string, hash?: string) => { onClose(); const [p, s] = path.split('?'); void go({ to: p, ...(s ? { search: Object.fromEntries(new URLSearchParams(s)) as never } : {}), ...(hash ? { hash } : {}) }) }
   const keep = () => { try { if (q.length > 1) localStorage.setItem(LAST, JSON.stringify([q, ...lately().filter(x => x !== q)].slice(0, 6))) } catch { /* off */ } }
@@ -51,6 +53,7 @@ export function SearchEverywhere({ onClose }: { onClose: () => void }) {
     const deeds: (Line & { words: string })[] = [
       ...(twin ? [{ key: 'tone', name: isLight(theme) ? t('Passer au thème sombre') : t('Passer au thème clair'), Icon: Moon, words: 'thème sombre clair nuit jour dark light', run: () => { saveTheme(twin.id); onClose() } }] : []),
       { key: 'dense', name: look.density === 'compact' ? t('Des pages plus aérées') : t('Des pages plus compactes'), Icon: SlidersHorizontal, words: 'densité compact taille dense', run: () => { saveDensity(look.density === 'compact' ? 'airy' : 'compact'); onClose() } },
+      { key: 'scan', name: t('Est-ce que je l\'ai déjà ?'), about: t('Le code-barres d\'un livre'), Icon: ScanBarcode, words: 'scanner code barres isbn caméra barcode scan librairie', run: () => setScan(true) },
       ...(player.item ? [{ key: 'play', name: player.playing ? t('Mettre en pause') : t('Reprendre l\'écoute'), about: player.item.seriesName, Icon: BookText, words: 'pause lecture écouter play', run: () => { player.toggle(); onClose() } }] : []),
       ...[...ext.header(), ...ext.menu()].map((m, n) => ({ key: `m${n}`, name: m.label, svg: m.icon, words: '', run: () => { onClose(); m.run() } })),
       ...ext.commands().map((c, n) => ({ key: `c${n}`, name: c.label, svg: c.icon, words: c.title ?? '', run: () => { onClose(); c.run() } })),
@@ -69,6 +72,7 @@ export function SearchEverywhere({ onClose }: { onClose: () => void }) {
     else if (e.key === 'Enter') { e.preventDefault(); lines[at]?.run() }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (text) setText(''); else onClose() }
   }
+  if (scan) return <Suspense fallback={null}><Scan onClose={onClose} /></Suspense>
   let n = -1
   const line = (l: Line) => { n++; const mine = n; return (
     <button key={l.key} type="button" role="option" aria-selected={mine === at} data-at={mine === at} className="seek-line" onPointerMove={() => { if (mine !== at) setAt(mine) }} onClick={l.run}>
@@ -77,7 +81,7 @@ export function SearchEverywhere({ onClose }: { onClose: () => void }) {
   return (
     <div className="seek-shade" onPointerDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="seek pop" role="dialog" aria-label={t('Rechercher')} onKeyDown={onKey}>
-        <label className="seek-field"><Search size={20} className={isFetching ? 'animate-pulse' : ''} /><input ref={field} autoFocus value={text} onChange={e => setText(e.target.value)} placeholder={t('Un livre, une personne, un réglage…')} aria-label={t('Rechercher')} autoComplete="off" spellCheck={false} role="combobox" aria-expanded aria-controls="seek-list" /><kbd>Esc</kbd></label>
+        <label className="seek-field"><Search size={20} className={isFetching ? 'animate-pulse' : ''} /><input ref={field} autoFocus value={text} onChange={e => setText(e.target.value)} placeholder={t('Un livre, une personne, un réglage…')} aria-label={t('Rechercher')} autoComplete="off" spellCheck={false} role="combobox" aria-expanded aria-controls="seek-list" />{!text && <button type="button" className="btn btn-icon h-9 w-9 hover:bg-fg/10" title={t('Scanner un code-barres')} aria-label={t('Scanner un code-barres')} onClick={e => { e.preventDefault(); setScan(true) }}><ScanBarcode size={19} /></button>}<kbd>Esc</kbd></label>
         <div ref={box} id="seek-list" role="listbox" className="seek-list">
           {groups.map(g => <section key={g.name}><h3>{g.name}</h3>{g.lines.map(line)}</section>)}
           {last && <section className="seek-last">{line(last)}</section>}
