@@ -4,6 +4,11 @@ import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff
 import interItalic from '@fontsource-variable/inter/files/inter-latin-wght-italic.woff2?url'
 import atkinson from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url'
 import atkinsonItalic from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-italic.woff2?url'
+import lora from '@fontsource-variable/lora/files/lora-latin-wght-normal.woff2?url'
+import loraItalic from '@fontsource-variable/lora/files/lora-latin-wght-italic.woff2?url'
+import nunito from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url'
+import nunitoItalic from '@fontsource-variable/nunito/files/nunito-latin-wght-italic.woff2?url'
+import lexend from '@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2?url'
 import dyslexic from '@fontsource/opendyslexic/files/opendyslexic-latin-400-normal.woff2?url'
 import dyslexicBold from '@fontsource/opendyslexic/files/opendyslexic-latin-700-normal.woff2?url'
 import { useNavigate } from '@tanstack/react-router'
@@ -13,6 +18,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fileUrl, itemLabel, type ItemDetail } from '../api'
 import { useProgressSaver } from '../progress'
 import { epubSource } from './epubSource'
+import { PaperPanel, useLook } from './PaperPanel'
+import { paint } from './papers'
 import { cfiFromPointer, pointerFromCfi } from './pointer'
 import { savePref } from '../userPrefs'
 import { isRtl, t } from '../i18n'
@@ -24,25 +31,22 @@ import { useZoom } from './zoom'
 import type { Mark } from './sync'
 
 type Spread = 'single' | 'double' | 'auto'
-type Theme = 'light' | 'sepia' | 'dark' | 'black'
-type Face = 'publisher' | 'serif' | 'sans' | 'clear' | 'dyslexic'
+type Face = 'publisher' | 'serif' | 'lora' | 'sans' | 'round' | 'lexend' | 'clear' | 'dyslexic'
 
-const THEMES: Record<Theme, { bg: string; fg: string; link: string; name: string }> = {
-  light: { bg: '#fbfaf7', fg: '#1d1d1b', link: '#1d5fa8', name: 'Clair' },
-  sepia: { bg: '#f3ead6', fg: '#4f3f2e', link: '#8a4b16', name: 'Sépia' },
-  dark: { bg: '#1d1e21', fg: '#d8d6d1', link: '#8ab4f8', name: 'Sombre' },
-  black: { bg: '#000000', fg: '#c9c7c2', link: '#8ab4f8', name: 'Noir' },
-}
 const FACES: Record<Face, { name: string; family: string | null }> = {
   publisher: { name: 'Du livre', family: null },
   serif: { name: 'Serif', family: '"Ath Literata", Georgia, "Times New Roman", serif' },
+  lora: { name: 'Élégante', family: '"Ath Lora", Georgia, serif' },
   sans: { name: 'Sans serif', family: '"Ath Inter", system-ui, "Segoe UI", Roboto, Arial, sans-serif' },
+  round: { name: 'Ronde', family: '"Ath Nunito", system-ui, sans-serif' },
+  lexend: { name: 'Fluide', family: '"Ath Lexend", system-ui, sans-serif' },
   clear: { name: 'Très lisible', family: '"Ath Atkinson", system-ui, sans-serif' },
   dyslexic: { name: 'Dyslexie', family: '"Ath OpenDyslexic", system-ui, sans-serif' },
 }
 const FONT_FILES = ([
   ['Ath Literata', '200 900', 'normal', literata], ['Ath Literata', '200 900', 'italic', literataItalic], ['Ath Inter', '100 900', 'normal', inter], ['Ath Inter', '100 900', 'italic', interItalic],
-  ['Ath Atkinson', '200 800', 'normal', atkinson], ['Ath Atkinson', '200 800', 'italic', atkinsonItalic], ['Ath OpenDyslexic', '400', 'normal', dyslexic], ['Ath OpenDyslexic', '700', 'normal', dyslexicBold],
+  ['Ath Atkinson', '200 800', 'normal', atkinson], ['Ath Atkinson', '200 800', 'italic', atkinsonItalic], ['Ath Lora', '400 700', 'normal', lora], ['Ath Lora', '400 700', 'italic', loraItalic],
+  ['Ath Nunito', '200 1000', 'normal', nunito], ['Ath Nunito', '200 1000', 'italic', nunitoItalic], ['Ath Lexend', '100 900', 'normal', lexend], ['Ath OpenDyslexic', '400', 'normal', dyslexic], ['Ath OpenDyslexic', '700', 'normal', dyslexicBold],
 ] as const).map(([family, weight, style, url]) => `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};src:url("${new URL(url, document.baseURI).href}") format("woff2")}`).join('')
 /**
  * The font of a chapter. A chapter is a page of its own, with the styles of its publisher, which often give a font to every
@@ -125,7 +129,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   const [pageInfo, setPageInfo] = useState('')
   const [located, setLocated] = useState(false)
 
-  const [theme, setTheme] = useState<Theme>(() => pref(`${K}.theme`, 'dark'))
+  const paper = useLook()
+  const c = paper.page, painted = useRef(c)
   const [face, setFace] = useState<Face>(() => pref(`${K}.face`, 'publisher'))
   const worn = useRef(face)
   const [size, setSize] = useState(() => Number(pref(`${K}.size`, '100')) || 100)
@@ -166,8 +171,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       spread: spread === 'single' ? 'none' : spread === 'double' ? 'always' : 'auto', minSpreadWidth: 900,
     })
     rendition.current = r
-    for (const [name, c] of Object.entries(THEMES))
-      r.themes.register(name, { body: { background: `${c.bg} !important`, color: `${c.fg} !important` }, a: { color: `${c.link} !important` }, 'p, li, blockquote': { 'line-height': 'inherit' } })
+    r.themes.register('page', { 'p, li, blockquote': { 'line-height': 'inherit' } })
+    r.themes.select('page')
 
     let gone = false
     // The list grows while the book is being cut, which takes a while on a phone: it counts once it is whole.
@@ -203,7 +208,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       setReader({ itemId: item.card.id, seriesId: item.card.seriesId, format: 'epub', page: d?.page ?? 0, count: d?.total ?? 0,
         locator: anchor.current ?? loc.start.cfi, percent: place.current.percent, chapter: inside.current || null })
     })
-    r.hooks.content.register((c: Contents) => dress(c.document, worn.current))
+    r.hooks.content.register((c: Contents) => { paint(c.document, painted.current); return dress(c.document, worn.current) })
     r.hooks.content.register((c: Contents) => look.within(c.document))
     // Links inside the text (notes, table of contents pages) are page turns too.
     r.hooks.content.register((c: Contents) => { (c as unknown as { on: (e: string, f: () => void) => void }).on('linkClicked', () => { turned.current = true }) })
@@ -335,11 +340,15 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   useEffect(() => {
     relayout(() => {
       const r = rendition.current!
-      r.themes.select(theme)
       r.themes.fontSize(`${size}%`)
       r.themes.override('line-height', leading, true)
     })
-  }, [theme, size, leading, relayout])
+  }, [size, leading, relayout])
+  // Another paper moves nothing: the page is only painted again.
+  useEffect(() => {
+    painted.current = c
+    for (const x of (rendition.current?.getContents() as unknown as Contents[] | undefined) ?? []) paint(x.document, c)
+  }, [c])
   useEffect(() => {
     worn.current = face
     const r = rendition.current
@@ -389,7 +398,6 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   })
 
   const set = <T extends string | number>(key: string, setter: (v: T) => void) => (v: T) => { setter(v); savePref(`${K}.${key}`, v) }
-  const c = THEMES[theme]
   const seek = (p: number) => {
     const b = book.current, r = rendition.current
     if (!b || !r || b.locations.length() === 0) return
@@ -398,7 +406,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
 
   return (
     <>
-    <div dir="ltr" className="fixed inset-x-0 top-0 z-50 select-none" style={{ background: c.bg, color: c.fg, bottom: 'var(--reader-audio, 0px)' }}>
+    <div dir="ltr" className="fixed inset-x-0 top-0 z-50 select-none" style={{ background: c.bg, color: c.fg, bottom: 'var(--reader-audio, 0px)', transition: 'background-color .35s ease, color .35s ease' }}>
       {/* One page keeps a readable line length; two pages use the width. */}
       <div ref={zoom.box} className="reader-box absolute inset-x-0 bottom-12 top-12 overflow-auto">
         <div ref={zoom.stage} className="relative h-full w-full origin-top-left">
@@ -448,16 +456,9 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       )}
 
       {panel === 'settings' && (
-        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-3 top-14 z-30 max-h-[80vh] w-80 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm text-fg shadow-2xl">
-          <div>
-            <div className="label">{t('Thème de lecture')}</div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {(Object.keys(THEMES) as Theme[]).map(k => (
-                <button key={k} onClick={() => set<Theme>('theme', setTheme)(k)} className={`rounded-lg border px-1 py-2 text-xs ${theme === k ? 'border-accent ring-1 ring-accent' : 'border-white/15'}`}
-                  style={{ background: THEMES[k].bg, color: THEMES[k].fg }}>{t(THEMES[k].name)}</button>
-              ))}
-            </div>
-          </div>
+        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-3 top-14 z-30 max-h-[calc(100%-7.5rem)] w-[min(22.5rem,calc(100vw-1.5rem))] space-y-5 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm text-fg shadow-2xl">
+          <style>{FONT_FILES}</style>
+          <PaperPanel look={paper} />
           <div>
             <div className="label">{t('Taille du texte')}</div>
             <div className="flex items-center gap-2">
@@ -468,10 +469,9 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
           </div>
           <div>
             <div className="label">{t('Police')}</div>
-            <style>{FONT_FILES}</style>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-4 gap-1.5">
               {(Object.keys(FACES) as Face[]).map(k => (
-                <button key={k} onClick={() => set<Face>('face', setFace)(k)} className={`rounded-lg px-2 py-1.5 text-xs ${face === k ? 'bg-accent text-black' : 'bg-white/8 hover:bg-white/12'}`}
+                <button key={k} onClick={() => set<Face>('face', setFace)(k)} className={`truncate rounded-lg px-1.5 py-1.5 text-xs ${face === k ? 'bg-accent text-black' : 'bg-white/8 hover:bg-white/12'}`}
                   style={{ fontFamily: FACES[k].family ?? undefined }}>{t(FACES[k].name)}</button>
               ))}
             </div>

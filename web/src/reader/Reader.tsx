@@ -15,6 +15,8 @@ import { setReader } from '../ext'
 import { Owl } from '../components/Logo'
 import { offlineState } from '../offline'
 import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
+import { PaperPanel, useLook } from './PaperPanel'
+import { inkTables } from './papers'
 import { useZoom, type Zoom } from './zoom'
 
 const EpubReader = lazy(() => import('./EpubReader'))
@@ -123,6 +125,8 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const [jump, setJump] = useState<{ page: number } | null>(null)
   const [ui, setUi] = useState(true)
   const [settings, setSettings] = useState(false)
+  // A book of text in a PDF can be read on another paper too.
+  const paper = useLook('ath.reader.pdf', 'none'), tint = item.card.format === 'pdf' && !paper.plain ? paper.page : null
   useEffect(() => { zoom.look.moved = () => setUi(false); return () => { zoom.look.moved = () => {} } }, [zoom.look])
   // An administrator can make a cover or a backdrop of the page on screen.
   const me = useMe()
@@ -270,7 +274,9 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
 
   return (
     <>
-    <div dir="ltr" className="fixed inset-x-0 top-0 z-50 select-none bg-black text-white" style={{ bottom: 'var(--reader-audio, 0px)' }}>
+    <div dir="ltr" className={`fixed inset-x-0 top-0 z-50 select-none bg-black text-white ${tint ? 'tinted' : ''}`} style={{ bottom: 'var(--reader-audio, 0px)', ...(tint && { background: tint.bg, color: tint.fg, '--page-bg': tint.bg }) } as React.CSSProperties}>
+      {tint && <svg aria-hidden className="absolute h-0 w-0"><filter id="ath-ink" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0" />
+        <feComponentTransfer><feFuncR type="table" tableValues={inkTables(tint)[0]} /><feFuncG type="table" tableValues={inkTables(tint)[1]} /><feFuncB type="table" tableValues={inkTables(tint)[2]} /></feComponentTransfer></filter></svg>}
       {mode === 'paged' ? (
         <div ref={zoom.box} className="reader-box absolute inset-0 overflow-auto" onClick={tap}>
           {/* It grows with a page larger than the window: a page centred in the window itself would lose its top and its left side. */}
@@ -288,11 +294,11 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
           next={item.nextId ? () => void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true }) : undefined} back={back} name={itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone })} />
       )}
 
-      <div className={`absolute inset-x-0 top-0 flex items-center gap-3 bg-gradient-to-b from-black/85 to-transparent px-4 pb-8 pt-3 pointer-events-none transition-opacity ${ui ? 'opacity-100 [&>button]:pointer-events-auto' : 'opacity-0'}`}>
+      <div className={`reader-bar absolute inset-x-0 top-0 flex items-center gap-3 bg-gradient-to-b from-black/85 to-transparent px-4 pb-8 pt-3 pointer-events-none transition-opacity ${ui ? 'opacity-100 [&>button]:pointer-events-auto' : 'opacity-0'}`}>
         <button className="btn btn-icon hover:bg-white/10" onClick={back} title={t('Retour')}><ArrowLeft /></button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{item.seriesName}</div>
-          <div className="truncate text-xs text-white/70">{itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone, here: true })}</div>
+          <div className="truncate text-xs opacity-70">{itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone, here: true })}</div>
         </div>
         <ListenButton item={item} port={port} className="btn btn-icon hover:bg-white/10" />
         <button className="btn btn-icon hover:bg-white/10" onClick={() => document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen()} title={t('Plein écran')}><Maximize size={20} /></button>
@@ -301,13 +307,13 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
 
       <ZoomPill zoom={zoom} />
       {settings && ui && (
-        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-4 top-16 max-h-[80vh] w-72 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm shadow-2xl">
+        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-4 top-16 max-h-[80vh] w-72 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm text-fg shadow-2xl">
           <div>
             <Choice label={t('Sens de lecture')} value={reading} onChange={choose} options={[
               ['rtl', <Way key="r" name={t('Droite → gauche')} what={t('Mangas')} />, <ArrowLeft size={16} />],
               ['ltr', <Way key="l" name={t('Gauche → droite')} what={t('BD et comics')} />, <ArrowRight size={16} />],
               ['vertical', <Way key="v" name={t('Vers le bas, en continu')} what={t('Manhwas et webtoons')} />, <ArrowDown size={16} />]]} />
-            <div className="mt-2 px-1 text-xs leading-relaxed text-white/65">
+            <div className="mt-2 px-1 text-xs leading-relaxed text-dim">
               {!choice ? t(item.origin === 'manhwa' ? 'Automatique : c\'est un manhwa.' : item.origin === 'manhua' ? 'Automatique : c\'est un manhua.' : item.origin === 'manga' ? 'Automatique : c\'est un manga.' : strip ? 'Automatique : les pages sont des bandes.' : 'Automatique.')
                 : choice.of === 'series' ? t('Votre choix pour cette série.') : t('Votre choix pour toutes celles de ce type.')}
               {choice && <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
@@ -338,6 +344,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
           )}
           {mode === 'paged' && <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />}
           <ZoomChoice zoom={zoom} />
+          {item.card.format === 'pdf' && <PaperPanel look={paper} printed />}
           {mode === 'paged' && <SoundToggle />}
           {me.isAdmin && (mode === 'paged' ? shown : [page]).map((n, _, all) => (
             <button key={n} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-white/10" onClick={() => { setSettings(false); setTaken(n) }}><ImagePlus size={16} className="shrink-0" />{all.length > 1 ? t('Prendre la page {n} comme image', { n: n + 1 }) : t('Prendre cette page comme image')}</button>
@@ -352,7 +359,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
       )}
       {said && <Toast text={said} />}
 
-      <div className={`absolute inset-x-0 bottom-0 flex items-center gap-3 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-10 pointer-events-none transition-opacity ${ui ? 'opacity-100 [&>button]:pointer-events-auto [&>input]:pointer-events-auto' : 'opacity-0'}`}>
+      <div className={`reader-bar absolute inset-x-0 bottom-0 flex items-center gap-3 bg-gradient-to-t from-black/85 to-transparent px-4 pb-4 pt-10 pointer-events-none transition-opacity ${ui ? 'opacity-100 [&>button]:pointer-events-auto [&>input]:pointer-events-auto' : 'opacity-0'}`}>
         <button className="btn btn-icon hover:bg-white/10" disabled={dir === 'ltr' ? !item.prevId : !item.nextId}
           onClick={() => { const t = dir === 'ltr' ? item.prevId : item.nextId; if (t) void navigate({ to: '/read/$id', params: { id: String(t) }, replace: true }) }}
           title={dir === 'ltr' ? t('Tome précédent') : t('Tome suivant')}><ChevronLeft /></button>
@@ -364,7 +371,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
           title={dir === 'ltr' ? t('Tome suivant') : t('Tome précédent')}><ChevronRight /></button>
       </div>
     </div>
-    <ReadAlong item={item} port={port} ready bg="#0b0b0c" fg="#f2f2f2" />
+    <ReadAlong item={item} port={port} ready bg={tint?.bg ?? '#0b0b0c'} fg={tint?.fg ?? '#f2f2f2'} />
     </>
   )
 }
@@ -503,7 +510,7 @@ function ZoomChoice({ zoom: { level, look } }: { zoom: Zoom }) {
         <button className="flex-1 text-center tabular-nums" onClick={look.reset} title={t('Revenir à la page entière')}>{Math.round(level * 100)} %</button>
         <button className="btn btn-ghost btn-icon h-8 w-8" onClick={() => look.by(1.25)} aria-label={t('Voir de plus près')}><Plus size={15} /></button>
       </div>
-      <p className="mt-2 px-1 text-xs leading-relaxed text-white/65">{t('Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.')}</p>
+      <p className="mt-2 px-1 text-xs leading-relaxed text-dim">{t('Avec deux doigts, ou Ctrl et la molette. Glissez ensuite la page dans tous les sens.')}</p>
     </div>
   )
 }
