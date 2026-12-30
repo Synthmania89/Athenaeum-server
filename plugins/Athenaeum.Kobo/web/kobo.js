@@ -60,7 +60,7 @@ function create() {
     title: tr('Ajouter une Kobo'),
     render: (el, close) => {
       const input = h('input.input', { value: 'Kobo', maxlength: 60, 'aria-label': tr('Son nom') })
-      const go = async () => { const r = await doing(() => A.api.post(`${API}/`, { name: input.value })); if (!r) return; close(); await load(); draw(); connect(r.device.name, r.address) }
+      const go = async () => { const r = await doing(() => A.api.post(`${API}/`, { name: input.value, shelves: READY.slice(0, 2).map(([name, query]) => ({ name: tr(name), query })) })); if (!r) return; close(); await load(); draw(); connect(r.device.name, r.address) }
       el.append(h('form.kb-form', { onsubmit: e => { e.preventDefault(); void go() } }, h('label', h('span.label', tr('Son nom')), input), h('p.kb-dim', tr('Elle recevra vos livres « À lire » et « En cours ». Vous choisirez le reste après.')), h('div.kb-foot', h('button.btn.btn-primary', { type: 'submit' }, tr('Continuer')))))
       input.focus(); input.select()
     },

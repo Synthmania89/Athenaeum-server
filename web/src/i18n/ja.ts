@@ -2851,5 +2851,18 @@ const ja: Record<string, string> = {
   'recherche de la fiche': '書誌情報の検索',
   '150 à 400 pages': '150~400ページ',
   '400 à 700 pages': '400~700ページ',
+  '24 heures': '24時間',
+  '7 jours': '7日間',
+  '30 jours': '30日間',
+  'Où en étions-nous ? L\'histoire jusqu\'à votre page, qui est qui, un mot sur chaque chapitre, et des réponses qui ne gâchent pas la fin. Éteint au départ : il pense sur un ordinateur de la maison (Ollama), ou chez un service avec votre clé et une limite par mois.': 'どこまで読みましたっけ? あなたのページまでのお話、人物紹介、章ごとのひとこと、結末を明かさない答え。最初はオフ。家のコンピューター(Ollama)か、自分のキーと月の上限で外部サービスを使います。',
+  '{h} h {m}': '{h}時間{m}分',
+  '{n} h': '{n}時間',
+  '{n} s': '{n}秒',
+  'N° {n}': '第{n}号',
+  'à': '~',
+  'En cours|read': '読書中',
+  'En pause|read': '一時停止',
+  'Terminé|read': '読了',
+  'En cours|task': '実行中',
 }
 export default ja

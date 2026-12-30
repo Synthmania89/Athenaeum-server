@@ -35,7 +35,7 @@ export function OnAir({ s }: { s: SeriesDetail }) {
       {cover && <div className="onair-wash" aria-hidden><img src={img(cover, 200)} alt="" /></div>}
       {cover && <img src={img(cover, 400)} alt="" className="onair-art" />}
       <div className="min-w-0 flex-1">
-        <p className="onair-why">{mine ? <><Bars on={now.playing} />{now.playing ? t('En cours de lecture') : t('En pause')}</> : picked!.why}</p>
+        <p className="onair-why">{mine ? <><Bars on={now.playing} />{now.playing ? t('En cours de lecture') : t('En pause|read')}</> : picked!.why}</p>
         <h2 className="line-clamp-2">{name}</h2>
         {mine ? <Seek /> : <p className="onair-said">{[day(more?.publishedAt), left].filter(Boolean).join(', ')}</p>}
         {!mine && more?.summary && !more.seriesSummary && <p className="onair-text">{more.summary}</p>}

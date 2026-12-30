@@ -11,6 +11,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const ts = createRequire(join(root, 'web/package.json'))('typescript')
 const LANGUAGES = ['en', 'es', 'it', 'pt', 'de', 'ru', 'ja', 'ar']
 const files = (d, end) => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (/^(bin|obj|web)$/.test(e.name) ? [] : files(join(d, e.name), end)) : e.name.endsWith(end) ? [join(d, e.name)] : []))
+/** What the site itself knows: a message that both say is translated there. */
+const core = Object.fromEntries([...readFileSync(join(root, 'web/src/i18n/en.ts'), 'utf8').matchAll(/^  '((?:[^'\\]|\\.)*)':/gm)].map(m => [m[1].replace(/\\(.)/g, '$1'), 1]))
 const marks = s => (s.match(/\{\w+\}/g) ?? []).sort().join()
 
 let wrong = 0
@@ -32,9 +34,14 @@ for (const folder of readdirSync(join(root, 'plugins')).filter(f => existsSync(j
   const server = files(d, '.cs').map(f => readFileSync(f, 'utf8')).join('\n').replaceAll('\\"', '"')
   const known = new Set(Object.keys(words.en)), problems = []
   for (const t of asked) if (t && !known.has(t)) problems.push(`not translated: ${t}`)
-  // A message of the server with a value in it is written with an expression there: its first words are looked for.
   // Some sentences are the same for every application that a plugin talks to: their name is a value there.
   const about = t => t.replace(/\b(Kapowarr|Mylar3|Suwayomi|Uchiyomi|KamiYomu|Readarr|Shelfarr)\b/, '{name}')
+  // Names in lists, and what the server answers: they reach tr() by a variable. Anything French among them has to be known.
+  const NAMES = /^(Français|Português|Wikipédia|Bédéthèque|Les libraires|Aé)$/
+  const french = t => t.length > 1 && !NAMES.test(t) && !known.has(t) && !/^(\W|[a-z-]+$)|[<>;]|sans-serif/.test(t) && (/[éèêëàâçùûîïôœ«»]|[ldnscjm]['’][a-zà-ÿ]/i.test(t) || /\b(les|des|une|est|sont|avec|dans|pour|vous|votre|cette?|qui|sur)\b/i.test(t))
+  for (const t of written) if (!asked.has(t) && french(t) && !t.split(' ').every(w => /^[a-zà-ÿ]/.test(w))) problems.push(`perhaps not translated: ${t}`)
+  for (const [, t] of server.matchAll(/(?:error = |Exception\()\$?"((?:[^"\\]|\\.)*)"/g)) if (french(t) && !known.has(t.replace(/\{[^}]*\}/g, '{n}')) && ![...known].some(k => k.includes('{') === false && about(k) === t.replace('{Name}', '{name}')) && !(t in core)) problems.push(`the server says: ${t}`)
+  // A message of the server with a value in it is written with an expression there: its first words are looked for.
   for (const t of known) if (!server.replaceAll('{Name}', '{name}').includes(about(t)) && !/\|(few|two)$/.test(t) && !written.has(t) && !server.includes(t) && !server.includes(t.split(/\{\w+\}/).sort((a, b) => b.length - a.length)[0])) problems.push(`no longer used: ${t}`)
   for (const l of LANGUAGES) for (const t of new Set([...known, ...Object.keys(words[l])])) {
     const plain = t.replace(/\|\w+$/, '')

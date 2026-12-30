@@ -128,7 +128,7 @@ function Menu({ item, onClose }: { item: ItemDetail; onClose: () => void }) {
 export function Live({ bar }: { bar?: boolean }) {
   const { position, total, playing } = usePlayer()
   return <>
-    <span className="font-semibold text-accent">{playing ? t('En cours de lecture') : t('En pause')}</span>
+    <span className="font-semibold text-accent">{playing ? t('En cours de lecture') : t('En pause|read')}</span>
     <span className="tabular-nums">{formatDuration(position)} / {formatDuration(total)}</span>
     {bar && <span className="meter w-full max-w-md"><span style={{ width: `${total ? position / total * 100 : 0}%` }} /></span>}
   </>

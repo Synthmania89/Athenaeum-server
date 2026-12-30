@@ -60,7 +60,8 @@ const fill = (text: string, vars?: Record<string, string | number | null | undef
 }
 
 /** Translate; {name} placeholders are filled from vars. */
-export const t = (text: string, vars?: Record<string, string | number | null | undefined>) => fill(table[text] ?? text, vars)
+/** "En cours|read": a word that is one in French and several elsewhere (a book being read, a series that goes on, a task that runs). */
+export const t = (text: string, vars?: Record<string, string | number | null | undefined>) => fill(table[text] ?? text.replace(/\|[a-z]+$/, ''), vars)
 
 /** Plural helper: tn('{n} série', '{n} séries', n). In French, 0 is singular. */
 export const tn = (one: string, many: string, n: number, more?: Record<string, string | number>) => t((current === 'fr' ? n < 2 : n === 1) ? one : many, { ...more, n })

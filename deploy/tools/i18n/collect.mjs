@@ -18,7 +18,7 @@ export function table(file) {
 }
 
 const used = new Map(), other = new Map()
-const add = (map, s, where) => { if (/\p{L}{2}/u.test(s)) map.set(s, map.get(s) ?? where) }
+const add = (map, s, where) => { if ((map === used ? /\p{L}/u : /\p{L}{2}/u).test(s)) map.set(s, map.get(s) ?? where) }
 for (const f of walk(join(root, 'web/src')).filter(f => /\.tsx?$/.test(f))) {
   const src = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
   const where = relative(join(root, 'web/src'), f)

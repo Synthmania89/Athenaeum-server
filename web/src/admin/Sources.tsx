@@ -29,7 +29,7 @@ export function ProviderOrderList({ kind, all, order, onChange, detail }: { kind
         return (
           <div key={k} className="mb-1 flex items-center gap-2 rounded-lg bg-fg/6 px-2 py-1.5 text-sm">
             <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${i === 0 ? 'bg-accent text-on-accent' : 'bg-fg/10 text-dim'}`}>{i === 0 ? t('Principal') : t('Secours {n}', { n: i })}</span>
-            <span className="min-w-0 flex-1 truncate">{p.name}{detail && <span className="block truncate text-xs text-dim">{detail(k)}</span>}</span>
+            <span className="min-w-0 flex-1 truncate">{t(p.name)}{detail && <span className="block truncate text-xs text-dim">{detail(k)}</span>}</span>
             {!p.configured && <span className="text-red-300" title={t('Clé manquante : ignoré tant qu\'elle n\'est pas enregistrée.')}><KeyRound size={13} /></span>}
             {!p.allowed && <span className="text-dim" title={t('Laissée de côté : ses conditions ne vont pas avec l\'usage choisi plus bas.')}><Ban size={13} /></span>}
             <button className="text-dim hover:text-accent disabled:opacity-20" disabled={i === 0} title={t('Monter')} aria-label={t('Monter')} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
@@ -42,7 +42,7 @@ export function ProviderOrderList({ kind, all, order, onChange, detail }: { kind
         <div className="mt-2 flex flex-wrap gap-1">
           {usable.filter(p => !enabled.includes(p.key)).map(p => (
             <button key={p.key} className="flex items-center gap-1 rounded-full border border-dashed border-line-dark px-2.5 py-1 text-xs text-dim hover:border-accent hover:text-fg" onClick={() => onChange([...enabled, p.key])}>
-              <Plus size={12} />{p.name}{p.keyNeed === 'required' && !p.configured && <KeyRound size={11} className="text-red-300" />}
+              <Plus size={12} />{t(p.name)}{p.keyNeed === 'required' && !p.configured && <KeyRound size={11} className="text-red-300" />}
             </button>
           ))}
         </div>
@@ -183,7 +183,7 @@ function SourceCard({ p, plugin, use, onSaved }: { p: ProviderInfo; plugin: Plug
   return (
     <div className={`flex flex-col rounded-xl bg-well p-4 ${p.allowed ? '' : 'opacity-75'}`}>
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{p.name}</span>
+        <span className="font-semibold">{t(p.name)}</span>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge[1]}`}>{badge[0]}</span>
         <span className="flex-1" />
         {p.supports.map(k => { const Icon = kindIcon(k); return <span key={k} title={kindLabel(k)} className="text-dim"><Icon size={14} /></span> })}

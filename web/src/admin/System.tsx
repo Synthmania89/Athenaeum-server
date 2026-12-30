@@ -90,7 +90,7 @@ export function ServerCard() {
     </>}>
       <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map(([label, value]) => (
-          <div key={label} className="min-w-0"><div className="text-sm text-dim">{label}</div><div className="truncate font-medium" title={value}>{value}</div>{label === t('Version') && <div className="text-sm"><VersionState /></div>}</div>
+          <div key={label} className="min-w-0"><div className="text-sm text-dim">{label}</div><div className="truncate font-medium" title={value}><bdi>{value}</bdi></div>{label === t('Version') && <div className="text-sm"><VersionState /></div>}</div>
         ))}
       </div>
       {overlay}
@@ -240,7 +240,7 @@ export function ServerPaths({ onSaved }: { onSaved: () => void }) {
             [t('Données (base, réglages, plugins)'), p.dataDir], [t('Métadonnées (images)'), p.metadataDir], [t('Cache'), p.cacheDir],
             [t('Plugins'), p.pluginsDir], [t('Journaux'), p.logDir], [t('Base de données'), p.database], [t('Fichier de configuration'), p.configFile],
           ] as [string, string][]).map(([label, value]) => (
-            <div key={label} className="min-w-0"><div className="text-xs text-dim">{label}</div><div className="truncate font-mono text-xs" title={value}>{value}</div></div>
+            <div key={label} className="min-w-0"><div className="text-xs text-dim">{label}</div><div className="truncate font-mono text-xs" title={value}><bdi dir="ltr">{value}</bdi></div></div>
           ))}
         </div>
       )}

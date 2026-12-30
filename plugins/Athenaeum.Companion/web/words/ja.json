@@ -61,7 +61,6 @@
  "Monnaie": "通貨",
  "OpenAI, Mistral, Groq, OpenRouter, LM Studio, llama.cpp… avec leur adresse et votre clé.": "OpenAI、Mistral、Groq、OpenRouter、LM Studio、llama.cpp など。それぞれのアドレスと自分のキーで。",
  "Où en étions-nous ?": "どこまで読みましたっけ?",
- "Où en étions-nous ? L'histoire jusqu'à votre page, qui est qui, un mot sur chaque chapitre, et des réponses qui ne gâchent pas la fin. Éteint au départ : il pense sur un ordinateur de la maison (Ollama), ou chez un service avec votre clé et une limite par mois.": "どこまで読みましたっけ? あなたのページまでのお話、人物紹介、章ごとのひとこと、結末を明かさない答え。最初はオフ。家のコンピューター(Ollama)か、自分のキーと月の上限で外部サービスを使います。",
  "Partie {n}": "パート {n}",
  "Pas encore de chapitre fini.": "読み終えた章はまだありません。",
  "Personne n'a de compagnon.": "誰もコンパニオンを使えません。",

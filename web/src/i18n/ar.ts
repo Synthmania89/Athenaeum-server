@@ -2851,5 +2851,18 @@ const ar: Record<string, string> = {
   'recherche de la fiche': 'البحث عن البطاقة',
   '150 à 400 pages': 'من 150 إلى 400 صفحة',
   '400 à 700 pages': 'من 400 إلى 700 صفحة',
+  '24 heures': '24 ساعة',
+  '7 jours': '7 أيام',
+  '30 jours': '30 يومًا',
+  'Où en étions-nous ? L\'histoire jusqu\'à votre page, qui est qui, un mot sur chaque chapitre, et des réponses qui ne gâchent pas la fin. Éteint au départ : il pense sur un ordinateur de la maison (Ollama), ou chez un service avec votre clé et une limite par mois.': 'أين كنا؟ القصة حتى صفحتك، ومن هو من، وكلمة عن كل فصل، وإجابات لا تفسد النهاية. متوقف في البداية: يفكر على حاسوب في المنزل (Ollama)، أو لدى خدمة بمفتاحك وبحد شهري.',
+  '{h} h {m}': '{h} س {m} د',
+  '{n} h': '{n} س',
+  '{n} s': '{n} ث',
+  'N° {n}': 'العدد {n}',
+  'à': 'إلى',
+  'En cours|read': 'قيد القراءة',
+  'En pause|read': 'متوقفة مؤقتًا',
+  'Terminé|read': 'منتهٍ',
+  'En cours|task': 'قيد التنفيذ',
 }
 export default ar

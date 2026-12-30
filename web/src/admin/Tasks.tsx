@@ -14,7 +14,7 @@ const TASKS: Record<string, { name: string; help: string; Icon: LucideIcon }> = 
   people: { name: 'Connaître les personnes', help: 'Portraits et biographies.', Icon: Users }, ratings: { name: 'Chercher les notes', help: 'Pour les livres qui n\'en ont pas.', Icon: Star },
   pictures: { name: 'Les bannières', help: 'Trouvées, ou dessinées.', Icon: Image }, podcasts: { name: 'Les podcasts', help: 'Nouveaux épisodes et téléchargements.', Icon: Podcast }, beside: { name: 'Écrire à côté des livres', help: 'Les fiches gardées dans vos dossiers.', Icon: Save },
 }
-const STATE = { running: 'En cours', waiting: 'En attente', paused: 'En pause', idle: 'Au repos' }
+const STATE = { running: 'En cours|task', waiting: 'En attente', paused: 'En pause|read', idle: 'Au repos' }
 
 export function AdminTasks() {
   const qc = useQueryClient(), key = ['admin', 'tasks'], { data } = useQuery({ queryKey: key, queryFn: () => api.get<Task[]>('api/admin/tasks'), refetchInterval: q => q.state.data?.some(x => x.state === 'running') ? 2000 : 8000 })

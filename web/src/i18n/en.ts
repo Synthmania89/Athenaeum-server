@@ -2842,5 +2842,18 @@ const en: Record<string, string> = {
   'recherche de la fiche': 'looking for the record',
   '150 à 400 pages': '150 to 400 pages',
   '400 à 700 pages': '400 to 700 pages',
+  '24 heures': '24 hours',
+  '7 jours': '7 days',
+  '30 jours': '30 days',
+  'Où en étions-nous ? L\'histoire jusqu\'à votre page, qui est qui, un mot sur chaque chapitre, et des réponses qui ne gâchent pas la fin. Éteint au départ : il pense sur un ordinateur de la maison (Ollama), ou chez un service avec votre clé et une limite par mois.': 'Where were we? The story up to your page, who is who, a word about each chapter, and answers that do not spoil the ending. Off at first: it thinks on a computer of the house (Ollama), or at a service with your key and a monthly limit.',
+  '{h} h {m}': '{h} h {m}',
+  '{n} h': '{n} h',
+  '{n} s': '{n} s',
+  'N° {n}': 'No. {n}',
+  'à': 'to',
+  'En cours|read': 'Reading',
+  'En pause|read': 'Paused',
+  'Terminé|read': 'Finished',
+  'En cours|task': 'Running',
 }
 export default en

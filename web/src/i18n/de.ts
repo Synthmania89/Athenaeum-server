@@ -2851,5 +2851,18 @@ const de: Record<string, string> = {
   'recherche de la fiche': 'Suche nach dem Eintrag',
   '150 à 400 pages': '150 bis 400 Seiten',
   '400 à 700 pages': '400 bis 700 Seiten',
+  '24 heures': '24 Stunden',
+  '7 jours': '7 Tage',
+  '30 jours': '30 Tage',
+  'Où en étions-nous ? L\'histoire jusqu\'à votre page, qui est qui, un mot sur chaque chapitre, et des réponses qui ne gâchent pas la fin. Éteint au départ : il pense sur un ordinateur de la maison (Ollama), ou chez un service avec votre clé et une limite par mois.': 'Wo waren wir? Die Geschichte bis zu deiner Seite, wer ist wer, ein Wort zu jedem Kapitel und Antworten, die das Ende nicht verraten. Anfangs aus: Er denkt auf einem Computer im Haus (Ollama) oder bei einem Dienst mit deinem Schlüssel und Monatslimit.',
+  '{h} h {m}': '{h} Std. {m}',
+  '{n} h': '{n} h',
+  '{n} s': '{n} s',
+  'N° {n}': 'Nr. {n}',
+  'à': 'bis',
+  'En cours|read': 'Lese ich',
+  'En pause|read': 'Pausiert',
+  'Terminé|read': 'Beendet',
+  'En cours|task': 'Läuft',
 }
 export default de

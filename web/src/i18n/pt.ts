@@ -2851,5 +2851,18 @@ const pt: Record<string, string> = {
   'recherche de la fiche': 'busca da ficha',
   '150 à 400 pages': 'De 150 a 400 páginas',
   '400 à 700 pages': 'De 400 a 700 páginas',
+  '24 heures': '24 horas',
+  '7 jours': '7 dias',
+  '30 jours': '30 dias',
+  'Où en étions-nous ? L\'histoire jusqu\'à votre page, qui est qui, un mot sur chaque chapitre, et des réponses qui ne gâchent pas la fin. Éteint au départ : il pense sur un ordinateur de la maison (Ollama), ou chez un service avec votre clé et une limite par mois.': 'Onde estávamos? A história até a sua página, quem é quem, umas palavras sobre cada capítulo e respostas que não estragam o fim. Desligado no começo: pensa em um computador da casa (Ollama), ou em um serviço com a sua chave e um limite mensal.',
+  '{h} h {m}': '{h} h {m}',
+  '{n} h': '{n} h',
+  '{n} s': '{n} s',
+  'N° {n}': 'N.º {n}',
+  'à': 'a',
+  'En cours|read': 'Lendo',
+  'En pause|read': 'Em pausa',
+  'Terminé|read': 'Terminado',
+  'En cours|task': 'Em andamento',
 }
 export default pt

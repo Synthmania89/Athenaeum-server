@@ -2851,5 +2851,18 @@ const es: Record<string, string> = {
   'recherche de la fiche': 'búsqueda de la ficha',
   '150 à 400 pages': 'De 150 a 400 páginas',
   '400 à 700 pages': 'De 400 a 700 páginas',
+  '24 heures': '24 horas',
+  '7 jours': '7 días',
+  '30 jours': '30 días',
+  'Où en étions-nous ? L\'histoire jusqu\'à votre page, qui est qui, un mot sur chaque chapitre, et des réponses qui ne gâchent pas la fin. Éteint au départ : il pense sur un ordinateur de la maison (Ollama), ou chez un service avec votre clé et une limite par mois.': '¿Por dónde íbamos? La historia hasta tu página, quién es quién, unas palabras sobre cada capítulo y respuestas que no estropean el final. Apagado al principio: piensa en un ordenador de casa (Ollama) o en un servicio con tu clave y un límite mensual.',
+  '{h} h {m}': '{h} h {m}',
+  '{n} h': '{n} h',
+  '{n} s': '{n} s',
+  'N° {n}': 'N.º {n}',
+  'à': 'a',
+  'En cours|read': 'Leyendo',
+  'En pause|read': 'En pausa',
+  'Terminé|read': 'Terminado',
+  'En cours|task': 'En marcha',
 }
 export default es

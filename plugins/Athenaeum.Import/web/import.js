@@ -40,7 +40,7 @@ let page = null
 
 function start() {
   page.replaceChildren(h('header', h('h1.page-title', tr('Importer ma lecture')), h('p.im-dim', tr('Vous arrivez d\'ailleurs ? Vos pages, vos étoiles et vos dates viennent avec vous. On regarde d\'abord, rien n\'est écrit avant votre accord.'))),
-    h('div.im-ways', Object.entries(FROM).map(([k, w]) => h('button.choice', { type: 'button', onclick: () => ask(k) }, ic(k === 'file' ? 'file' : 'server'), h('b', w[0]), h('small', tr(w[1]))))))
+    h('div.im-ways', Object.entries(FROM).map(([k, w]) => h('button.choice', { type: 'button', onclick: () => ask(k) }, ic(k === 'file' ? 'file' : 'server'), h('b', tr(w[0])), h('small', tr(w[1]))))))
 }
 
 function ask(from) {
@@ -50,7 +50,7 @@ function ask(from) {
     const r = await doing(async () => A.api.post(`${API}/look`, from === 'file' ? { from, text: await file.files[0].text() } : { from, url: url.value.trim(), key: key.value }))
     if (r) result(r); else { go.disabled = false; go.textContent = tr('Faire un essai') }
   }
-  page.replaceChildren(h('header', btn(tr('Retour'), 'back', start), h('h1.page-title', w[0])), h('form.surface.im-form', { onsubmit: e => void send(e) }, from === 'file' ? h('label', h('span.label', tr('Le fichier .csv')), file, h('small', tr('Goodreads : Mes livres, Importer et exporter. The StoryGraph : Gérer le compte, Exporter la bibliothèque.'))) : [h('label', h('span.label', tr('Son adresse')), url), h('label', h('span.label', tr(w[2])), key, h('small', tr(w[3]), ' ', tr('Elle sert à cet essai et n\'est pas gardée.')))], h('div.im-foot', go)))
+  page.replaceChildren(h('header', btn(tr('Retour'), 'back', start), h('h1.page-title', tr(w[0]))), h('form.surface.im-form', { onsubmit: e => void send(e) }, from === 'file' ? h('label', h('span.label', tr('Le fichier .csv')), file, h('small', tr('Goodreads : Mes livres, Importer et exporter. The StoryGraph : Gérer le compte, Exporter la bibliothèque.'))) : [h('label', h('span.label', tr('Son adresse')), url), h('label', h('span.label', tr(w[2])), key, h('small', tr(w[3]), ' ', tr('Elle sert à cet essai et n\'est pas gardée.')))], h('div.im-foot', go)))
 }
 
 function result(r) {

@@ -12,7 +12,7 @@ export interface Choices {
   years: { from: number; to: number } | null; pages: number; hours: number
 }
 
-export const STATE_NAMES: Record<string, string> = { unread: 'Pas commencés', want: 'À lire', reading: 'En cours', finished: 'Terminés', paused: 'En pause', dropped: 'Abandonnés' }
+export const STATE_NAMES: Record<string, string> = { unread: 'Pas commencés', want: 'À lire', reading: 'En cours|read', finished: 'Terminés', paused: 'En pause|read', dropped: 'Abandonnés' }
 export const MISSING_NAMES: Record<string, string> = { cover: 'Couverture', summary: 'Résumé', genres: 'Genres', author: 'Auteur', year: 'Année', language: 'Langue', rating: 'Note', publisher: 'Éditeur' }
 export const ORIGIN_NAMES: Record<string, string> = { manga: 'Mangas', manhwa: 'Manhwas', manhua: 'Manhuas' }
 export const PAGES: [string, Filter][] = [['Moins de 150 pages', { maxPages: '150' }], ['150 à 400 pages', { minPages: '150', maxPages: '400' }], ['400 à 700 pages', { minPages: '400', maxPages: '700' }], ['Plus de 700 pages', { minPages: '700' }]]

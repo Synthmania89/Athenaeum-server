@@ -2851,5 +2851,18 @@ const ru: Record<string, string> = {
   'recherche de la fiche': 'поиск карточки',
   '150 à 400 pages': '150–400 страниц',
   '400 à 700 pages': '400–700 страниц',
+  '24 heures': '24 часа',
+  '7 jours': '7 дней',
+  '30 jours': '30 дней',
+  'Où en étions-nous ? L\'histoire jusqu\'à votre page, qui est qui, un mot sur chaque chapitre, et des réponses qui ne gâchent pas la fin. Éteint au départ : il pense sur un ordinateur de la maison (Ollama), ou chez un service avec votre clé et une limite par mois.': 'На чём мы остановились? История до вашей страницы, кто есть кто, пара слов о каждой главе и ответы, которые не портят финал. Сначала выключен: думает на домашнем компьютере (Ollama) или в службе с вашим ключом и месячным пределом.',
+  '{h} h {m}': '{h} ч {m}',
+  '{n} h': '{n} ч',
+  '{n} s': '{n} с',
+  'N° {n}': '№ {n}',
+  'à': 'до',
+  'En cours|read': 'Читаю',
+  'En pause|read': 'На паузе',
+  'Terminé|read': 'Прочитано',
+  'En cours|task': 'Выполняется',
 }
 export default ru
