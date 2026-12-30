@@ -131,7 +131,7 @@ public record LinkInput(int OtherId);
 public record PagedDto<T>(int Total, List<T> Items);
 
 /// <summary>"Ago": the seconds since this was true, for a place kept by a device while it had no network.</summary>
-public record ProgressInput(int? Page, string? Locator, double? Position, double? Percent, bool? Finished, string? Pointer = null, double? Ago = null);
+public record ProgressInput(int? Page, string? Locator, double? Position, double? Percent, bool? Finished, string? Pointer = null, double? Ago = null, double? Spent = null);
 
 public record LibraryInput(string Name, LibraryKind Kind, List<string> Paths, int? SortOrder, bool? Visible, bool? Adult,
     GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage, string? ReadingMode = null, bool? KeepBeside = null, bool? SagaPages = null, string? Category = null);

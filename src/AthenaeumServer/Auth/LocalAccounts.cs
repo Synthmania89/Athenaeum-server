@@ -154,6 +154,10 @@ public static class LocalAccountEndpoints
             await db.Progress.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
             await db.UserLibraryAccess.Where(a => a.UserId == id).ExecuteDeleteAsync(ct);
             await db.KoreaderPlaces.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
+            await db.ReadingSessions.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
+            await db.BookReads.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
+            await db.Marks.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
+            await db.WantedBooks.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
             await db.ApiKeys.Where(k => k.UserId == id).ExecuteDeleteAsync(ct);
             await db.SecurityEvents.Where(e => e.UserId == id).ExecuteDeleteAsync(ct);
             accounts.Unlock(user);

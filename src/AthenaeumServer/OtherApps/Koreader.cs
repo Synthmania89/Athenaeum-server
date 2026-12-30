@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AthenaeumServer.Auth;
 using AthenaeumServer.Data;
+using AthenaeumServer.Journals;
 using Microsoft.EntityFrameworkCore;
 
 namespace AthenaeumServer.OtherApps;
@@ -12,7 +13,7 @@ namespace AthenaeumServer.OtherApps;
 /// KOReader knows a file by a digest of twelve pieces of it. This finds the book of the library behind a digest. Files that people download
 /// from here are known at once; the whole library is gone through in the background the first time a digest is not recognised.
 /// </summary>
-public class KoreaderIndex(IDbContextFactory<AppDb> dbf, ILogger<KoreaderIndex> log)
+public class KoreaderIndex(IDbContextFactory<AppDb> dbf, Journal journal, ILogger<KoreaderIndex> log)
 {
     private int _running;
     private DateTime _done = DateTime.MinValue;
@@ -76,7 +77,7 @@ public class KoreaderIndex(IDbContextFactory<AppDb> dbf, ILogger<KoreaderIndex> 
                 var id = await other.FileDigests.Where(d => d.Digest == p.Document).Select(d => d.ItemId).FirstAsync();
                 var item = await other.Items.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id);
                 var now = await other.Progress.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == p.UserId && x.ItemId == id);
-                if (item != null && (now == null || now.UpdatedAt < p.At)) await Koreader.Apply(other, p.UserId, item, p, CancellationToken.None);
+                if (item != null && (now == null || now.UpdatedAt < p.At)) await Koreader.Apply(other, journal, p.UserId, item, p, CancellationToken.None);
             }
             _done = DateTime.UtcNow;
         }
@@ -103,7 +104,7 @@ public static partial class Koreader
         ko.MapPost("/users/create", () => Results.Json(new { code = 2002, message = "Log in with your Athenaeum name and password." }, statusCode: 402));
         ko.MapGet("/users/auth", async (HttpContext ctx, AccountCheck accounts, CancellationToken ct) => (await Who(ctx, accounts, ct)).User is null ? No() : Results.Ok(new { authorized = "OK" }));
 
-        ko.MapPut("/syncs/progress", async (Push push, HttpContext ctx, AccountCheck accounts, AppDb db, UserService users, KoreaderIndex index, Plugins.ReadingHost reading, CancellationToken ct) =>
+        ko.MapPut("/syncs/progress", async (Push push, HttpContext ctx, AccountCheck accounts, AppDb db, UserService users, KoreaderIndex index, Plugins.ReadingHost reading, Journal journal, CancellationToken ct) =>
         {
             if ((await Who(ctx, accounts, ct)).User is not { } user) return No();
             if (push.Document is not { Length: > 0 and <= 200 } doc) return Results.Json(new { code = 2004, message = "Field 'document' not provided." }, statusCode: 403);
@@ -114,7 +115,7 @@ public static partial class Koreader
             place.Device = Short(push.Device, 100); place.DeviceId = Short(push.Device_id, 100); place.At = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
             if (await index.Find(doc, ct) is { } id && await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).FirstOrDefaultAsync(i => i.Id == id, ct) is { } item && users.CanOpen(user.Id, item.LibraryId, item.Series!.Adult == true && !item.Series.Library!.Adult))
-                reading.Saved(await Apply(db, user.Id, item, place, ct), "koreader", place.Device);
+                reading.Saved(await Apply(db, journal, user.Id, item, place, ct), "koreader", place.Device);
             return Results.Ok(new { document = doc, timestamp = Unix(place.At) });
         });
 
@@ -133,11 +134,12 @@ public static partial class Koreader
         });
     }
 
-    internal static async Task<Progress> Apply(AppDb db, int user, Item item, KoreaderPlace place, CancellationToken ct)
+    internal static async Task<Progress> Apply(AppDb db, Journal journal, int user, Item item, KoreaderPlace place, CancellationToken ct)
     {
         var p = await db.Progress.FirstOrDefaultAsync(x => x.UserId == user && x.ItemId == item.Id, ct);
+        var first = p == null;
         if (p == null) { p = new Progress { UserId = user, ItemId = item.Id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
-        var before = p.Place();
+        var before = p.Place(); var was = p.Percent;
         p.Percent = place.Percentage;
         if (item.Format == ItemFormat.Epub) { if (p.Pointer != place.Progress) { p.Pointer = place.Progress; p.Locator = null; } }
         else if (int.TryParse(place.Progress, out var page) && item.PageCount > 0) p.Page = Math.Clamp(page - 1, 0, item.PageCount - 1);
@@ -145,7 +147,7 @@ public static partial class Koreader
         if (done && !p.Finished) p.FinishedAt = place.At;
         p.Finished = done; p.UpdatedAt = place.At;
         p.Back(before);
-        await db.SaveChangesAsync(ct);
+        await journal.SaveAsync(db, p, before, was, first, "koreader", null, false, ct);
         return p;
     }
 

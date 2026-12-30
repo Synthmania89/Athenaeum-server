@@ -154,6 +154,26 @@ public static partial class Upgrades
             db.Settings.Add(new Setting { Key = "upgrade.episodePictures", Value = "2.7.0" });
             await db.SaveChangesAsync();
         }
+        // 4.1: the journal begins with what is known already: the books that were finished, with their day, and those that are open.
+        if (await db.Settings.FindAsync("upgrade.journal") == null)
+        {
+            var places = await db.Progress.AsNoTracking().Where(p => p.Finished || p.Percent > 0 || p.Position > 0).OrderBy(p => p.FinishedAt ?? p.UpdatedAt).ToListAsync();
+            foreach (var some in places.Chunk(400))
+            {
+                var ids = some.Select(p => p.ItemId).Distinct().ToList();
+                var items = await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(x => x!.Library).Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
+                foreach (var p in some.Where(p => items.ContainsKey(p.ItemId)))
+                {
+                    var r = Journals.Journal.Of(items[p.ItemId], p.UserId);
+                    r.State = p.Finished ? ReadState.Finished : ReadState.Reading; r.EndedAt = p.Finished ? p.FinishedAt : null; r.Percent = p.Finished ? 1 : p.Percent; r.At = p.FinishedAt ?? p.UpdatedAt;
+                    db.BookReads.Add(r);
+                }
+                await db.SaveChangesAsync();
+                db.ChangeTracker.Clear();
+            }
+            db.Settings.Add(new Setting { Key = "upgrade.journal", Value = "4.1.0" });
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>

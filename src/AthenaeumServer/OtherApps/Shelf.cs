@@ -1,5 +1,6 @@
 using AthenaeumServer.Auth;
 using AthenaeumServer.Data;
+using AthenaeumServer.Journals;
 using AthenaeumServer.Media;
 using Microsoft.EntityFrameworkCore;
 using SkiaSharp;
@@ -13,7 +14,7 @@ public static class Paths
 }
 
 /// <summary>What one person may open, and the files themselves, for the apps that are not ours.</summary>
-public class Shelf(AppDb db, UserService users, PageService pages, ImageService images, SettingsService settings, Plugins.ReadingHost reading)
+public class Shelf(AppDb db, UserService users, PageService pages, ImageService images, SettingsService settings, Plugins.ReadingHost reading, Journal journal)
 {
     public AppDb Db => db;
     public UserService Users => users;
@@ -67,14 +68,15 @@ public class Shelf(AppDb db, UserService users, PageService pages, ImageService 
     public async Task Save(int user, Item item, Action<Progress> change, CancellationToken ct)
     {
         var p = await db.Progress.FirstOrDefaultAsync(x => x.UserId == user && x.ItemId == item.Id, ct);
+        var first = p == null;
         if (p == null) { p = new Progress { UserId = user, ItemId = item.Id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
-        var before = p.Finished; var place = p.Place();
+        var before = p.Finished; var place = p.Place(); var was = p.Percent;
         change(p);
         p.Percent = Math.Clamp(p.Percent, 0, 1);
         if (p.Finished && !before) p.FinishedAt = DateTime.UtcNow;
         p.UpdatedAt = DateTime.UtcNow;
         p.Back(place);
-        await db.SaveChangesAsync(ct);
+        await journal.SaveAsync(db, p, place, was, first, "mihon", null, false, ct);
         reading.Saved(p, "mihon");
     }
 }

@@ -21,6 +21,11 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<User> Users => Set<User>();
     public DbSet<UserLibraryAccess> UserLibraryAccess => Set<UserLibraryAccess>();
     public DbSet<Progress> Progress => Set<Progress>();
+    public DbSet<BookRead> BookReads => Set<BookRead>();
+    public DbSet<ReadingSession> ReadingSessions => Set<ReadingSession>();
+    public DbSet<WantedBook> WantedBooks => Set<WantedBook>();
+    public DbSet<Mark> Marks => Set<Mark>();
+    public DbSet<HourTotal> HourTotals => Set<HourTotal>();
     public DbSet<PodcastFeed> PodcastFeeds => Set<PodcastFeed>();
     public DbSet<PodcastEpisode> PodcastEpisodes => Set<PodcastEpisode>();
     public DbSet<KoreaderPlace> KoreaderPlaces => Set<KoreaderPlace>();
@@ -258,6 +263,11 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             e.HasIndex(x => new { x.UserId, x.UpdatedAt });
             e.HasIndex(x => new { x.UserId, x.SeriesId });
         });
+        b.Entity<BookRead>(e => { e.HasIndex(x => new { x.UserId, x.ItemId }); e.HasIndex(x => new { x.UserId, x.State, x.EndedAt }); });
+        b.Entity<ReadingSession>(e => { e.HasIndex(x => new { x.UserId, x.StartedAt }); e.HasIndex(x => x.ReadId); });
+        b.Entity<WantedBook>(e => e.HasKey(x => new { x.UserId, x.ItemId }));
+        b.Entity<Mark>(e => { e.HasIndex(x => new { x.UserId, x.ItemId }); e.HasIndex(x => new { x.UserId, x.UpdatedAt }); });
+        b.Entity<HourTotal>(e => e.HasKey(x => new { x.Hour, x.Name }));
 
         b.Entity<PodcastFeed>(e =>
         {

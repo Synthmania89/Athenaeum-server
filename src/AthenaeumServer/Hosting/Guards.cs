@@ -83,10 +83,13 @@ public static class Guards
         if (ctx.Connection.RemoteIpAddress is { } edge && ctx.Request.Headers["CF-Connecting-IP"] is { Count: 1 } said && IPAddress.TryParse(said[0], out var visitor))
         {
             if (edge.IsIPv4MappedToIPv6) edge = edge.MapToIPv4();
-            if (Cloudflare.Any(n => n.BaseAddress.AddressFamily == edge.AddressFamily && n.Contains(edge))) ctx.Connection.RemoteIpAddress = visitor;
+            if (Cloudflare.Any(n => n.BaseAddress.AddressFamily == edge.AddressFamily && n.Contains(edge))) { ctx.Connection.RemoteIpAddress = visitor; ctx.Items["country"] = ctx.Request.Headers["CF-IPCountry"].ToString(); }
         }
         return next(ctx);
     });
+
+    /// <summary>The country of the visitor ("CA"), when Cloudflare itself says so.</summary>
+    public static string? Country(HttpContext ctx) => ctx.Items["country"] is string { Length: 2 } c && c.All(char.IsAsciiLetterUpper) && c != "XX" ? c : null;
 
     /// <summary>
     /// The browser adds the session to every request that goes to this server, also to one that another page made. "SameSite" stops those of other sites, but not those of

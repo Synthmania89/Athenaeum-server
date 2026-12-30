@@ -4,6 +4,7 @@ using AthenaeumServer.Auth;
 using AthenaeumServer.Data;
 using AthenaeumServer.Media;
 using AthenaeumServer.Plugins;
+using AthenaeumServer.Journals;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -106,7 +107,7 @@ public static partial class MediaEndpoints
             return Results.Ok(Map.Progress(p));
         });
 
-        api.MapPut("/progress", async (int id, ProgressInput input, HttpContext ctx, AppDb db, IMemoryCache cache, UserService users, ReadingHost reading, CancellationToken ct) =>
+        api.MapPut("/progress", async (int id, ProgressInput input, HttpContext ctx, AppDb db, IMemoryCache cache, UserService users, ReadingHost reading, Journal journal, CancellationToken ct) =>
         {
             var item = await Lookup(id, db, cache, ct);
             if (item == null || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult)) return Results.NotFound();
@@ -115,8 +116,9 @@ public static partial class MediaEndpoints
             var at = DateTime.UtcNow - TimeSpan.FromSeconds(Math.Clamp(input.Ago ?? 0, 0, 400 * 86400.0));
             // Read further on another device in the meantime: that is the place to keep.
             if (p != null && input.Ago > 0 && p.UpdatedAt > at) return Results.Ok(Map.Progress(p));
+            var first = p == null;
             if (p == null) { p = new Progress { UserId = uid, ItemId = id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
-            var before = p.Place();
+            var before = p.Place(); var was = p.Percent;
             if (input.Page is { } page) p.Page = Math.Clamp(page, 0, Math.Max(0, item.PageCount - 1));
             // The two ways of writing a place go together: one without the other would be an old one.
             if (input.Locator is { Length: <= 4000 } && input.Pointer is null or { Length: <= 4000 }) { p.Locator = input.Locator; p.Pointer = input.Pointer; }
@@ -128,7 +130,9 @@ public static partial class MediaEndpoints
             p.Finished = finished;
             p.UpdatedAt = at;
             p.Back(before);
-            await db.SaveChangesAsync(ct);
+            // "Read" and "Not read" are buttons: no page was turned.
+            var button = input is { Page: null, Locator: null, Position: null, Pointer: null, Finished: not null };
+            await journal.SaveAsync(db, p, before, was, first, Via(ctx), input.Spent, button, ct);
             reading.Saved(p, "web");
             return Results.Ok(Map.Progress(p));
         });
@@ -137,6 +141,7 @@ public static partial class MediaEndpoints
         {
             var uid = ctx.User.UserId();
             await db.Progress.Where(x => x.UserId == uid && x.ItemId == id).ExecuteDeleteAsync(ct);
+            await JournalEndpoints.UnreadAsync(db, uid, [id], ct);
             return Results.NoContent();
         });
 
@@ -150,7 +155,9 @@ public static partial class MediaEndpoints
             var uid = ctx.User.UserId();
             var s = await db.Series.AsNoTracking().Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (s == null || !users.CanOpen(uid, s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
+            var was = (await db.Progress.AsNoTracking().Where(p => p.UserId == uid && p.SeriesId == id && p.Finished).Select(p => p.ItemId).ToListAsync(ct)).ToHashSet();
             await db.Progress.Where(p => p.UserId == uid && p.SeriesId == id).ExecuteDeleteAsync(ct);
+            if (!finished) await JournalEndpoints.UnreadAsync(db, uid, await db.Items.Where(i => i.SeriesId == id).Select(i => i.Id).ToListAsync(ct), ct);
             if (finished)
             {
                 var items = await db.Items.AsNoTracking().Where(i => i.SeriesId == id).Select(i => new { i.Id, i.PageCount, i.Duration }).ToListAsync(ct);
@@ -160,10 +167,14 @@ public static partial class MediaEndpoints
                     Finished = true, FinishedAt = DateTime.UtcNow,
                 }));
                 await db.SaveChangesAsync(ct);
+                await JournalEndpoints.AllReadAsync(db, uid, id, was, ct);
             }
             return Results.NoContent();
         }).RequireAuthorization();
     }
+
+    /// <summary>From where it is read: the application on a phone shows the same pages as a browser.</summary>
+    private static string Via(HttpContext ctx) => ctx.Request.Headers.UserAgent.ToString().Contains("AthenaeumAndroid", StringComparison.Ordinal) ? "android" : "web";
 
     private static async Task<IResult> Aside(int id, DateTime? at, HttpContext ctx, AppDb db, CancellationToken ct)
     {

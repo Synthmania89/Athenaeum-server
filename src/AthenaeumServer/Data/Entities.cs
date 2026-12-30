@@ -401,6 +401,8 @@ public class User
     public bool SeesAdult => AllowAdult ?? IsAdmin;
     /// <summary>18+ content in the big banner of the home page too: only when an administrator turned it on for this person.</summary>
     public bool AdultInBanner { get; set; }
+    /// <summary>The person does not want what they read to be kept (<see cref="BookRead"/>, <see cref="ReadingSession"/>).</summary>
+    public bool NoJournal { get; set; }
     public bool IsLocal => PasswordHash != null;
     public bool IsAdmin => Role.Equals("admin", StringComparison.OrdinalIgnoreCase);
 }
@@ -441,6 +443,118 @@ public class Progress
         var words = Locator != before.Locator && before.Locator != null || Locator == null && Pointer != before.Pointer;
         if (Page != before.Page || words || Math.Abs(Position - before.Position) > 5 || Finished != before.Finished) AsideAt = null;
     }
+}
+
+/// <summary>How a reading of a book ended, or that it did not.</summary>
+public enum ReadState { Reading = 0, Finished = 1, Paused = 2, Dropped = 3 }
+
+/// <summary>
+/// One time that a person reads a book: the second time is another one. It keeps the title, so that it can still be told when the book has left the
+/// library. Only that person sees it, and may erase it.
+/// </summary>
+public class BookRead
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    /// <summary>Not a foreign key: the reading stays when the book goes.</summary>
+    public int ItemId { get; set; }
+    public int SeriesId { get; set; }
+    public int LibraryId { get; set; }
+    public LibraryKind Kind { get; set; }
+    public string Title { get; set; } = "";
+    public string? Maker { get; set; }
+    public ReadState State { get; set; }
+    /// <summary>Null when nobody knows: read before the server kept count, or marked with a whole series.</summary>
+    public DateTime? StartedAt { get; set; }
+    /// <summary>When it was finished or given up.</summary>
+    public DateTime? EndedAt { get; set; }
+    public double Percent { get; set; }
+    /// <summary>The last time something happened to it.</summary>
+    public DateTime At { get; set; } = DateTime.UtcNow;
+    /// <summary>Stars, 0.5 to 5, of this reading. The reviews that others see are something else.</summary>
+    public double? Rating { get; set; }
+    public string? Note { get; set; }
+    /// <summary>Written by the person, and not by reading.</summary>
+    public bool ByHand { get; set; }
+}
+
+/// <summary>A moment spent in a book, from when it was opened until it was left alone.</summary>
+public class ReadingSession
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public int ItemId { get; set; }
+    public int ReadId { get; set; }
+    public DateTime StartedAt { get; set; }
+    public DateTime EndedAt { get; set; }
+    /// <summary>The seconds that were read or listened to, without the pauses.</summary>
+    public int Seconds { get; set; }
+    public double From { get; set; }
+    public double To { get; set; }
+    /// <summary>Pages turned forward, for what has pages.</summary>
+    public int Pages { get; set; }
+    /// <summary>"web", "android", "mihon", "koreader", or "hand".</summary>
+    public string Via { get; set; } = "web";
+}
+
+/// <summary>A book on the list of what a person wants to read. It leaves it when it is begun.</summary>
+public class WantedBook
+{
+    public int UserId { get; set; }
+    public int ItemId { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// A passage that a person marked in a book, a page of a comic with a note, or a moment of an audiobook. Only that person sees it. It is erased in two
+/// steps: first put aside (<see cref="DeletedAt"/>), so that a click too many can be undone and the e-readers hear about it.
+/// </summary>
+public class Mark
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public int ItemId { get; set; }
+    public int SeriesId { get; set; }
+    /// <summary>Kept for when the book has left the library.</summary>
+    public string Book { get; set; } = "";
+    /// <summary>The range in an EPUB, as a CFI; null for a page or a moment.</summary>
+    public string? Cfi { get; set; }
+    /// <summary>The same as KOReader writes it: its beginning and its end.</summary>
+    public string? Pointer { get; set; }
+    public string? PointerEnd { get; set; }
+    /// <summary>For what has pages, from 0.</summary>
+    public int? Page { get; set; }
+    /// <summary>For PDF: the rectangles on the page, "x,y,w,h;…", from 0 to 1.</summary>
+    public string? Boxes { get; set; }
+    /// <summary>For what is listened to, in seconds.</summary>
+    public double? Position { get; set; }
+    /// <summary>Where in the book, 0 to 1: what puts the marks in their order.</summary>
+    public double Percent { get; set; }
+    public string? Chapter { get; set; }
+    public string? Text { get; set; }
+    public string? Note { get; set; }
+    /// <summary>"yellow", "green", "blue", "pink", "violet".</summary>
+    public string Color { get; set; } = "yellow";
+    /// <summary>"fill", "line", "strike", "wave".</summary>
+    public string Style { get; set; } = "fill";
+    /// <summary>"web", "koreader", "kobo", "file".</summary>
+    public string Via { get; set; } = "web";
+    /// <summary>Its name on the device it comes from.</summary>
+    public string? Key { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? DeletedAt { get; set; }
+}
+
+/// <summary>What the server did in one hour, as totals: no address, no name, no title. For the charts of the administration.</summary>
+public class HourTotal
+{
+    /// <summary>The hour, in UTC.</summary>
+    public DateTime Hour { get; set; }
+    public string Name { get; set; } = "";
+    public long Count { get; set; }
+    public long Bytes { get; set; }
+    public long Ms { get; set; }
 }
 
 /// <summary>What a subscription downloads by itself.</summary>

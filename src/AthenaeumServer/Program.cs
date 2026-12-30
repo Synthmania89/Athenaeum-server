@@ -140,6 +140,8 @@ try
     s.AddSingleton<GroupHost>();
     s.AddSingleton<Athenaeum.Plugins.IGroupHost>(x => x.GetRequiredService<GroupHost>());
     s.AddSingleton<ReadingHost>();
+    s.AddSingleton<AthenaeumServer.Journals.Journal>();
+    s.AddSingleton<Traffic>(); s.AddHostedService(sp => sp.GetRequiredService<Traffic>());
     s.AddSingleton<Athenaeum.Plugins.IReadingHost>(sp => sp.GetRequiredService<ReadingHost>());
     plugins.ConfigureServices(s);
 
@@ -205,6 +207,7 @@ try
         o.GetLevel = (ctx, elapsed, ex) => ex != null || ctx.Response.StatusCode >= 500 ? Serilog.Events.LogEventLevel.Error
             : elapsed > 1000 ? Serilog.Events.LogEventLevel.Warning : Serilog.Events.LogEventLevel.Debug;
     });
+    app.Use((ctx, next) => ctx.RequestServices.GetRequiredService<Traffic>().Follow(ctx, next));
     app.UseAuthentication();
     app.UseAuthorization();
     // Who writes: a request of an administrator about one book, or anything else. The database keeps the two apart.
@@ -217,7 +220,7 @@ try
     app.MapQuickSignIn();
     app.MapAccounts();
     app.MapBrowse(); app.MapShelves(); app.MapPeek();
-    app.MapMedia();
+    app.MapMedia(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
     app.MapLinks();
     app.MapAdmin(); app.MapSagas(); app.MapArrange();
     app.MapMetadata();
