@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Pencil, Plus, SlidersHorizontal, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Library as LibIcon, Check, Eye, EyeOff, X, ShieldAlert, ShieldCheck, LockOpen } from 'lucide-react'
 import { FONTS } from '../fonts'
 import { Avatar } from '../components/Avatar'
@@ -22,6 +22,7 @@ import { useMe } from '../auth'
 import { Modal, Spinner } from '../components/Modal'
 import { locale, t, tn } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
+import { METADATA_FIELDS, SETTINGS } from './fields'
 import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
 import { BannersCard, DoublesCard, EngineCard, PictureOrders, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
 import { alertCount, SecurityCard, SecurityDialog, PasswordDialog, useSecurity } from './Security'
@@ -223,10 +224,8 @@ type MetaTab = 'sources' | 'pictures' | 'people' | 'rules'
 
 export function AdminMetadata() {
   const qc = useQueryClient()
-  const asked = () => (['pictures', 'people', 'rules'] as const).find(x => location.hash === `#${x}`) ?? 'sources'
-  const [tab, setTab] = useState<MetaTab>(asked)
-  useEffect(() => { const go = () => setTab(asked()); window.addEventListener('hashchange', go); return () => window.removeEventListener('hashchange', go) }, [])
-  const show = (k: MetaTab) => { setTab(k); history.replaceState(history.state, '', `${location.pathname}#${k}`) }
+  const hash = useRouterState({ select: x => x.location.hash }), asked = (['pictures', 'people', 'rules'] as const).find(x => x === hash) ?? 'sources'
+  const go = useNavigate(), tab: MetaTab = asked, show = (k: MetaTab) => void go({ to: '/admin/metadata', hash: k, replace: true, resetScroll: false })
   const { flash, node } = useFlash()
   const settings = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api.get<Record<string, string>>('api/admin/settings') })
   return (
@@ -236,7 +235,7 @@ export function AdminMetadata() {
       </div>
       {!settings.data ? <Spinner /> : tab === 'sources' ? <>
         <KindOrders flash={flash} />
-        <SourceCards flash={flash} />
+        <div id="keys"><SourceCards flash={flash} /></div>
         <CustomProviders raw={settings.data['metadata.custom'] ?? '[]'} onSaved={() => { void qc.invalidateQueries({ queryKey: ['admin'] }); flash(t('Enregistré.')) }} />
       </> : tab === 'pictures' ? <>
         <PictureOrders flash={flash} />
@@ -249,14 +248,7 @@ export function AdminMetadata() {
       </> : (
         <>
         <TitleOrder value={settings.data[TITLES] ?? ''} flash={flash} />
-        <CoreSettings title={t('Comportement')} values={settings.data} onSaved={() => flash(t('Réglages enregistrés.'))} fields={[
-          ['metadata.autoAfterScan', 'Chercher après chaque scan', 'bool', 'Les nouvelles séries et les nouveaux livres sont identifiés automatiquement.'],
-          ['metadata.autoMatchScore', 'Score minimal de correspondance automatique (50-100)', 'number', 'En dessous, l\u2019entrée reste à identifier à la main.'],
-          ['metadata.aggregate', 'Compléter avec les sources de secours', 'bool', 'MangaDex donne le résumé français, AniList ajoute la bannière et la note.'],
-          ['metadata.replaceCovers', 'Remplacer les couvertures des fichiers', 'bool', 'Sinon, seules les séries sans couverture en reçoivent une.'],
-          ['metadata.updateTitle', 'Renommer les séries avec le titre du fournisseur', 'bool'],
-          ['metadata.retryDays', 'Réessayer les non-identifiées après (jours)', 'number'],
-        ]} />
+        <CoreSettings title="Comportement" values={settings.data} onSaved={() => flash(t('Réglages enregistrés.'))} fields={METADATA_FIELDS} />
         </>
       )}
       {node}
@@ -433,37 +425,36 @@ function NewUserDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
 export function AdminSettings() {
   const { flash, node } = useFlash()
   const settings = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api.get<Record<string, string>>('api/admin/settings') })
-  if (!settings.data) return <Page title={t('Réglages')}><Spinner /></Page>
+  const saved = () => flash(t('Enregistré.'))
   return (
     <Page title={t('Réglages')} subtitle={t('Le port et la Base URL se changent avec l\'installateur, ou dans le fichier de configuration.')}>
       <RestartBanner />
-      <CoreSettings title={t('Général')} values={settings.data} onSaved={() => flash(t('Enregistré.'))} fields={[
-        ['site.name', 'Nom du serveur', 'text', 'Affiché sur la page de connexion et dans l\u2019onglet du navigateur.'], ['home.rowSize', 'Éléments par rangée d\u2019accueil', 'number'],
-        ['updates.check', 'Dire quand une nouvelle version du serveur est sortie', 'bool', 'Le tableau de bord le demande à GitHub, deux fois par jour au plus. Rien n\u2019est envoyé, rien ne s\u2019installe tout seul.'],
-        ['login.quick', 'Connexion rapide avec un code', 'bool', 'Un appareil déjà connecté donne un code à taper sur le nouveau. Un code sert une fois et dure quelques minutes.'],
-        ['login.showProfiles', 'Montrer les membres sur la page de connexion', 'bool', 'Chacun choisit son nom puis tape son mot de passe. Toute personne qui ouvre l\u2019adresse du serveur voit alors les noms et les photos.'],
-        ['apps.others', 'Ouvrir la bibliothèque aux autres applications', 'bool', 'Mihon, KOReader et les lecteurs OPDS se connectent avec le nom et le mot de passe de chacun. Les adresses sont dans le profil.'],
-        ['podcasts.hours', 'Chercher les nouveaux épisodes de podcasts toutes les (heures)', 'number'],
-        ['auth.portalUrl', 'Adresse d\u2019un portail de connexion (facultatif)', 'text', 'Ajoute un bouton « Se connecter par… » sur la page de connexion (authentification unique).'],
-        ['auth.portalName', 'Nom du portail', 'text'],
-      ]} />
-      <Appearance values={settings.data} onSaved={() => flash(t('Enregistré.'))} />
-      <CustomCss values={settings.data} onSaved={() => flash(t('CSS enregistré : rechargez la page pour le voir partout.'))} />
-      <HomeSettings values={settings.data} onSaved={() => flash(t('Enregistré.'))} />
-      <CoreSettings title={t('Scan')} values={settings.data} onSaved={() => flash(t('Enregistré.'))} fields={[
-        ['scan.intervalHours', 'Scan automatique toutes les (heures)', 'number'], ['scan.threads', 'Fichiers lus en parallèle', 'number'],
-        ['scan.watchFolders', 'Surveiller les dossiers', 'bool', 'Un ajout ou une suppression déclenche un scan 60 s plus tard.'],
-      ]} />
-      <CoreSettings title={t('Images et lecture')} values={settings.data} onSaved={() => flash(t('Enregistré.'))} fields={[
-        ['thumb.widths', 'Largeurs des vignettes (px)', 'text', 'Générées au scan, servies avec un cache d\u2019un an.'], ['thumb.quality', 'Qualité WebP des vignettes', 'number'],
-        ['reader.pageQuality', 'Qualité des pages redimensionnées', 'number'], ['cache.pagesMaxGb', 'Cache des pages (Go)', 'number', 'Pages déjà prêtes : à la taille des écrans, ou sorties des archives et des PDF.'],
-      ]} />
-      <ServerPaths onSaved={() => flash(t('Dossiers enregistrés : redémarrez le serveur pour les utiliser.'))} />
+      {!settings.data ? <Spinner /> : <>
+        {SETTINGS.map(c => <CoreSettings key={c.id} id={c.id} title={c.title} values={settings.data} onSaved={saved} fields={c.fields} />)}
+        <div id="folders"><ServerPaths onSaved={() => flash(t('Dossiers enregistrés : redémarrez le serveur pour les utiliser.'))} /></div>
+      </>}
       {node}
     </Page>
   )
 }
 
+/** How the server looks to whoever has chosen nothing: its theme, its logo, its first page, and the style sheet of the house. */
+export function AdminLook() {
+  const { flash, node } = useFlash()
+  const settings = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api.get<Record<string, string>>('api/admin/settings') })
+  const saved = () => flash(t('Enregistré.'))
+  return (
+    <Page title={t('Apparence')} subtitle={t('Ce que voit quelqu\'un qui n\'a encore rien choisi. Chacun garde ses propres goûts dans son profil.')}>
+      {!settings.data ? <Spinner /> : <>
+        <div id="default"><Appearance values={settings.data} onSaved={saved} /></div>
+        <div id="home"><HomeSettings values={settings.data} onSaved={saved} /></div>
+        <CoreSettings title="Taille des rangées" values={settings.data} onSaved={saved} fields={[['home.rowSize', 'Éléments par rangée d\u2019accueil', 'number']]} />
+        <div id="css"><CustomCss values={settings.data} onSaved={() => flash(t('CSS enregistré : rechargez la page pour le voir partout.'))} /></div>
+      </>}
+      {node}
+    </Page>
+  )
+}
 
 function Appearance({ values, onSaved }: { values: Record<string, string>; onSaved: () => void }) {
   const qc = useQueryClient()

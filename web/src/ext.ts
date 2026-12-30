@@ -97,6 +97,9 @@ export interface SelectionInfo { itemId: number; seriesId: number; book: string;
 /** Something a person marked in a book (server 4.1): as GET api/me/marks gives it. */
 export interface PassageInfo { id: number; itemId: number; book: string; text: string | null; note: string | null; chapter: string | null; color: string; page: number | null }
 
+/** A line of the side menu that a plugin adds under the libraries (server 4.1): a collection that somebody pinned… */
+export interface SideEntry { label: string; path: string; icon?: string; count?: number }
+
 type Fn<A, R> = (a: A) => R
 const registry = {
   badges: new Map<string, Fn<CardInfo, Badge[] | null | undefined>>(),
@@ -115,6 +118,8 @@ const registry = {
   menus: new Map<string, Fn<DetailInfo, ExtAction[] | null | undefined>>(),
   home: new Map<string, HomeSection>(),
   groups: new Map<string, Fn<number, string | null | undefined | Promise<string | null | undefined>>>(),
+  commands: new Map<string, ExtAction>(),
+  side: new Map<string, () => SideEntry[] | null | undefined>(),
   selection: new Map<string, Fn<SelectionInfo, ExtAction[] | null | undefined>>(),
   passages: new Map<string, Fn<PassageInfo, ExtAction[] | null | undefined>>(),
   missing: new Map<string, Fn<Missing, ExtAction[] | null | undefined>>(),
@@ -161,6 +166,8 @@ export const ext = {
   markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),
   menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
   library: (l: { id: number; kind: LibraryKind; name: string; collections?: boolean }) => collect(registry.library, l, 'library'),
+  commands: () => [...registry.commands.values()],
+  side: () => [...registry.side.entries()].flatMap(([id, f]) => safe(`side ${id}`, f) ?? []),
   selection: (s: SelectionInfo) => collect(registry.selection, s, 'selection'),
   passages: (p: PassageInfo) => collect(registry.passages, p, 'passage'),
   missing: (m: Missing) => collect(registry.missing, m, 'missing'),
@@ -278,6 +285,10 @@ function makePublic(ns: string) {
     details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections), registerMenu: reg(registry.menus), /** What can be done about missing volumes: a small button beside them (server 4.1). */ registerMissing: reg(registry.missing) },
     home: { register: reg(registry.home) },
     library: { registerActions: reg(registry.library) },
+    /** Something to do, found by its name in the search field (server 4.1). `title`: other words for it. */
+    commands: { register: reg(registry.commands) },
+    /** Lines of the side menu, under the libraries (server 4.1). */
+    side: { register: reg(registry.side) },
     /** Buttons beside a filter that is on, in a library or in Explore (server 4.1): to keep it, to do something with what it finds. */
     filters: { registerActions: reg(registry.finds) },
     /** The page of a collection that a folder makes (IGroupHost), when the plugin has its own (server 3.0.1): the path for this number, or null. */

@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Folder, HardDrive, KeyRound, Save } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ADMIN_LINKS } from './links'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Field } from './fields'
+import { ADMIN_GROUPS } from './links'
 import { api, type Category, type LibraryKind, type SourceTerms } from '../api'
 import { Modal, Spinner, Toast } from '../components/Modal'
 import { t } from '../i18n'
@@ -20,13 +21,21 @@ export const KINDS: LibraryKind[] = ['comic', 'manga', 'book', 'audiobook', 'pod
 /** A page of the administration: its menu on the side, a title, its buttons. */
 export function Page({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
   const path = useRouterState({ select: x => x.location.pathname })
-  const strip = useRef<HTMLElement>(null)
+  const strip = useRef<HTMLElement>(null), hash = useRouterState({ select: x => x.location.hash })
+  // A card asked for by its name: in view, and lit for a moment. It may still be on its way.
+  useEffect(() => {
+    if (!hash) return
+    let left = 25, timer = 0
+    const look = () => { const el = document.getElementById(hash); if (!el) { if (left-- > 0) timer = window.setTimeout(look, 120); return } el.scrollIntoView({ block: 'start', behavior: 'smooth' }); const box = el.matches('.surface') ? el : el.querySelector('.surface') ?? el; box.classList.add('asked'); timer = window.setTimeout(() => box.classList.remove('asked'), 2200) }
+    timer = window.setTimeout(look, 60)
+    return () => window.clearTimeout(timer)
+  }, [hash, path])
   // On a phone the menu is a strip: bring the page on screen into view.
   useEffect(() => { const on = strip.current?.querySelector<HTMLElement>('[aria-current=page]'); if (on && strip.current) strip.current.scrollLeft = on.offsetLeft - 60 }, [path])
   return (
     <div className="page max-w-[90rem] lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
       <nav ref={strip} className="side mb-6 lg:sticky lg:top-[6.75rem] lg:mb-0 lg:self-start" aria-label={t('Administration')}>
-        {ADMIN_LINKS.map(({ to, name, Icon }) => <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={path === to || (to === '/admin/libraries' && /^\/admin\/(folders|review)\//.test(path)) ? 'page' : undefined}><Icon />{t(name)}</Link>)}
+        {ADMIN_GROUPS.map(g => <Fragment key={g.name}><h3 className="side-title">{t(g.name)}</h3>{g.links.map(({ to, name, Icon }) => <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={path === to || (to === '/admin/libraries' && /^\/admin\/(folders|review)\//.test(path)) ? 'page' : undefined}><Icon />{t(name)}</Link>)}</Fragment>)}
       </nav>
       <div className="min-w-0">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
@@ -39,9 +48,9 @@ export function Page({ title, subtitle, actions, children }: { title: string; su
   )
 }
 
-export function Card({ title, children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
+export function Card({ id, title, children, actions }: { /** The name it answers to in the address: #name brings it into view. */ id?: string; title?: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="surface mb-5 p-5 sm:p-6">
+    <section id={id} className="surface mb-5 p-5 sm:p-6">
       {(title || actions) && <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="sect-title">{title}</h2><div className="flex flex-wrap gap-2">{actions}</div></div>}
       {children}
     </section>
@@ -129,13 +138,13 @@ export function PluginCard({ plugin, onSaved }: { plugin: PluginInfo; onSaved: (
   )
 }
 
-export function CoreSettings({ title, values, fields, onSaved }: { title: string; values: Record<string, string>; fields: [string, string, 'bool' | 'number' | 'text', string?][]; onSaved: () => void }) {
+export function CoreSettings({ id, title, values, fields, onSaved }: { id?: string; title: string; values: Record<string, string>; fields: Field[]; onSaved: () => void }) {
   const qc = useQueryClient()
   const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(([k]) => [k, values[k] ?? ''])))
   const [busy, setBusy] = useState(false)
   const save = async () => { setBusy(true); try { await api.put('api/admin/settings', v); void qc.invalidateQueries({ queryKey: ['admin', 'settings'] }); onSaved() } finally { setBusy(false) } }
   return (
-    <Card title={t(title)} actions={<button className="btn btn-primary h-9" disabled={busy} onClick={() => void save()}><Save size={15} />{t('Enregistrer')}</button>}>
+    <Card id={id} title={t(title)} actions={<button className="btn btn-primary h-9" disabled={busy} onClick={() => void save()}><Save size={15} />{t('Enregistrer')}</button>}>
       <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
         {fields.map(([k, label, type, help]) => type === 'bool'
           ? <Toggle key={k} checked={v[k] === 'true'} onChange={x => setV(o => ({ ...o, [k]: String(x) }))} label={t(label)} help={help && t(help)} />

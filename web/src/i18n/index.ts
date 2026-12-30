@@ -51,6 +51,9 @@ export const isRtl = () => document.documentElement.dir === 'rtl'
 export function hasSavedLang() { try { return !!localStorage.getItem(KEY) } catch { return false } }
 export const locale = () => LANGUAGES.find(l => l.id === current)?.locale ?? 'en-CA'
 
+/** A number the way it is written in this language. */
+export const num = (n: number) => n.toLocaleString(locale())
+
 const fill = (text: string, vars?: Record<string, string | number | null | undefined>) => {
   if (vars) for (const [k, v] of Object.entries(vars)) text = text.split(`{${k}}`).join(v == null ? '' : String(v))
   return text

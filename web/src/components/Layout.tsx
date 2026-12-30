@@ -1,23 +1,24 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Compass, Feather, Info, BookOpen, ChevronDown, CloudOff, Headphones, History, Home, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Plus, Search, Settings, ScrollText, Smartphone, UserCog, X, BookText, Layers } from 'lucide-react'
+import { Link, Outlet, useRouterState } from '@tanstack/react-router'
+import { BookOpen, ChevronDown, CloudOff, Headphones, History, Home, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Plus, Search, Settings, ScrollText, UserCog, BookText, Layers } from 'lucide-react'
 import { Avatar } from './Avatar'
 import { QuickSignInDialog } from './QuickSignIn'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ExtHeaderButtons, ExtMenuEntries, Svg } from './ExtSlots'
 import { ext, useExt } from '../ext'
-import { ADMIN_LINKS } from '../admin/links'
 import { api, type AuthState, type Category, type Library, type LibraryKind } from '../api'
 import { BackForward } from './BackForward'
 import { useMe } from '../auth'
 import { useHere } from '../here'
-import { canKeep, useOffline } from '../offline'
+import { useOffline } from '../offline'
 import { KeptPage } from '../pages/Kept'
 import { ExtOutlet } from './ExtUi'
 import { DisplayButton } from './DisplayMenu'
 import { LogoMark, Wordmark } from './Logo'
 import { Peek } from './Peek'
 import { PlayerBar } from '../player/Player'
+import { SearchEverywhere } from './SearchEverywhere'
+import { inOrder, SideMenu, useSide } from './SideMenu'
 import { t } from '../i18n'
 
 /** Only the page itself is "current", not the ones above it. */
@@ -39,7 +40,19 @@ export function Layout() {
   const [scrolled, setScrolled] = useState(false)
   const path = useRouterState({ select: s => s.location.pathname })
   const libs = useLibraries()
-  const libraries = libs.data?.filter(l => !l.hidden).map(l => l.library) ?? []
+  const all = inOrder(libs.data), libraries = all.filter(l => !l.hidden).map(l => l.library)
+  const { side, wide, setSide } = useSide(), pinned = wide && side !== 'closed'
+  const [seeking, setSeeking] = useState(false)
+  useEffect(() => {
+    const open = () => setSeeking(true)
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable=true]')
+      if ((e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.shiftKey)) { e.preventDefault(); open() }
+    }
+    // Plugins open it too (a search key of one's own).
+    window.addEventListener('keydown', onKey); window.addEventListener('ath:open-search', open)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('ath:open-search', open) }
+  }, [])
   useExt()
   const here = useHere()
   const open = path.startsWith('/library/') ? Number(path.slice(9)) : here
@@ -64,41 +77,43 @@ export function Layout() {
   useEffect(() => { setDrawer(false); window.scrollTo(0, 0) }, [path])
 
   return (
-    <div className="min-h-full" style={{ paddingBottom: 'calc(var(--player-h) + var(--nav-h))' }}>
+    <div className="min-h-full" data-side={pinned ? side : undefined} style={{ paddingBottom: 'calc(var(--player-h) + var(--nav-h))' }}>
       <header className="bar" data-scrolled={scrolled}>
-        <button className="btn btn-icon hidden h-10 w-10 hover:bg-fg/10 sm:inline-flex" onClick={() => setDrawer(true)} aria-label={t('Menu')}><Menu size={21} /></button>
+        <button className="btn btn-icon hidden h-10 w-10 hover:bg-fg/10 sm:inline-flex" onClick={() => pinned ? setSide(side === 'open' ? 'slim' : 'open') : setDrawer(true)} title={pinned ? side === 'open' ? t('Réduire le menu') : t('Agrandir le menu') : t('Menu')} aria-label={t('Menu')}><Menu size={21} /></button>
         <BackForward />
         <Link to="/" className="me-1 flex shrink-0 items-center gap-2" aria-label={t('Accueil')}>
           <LogoMark size={44} />
           <Wordmark height={42} className="-ms-2 min-[400px]:block sm:hidden lg:block" />
         </Link>
-        <LibraryNav tabs={tabs} path={path} admin={me.isAdmin} />
+        {pinned ? <div className="flex-1" /> : <LibraryNav tabs={tabs} path={path} admin={me.isAdmin} />}
         <div className="tray">
           {offline && <Link to="/kept" className="chip me-1 inline-flex items-center gap-1.5 whitespace-nowrap"><CloudOff size={15} />{t('Hors ligne')}</Link>}
           <ExtHeaderButtons />
           <DisplayButton />
-          <SearchBox path={path} />
+          <button className="find-open" onClick={() => setSeeking(true)} title={t('Rechercher (Ctrl+K)')} aria-label={t('Rechercher')}><Search size={17} /><span>{t('Rechercher…')}</span><kbd>/</kbd></button>
           {me.isAdmin && <Link to="/admin" className="btn btn-icon hidden sm:inline-flex" title={t('Administration')} aria-label={t('Administration')} aria-current={path.startsWith('/admin') ? 'page' : undefined}><Settings size={20} /></Link>}
         </div>
         <UserMenu />
       </header>
 
-      {drawer && <Drawer onClose={() => setDrawer(false)} libraries={libs.data?.map(x => x.library) ?? []} admin={me.isAdmin} path={path} />}
+      {pinned && <SideMenu way={side === 'slim' ? 'slim' : 'open'} all={all} admin={me.isAdmin} path={path} here={open} onPin={() => setSide('closed')} />}
+      {drawer && <Drawer onClose={() => setDrawer(false)}><SideMenu way="drawer" all={all} admin={me.isAdmin} path={path} here={open} onPin={wide ? () => { setSide('open'); setDrawer(false) } : undefined} onClose={() => setDrawer(false)} /></Drawer>}
+      {seeking && <SearchEverywhere onClose={() => setSeeking(false)} />}
       <main>{offline && path !== when.current ? <KeptPage /> : <Outlet />}</main>
       <PlayerBar />
       <Peek />
       <ExtOutlet />
-      <Dock path={path} tabs={tabs} admin={me.isAdmin} onMenu={() => setDrawer(true)} />
+      <Dock path={path} tabs={tabs} admin={me.isAdmin} onMenu={() => setDrawer(true)} onSeek={() => setSeeking(true)} />
     </div>
   )
 }
 
 /** Another page of the same plugin: one collection, next to the page of all of them. */
-const tabOn = (mine: string, path: string) => path.startsWith(`${mine.split('/').slice(0, 3).join('/')}/`)
+export const tabOn = (mine: string, path: string) => path.startsWith(`${mine.split('/').slice(0, 3).join('/')}/`)
 interface Tab { id: string; to: string; name: string; icon: ReactNode; on: boolean }
 
 /** On a phone: where the thumb is. */
-function Dock({ path, tabs, admin, onMenu }: { path: string; tabs: Tab[]; admin: boolean; onMenu: () => void }) {
+function Dock({ path, tabs, admin, onMenu, onSeek }: { path: string; tabs: Tab[]; admin: boolean; onMenu: () => void; onSeek: () => void }) {
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [path])
   const inLibrary = tabs.some(x => x.on)
@@ -118,7 +133,7 @@ function Dock({ path, tabs, admin, onMenu }: { path: string; tabs: Tab[]; admin:
       <nav className="dock sm:hidden" aria-label={t('Menu')}>
         <Link to="/" aria-current={path === '/' && !open ? 'page' : undefined}><Home />{t('Accueil')}</Link>
         <button onClick={() => setOpen(v => !v)} aria-expanded={open} aria-current={inLibrary ? 'page' : undefined}><LibIcon />{t('Bibliothèques')}</button>
-        <Link to="/search" search={{ q: '' }} aria-current={path === '/search' ? 'page' : undefined}><Search />{t('Recherche')}</Link>
+        <button onClick={onSeek} aria-current={path === '/search' ? 'page' : undefined}><Search />{t('Recherche')}</button>
         <button onClick={onMenu}><Menu />{t('Menu')}</button>
       </nav>
     </>
@@ -203,66 +218,14 @@ function LibraryNav({ tabs, path, admin }: { tabs: Tab[]; path: string; admin: b
   )
 }
 
-function Drawer({ onClose, libraries, admin, path }: { onClose: () => void; libraries: Library[]; admin: boolean; path: string }) {
-  useExt()
-  const pages = ext.pages().filter(p => p.menu !== false)
-  const item = (to: string, label: string, Icon: typeof Home) => <Link key={to} to={to} activeOptions={EXACT} aria-current={path === to ? 'page' : undefined}><Icon />{label}</Link>
+/** What slides over the page: the menu, when it is not kept beside it. */
+function Drawer({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
-  const group = (name: string, children: ReactNode) => <div className="mt-5"><div className="mb-1.5 px-3.5 text-sm font-semibold text-muted">{name}</div>{children}</div>
-  return (
-    <div className="fixed inset-0 z-50 bg-black/50 fade-in" onClick={onClose}>
-      <aside className="drawer pop absolute inset-y-2 start-2 w-[min(19rem,calc(100vw-1rem))] overflow-y-auto p-3.5" onClick={e => e.stopPropagation()}>
-        <div className="mb-3 flex items-center justify-between">
-          <Link to="/" className="flex items-center"><LogoMark size={46} /><Wordmark height={38} /></Link>
-          <button className="btn btn-icon h-9 w-9 hover:bg-fg/10" onClick={onClose} aria-label={t('Fermer')}><X size={18} /></button>
-        </div>
-        <nav className="side side-tall">
-          {item('/', t('Accueil'), Home)}
-          {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
-          {libraries.length > 0 && group(t('Bibliothèques'), <>{libraries.map(l => item(`/library/${l.id}`, l.name, kindIcon(l.kind, l.category)))}{item('/books', t('Explorer'), Compass)}{item('/people', t('Auteurs et narrateurs'), Feather)}</>)}
-          {pages.length > 0 && group(t('Plugins'), pages.map(p => (
-            <Link key={p.path} to={p.path} aria-current={path === p.path || (p.tab && tabOn(p.path, path)) ? 'page' : undefined}>
-              <Svg html={p.icon} className="ath-header-icon" />{p.title}{!!p.badge && <span className="ms-auto rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent">{p.badge}</span>}
-            </Link>
-          )))}
-          {admin && group(t('Administration'), ADMIN_LINKS.map(l => item(l.to, t(l.name), l.Icon)))}
-          {group('', item('/sources', t('Sources et crédits'), Info))}
-        </nav>
-      </aside>
-    </div>
-  )
-}
-
-/** A field on a wide screen, a button to the search page on a smaller one. */
-function SearchBox({ path }: { path: string }) {
-  const navigate = useNavigate()
-  const asked = useRouterState({ select: s => (s.location.search as { q?: string }).q ?? '' })
-  const [q, setQ] = useState('')
-  const input = useRef<HTMLInputElement>(null)
-  useEffect(() => { setQ(path === '/search' ? asked : '') }, [path, asked])
-  useEffect(() => {
-    const open = () => { if (input.current?.offsetParent) { input.current.focus(); input.current.select() } else void navigate({ to: '/search', search: { q: '' } }) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); open() } }
-    // Plugins open it too (a rebound search key).
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('ath:open-search', open)
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('ath:open-search', open) }
-  }, [navigate])
-  const submit = (e: React.FormEvent) => { e.preventDefault(); if (q.trim()) void navigate({ to: '/search', search: { q: q.trim() } }) }
-  return (
-    <>
-      <form onSubmit={submit} role="search" className="find mx-1 hidden w-52 lg:flex xl:w-64">
-        <Search size={16} />
-        <input ref={input} className="input" placeholder={t('Rechercher…')} aria-label={t('Rechercher')} title={t('Rechercher (/)')} value={q} onChange={e => setQ(e.target.value)} />
-        {!q && <kbd>/</kbd>}
-      </form>
-      <Link to="/search" search={{ q: '' }} className="btn btn-icon hidden sm:inline-flex lg:hidden" title={t('Rechercher (/)')} aria-label={t('Rechercher')}><Search size={20} /></Link>
-    </>
-  )
+  return <div className="fixed inset-0 z-50 bg-black/50 fade-in" onClick={onClose}><aside className="drawer pop absolute inset-y-2 start-2 w-[min(19rem,calc(100vw-1rem))]" onClick={e => e.stopPropagation()}>{children}</aside></div>
 }
 
 function UserMenu() {
@@ -286,7 +249,6 @@ function UserMenu() {
             <div className="px-2 pb-2">
               <Link to="/profile" onClick={() => setOpen(false)} className="entry"><UserCog size={18} />{t('Mon profil')}</Link>
               <Link to="/history" onClick={() => setOpen(false)} className="entry"><History size={18} />{t('Mes lectures')}</Link>
-              {canKeep && <Link to="/kept" onClick={() => setOpen(false)} className="entry"><Smartphone size={18} />{t('Sur cet appareil')}</Link>}
               {quickOn && <button onClick={() => { setOpen(false); setQuick(true) }} className="entry"><MonitorSmartphone size={18} />{t('Connexion rapide')}</button>}
               <ExtMenuEntries onPick={() => setOpen(false)} className="entry" />
             </div>

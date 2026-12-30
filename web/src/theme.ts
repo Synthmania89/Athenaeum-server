@@ -176,7 +176,27 @@ export function themeVars(x: Theme): Record<string, string> {
   }
 }
 
-function draw(x: Theme) {
+// ------------------------------------------------------------------ a touch of one's own, over any theme
+
+export type Corners = 'round' | 'soft' | 'square'
+export const PATTERNS = ['none', 'dots', 'grid', 'lines', 'stars', 'waves', 'paper'] as const
+export type Pattern = (typeof PATTERNS)[number]
+export interface Touch { accent: string | null; corners: Corners; pattern: Pattern }
+const ACCENT = 'ath.accent', CORNERS = 'ath.corners', PATTERN = 'ath.pattern'
+export const touch = (): Touch => { const a = get(ACCENT), c = get(CORNERS), p = get(PATTERN) as Pattern; return { accent: a && /^#[0-9a-f]{6}$/i.test(a) ? a : null, corners: c === 'soft' || c === 'square' ? c : 'round', pattern: PATTERNS.includes(p) ? p : 'none' } }
+/** The theme with an accent that somebody chose: its shades, its written colour and the letters over it are worked out again, so that it stays readable. */
+export function withAccent(x: Theme, accent: string | null): Theme {
+  if (!accent) return x
+  const light = isLight(x), grounds = [x.bg, x.bgSecondary].filter(c => /^#[0-9a-f]{6}$/i.test(c))
+  return { ...x, group: x.group ?? 'own', accent, accentLight: shade(accent, .25, true), accentDark: shade(accent, .28, false), accentAlpha: alpha(accent, light ? .22 : .2), accentText: readable(accent, grounds.length ? grounds : [x.bg], !light), accent2: undefined, accent3: undefined }
+}
+/** Said again after a change: the page follows at once. */
+export function touched() { const x = find(wanted) ?? THEMES[0]; draw(x); window.dispatchEvent(new Event('ath:look')) }
+
+function draw(given: Theme) {
+  const own = touch(), x = withAccent(given, own.accent)
+  document.documentElement.dataset.corners = own.corners
+  document.documentElement.dataset.pattern = own.pattern
   document.documentElement.dataset.tone = isLight(x) ? 'light' : 'dark'
   let el = document.getElementById('ath-theme') as HTMLStyleElement | null
   if (!el) {
