@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Ban, CheckCircle2, ChevronDown, ExternalLink, KeyRound, ListRestart, Loader2, Plus, RefreshCw, Save, Trash2, XCircle, Zap } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { api, kindLabel, type ArtSource, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Spinner } from '../components/Modal'
@@ -51,6 +51,26 @@ export function ProviderOrderList({ kind, all, order, onChange, detail }: { kind
   )
 }
 
+const FIELD_NAMES: [string, string][] = [['summary', 'Résumé'], ['genres', 'Genres'], ['tags', 'Mots-clés'], ['authors', 'Auteurs'], ['narrators', 'Narrateurs'], ['publisher', 'Éditeur'], ['year', 'Année'], ['language', 'Langue'], ['ageRating', 'Âge conseillé'], ['status', 'Statut']]
+/** One field from another source than the first: the summaries of this one, the genres of that one. */
+function FieldSources({ kind, sources, flash }: { kind: LibraryKind; sources: ProviderInfo[]; flash: (s: string) => void }) {
+  const qc = useQueryClient(), { data } = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api.get<Record<string, string>>('api/admin/settings') })
+  const all = useMemo<Record<string, Record<string, string>>>(() => { try { return JSON.parse(data?.['metadata.fields'] || '{}') } catch { return {} } }, [data]), mine = all[kind] ?? {}, free = FIELD_NAMES.filter(([f]) => !mine[f] && (f !== 'narrators' || kind === 'audiobook'))
+  const save = async (next: Record<string, string>) => { const v = { ...all, [kind]: next }; if (!Object.keys(next).length) delete v[kind]; await api.put('api/admin/settings', { 'metadata.fields': JSON.stringify(v) }); await qc.invalidateQueries({ queryKey: ['admin', 'settings'] }); flash(t('Enregistré.')) }
+  return (
+    <details className="mt-3 text-sm" open={Object.keys(mine).length > 0 || undefined}>
+      <summary className="cursor-pointer text-dim hover:text-fg">{t('Un champ d\'une autre source')}</summary>
+      <div className="mt-2 space-y-1.5">
+        {FIELD_NAMES.filter(([f]) => mine[f]).map(([f, name]) => (
+          <div key={f} className="flex items-center gap-2"><span className="w-28 shrink-0 truncate">{t(name)}</span>
+            <select className="input h-8 min-w-0 flex-1 py-0 text-sm" aria-label={t(name)} value={mine[f]} onChange={e => void save({ ...mine, [f]: e.target.value })}>{sources.map(p => <option key={p.key} value={p.key}>{p.name}</option>)}{!sources.some(p => p.key === mine[f]) && <option value={mine[f]}>{mine[f]}</option>}</select>
+            <button className="text-dim hover:text-red-300" title={t('Retirer')} aria-label={t('Retirer')} onClick={() => { const n = { ...mine }; delete n[f]; void save(n) }}><Trash2 size={14} /></button></div>))}
+        {free.length > 0 && <select className="input h-8 py-0 text-sm" aria-label={t('Un champ d\'une autre source')} value="" onChange={e => void save({ ...mine, [e.target.value]: (sources[1] ?? sources[0]).key })}><option value="">{t('Choisir un champ…')}</option>{free.map(([f, name]) => <option key={f} value={f}>{t(name)}</option>)}</select>}
+      </div>
+    </details>
+  )
+}
+
 /** Default sources of each library type (a library can choose its own in its settings). */
 export function KindOrders({ flash }: { flash: (s: string) => void }) {
   const qc = useQueryClient()
@@ -77,6 +97,7 @@ export function KindOrders({ flash }: { flash: (s: string) => void }) {
               </div>
               <ProviderOrderList kind={k} all={prov.data.providers} order={order} onChange={list => setDrafts(d => ({ ...d, [k]: list }))} />
               {drafts[k] && <button className="btn btn-primary mt-2 h-8 w-full text-xs" onClick={() => void save(k)}>{t('Enregistrer')}</button>}
+              {k !== 'podcast' && order.length > 1 && <FieldSources kind={k} sources={order.flatMap(x => prov.data.providers.filter(p => p.key === x))} flash={flash} />}
             </div>
           )
         })}

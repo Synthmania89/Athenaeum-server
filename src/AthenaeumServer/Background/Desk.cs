@@ -59,6 +59,11 @@ public static class Desk
                 Card(Beside, null, null, null, Scanning.Beside.Changed.Count),
             };
         });
+        // What waits for somebody, in a few numbers for the dashboard: nothing is looked for, only counted.
+        admin.MapGet("/waiting", async (AppDb db, CancellationToken ct) => new
+        {
+            quay = await db.Arrivals.CountAsync(a => a.State == "waiting", ct), paused = All.Count(k => Of(k).Paused), failed = All.Sum(k => Of(k).Failures.Count),
+        });
         admin.MapPost("/{kind}/pause", (string kind, SettingsService settings) => Set(kind, true, settings));
         admin.MapPost("/{kind}/go", (string kind, SettingsService settings) => Set(kind, false, settings));
         // What failed, once more: all of it, or the whole kind when nothing did.

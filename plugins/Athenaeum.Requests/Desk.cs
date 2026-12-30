@@ -44,6 +44,8 @@ public class RequestDesk(RequestStore store, LinkStore links, Fetcher fetcher, I
     public bool HasReadarrAudio => Get("readarrAudio.url").Length > 0 && Get("readarrAudio.key").Length > 0;
     public bool NeedsApproval => Get("approve") != "false";
     public bool AdminsOnly => Get("who") == "Administrateurs";
+    /// <summary>May this account ask? The administrators of the server can take that right from one of them (server 4.1).</summary>
+    public bool MayAsk(int user, bool admin) => admin || !AdminsOnly && library.May(user, "ask");
     public string? Language => Get("language") is { Length: > 0 } l ? l : null;
 
     public ShelfarrClient Shelfarr() => new(http, Get("shelfarr.url"), Get("shelfarr.key"), Get("shelfarr.user"));
@@ -167,6 +169,7 @@ public class RequestDesk(RequestStore store, LinkStore links, Fetcher fetcher, I
     public async Task<BookRequest> CreateAsync(string offer, string type, int userId, string userName, bool admin, CancellationToken ct)
     {
         if (AdminsOnly && !admin) throw new ServiceException("Les demandes sont réservées aux administrateurs.");
+        if (!MayAsk(userId, admin)) throw new ServiceException("Votre compte ne peut pas faire de demandes.");
         if (!cache.TryGetValue<Found>("requests:" + offer, out var f) || f == null) throw new ServiceException("Cette recherche a expiré : cherchez le livre à nouveau.");
         if (!f.Types.Contains(type) || !Serves(f.Service, type)) throw new ServiceException("Cette recherche a expiré : cherchez le livre à nouveau.");
         if (type is not (Types.Comic or Types.Manga) && await library.FindBookAsync(f.Title, f.Author, Types.Kind(type), userId, ct) != null) throw new ServiceException("Ce livre est déjà dans la bibliothèque.");

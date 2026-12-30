@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Check, Plus, RefreshCw, Save, ShieldAlert, Wand2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Plus, RefreshCw, Save, ShieldAlert, Wand2, Anchor, CirclePause, CircleAlert } from 'lucide-react'
 import { FONTS } from '../fonts'
 import { UpdateNotice } from './UpdateNotice'
 import { Coffee } from '../components/Coffee'
@@ -25,6 +25,19 @@ interface ScanResult { libraryId: number; libraryName: string; startedAt: string
 interface ScanState { round: { all: boolean; asked: number[]; done: number[] }; status: { running: boolean; libraryId: number | null; startedAt: string | null; libraryName: string | null; phase: string; done: number; total: number; currentPath: string | null; last: ScanResult[]; errors: string[] }; queued: number[] }
 interface MetaJob { running: boolean; libraryName: string; mode: string; total: number; done: number; matched: number; errors: number; current: string | null; startedAt: string; finishedAt: string | null; unmatched: { id: number; name: string; type: 'series' | 'item' }[] }
 interface MetaState { current: MetaJob | null; pending: number[]; history: MetaJob[] }
+
+/** What waits for somebody, each with the way to its page. Nothing waits: nothing is said. */
+function Waiting() {
+  const { data } = useQuery({ queryKey: ['admin', 'waiting'], queryFn: () => api.get<{ quay: number; paused: number; failed: number }>('api/admin/tasks/waiting'), refetchInterval: 60_000 })
+  if (!data || !data.quay && !data.paused && !data.failed) return null
+  return (
+    <div className="mb-5 flex flex-wrap gap-2">
+      {data.quay > 0 && <Link to="/admin/quay" className="chip chip-accent h-9 px-4 text-sm"><Anchor size={15} />{tn('{n} fichier attend sur le quai', '{n} fichiers attendent sur le quai', data.quay)}</Link>}
+      {data.paused > 0 && <Link to="/admin/tasks" className="chip h-9 px-4 text-sm"><CirclePause size={15} />{tn('{n} tâche en pause', '{n} tâches en pause', data.paused)}</Link>}
+      {data.failed > 0 && <Link to="/admin/tasks" className="chip h-9 px-4 text-sm"><CircleAlert size={15} />{tn('{n} essai raté', '{n} essais ratés', data.failed)}</Link>}
+    </div>
+  )
+}
 
 // ------------------------------------------------------------------ dashboard
 
@@ -55,6 +68,7 @@ export function AdminDashboard() {
       <RestartBanner />
       <UpdateNotice />
       <SecurityNotice />
+      <Waiting />
       <ServerCard />
       <div className="grid gap-5 md:grid-cols-2">
         <Card title={t('Scan')} actions={round && busy ? <span className="chip chip-accent h-7">{round.all ? t('Toutes les bibliothèques') : round.asked.length > 1 ? t('{n} bibliothèques', { n: round.asked.length }) : t('Une bibliothèque')}</span> : undefined}>

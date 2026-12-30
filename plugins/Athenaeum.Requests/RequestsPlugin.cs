@@ -85,7 +85,7 @@ public partial class RequestsPlugin : IPlugin
             var allowed = desk.Library.AllowedLibraries(uid);
             return Results.Ok(new
             {
-                canAsk = admin || !desk.AdminsOnly,
+                canAsk = desk.MayAsk(uid, admin),
                 approval = desk.NeedsApproval && !admin,
                 types = desk.TypesOffered,
                 feeds = admin,
@@ -100,7 +100,7 @@ public partial class RequestsPlugin : IPlugin
         {
             q = q?.Trim() ?? "";
             var (uid, admin) = Who(ctx);
-            if (desk.AdminsOnly && !admin) return Results.Forbid();
+            if (!desk.MayAsk(uid, admin)) return Results.Forbid();
             if (q.Length is < 2 or > 200) return Results.Ok(Array.Empty<Result>());
             return await Try(async () => Results.Ok((await desk.SearchAsync(q, uid, admin, ct)).Select(r => r with { Cover = Art(r.Cover) })));
         });
@@ -109,7 +109,7 @@ public partial class RequestsPlugin : IPlugin
         api.MapGet("/discover", async (HttpContext ctx, RequestDesk desk, Discover discover, CancellationToken ct, bool again = false) =>
         {
             var (uid, admin) = Who(ctx);
-            if (desk.AdminsOnly && !admin) return Results.Forbid();
+            if (!desk.MayAsk(uid, admin)) return Results.Forbid();
             return Results.Ok((await discover.ForAsync(uid, again, ct)).Select(i => i with { Cover = Art(i.Cover) }));
         });
         api.MapPut("/discover/taste", (TasteInput input, HttpContext ctx, Discover discover) =>
