@@ -66,7 +66,11 @@ public sealed class Traffic(IDbContextFactory<AppDb> dbf, ILogger<Traffic> log) 
         // A player asks for a whole track and leaves after a minute of it: what was really sent is counted, not what was asked for.
         Counted? counted = null; var body = ctx.Response.Body;
         if (about is "sound" or "books") ctx.Response.Body = counted = new Counted(body, n => Tick(0, n));
+        var broke = false;
         try { await next(ctx); }
+        // Whoever asked has gone to another page: nothing is wrong, and nobody is there for the answer.
+        catch (Exception e) when (e is OperationCanceledException or IOException && ctx.RequestAborted.IsCancellationRequested) { if (!ctx.Response.HasStarted) ctx.Response.StatusCode = StatusCodes.Status499ClientClosedRequest; }
+        catch { broke = true; throw; }
         finally
         {
             if (counted != null) ctx.Response.Body = body;
@@ -74,7 +78,7 @@ public sealed class Traffic(IDbContextFactory<AppDb> dbf, ILogger<Traffic> log) 
             var bytes = counted?.Sent ?? ctx.Response.ContentLength ?? 0; var ms = (long)System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
             Tick(1, counted == null ? bytes : 0);
             Add("kind." + about, 1, bytes, about == "sound" ? 0 : ms); Add("from." + From(ctx.Request), 1, bytes);
-            if (ctx.Response.StatusCode >= 500) Add("errors"); else if (ctx.Response.StatusCode is 401 or 403) Add("refused");
+            if (broke || ctx.Response.StatusCode >= 500) Add("errors"); else if (ctx.Response.StatusCode is 401 or 403) Add("refused");
             if (ctx.User.Identity?.IsAuthenticated == true) { var id = ctx.User.UserId(); _people.TryAdd(id, 0); _today.TryAdd(id, 0); }
             // Cloudflare says the country of whoever signs in. Only the number of times is kept.
             if (ctx.Response.StatusCode == 200 && ctx.Request.Method == "POST" && ctx.Request.Path.StartsWithSegments("/api/auth/login"))
