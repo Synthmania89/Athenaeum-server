@@ -21,4 +21,16 @@
     <string name="old_webview">この端末には新しい「Android System WebView」が必要です。Playストアで更新してから、もう一度Athenaeumを開いてください。</string>
     <string name="downloads">この端末に保存した本</string>
     <string name="keeping">この端末にダウンロード中</string>
+    <string name="car_now">続きから</string>
+    <string name="car_next">次の本</string>
+    <string name="car_all">ライブラリ</string>
+    <string name="car_none">「%1$s」という本は見つかりません。</string>
+    <string name="car_open">スマートフォンで Athenaeum を開いてログインしてから、もう一度お試しください。</string>
+    <string name="car_speed">速度: %1$s×</string>
+    <string name="w_continue">続きから</string>
+    <string name="w_continue_text">読みかけの本。ワンタップで続きへ。</string>
+    <string name="w_shelf">私の本棚</string>
+    <string name="w_shelf_text">読んでいる本と、次に読む本の表紙。</string>
+    <string name="w_read">読む</string>
+    <string name="w_empty">Athenaeum で本を開くと、ここに表示されます。</string>
 </resources>

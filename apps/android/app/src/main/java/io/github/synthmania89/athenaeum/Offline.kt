@@ -145,6 +145,13 @@ object Offline {
 
     private fun index(e: Entry) { for ((i, p) in e.parts.withIndex()) e.files[i]?.let { served[p.key] = it } }
 
+    /** The audiobooks and the episodes that are here whole, for the car. */
+    data class Sound(val id: Int, val title: String, val author: String, val cover: String?)
+    fun audio(): List<Sound> = synchronized(this) { kept.values.toList() }.mapNotNull { e ->
+        val info = e.meta.optJSONObject("info") ?: return@mapNotNull null; val item = info.optJSONObject("item") ?: return@mapNotNull null; val card = item.optJSONObject("card") ?: return@mapNotNull null
+        if (card.optString("format") != "audio") null else Sound(card.optInt("id"), info.optString("title"), if (item.isNull("authors")) "" else item.optString("authors"), House.key(card, if (item.isNull("seriesCover")) null else item.optString("seriesCover")))
+    }
+
     // ------------------------------------------------------------------ what the page asks
 
     fun save(id: String, version: String, info: Any?, files: JSONArray) {

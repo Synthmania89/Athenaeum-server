@@ -21,4 +21,16 @@
     <string name="old_webview">يحتاج هذا الجهاز إلى إصدار أحدث من «Android System WebView». حدّثه من متجر Play ثم افتح Athenaeum من جديد.</string>
     <string name="downloads">الكتب المحفوظة على هذا الجهاز</string>
     <string name="keeping">جارٍ التنزيل على هذا الجهاز</string>
+    <string name="car_now">متابعة</string>
+    <string name="car_next">التالي</string>
+    <string name="car_all">المكتبة</string>
+    <string name="car_none">لا يوجد هنا ما اسمه «%1$s».</string>
+    <string name="car_open">افتح Athenaeum على الهاتف وسجّل الدخول، ثم حاول مجددًا.</string>
+    <string name="car_speed">السرعة: %1$s×</string>
+    <string name="w_continue">متابعة</string>
+    <string name="w_continue_text">الكتاب الذي تقرؤه، وبلمسة واحدة تتابع.</string>
+    <string name="w_shelf">رفّي</string>
+    <string name="w_shelf_text">أغلفة ما تقرؤه وما يليه.</string>
+    <string name="w_read">قراءة</string>
+    <string name="w_empty">افتح كتابًا في Athenaeum: سينتظرك هنا.</string>
 </resources>

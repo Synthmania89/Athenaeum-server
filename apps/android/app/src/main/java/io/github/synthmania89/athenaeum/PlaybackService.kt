@@ -48,6 +48,9 @@ object Playback {
     fun update(context: Context, next: NowPlaying?) {
         val before = now
         now = next
+        // One sound at a time: the page and the car take turns.
+        if (next?.playing == true && before?.playing != true) CarService.quiet()
+        if (before?.playing == true && next?.playing != true) BookWidget.tell(context)
         val running = service
         if (running != null) { running.refresh(); return }
         // Started when the sound starts, always from the open app: Android refuses it from the background.

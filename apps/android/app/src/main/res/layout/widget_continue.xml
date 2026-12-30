@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_back" android:clipToOutline="true" android:padding="12dp">
+    <LinearLayout android:id="@+id/w_book" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/w_cover" android:layout_width="wrap_content" android:layout_height="match_parent" android:adjustViewBounds="true" android:contentDescription="@null" android:maxWidth="110dp" android:scaleType="fitCenter" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2" android:textColor="#FFF4F4F5" android:textSize="16sp" android:textStyle="bold" />
+            <TextView android:id="@+id/w_by" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:textColor="#FFA1A8B8" android:textSize="13sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
+                <ProgressBar android:id="@+id/w_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="0dp" android:layout_height="5dp" android:layout_weight="1" android:progressDrawable="@drawable/w_bar" />
+                <TextView android:id="@+id/w_done" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#FFA1A8B8" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <ImageButton android:id="@+id/w_go" android:layout_width="46dp" android:layout_height="46dp" android:layout_marginStart="12dp" android:background="@drawable/w_go" android:contentDescription="@string/w_read" android:src="@drawable/ic_book" android:tint="#FF111827" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="@string/w_empty" android:textColor="#FFA1A8B8" android:textSize="14sp" android:visibility="gone" />
+</FrameLayout>

@@ -27,6 +27,16 @@
   if (offline) Object.defineProperty(window, '__athOffline', { value: s => { if (hear) hear(s); else missed = [...missed.slice(-20), s] } })
   window.AthenaeumApp = Object.freeze({ platform: APP.platform, version: APP.version, changeServer: () => post('server'), settings: () => post('settings'), offline })
 
+  // A page inside an app has no voice of its own: that of the phone reads aloud. Woken up when a book asks for it.
+  if (APP.platform === 'android') {
+    let voices = '[]', woken = false
+    window.AthenaeumVoice = Object.freeze({
+      voices: () => { if (!woken) { woken = true; post('voice', { do: 'wake' }) } return voices },
+      speak: (id, text, voice, lang, rate) => post('voice', { do: 'speak', id, text, voice, lang, rate }), stop: () => post('voice', { do: 'stop' }),
+    })
+    Object.defineProperty(window, '__athVoice', { value: s => { if (s.voices) { voices = JSON.stringify(s.voices); window.dispatchEvent(new Event('ath:voices')) } if (s.spoken) window.dispatchEvent(new CustomEvent('ath:spoken', { detail: { id: s.spoken, ok: s.ok } })) } })
+  }
+
   let A = null, item = null, wanted = 0
 
   // ---------------------------------------------------------------- what plays
@@ -72,6 +82,8 @@
       if (to < s.chapters.length) A.player.seek(Math.max(0, s.chapters[Math.max(0, to)].start))
     },
     page: v => key(v > 0 ? 'PageDown' : 'PageUp'),
+    /** A widget was pressed: a book by its number. */
+    go: v => { const m = /^(item|read|listen)\/(\d+)$/.exec(v); if (m && m[1] === 'listen') A?.player.playItem(Number(m[2])); else if (m) A?.navigate(`/${m[1]}/${m[2]}`) },
     /** The Back button: true when something on the page closed instead. */
     back: () => {
       if (!document.querySelector('[data-modal], .ae-overlay')) return false

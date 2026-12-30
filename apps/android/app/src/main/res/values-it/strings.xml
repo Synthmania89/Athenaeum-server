@@ -21,4 +21,16 @@
     <string name="old_webview">Questo dispositivo ha bisogno di un «Android System WebView» più recente. Aggiornalo nel Play Store, poi riapri Athenaeum.</string>
     <string name="downloads">Libri tenuti su questo dispositivo</string>
     <string name="keeping">Download su questo dispositivo</string>
+    <string name="car_now">Continua</string>
+    <string name="car_next">Prossimi</string>
+    <string name="car_all">Biblioteca</string>
+    <string name="car_none">Qui non c\'è nulla che si chiami «%1$s».</string>
+    <string name="car_open">Apri Athenaeum sul telefono e accedi, poi riprova.</string>
+    <string name="car_speed">Velocità: %1$s×</string>
+    <string name="w_continue">Continua</string>
+    <string name="w_continue_text">Il libro in corso, e un tocco per proseguire.</string>
+    <string name="w_shelf">Il mio scaffale</string>
+    <string name="w_shelf_text">Le copertine di ciò che leggi e di ciò che viene dopo.</string>
+    <string name="w_read">Leggi</string>
+    <string name="w_empty">Apri un libro in Athenaeum: ti aspetterà qui.</string>
 </resources>

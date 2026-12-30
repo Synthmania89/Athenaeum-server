@@ -26,7 +26,9 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
+import android.provider.MediaStore
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.URLUtil
@@ -44,6 +46,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -57,6 +60,7 @@ import androidx.webkit.WebViewFeature
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.File
 import java.util.Locale
 import kotlin.concurrent.thread
 
@@ -97,6 +101,29 @@ class MainActivity : ComponentActivity() {
     }
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    // The camera: for the bars of a book, and for a page of paper. Asked for when it is needed, and not before.
+    private var forCamera: ((Boolean) -> Unit)? = null
+    private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> forCamera?.invoke(ok); forCamera = null }
+    private fun withCamera(then: (Boolean) -> Unit) {
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) return then(true)
+        forCamera?.invoke(false); forCamera = then; askCamera.launch(Manifest.permission.CAMERA)
+    }
+    private val photo by lazy { File(File(cacheDir, "photos").apply { mkdirs() }, "page.jpg") }
+    private val shooter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        choosing?.onReceiveValue(if (it.resultCode == RESULT_OK && photo.length() > 0) arrayOf(FileProvider.getUriForFile(this, "$packageName.files", photo)) else null)
+        choosing = null
+    }
+    private fun shoot() {
+        photo.delete()
+        val to = FileProvider.getUriForFile(this, "$packageName.files", photo)
+        try { shooter.launch(Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, to).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)) }
+        catch (_: ActivityNotFoundException) { choosing?.onReceiveValue(null); choosing = null }
+    }
+
+    private val voice = Voice(this) { o -> if (server != null) web.evaluateJavascript("window.__athVoice&&__athVoice($o)", null) }
+    /** A widget was pressed: this book, once the page is there. */
+    private var later: String? = null
+
     override fun onCreate(state: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { !loaded }
         enableEdgeToEdge()
@@ -114,6 +141,7 @@ class MainActivity : ComponentActivity() {
         // Never a blank wait: the splash gives way after four seconds whatever the server does.
         main.postDelayed({ loaded = true }, 4000)
         makeWebView()
+        wanted(intent)
         store.current?.let { open(it) } ?: connect(null)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = back() })
@@ -121,6 +149,15 @@ class MainActivity : ComponentActivity() {
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
         Playback.command = { name, value -> main.post { run(name, value) } }
     }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); wanted(intent) }
+    /** "athenaeum:read/12", from a widget. Anybody may send one: it opens a page of the interface, by its number, and nothing else. */
+    private fun wanted(intent: Intent?) {
+        val what = intent?.data?.takeIf { it.scheme == "athenaeum" }?.schemeSpecificPart ?: return
+        if (!what.matches(Regex("(item|read|listen)/\\d{1,9}"))) return
+        later = what; if (shown) go()
+    }
+    private fun go() { val what = later ?: return; later = null; web.evaluateJavascript("window.__athApp&&__athApp('go','$what')", null) }
 
     // ------------------------------------------------------------------ the page
 
@@ -322,7 +359,14 @@ class MainActivity : ComponentActivity() {
         override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
             choosing?.onReceiveValue(null)
             choosing = callback
+            if (params.isCaptureEnabled && params.acceptTypes.any { it.startsWith("image") }) { withCamera { if (it) shoot() else { choosing?.onReceiveValue(null); choosing = null } }; return true }
             return try { chooser.launch(params.createIntent()); true } catch (_: ActivityNotFoundException) { choosing = null; false }
+        }
+
+        // Only the camera, and only for the server that is open.
+        override fun onPermissionRequest(request: PermissionRequest) {
+            if (!isHere(request.origin) || request.resources.none { it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }) return request.deny()
+            withCamera { if (it) request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else request.deny() }
         }
 
         // Links that open a new tab (Goodreads, sources): the phone's browser.
@@ -382,6 +426,8 @@ class MainActivity : ComponentActivity() {
             "server" -> connect(null)
             "settings" -> settings()
             "offline" -> kept(m)
+            "voice" -> voice.heard(m)
+            "ready" -> go()
         }
     }
 
@@ -485,7 +531,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // The page is never paused: it saves the place in the book and keeps playing by itself.
-    override fun onStop() { CookieManager.getInstance().flush(); super.onStop() }
+    override fun onStop() { CookieManager.getInstance().flush(); BookWidget.tell(this); super.onStop() }
 
     override fun onStart() { super.onStart(); main.postDelayed(look, 500); Offline.go() }
 
@@ -493,6 +539,7 @@ class MainActivity : ComponentActivity() {
         try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network) } catch (_: IllegalArgumentException) { }
         main.removeCallbacks(look)
         Offline.tell = null
+        voice.close()
         if (isFinishing) { Playback.command = null; Playback.update(this, null) }
         if (::web.isInitialized) { root.removeView(web); web.destroy() }
         super.onDestroy()

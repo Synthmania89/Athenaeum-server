@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_back" android:clipToOutline="true" android:padding="12dp">
+    <LinearLayout android:id="@+id/w_row" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="horizontal" />
+    <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="@string/w_empty" android:textColor="#FFA1A8B8" android:textSize="14sp" />
+</FrameLayout>
