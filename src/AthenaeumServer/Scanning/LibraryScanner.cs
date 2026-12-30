@@ -700,6 +700,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             }
             else
             {
+                var mine = target.LockedFields.Split(',').Contains(Api.ChapterEndpoints.Lock); var length = target.Duration;
                 src.Id = target.Id;
                 src.AddedAt = target.AddedAt;
                 src.SeriesId = target.SeriesId;
@@ -709,9 +710,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                 target.Series = s;
                 target.UpdatedAt = DateTime.UtcNow;
                 db.AudioTracks.RemoveRange(target.Tracks);
-                db.AudioChapters.RemoveRange(target.Chapters);
                 target.Tracks = d.Tracks;
-                target.Chapters = d.Chapters;
+                // Chapters that somebody put right stay, as long as it is the same recording.
+                if (!mine || Math.Abs(length - src.Duration) > 30) { db.AudioChapters.RemoveRange(target.Chapters); target.Chapters = d.Chapters; }
                 updated++;
             }
             s.UpdatedAt = DateTime.UtcNow;

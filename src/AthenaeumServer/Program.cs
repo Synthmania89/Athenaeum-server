@@ -226,7 +226,7 @@ try
     app.MapQuickSignIn();
     app.MapAccounts(); app.MapDevices(); app.MapDoors(); app.MapChanges();
     app.MapBrowse(); app.MapFind(); app.MapLists(); app.MapShelves(); app.MapPeek();
-    app.MapMedia(); app.MapBookText(); app.MapCast(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
+    app.MapMedia(); app.MapBookText(); app.MapChapters(); app.MapCast(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
     app.MapLinks();
     app.MapAdmin(); app.MapObservatory(); app.MapTasks(); AthenaeumServer.Care.CareEndpoints.MapCare(app); AthenaeumServer.Care.QuayEndpoints.MapQuay(app); AthenaeumServer.Care.FileToolEndpoints.MapFileTools(app); app.MapSagas(); app.MapArrange();
     app.MapMetadata();

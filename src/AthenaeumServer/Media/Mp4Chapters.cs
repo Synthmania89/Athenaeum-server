@@ -8,7 +8,7 @@ namespace AthenaeumServer.Media;
 /// both: a text track that the sound refers to ("chap", Apple), and one list in the user data ("chpl", Nero, 255 at most).
 /// Only the boxes that matter are read, so a file of 1 GB costs a few KB.
 /// </summary>
-public static class Mp4Chapters
+public static partial class Mp4Chapters
 {
     private sealed class Track
     {
@@ -77,7 +77,7 @@ public static class Mp4Chapters
                         foreach (var (r, x, y) in Boxes(f, a, a + l))
                             if (r == "chap") { var b = Bytes(f, x, (int)Math.Min(y, 256)); for (var i = 0; i + 4 <= b.Length; i += 4) t.Chapters.Add(U32(b, i)); }
                         break;
-                    case "stts" or "stsc" or "stsz" or "stco" or "co64": t.Tables[type] = (a, l); break;
+                    case "stts" or "stsc" or "stsz" or "stco" or "co64" or "stsd": t.Tables[type] = (a, l); break;
                 }
         }
         Walk(at, at + length);
