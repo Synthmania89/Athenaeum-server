@@ -368,7 +368,7 @@ public record HostBookDetails(HostBook Book)
 }
 
 /// <summary>An account, for a list of names (server 4.1).</summary>
-public record HostPerson(int Id, string Name);
+public record HostPerson(int Id, string Name, bool Admin = false);
 
 /// <summary>
 /// The collection, given by the server (1.6 and later). Results are not filtered by account unless a user id is
@@ -789,3 +789,46 @@ public interface IMailHost
 }
 /// <param name="Name">As the person will see it.</param>
 public record MailFile(string Name, string Mime, string Path);
+
+// ---------------------------------------------------------------- news (server 4.1)
+
+/// <summary>
+/// Something that a person, or the administrators, may want to be told outside of Athenaeum too. It says what happened, not in which words: whoever sends it on
+/// writes it in the language of the person.
+/// </summary>
+/// <param name="Kind">
+/// "new" (volumes or episodes of what somebody follows: <c>Name</c> is the series, <c>Count</c> how many), "arrived" (a book that was asked for), and for
+/// administrators "asked" (somebody asks for a book: <c>Detail</c> is their name), "scan" (files that could not be read), "security" (<c>Detail</c>: the account),
+/// "quay" (files that wait for a place). A plugin may have kinds of its own.
+/// </param>
+public record HostNotice(string Kind, string Name)
+{
+    /// <summary>For whom; null: the administrators.</summary>
+    public int? UserId { get; init; }
+    public int Count { get; init; } = 1;
+    public string? Detail { get; init; }
+    /// <summary>A path of the site: "/series/12".</summary>
+    public string? Path { get; init; }
+    public string? Cover { get; init; }
+}
+
+public interface INoticeHost
+{
+    /// <summary>Tells whoever sends news on. It comes back at once.</summary>
+    void Say(HostNotice notice);
+    /// <summary>Where the site is on the internet, as an administrator wrote it ("https://books.example.com"); empty when nobody did.</summary>
+    string Address { get; }
+    /// <summary>Do the work elsewhere: the one who tells waits for this to return.</summary>
+    event Action<HostNotice>? Said;
+    /// <summary>The series that have something new after a scan. Not about what somebody may see: ask <see cref="IShelfHost"/> for each person.</summary>
+    event Action<IReadOnlyList<int>>? Arrived;
+}
+
+/// <summary>For a plugin that calls an address that somebody typed (server 4.1).</summary>
+public interface IOutsideHost
+{
+    /// <summary>Refuses the devices of the home network, wherever the name leads: for an address that any account may give.</summary>
+    HttpClient Guarded { get; }
+    /// <summary>Goes everywhere: for what an administrator typed.</summary>
+    HttpClient Open { get; }
+}

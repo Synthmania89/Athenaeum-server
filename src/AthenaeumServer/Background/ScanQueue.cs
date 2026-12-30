@@ -57,7 +57,7 @@ public class ScanQueue
 
 /// <summary>Runs queued scans, schedules periodic scans, watches folders, and trims the page cache.</summary>
 public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFactory<AppDb> dbf, SettingsService settings, UserService users,
-    ArchiveService archives, Metadata.MetadataService metadata, Metadata.CatalogService catalog, ILogger<ScanWorker> log) : BackgroundService
+    ArchiveService archives, Metadata.MetadataService metadata, Metadata.CatalogService catalog, Plugins.NoticeHost news, ScanStatus status, ILogger<ScanWorker> log) : BackgroundService
 {
     private readonly List<FileSystemWatcher> _watchers = [];
     private readonly ConcurrentDictionary<int, Timer> _debounce = new();
@@ -74,7 +74,10 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
             await Desk.TurnAsync(Desk.Scan, ct);
             try
             {
+                // The first scan of a library is no news: it is all of it.
+                var began = DateTime.UtcNow; var before = users.Libraries().Find(l => l.Id == id);
                 await scanner.ScanAsync(id, force, ct); Desk.Did(Desk.Scan);
+                if (before?.LastScanAt != null) await news.ScannedAsync(id, before.Name, began, status.LastResults.GetValueOrDefault(id)?.Errors ?? 0, ct);
                 _ran[id] = DateTime.UtcNow;
                 users.Invalidate();
                 // Authors have their shelves as soon as their books are there.

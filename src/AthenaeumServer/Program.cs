@@ -140,7 +140,7 @@ try
     s.AddSingleton<GroupHost>();
     s.AddSingleton<Athenaeum.Plugins.IGroupHost>(x => x.GetRequiredService<GroupHost>());
     s.AddSingleton<ReadingHost>();
-    s.AddSingleton<AthenaeumServer.Journals.Journal>(); s.AddSingleton<JournalHost>(); s.AddSingleton<Athenaeum.Plugins.IDeviceHost, DeviceHost>(); s.AddSingleton<Athenaeum.Plugins.IMailHost, MailHost>(); s.AddSingleton<Athenaeum.Plugins.IJournalHost>(x => x.GetRequiredService<JournalHost>());
+    s.AddSingleton<AthenaeumServer.Journals.Journal>(); s.AddSingleton<JournalHost>(); s.AddSingleton<Athenaeum.Plugins.IDeviceHost, DeviceHost>(); s.AddSingleton<Athenaeum.Plugins.IMailHost, MailHost>(); s.AddSingleton<NoticeHost>(); s.AddSingleton<Athenaeum.Plugins.INoticeHost>(x => x.GetRequiredService<NoticeHost>()); s.AddSingleton<Athenaeum.Plugins.IOutsideHost, OutsideHost>(); s.AddSingleton<Athenaeum.Plugins.IJournalHost>(x => x.GetRequiredService<JournalHost>());
     s.AddSingleton<Traffic>(); s.AddHostedService(sp => sp.GetRequiredService<Traffic>()); s.AddSingleton<Vitals>(); s.AddHostedService(sp => sp.GetRequiredService<Vitals>());
     s.AddSingleton<Athenaeum.Plugins.IReadingHost>(sp => sp.GetRequiredService<ReadingHost>());
     plugins.ConfigureServices(s);

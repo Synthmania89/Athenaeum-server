@@ -1,0 +1,11 @@
+{
+  "guid": "2d9c6b70-58ae-4f3b-9a15-e06f4b81c7d2",
+  "name": "Athenaeum Links",
+  "overview": "Books sent to a Kindle or an address, news on the phone, what you read on Hardcover, your passages in Readwise and Obsidian.",
+  "description": "Everybody links their own, with their own keys. A book goes to a Kindle or to any address by mail. The new volumes of what you follow, the books you asked for, and for administrators what needs a look, come on the phone: ntfy, Telegram, a Discord channel, Pushover, mail, a webhook, or the browser itself, even closed. What you want to read, read and rate is told to Hardcover, with how far you are. Your passages go to Readwise, and into notes in Markdown for Obsidian: as a zip, or written in a folder of the server, where what you add yourself is never touched. Nothing leaves the server for somebody who linked nothing.",
+  "owner": "Synthmania",
+  "category": "Services",
+  "targetAbi": "4.1.0",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version."
+}

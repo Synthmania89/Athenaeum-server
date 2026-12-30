@@ -9,7 +9,7 @@ namespace AthenaeumServer.Auth;
 /// changed. The same thing again is one line with a number. Kept for ninety days. A password is never written, nor a name that does not exist here:
 /// people type their password in the wrong box.
 /// </summary>
-public class SecurityLog(IDbContextFactory<AppDb> dbf, IHttpContextAccessor http, ILogger<SecurityLog> log)
+public class SecurityLog(IDbContextFactory<AppDb> dbf, IHttpContextAccessor http, Plugins.NoticeHost news, ILogger<SecurityLog> log)
 {
     public const string Failed = "failed", Locked = "locked", Unknown = "unknown", Device = "device", Password = "password", Reset = "reset",
         MadeAdmin = "admin", NotAdmin = "notAdmin", Disabled = "disabled", Enabled = "enabled", Key = "key", Unlocked = "unlocked";
@@ -37,6 +37,8 @@ public class SecurityLog(IDbContextFactory<AppDb> dbf, IHttpContextAccessor http
             if (same == null) db.SecurityEvents.Add(new SecurityEvent { Kind = kind, UserId = userId, Name = name, From = from, Device = device, By = by, Count = 1, FirstAt = now, At = now });
             else { same.Count++; same.At = now; same.From = from; if (kind != Device) same.Seen = false; }
             await db.SaveChangesAsync();
+            // Once, when it becomes worth it: not at each new try.
+            if (kind == Locked && same == null || kind == Failed && same?.Count == 3 || kind == Unknown && same?.Count == 10) news.Say(new("security", kind) { Detail = name, Path = "/admin/users" });
             if (now - _swept > TimeSpan.FromHours(1))
             {
                 _swept = now;

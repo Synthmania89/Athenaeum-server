@@ -77,7 +77,7 @@ public class EnhancedPlugin : IPlugin
         new("js", $"api/plugins/enhanced/enhanced.js?v={Asset.Version}"),
     ];
 
-    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddSingleton<Words>().AddSingleton<IThemeSource, EnhancedThemes>().AddSingleton<ILogoSource, EnhancedLogos>().AddSingleton<ILogoSource, EnhancedMascots>();
+    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddHostedService<FollowNews>().AddSingleton<Words>().AddSingleton<IThemeSource, EnhancedThemes>().AddSingleton<ILogoSource, EnhancedLogos>().AddSingleton<ILogoSource, EnhancedMascots>();
 
     public void MapEndpoints(IEndpointRouteBuilder routes)
     {
@@ -320,6 +320,15 @@ public class EnhancedStore(IPluginStorage storage)
         return true;
     });
 
+    public Task<List<(int User, FollowList List)>> AllFollows() => Locked(async () =>
+    {
+        var all = new List<(int, FollowList)>();
+        foreach (var f in Directory.EnumerateFiles(Dir, "follows-*.json")) if (int.TryParse(Path.GetFileNameWithoutExtension(f)[8..], out var id)) all.Add((id, await Read<FollowList>(Path.GetFileName(f))));
+        return all;
+    });
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int), DateTime> _told = new();
+    /// <summary>True once for each arrival.</summary>
+    public bool Told(int user, int series, DateTime last) { if (_told.TryGetValue((user, series), out var d) && d >= last) return false; _told[(user, series)] = last; return true; }
     public Task<FollowList> Follows(int uid) => Locked(() => Read<FollowList>($"follows-{uid}.json"));
     public Task<FollowList> ChangeFollows(int uid, Func<FollowList, FollowList> change) => Locked(async () =>
     {

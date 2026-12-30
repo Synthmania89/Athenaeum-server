@@ -18,7 +18,7 @@ public record PlaceInput(int LibraryId, int? Root, string? Title, string? Author
 /// The quay: files come in here, from a page or from a folder where they were dropped; somebody looks at what they are, and each goes to its place in a library.
 /// Nothing in the libraries is ever replaced: a place that is taken is refused.
 /// </summary>
-public class Quay(AppOptions options, SettingsService settings, IDbContextFactory<AppDb> dbf, AudioProbe audio, ArchiveService archives, ILogger<Quay> log)
+public class Quay(AppOptions options, SettingsService settings, IDbContextFactory<AppDb> dbf, AudioProbe audio, ArchiveService archives, Plugins.NoticeHost news, ILogger<Quay> log)
 {
     public static readonly HashSet<string> Books = new(StringComparer.OrdinalIgnoreCase) { ".epub", ".kepub", ".pdf", ".cbz", ".cbr", ".cb7", ".zip", ".rar", ".7z", ".mobi", ".azw", ".azw3", ".prc", ".fb2", ".fbz", ".txt", ".djvu", ".djv" };
     private static readonly HashSet<string> With = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".opf", ".json", ".nfo", ".cue", ".xml" };
@@ -36,15 +36,16 @@ public class Quay(AppOptions options, SettingsService settings, IDbContextFactor
             Directory.CreateDirectory(Folder); await using var db = await dbf.CreateDbContextAsync(ct);
             var known = await db.Arrivals.Where(a => a.State == "waiting").ToListAsync(ct); var there = Directory.EnumerateFileSystemEntries(Folder).Where(p => !Path.GetFileName(p).StartsWith('.')).ToList();
             foreach (var gone in known.Where(a => !File.Exists(At(a)) && !Directory.Exists(At(a)))) db.Arrivals.Remove(gone);
+            var fresh = 0;
             foreach (var p in there.Take(500))
             {
                 var name = Path.GetFileName(p); if (known.Any(a => a.File.Split('/')[0].Equals(name, StringComparison.OrdinalIgnoreCase))) continue;
                 // One that is still being copied: next time.
                 if (Newest(p) > DateTime.UtcNow.AddSeconds(-20)) continue;
                 if (Directory.Exists(p) ? !Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories).Any(Takes) : !Takes(p) || With.Contains(Path.GetExtension(p))) continue;
-                db.Arrivals.Add(new Arrival { File = name, Size = Weigh(p), About = JsonSerializer.Serialize(await ReadAsync(p, ct), Web) });
+                db.Arrivals.Add(new Arrival { File = name, Size = Weigh(p), About = JsonSerializer.Serialize(await ReadAsync(p, ct), Web) }); fresh++;
             }
-            await db.SaveChangesAsync(ct);
+            await db.SaveChangesAsync(ct); if (fresh > 0) news.Say(new("quay", "") { Count = fresh, Path = "/admin/quay" });
         }
         finally { _one.Release(); }
     }
@@ -89,7 +90,7 @@ public class Quay(AppOptions options, SettingsService settings, IDbContextFactor
                 if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to);
                 var a = new Arrival { File = Path.GetFileName(to), Size = Weigh(to), UserId = uid, By = by, About = JsonSerializer.Serialize(await ReadAsync(to, ct), Web) }; db.Arrivals.Add(a); made.Add(a);
             }
-            await db.SaveChangesAsync(ct); Directory.Delete(top, true);
+            await db.SaveChangesAsync(ct); Directory.Delete(top, true); if (made.Count > 0) news.Say(new("quay", made[0].File) { Count = made.Count, Detail = by, Path = "/admin/quay" });
         }
         finally { _one.Release(); }
         return [.. made.Select(a => a.Id)];

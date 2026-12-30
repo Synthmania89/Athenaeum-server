@@ -23,7 +23,7 @@ public record Result(string Key, string Title, string? Author, int? Year, string
 }
 
 /// <summary>Everything the plugin does: search, requests, follow-up, scans when a book arrives.</summary>
-public class RequestDesk(RequestStore store, LinkStore links, Fetcher fetcher, IPluginSettings settings, ILibraryHost library, IHttpClientFactory http, IMemoryCache cache, IServiceProvider services, ILogger<RequestDesk> log)
+public class RequestDesk(RequestStore store, LinkStore links, Fetcher fetcher, IPluginSettings settings, ILibraryHost library, INoticeHost news, IHttpClientFactory http, IMemoryCache cache, IServiceProvider services, ILogger<RequestDesk> log)
 {
     /// <summary>One line, for the log: a title comes from outside.</summary>
     private static string Line(string? text) => (text ?? "").Replace("\r", " ").Replace("\n", " ");
@@ -179,7 +179,7 @@ public class RequestDesk(RequestStore store, LinkStore links, Fetcher fetcher, I
             Cover = f.Cover, Service = f.Service, Work = f.Work, Language = f.Service == "shelfarr" ? Language : null, Payload = f.Payload,
         }, x => x.Type == type && (x.Work == f.Work && x.Service == f.Service || f.Parts == null && x.Type != Types.Manga && Same(x, f.Title, f.Author)));
         if (!added) throw new ServiceException("Ce livre est déjà demandé.", admin ? r.UserName : null);   // who reads what is not for everyone
-        if (NeedsApproval && !admin) return r;
+        if (NeedsApproval && !admin) { news.Say(new HostNotice("asked", r.Title) { Detail = userName, Path = "/p/requests/list" }); return r; }
         try { return await SendAsync(r, ct); }
         catch
         {
@@ -335,6 +335,7 @@ public class RequestDesk(RequestStore store, LinkStore links, Fetcher fetcher, I
     {
         log.LogInformation("{Title} ({Type}) arrived for {User}", Line(r.Title), Line(r.Type), Line(r.UserName));
         store.Update(r.Id, x => x with { ArrivedAt = DateTime.UtcNow, Seen = false, Payload = null });
+        news.Say(new HostNotice("arrived", r.Title) { UserId = r.UserId, Path = "/p/requests/list" });
         // What the plugin put there itself has its scan already.
         if (r.Service != "free") ScanFor(r.Type);
     }

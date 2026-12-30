@@ -21,7 +21,7 @@ public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQu
     public async Task<IReadOnlyList<HostPerson>> PeopleAsync(CancellationToken ct)
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
-        return await db.Users.AsNoTracking().Where(u => !u.Disabled).OrderBy(u => u.Username).Select(u => new HostPerson(u.Id, u.Username)).ToListAsync(ct);
+        return [.. (await db.Users.AsNoTracking().Where(u => !u.Disabled).OrderBy(u => u.Username).Select(u => new { u.Id, u.Username }).ToListAsync(ct)).Select(u => new HostPerson(u.Id, u.Username, users.State(u.Id) is var s && (s.LocalRole ?? s.Role) == "admin"))];
     }
 
     public void Scan(int libraryId) => queue.Enqueue(libraryId, false);

@@ -29,7 +29,7 @@ public partial class FeedReader
     /// The address of a feed is typed by an administrator: it may be on the home network. What a feed itself points to (episodes, pictures, another address)
     /// may not, unless the feed is there too: a feed from the internet has no business with the devices of the house.
     /// </summary>
-    private static HttpClient Client(bool home, bool packed = true)
+    internal static HttpClient Client(bool home, bool packed = true)
     {
         var handler = new SocketsHttpHandler
         {
@@ -46,7 +46,7 @@ public partial class FeedReader
             catch { socket.Dispose(); throw; }
         };
         var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd($"AthenaeumServer/{Plugins.PluginManager.ServerVersion} (podcasts; +https://github.com/Synthmania89/athenaeum-server)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"AthenaeumServer/{Plugins.PluginManager.ServerVersion} (+https://github.com/Synthmania89/athenaeum-server)");
         return client;
     }
 

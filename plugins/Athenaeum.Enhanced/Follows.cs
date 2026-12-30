@@ -72,3 +72,26 @@ public class Follows(IShelfHost shelf, EnhancedStore store)
         return moved.Count == 0 ? null : await store.ChangeFollows(user, f => f with { List = [.. f.List.Select(x => moved.TryGetValue(x.Series, out var to) ? x with { Series = to } : x).DistinctBy(x => x.Series)] });
     }
 }
+
+/// <summary>Tells the people who follow a series that something came in it, for what sends news on outside of the site (INoticeHost).</summary>
+public class FollowNews(INoticeHost news, IShelfHost shelf, EnhancedStore store) : Microsoft.Extensions.Hosting.IHostedService
+{
+    public Task StartAsync(CancellationToken ct) { news.Arrived += On; return Task.CompletedTask; }
+    public Task StopAsync(CancellationToken ct) { news.Arrived -= On; return Task.CompletedTask; }
+    private void On(IReadOnlyList<int> series) => _ = Task.Run(async () =>
+    {
+        try
+        {
+            var set = series.ToHashSet(); var since = DateTime.UtcNow.AddHours(-6);
+            foreach (var (user, list) in await store.AllFollows())
+            {
+                var mine = list.List.Where(f => set.Contains(f.Series)).ToDictionary(f => f.Series); if (mine.Count == 0) continue;
+                // As that person sees them: a library that was closed to them says nothing.
+                foreach (var s in await shelf.SeriesAsync([.. mine.Keys], user, 60, CancellationToken.None))
+                    if (s.Items.Where(i => i.AddedAt > since && i.AddedAt > mine[s.Id].Since).ToList() is { Count: > 0 } came && store.Told(user, s.Id, came.Max(i => i.AddedAt)))
+                        news.Say(new HostNotice("new", s.Name) { UserId = user, Count = came.Count, Detail = came.Count == 1 ? came[0].Title : null, Path = came.Count == 1 ? $"/item/{came[0].Id}" : $"/series/{s.Id}", Cover = came[0].Cover ?? s.Cover });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException) { }
+    });
+}
