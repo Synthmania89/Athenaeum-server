@@ -168,7 +168,7 @@ public class Wire(Store store, IDeviceHost host, IPluginSettings settings, IHttp
             if (more) break;
             foreach (var b in await host.BooksAsync(some, d.User, ct))
             {
-                if (b.Format != "epub") continue; var had = d.Has.GetValueOrDefault(b.Id); var stamp = Stamp(b); var at = b.Place?.At ?? DateTime.MinValue; var fresh = b.Place is { Percent: > 0 } or { Finished: true } && (had == null || at > had.PlaceAt.AddSeconds(2)) && changed.Contains(b.Id);
+                if (b.Format != "epub") continue; var had = d.Has.GetValueOrDefault(b.Id); var stamp = Stamp(b); var at = b.Place?.At ?? DateTime.MinValue; var fresh = b.Place is { Percent: > 0 } or { Finished: true } && (had == null || at > had.PlaceAt.AddMilliseconds(5)) && changed.Contains(b.Id);
                 if (had?.Stamp == stamp && !fresh) continue; if (list.Count >= Page) { more = true; break; }
                 _names[Name(b.Id)] = b.Id;
                 if (had == null) list.Add(new JsonObject { ["NewEntitlement"] = new JsonObject { ["BookEntitlement"] = Owned(Name(b.Id), b.AddedAt, false), ["BookMetadata"] = About(b, home), ["ReadingState"] = await WhereAsync(b, ct) } });

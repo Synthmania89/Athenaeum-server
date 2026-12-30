@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy, Download } from 'lucide-react'
 import { useState } from 'react'
 import { api, ApiError } from '../api'
 import { t } from '../i18n'
@@ -27,8 +27,9 @@ export function OtherApps() {
           how={t('Installez l\'extension « Komga », ouvrez ses réglages et donnez cette adresse. Vos chapitres lus reviennent ici.')} />
         <Where title={t('Moon+ Reader, Librera, KOReader, Panels et les autres lecteurs OPDS')} address={`${server}/opds`}
           how={t('Ajoutez un catalogue OPDS avec cette adresse, pour parcourir la bibliothèque et télécharger les livres.')} />
-        <Where title={t('KOReader, pour reprendre à la même page')} address={`${server}/koreader`}
-          how={t('Dans un livre : Outils, Synchronisation de la progression, Serveur personnalisé. Puis « Se connecter » avec votre nom et votre mot de passe.')}>
+        <Where title={t('KOReader, avec notre plugin')} address={`${server}/koreader`}
+          how={t('Vos étagères et vos livres sur la liseuse, et dans les deux sens : la page, les passages et les notes, le temps de lecture et les étoiles. Décompressez le plugin dans le dossier « plugins » de KOReader, redémarrez-le, puis ouvrez Outils, Athenaeum.')} note={t('Sans le plugin, seulement la page : Outils, Synchronisation de la progression, Serveur personnalisé, avec cette adresse.')}>
+          <a className="btn btn-ghost mt-3" href="api/me/apps/koreader/plugin" download><Download size={16} />{t('Télécharger le plugin')}</a>
           {!apps.koreader && (
             <form className="mt-3" onSubmit={e => { e.preventDefault(); void enable() }}>
               <label className="label" htmlFor="ko">{t('Tapez votre mot de passe une fois pour ouvrir cet accès')}</label>
@@ -42,7 +43,7 @@ export function OtherApps() {
   )
 }
 
-function Where({ title, how, address, children }: { title: string; how: string; address: string; children?: React.ReactNode }) {
+function Where({ title, how, note, address, children }: { title: string; how: string; note?: string; address: string; children?: React.ReactNode }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try { await navigator.clipboard.writeText(address) }
@@ -59,6 +60,7 @@ function Where({ title, how, address, children }: { title: string; how: string; 
         <code dir="ltr" className="min-w-0 flex-1 select-all truncate rounded-lg bg-[var(--well)] px-3 py-2 text-sm">{address}</code>
         <button type="button" className="btn btn-ghost shrink-0 px-3" onClick={() => void copy()} aria-label={t('Copier l\'adresse')} title={t('Copier l\'adresse')}>{copied ? <Check size={17} /> : <Copy size={17} />}</button>
       </div>
+      {note && <p className="mt-2 max-w-[62ch] text-xs text-dim">{note}</p>}
       {children}
     </div>
   )

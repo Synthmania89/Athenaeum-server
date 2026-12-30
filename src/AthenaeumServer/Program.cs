@@ -239,6 +239,7 @@ try
     AthenaeumServer.OtherApps.Opds.MapOpds(app);
     AthenaeumServer.OtherApps.Komga.MapKomga(app);
     AthenaeumServer.OtherApps.Koreader.MapKoreader(app);
+    AthenaeumServer.OtherApps.KoreaderPlus.MapKoreaderPlus(app);
     plugins.MapEndpoints(app, app.Logger);
     WebUi.MapWebUiFallback(app);
 

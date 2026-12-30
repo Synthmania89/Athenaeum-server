@@ -40,4 +40,8 @@
     <Using Include="AthenaeumServer.Hosting" />
     <InternalsVisibleTo Include="AthenaeumServer.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Our plugin for KOReader, given with the address of the server in it. -->
+    <EmbeddedResource Include="../../apps/koreader/athenaeum.koplugin/*.lua" LogicalName="koplugin/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

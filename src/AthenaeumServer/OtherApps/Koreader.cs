@@ -17,6 +17,8 @@ public class KoreaderIndex(IDbContextFactory<AppDb> dbf, Journal journal, ILogge
 {
     private int _running;
     private DateTime _done = DateTime.MinValue;
+    /// <summary>The library is being gone through: a book that is not recognised now may be in a minute.</summary>
+    public bool Looking => Volatile.Read(ref _running) == 1;
 
     /// <summary>The same as util.partialMD5 of KOReader: 1 KB at the start of the file, then at 1 KB, 4 KB, 16 KB... up to 1 GB.</summary>
     public static async Task<string?> DigestAsync(string path, CancellationToken ct)
