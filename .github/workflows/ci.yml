@@ -43,7 +43,8 @@ jobs:
         timeout-minutes: 12
         run: |
           export DEBIAN_FRONTEND=noninteractive
-          for i in 1 2 3; do sudo -E timeout 200 sh -c 'apt-get update -qq && apt-get install -y -q libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev' && exit 0; sleep 10; done; exit 1
+          # A mirror that is slow one evening: more time at each go, and another mirror from the second one on.
+          for i in 1 2 3; do [ $i = 1 ] || sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt; sudo -E timeout $((i * 240)) sh -c 'apt-get update -qq && apt-get install -y -q libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev' && exit 0; sleep 10; done; exit 1
       - run: cargo test --locked
         working-directory: apps/desktop
 
@@ -70,7 +71,8 @@ jobs:
         timeout-minutes: 12
         run: |
           export DEBIAN_FRONTEND=noninteractive
-          for i in 1 2 3; do sudo -E timeout 200 sh -c 'apt-get update -qq && apt-get install -y -q nsis msitools wixl gcc-mingw-w64-x86-64' && exit 0; sleep 10; done; exit 1
+          # A mirror that is slow one evening: more time at each go, and another mirror from the second one on.
+          for i in 1 2 3; do [ $i = 1 ] || sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt; sudo -E timeout $((i * 240)) sh -c 'apt-get update -qq && apt-get install -y -q nsis msitools wixl gcc-mingw-w64-x86-64' && exit 0; sleep 10; done; exit 1
       - run: npm ci
         working-directory: web
       - run: deploy/build-installers.sh
