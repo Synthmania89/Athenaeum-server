@@ -101,7 +101,7 @@ try
     s.AddSingleton<ImageService>();
     s.AddSingleton<Owls>();
     s.AddSingleton<ArchiveService>();
-    s.AddSingleton<PdfService>();
+    s.AddSingleton<PdfKeys>(); s.AddSingleton<PdfService>();
     s.AddSingleton<PageService>();
     s.AddHostedService(sp => sp.GetRequiredService<PageService>());
     s.AddSingleton<AudioProbe>();
@@ -220,7 +220,7 @@ try
     app.MapQuickSignIn();
     app.MapAccounts();
     app.MapBrowse(); app.MapFind(); app.MapShelves(); app.MapPeek();
-    app.MapMedia(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
+    app.MapMedia(); app.MapBookText(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
     app.MapLinks();
     app.MapAdmin(); app.MapSagas(); app.MapArrange();
     app.MapMetadata();

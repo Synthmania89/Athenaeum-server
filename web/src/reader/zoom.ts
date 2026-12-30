@@ -169,7 +169,7 @@ class Look {
     on('pointerdown', (e: PointerEvent) => {
       this.dragged = false
       this.fresh = null
-      if (e.pointerType !== 'mouse' || e.button !== 0 || !this.roomy() || (e.target as Element | null)?.closest?.('button, input, select')) return
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !this.roomy() || (e.target as Element | null)?.closest?.('button, input, select, [data-word]')) return
       const p = at(e.clientX, e.clientY), b = this.box!
       this.drag = { ...p, left: b.scrollLeft, top: b.scrollTop, on: false }
     })

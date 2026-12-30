@@ -21,6 +21,14 @@ public record SessionDto(int Id, int ItemId, int ReadId, DateTime StartedAt, Dat
 /// </summary>
 public static class JournalEndpoints
 {
+    /// <summary>The seconds the whole book would take at the pace this person reads it; null until enough of it was read to tell.</summary>
+    private static async Task<double?> PaceAsync(IQueryable<ReadingSession> mine, CancellationToken ct)
+    {
+        var on = mine.Where(x => x.To > x.From && x.Seconds > 30);
+        var (seconds, part) = (await on.SumAsync(x => (double)x.Seconds, ct), await on.SumAsync(x => x.To - x.From, ct));
+        return seconds >= 600 && part >= .02 ? Math.Round(Math.Clamp(seconds / part, 60, 3_000_000)) : null;
+    }
+
     private static readonly DateTime Oldest = new(1900, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     public static void MapJournal(this IEndpointRouteBuilder app)
@@ -163,6 +171,7 @@ public static class JournalEndpoints
             {
                 state = await StateAsync(db, uid, id, reads.FirstOrDefault(), ct), reads = await TellAsync(db, users, uid, reads, ct),
                 sessions = await mine.CountAsync(ct), seconds = await mine.SumAsync(x => (long)x.Seconds, ct), last = await mine.MaxAsync(x => (DateTime?)x.EndedAt, ct),
+                pace = await PaceAsync(mine, ct),
             });
         });
         // "Read" and "not read" go through the place in the book, like before; these are the other answers to "where are you with it?".

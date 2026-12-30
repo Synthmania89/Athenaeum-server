@@ -86,6 +86,9 @@ export interface Found { filter: Record<string, string>; query: string; title: s
 /** The volumes that a series does not have between two that it has (server 4.1). */
 export interface Missing { series: number; name: string; kind: string; numbers: number[] }
 
+/** Words chosen in a book that is open (server 4.1). `sentence`: the one they are in. `language`: that of the book, when it says it. `close`: puts the words down. */
+export interface SelectionInfo { itemId: number; seriesId: number; text: string; sentence: string | null; language: string | null; chapter: string | null; close: () => void }
+
 type Fn<A, R> = (a: A) => R
 const registry = {
   badges: new Map<string, Fn<CardInfo, Badge[] | null | undefined>>(),
@@ -104,6 +107,7 @@ const registry = {
   menus: new Map<string, Fn<DetailInfo, ExtAction[] | null | undefined>>(),
   home: new Map<string, HomeSection>(),
   groups: new Map<string, Fn<number, string | null | undefined | Promise<string | null | undefined>>>(),
+  selection: new Map<string, Fn<SelectionInfo, ExtAction[] | null | undefined>>(),
   missing: new Map<string, Fn<Missing, ExtAction[] | null | undefined>>(),
   finds: new Map<string, Fn<Found, ExtAction[] | null | undefined>>(),
   library: new Map<string, Fn<{ id: number; kind: LibraryKind; name: string; collections?: boolean }, ExtAction[] | null | undefined>>(),
@@ -148,6 +152,7 @@ export const ext = {
   markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),
   menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
   library: (l: { id: number; kind: LibraryKind; name: string; collections?: boolean }) => collect(registry.library, l, 'library'),
+  selection: (s: SelectionInfo) => collect(registry.selection, s, 'selection'),
   missing: (m: Missing) => collect(registry.missing, m, 'missing'),
   finds: (f: Found) => collect(registry.finds, f, 'filter'),
   /** The page a plugin has for a collection that a folder makes; null: that of the interface. */

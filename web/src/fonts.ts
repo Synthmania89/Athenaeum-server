@@ -65,7 +65,8 @@ export function loadOwnFonts() {
 }
 /** The names of fonts are letters, digits and spaces (Fonts.cs). `base`: for a page that has another address, like that of a book. A variable font has all its weights in one file. */
 export const faceCss = (f: OwnFont, base = document.baseURI) => f.faces.map(x => `@font-face{font-family:"${f.family}";font-style:${x.style === 'italic' ? 'italic' : 'normal'};font-weight:${f.faces.filter(y => y.style === x.style).length === 1 ? '100 900' : x.weight};font-display:swap;src:url("${new URL(x.url, base).href}")}`).join('')
-export const useOwnFonts = () => useQuery({ queryKey: ['fonts'], queryFn: loadOwnFonts, staleTime: 600_000 }).data ?? []
+const NO_FONTS: OwnFont[] = []
+export const useOwnFonts = () => useQuery({ queryKey: ['fonts'], queryFn: loadOwnFonts, staleTime: 600_000 }).data ?? NO_FONTS
 export const fontName = (id: string) => (id.startsWith('own:') ? id.slice(4) : FONTS.find(f => f.id === id)?.name ?? FONTS[0].name)
 
 const KEY = 'ath.font'

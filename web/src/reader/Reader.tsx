@@ -1,14 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, ImagePlus, Maximize, Minus, MonitorSmartphone, Plus, RectangleVertical, Settings2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, ImagePlus, KeyRound, LayoutGrid, List, Maximize, Minus, MonitorSmartphone, MoveHorizontal, Plus, RectangleVertical, Search, Settings2, X } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { itemLabel, pageUrl, type ItemDetail } from '../api'
+import { api, ApiError, itemLabel, pageUrl, type ItemDetail } from '../api'
+import { useBookJournal } from '../components/ReadState'
 import { useMe } from '../auth'
 import { PageAsPicture } from '../components/BookPictures'
 import { Modal, Toast } from '../components/Modal'
 import { freshItem, useProgressSaver } from '../progress'
 import { savePref } from '../userPrefs'
-import { isRtl, t } from '../i18n'
+import { t } from '../i18n'
 import { pageSoundOn, playPageTurn } from './pageSound'
 import { holdThemeSong } from '../themeSong'
 import { setReader } from '../ext'
@@ -18,6 +19,14 @@ import { ListenButton, ReadAlong, type ReaderPort } from './ReadAlong'
 import { PaperPanel, useLook } from './PaperPanel'
 import { inkTables } from './papers'
 import { useZoom, type Zoom } from './zoom'
+import { Elsewhere } from './Elsewhere'
+import { boxesTo, chosenWords, markUnder, PageLayer, Thumbs, type Box } from './PageLayer'
+import { Chapters, FindTab, minutes, PassageList, ReaderPanel, TAB_ICONS, type Chapter, type Finder, type Tab as PanelTab } from './Panel'
+import { isBookmark, usePassages, type Passage } from './passages'
+import { Peeking } from './Peeking'
+import { SelectionBar, type Picked } from './SelectionBar'
+import { TapChoice } from './TextSettings'
+import { tapped, useTaps } from './typeset'
 
 const EpubReader = lazy(() => import('./EpubReader'))
 
@@ -103,7 +112,8 @@ function firstPage(item: ItemDetail) {
 
 function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const navigate = useNavigate()
-  const saver = useProgressSaver(item.card.id, item.card.seriesId)
+  const [peeking, setPeeking] = useState(() => new URLSearchParams(location.search).has('peek'))
+  const saver = useProgressSaver(item.card.id, item.card.seriesId, peeking)
   const back = useLeaveReader(item.card.seriesId)
 
   const kindKey = `ath.reader.${typeOf(item)}`
@@ -125,6 +135,16 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const [jump, setJump] = useState<{ page: number } | null>(null)
   const [ui, setUi] = useState(true)
   const [settings, setSettings] = useState(false)
+  const [tab, setTab] = useState<'pages' | 'toc' | 'marks' | 'find' | null>(null)
+  const [taps, setTaps] = useTaps()
+  const [gap, setGap] = useState(() => Number(pref<string>('ath.reader.gap', '0')) || 0)
+  // Two pages that do not belong together: from this one on, they are put together the other way.
+  const [apart, setApart] = useState<Set<number>>(() => new Set(pref<string>(`ath.reader.apart.${item.card.id}`, '').split(',').filter(Boolean).map(Number)))
+  const pdf = item.card.format === 'pdf'
+  const passages = usePassages(item.card.id), [picked, setPicked] = useState<Picked & { page: number; boxes: Box[] } | null>(null)
+  const [asked, setAsked] = useState(''), [found, setFound] = useState<Map<number, Box[]>>(() => new Map()), [hit, setHit] = useState<{ page: number; boxes: Box[] } | null>(null)
+  const { data: outline } = useQuery({ queryKey: ['outline', item.card.id, item.version], queryFn: () => api.get<{ title: string; page: number; depth: number }[]>(`api/items/${item.card.id}/outline`), staleTime: Infinity, enabled: pdf || item.card.format === 'archive' })
+  const { data: diary } = useBookJournal(item.card.id)
   // A book of text in a PDF can be read on another paper too.
   const paper = useLook('ath.reader.pdf', 'none'), tint = item.card.format === 'pdf' && !paper.plain ? paper.page : null
   useEffect(() => { zoom.look.moved = () => setUi(false); return () => { zoom.look.moved = () => {} } }, [zoom.look])
@@ -176,11 +196,11 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const spreads = useMemo(() => {
     const list: number[][] = []
     for (let i = 0; i < count;) {
-      if (!double || (coverAlone && i === 0) || wide.has(i) || wide.has(i + 1) || i === count - 1) { list.push([i]); i += 1 }
+      if (!double || (coverAlone && i === 0) || wide.has(i) || wide.has(i + 1) || i === count - 1 || apart.has(i)) { list.push([i]); i += 1 }
       else { list.push([i, i + 1]); i += 2 }
     }
     return list
-  }, [count, double, coverAlone, wide])
+  }, [count, double, coverAlone, wide, apart])
   const spreadIndex = Math.max(0, spreads.findIndex(sp => sp.includes(page)))
   const shown = spreads[spreadIndex] ?? [page]
   const lastShown = shown[shown.length - 1]
@@ -207,8 +227,8 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
 
   // The next pages are fetched in advance so that turning is instant, but only once the page to read is there, and one at a time:
   // five together on a slow line, and the one being waited for comes last.
-  const [here, setHere] = useState<string[]>([])
-  const there = shown.every(n => here.includes(url(n)))
+  const [come, setCome] = useState<string[]>([])
+  const there = shown.every(n => come.includes(url(n)))
   const ahead = useRef<HTMLImageElement[]>([])
   useEffect(() => {
     if (mode !== 'paged' || !there) return
@@ -263,13 +283,58 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  // ---------------------------------------------------------------- passages, search, chapters
+  const chapters = useMemo<Chapter[]>(() => (outline ?? []).map((c, i, all) => { const after = all.slice(i + 1).find(x => x.depth <= c.depth && x.page > c.page); return { key: `${i}`, title: c.title, depth: c.depth, from: c.page / Math.max(1, count), to: (after?.page ?? count) / Math.max(1, count), note: `${c.page + 1}` } }), [outline, count])
+  const share = (page + .5) / Math.max(1, count), chapter = chapters.filter(c => c.from! <= share && c.to! > share).sort((a, b) => b.depth - a.depth)[0] ?? null
+  const drop = useCallback(() => { setPicked(null); window.getSelection()?.removeAllRanges() }, [])
+  useEffect(() => {
+    if (!pdf) return
+    let wait = 0
+    const look = () => {
+      window.clearTimeout(wait)
+      wait = window.setTimeout(() => {
+        const w = chosenWords(); if (!w) return
+        setPicked({ text: w.text, rect: w.rect, page: w.page, boxes: w.boxes, info: { itemId: item.card.id, seriesId: item.card.seriesId, text: w.text, sentence: w.sentence, language: item.language, chapter: null, close: drop } })
+      }, 260)
+    }
+    document.addEventListener('selectionchange', look)
+    return () => { window.clearTimeout(wait); document.removeEventListener('selectionchange', look) }
+  }, [pdf, item, drop])
+  useEffect(() => { setPicked(null) }, [page])
+  const mark = (color: Passage['color'], style: Passage['style'], note?: string) => {
+    if (!picked) return
+    if (picked.passage) { void passages.change(picked.passage.id, { color, style, ...(note != null ? { note } : {}) }); if (note != null) drop(); else setPicked({ ...picked, passage: { ...picked.passage, color, style } }); return }
+    void passages.add({ page: picked.page, boxes: boxesTo(picked.boxes), text: picked.text, color, style, percent: (picked.page + .5) / count, chapter: chapter?.title, ...(note ? { note } : {}) }); drop()
+  }
+  const here = passages.all.find(p => isBookmark(p) && p.page != null && shown.includes(p.page))
+  const bookmark = (note?: string) => { if (here && !note) void passages.remove(here.id); else if (here) void passages.change(here.id, { note }); else void passages.add({ page, percent: (page + .5) / count, chapter: chapter?.title, ...(note ? { note } : {}) }) }
+  const bookmarkNow = useRef(bookmark); bookmarkNow.current = bookmark
+  useEffect(() => { const on = () => bookmarkNow.current(); window.addEventListener('ath:bookmark', on); return () => window.removeEventListener('ath:bookmark', on) }, [])
+  const find = useCallback<Finder>(async (words, tell, stop) => {
+    setFound(new Map()); setHit(null)
+    for (let from: number | null = 0; from != null && !stop();) {
+      const got: { hits: { page: number; before: string; match: string; after: string; boxes: Box[] }[]; next: number | null } = await api.get(`api/items/${item.card.id}/find?q=${encodeURIComponent(words)}&from=${from}&count=40`)
+      if (stop()) return
+      setFound(m => { const n = new Map(m); got.hits.forEach(h => n.set(h.page, [...(n.get(h.page) ?? []), ...h.boxes])); return n })
+      tell(got.hits.map((h, i) => ({ key: `${h.page}.${i}`, before: h.before, match: h.match, after: h.after, where: t('Page {n}', { n: h.page + 1 }), go: () => { setHit({ page: h.page, boxes: h.boxes }); jumpTo(h.page) } })), (got.next ?? count) / count)
+      from = got.next
+    }
+  }, [item.card.id, count, jumpTo])
+  const layer = (n: number, image: () => HTMLImageElement | null) => <PageLayer key={`l${n}`} image={image} id={item.card.id} page={n} version={item.version} words={pdf} marks={passages.all.filter(p => p.page === n)} found={found.get(n)} here={hit?.page === n ? hit.boxes : undefined} onNote={() => { setSettings(false); setTab('marks') }} />
+  const left = diary?.pace ? Math.max(0, 1 - (lastShown + 1) / Math.max(1, count)) * diary.pace : null
+
   const tap = (e: React.MouseEvent) => {
-    const x = e.clientX / window.innerWidth
-    if (x > 0.3 && x < 0.7) { setUi(v => !v); return }
-    const forward = (x >= 0.7) === (dir === 'ltr')
-    go(forward ? 1 : -1)
+    if (!window.getSelection()?.isCollapsed) return
+    if (picked) { setPicked(null); return }
+    const under = markUnder(e.clientX, e.clientY, passages.all)
+    if (under) { const p = under.passage; setPicked({ passage: p, text: p.text ?? '', rect: under.rect, page: p.page!, boxes: [], info: { itemId: item.card.id, seriesId: item.card.seriesId, text: p.text ?? '', sentence: null, language: item.language, chapter: p.chapter, close: drop } }); return }
+    if (mode === 'strip') { setUi(v => !v); return }
+    const does = tapped(taps, e.clientX / window.innerWidth, e.clientY / window.innerHeight, dir === 'rtl')
+    if (does === 'bars') setUi(v => !v); else go(does === 'next' ? 1 : -1)
   }
 
+  /** Only what has something to show gets a layer: a comic without a note stays as light as before. */
+  const written = (n: number) => pdf || passages.all.some(p => p.page === n && (p.note || p.boxes))
   const change = <T extends string>(key: string, set: (v: T) => void) => (v: T) => { set(v); setPref(`${kindKey}.${key}`, v) }
 
   return (
@@ -280,17 +345,19 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
       {mode === 'paged' ? (
         <div ref={zoom.box} className="reader-box absolute inset-0 overflow-auto" onClick={tap}>
           {/* It grows with a page larger than the window: a page centred in the window itself would lose its top and its left side. */}
-          <div ref={zoom.stage} className={`relative flex origin-top-left items-center justify-center ${fit === 'height' ? 'h-full w-full' : fit === 'width' ? 'min-h-full w-full' : 'min-h-full w-max min-w-full'} ${dir === 'rtl' ? 'flex-row-reverse' : ''}`}>
+          <div ref={zoom.stage} className={`relative flex origin-top-left items-center justify-center ${fit === 'height' ? 'h-full w-full' : fit === 'width' ? 'min-h-full w-full' : 'min-h-full w-max min-w-full'} ${dir === 'rtl' ? 'flex-row-reverse' : ''}`} style={shown.length > 1 && gap ? { gap } : undefined}>
             {shown.map(n => (
-              <Page key={url(n)} src={url(n)} alt={t('Page {n}', { n: n + 1 })}
-                onLoad={im => { zoom.look.arrived(); measured(n, im.naturalWidth, im.naturalHeight); setHere(h => [...h.slice(-7), url(n)]); if (im.naturalWidth > im.naturalHeight * 1.1 && !wide.has(n)) setWide(w => new Set(w).add(n)) }}
+              <Page key={url(n)} n={n} src={url(n)} alt={t('Page {n}', { n: n + 1 })}
+                onLoad={im => { zoom.look.arrived(); measured(n, im.naturalWidth, im.naturalHeight); setCome(h => [...h.slice(-7), url(n)]); if (im.naturalWidth > im.naturalHeight * 1.1 && !wide.has(n)) setWide(w => new Set(w).add(n)) }}
                 className={fit === 'height' ? `max-h-full object-contain ${shown.length > 1 ? 'max-w-[50%]' : 'max-w-full'}`
                   : fit === 'width' ? (shown.length > 1 ? 'w-1/2' : 'w-full') : 'max-w-none shrink-0'} />
             ))}
+            {shown.map(n => written(n) && layer(n, () => zoom.stage.current?.querySelector<HTMLImageElement>(`[data-n="${n}"]`) ?? null))}
           </div>
         </div>
       ) : (
-        <Strip zoom={zoom} count={count} url={url} width={stripWidth} start={page} inside={insideOf(item, page)} jump={jump} onPlace={scrolled} onTap={() => setUi(v => !v)}
+        <Strip zoom={zoom} count={count} url={url} width={stripWidth} start={page} inside={insideOf(item, page)} jump={jump} onPlace={scrolled} onTap={tap}
+          over={n => (Math.abs(n - page) <= 2 && written(n) ? layer(n, () => zoom.stage.current?.querySelector<HTMLImageElement>(`[data-page="${n}"]`) ?? null) : null)}
           next={item.nextId ? () => void navigate({ to: '/read/$id', params: { id: String(item.nextId) }, replace: true }) : undefined} back={back} name={itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone })} />
       )}
 
@@ -298,16 +365,19 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
         <button className="btn btn-icon hover:bg-white/10" onClick={back} title={t('Retour')}><ArrowLeft /></button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{item.seriesName}</div>
-          <div className="truncate text-xs opacity-70">{itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone, here: true })}</div>
+          <div className="truncate text-xs opacity-70">{[itemLabel(item.card, { series: item.seriesName, kind: item.kind, alone: item.alone, here: true }), chapter?.title].filter(Boolean).join(', ')}</div>
         </div>
         <ListenButton item={item} port={port} className="btn btn-icon hover:bg-white/10" />
-        <button className="btn btn-icon hover:bg-white/10" onClick={() => document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen()} title={t('Plein écran')}><Maximize size={20} /></button>
-        <button className="btn btn-icon hover:bg-white/10" onClick={() => setSettings(v => !v)} title={t('Réglages')}><Settings2 size={20} /></button>
+        <button className="btn btn-icon hover:bg-white/10" aria-pressed={!!here} onClick={() => bookmark()} title={here ? t('Enlever le signet') : t('Signet ici')} aria-label={here ? t('Enlever le signet') : t('Signet ici')}><Bookmark size={19} className={here ? 'fill-current text-accent' : ''} /></button>
+        {pdf && <button className="btn btn-icon hidden hover:bg-white/10 sm:inline-flex" onClick={() => setTab('find')} title={t('Chercher dans le livre')} aria-label={t('Chercher dans le livre')}><Search size={19} /></button>}
+        <button className="btn btn-icon hover:bg-white/10" onClick={() => { setSettings(false); setTab(x => (x ? null : chapters.length ? 'toc' : 'pages')) }} title={t('Pages, chapitres et passages')} aria-label={t('Pages, chapitres et passages')}><List size={20} /></button>
+        <button className="btn btn-icon hidden hover:bg-white/10 sm:inline-flex" onClick={() => document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen()} title={t('Plein écran')}><Maximize size={20} /></button>
+        <button className="btn btn-icon hover:bg-white/10" onClick={() => { setTab(null); setSettings(v => !v) }} title={t('Réglages')} aria-label={t('Réglages')}><Settings2 size={20} /></button>
       </div>
 
       <ZoomPill zoom={zoom} />
-      {settings && ui && (
-        <div dir={isRtl() ? 'rtl' : 'ltr'} className="glass absolute right-4 top-16 max-h-[80vh] w-72 space-y-4 overflow-y-auto rounded-xl border border-white/10 p-4 text-sm text-fg shadow-2xl">
+      {settings && ui && <ReaderPanel<'set'> tab="set" onTab={() => {}} onClose={() => setSettings(false)} title={t('Réglages')} tabs={[{ id: 'set', name: 'Réglages', icon: Settings2, body: (
+        <div className="space-y-4 p-2 text-sm">
           <div>
             <Choice label={t('Sens de lecture')} value={reading} onChange={choose} options={[
               ['rtl', <Way key="r" name={t('Droite → gauche')} what={t('Mangas')} />, <ArrowLeft size={16} />],
@@ -340,17 +410,35 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
                   {t('Couverture seule')}
                 </label>
               )}
+              {double && <>
+                <button className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-white/10" aria-pressed={apart.has(shown[0])} onClick={() => { const n = new Set(apart); if (n.has(shown[0])) n.delete(shown[0]); else n.add(shown[0]); setApart(n); setPref(`ath.reader.apart.${item.card.id}`, [...n].join(',')) }}><MoveHorizontal size={16} className={apart.has(shown[0]) ? 'text-accent' : ''} />{apart.has(shown[0]) ? t('Remettre les pages comme avant') : t('Décaler d’une page à partir d’ici')}</button>
+                <label className="mt-2 block px-1"><span className="label flex justify-between">{t('Espace entre les deux pages')}<span className="tabular-nums">{gap} px</span></span>
+                  <input type="range" className="slider w-full" min={0} max={60} step={2} value={gap} style={{ ['--fill' as string]: `${gap / .6}%` }} onChange={e => { const n = Number(e.target.value); setGap(n); setPref('ath.reader.gap', String(n)) }} /></label>
+              </>}
             </>
           )}
           {mode === 'paged' && <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />}
           <ZoomChoice zoom={zoom} />
           {item.card.format === 'pdf' && <PaperPanel look={paper} printed />}
+          {mode === 'paged' && <TapChoice taps={taps} setTaps={setTaps} />}
           {mode === 'paged' && <SoundToggle />}
           {me.isAdmin && (mode === 'paged' ? shown : [page]).map((n, _, all) => (
             <button key={n} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-white/10" onClick={() => { setSettings(false); setTaken(n) }}><ImagePlus size={16} className="shrink-0" />{all.length > 1 ? t('Prendre la page {n} comme image', { n: n + 1 }) : t('Prendre cette page comme image')}</button>
           ))}
         </div>
-      )}
+      ) }]} />}
+      {tab && <ReaderPanel tab={tab} onTab={setTab} onClose={() => setTab(null)} tabs={([
+        chapters.length > 0 && { id: 'toc', name: 'Chapitres', icon: TAB_ICONS.list, body: <Chapters all={chapters} at={share} current={chapter?.key ?? null} seconds={diary?.pace ?? null} onPick={c => { jumpTo(Math.round(c.from! * count)); setTab(null) }} none="" /> },
+        { id: 'pages', name: 'Pages', icon: LayoutGrid, body: <Thumbs count={count} url={n => pageUrl(item.card.id, n, item.version, 200)} at={shown} marked={new Set(passages.all.flatMap(p => (p.page != null ? [p.page] : [])))} onPick={n => { jumpTo(n); setTab(null) }} /> },
+        { id: 'marks', name: 'Passages', icon: TAB_ICONS.marks, count: passages.all.length, body: <PassageList all={passages.all} onAdd={() => bookmark()} added={!!here} onPick={p => { if (p.page != null) jumpTo(p.page); setTab(null) }} onDelete={p => void passages.remove(p.id)} onNote={(p, note) => { if (p) void passages.change(p.id, { note }); else bookmark(note) }}
+          empty={pdf ? t('Choisissez des mots dans la page pour les surligner ou écrire une note.') : t('Mettez un signet à une page, ou une note : vous les retrouverez ici.')} /> },
+        pdf && { id: 'find', name: 'Chercher', icon: TAB_ICONS.find, body: <FindTab run={find} start={asked} onStart={setAsked} onClear={() => { setFound(new Map()); setHit(null) }} onPick={() => { if (window.innerWidth < 640) setTab(null) }} /> },
+      ] as (PanelTab<'pages' | 'toc' | 'marks' | 'find'> | false)[]).filter(x => !!x)} />}
+      {picked && <SelectionBar key={picked.passage?.id ?? picked.text} picked={picked} onClose={drop} onMark={(a, b) => mark(a, b)} onNote={note => mark(picked.passage?.color ?? 'yellow', picked.passage?.style ?? 'fill', note)}
+        onDelete={picked.passage ? () => { void passages.remove(picked.passage!.id); drop() } : undefined} onFind={() => { setAsked(picked.text.slice(0, 80)); drop(); setTab('find') }} />}
+      {peeking ? <Peeking onRead={() => { setPeeking(false); window.setTimeout(() => saver.save({ page: lastShown, percent: (lastShown + 1) / count }), 50) }} />
+        : <Elsewhere itemId={item.card.id} mine={() => at.current.page / Math.max(1, at.current.count)} say={p => t('page {n}', { n: p.page + 1 })} onGo={p => jumpTo(p.page)} />}
+      {pdf && count === 0 && <LockedPdf id={item.card.id} />}
       {taken != null && (
         <Modal title={t('Page {n}', { n: taken + 1 })} onClose={() => setTaken(null)} wide>
           <PageAsPicture itemId={item.card.id} seriesId={item.card.seriesId} kind={item.kind} single={!item.prevId && !item.nextId} src={pageUrl(item.card.id, taken, item.version, 1200)} page={taken}
@@ -363,7 +451,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
         <button className="btn btn-icon hover:bg-white/10" disabled={dir === 'ltr' ? !item.prevId : !item.nextId}
           onClick={() => { const t = dir === 'ltr' ? item.prevId : item.nextId; if (t) void navigate({ to: '/read/$id', params: { id: String(t) }, replace: true }) }}
           title={dir === 'ltr' ? t('Tome précédent') : t('Tome suivant')}><ChevronLeft /></button>
-        <span className="w-16 text-center text-xs tabular-nums">{shown.length > 1 ? `${shown[0] + 1}-${lastShown + 1}` : page + 1} / {count}</span>
+        <span className="min-w-16 whitespace-nowrap text-center text-xs tabular-nums">{shown.length > 1 ? `${shown[0] + 1}-${lastShown + 1}` : page + 1} / {count}{left != null && left > 45 && <span className="ms-2 hidden opacity-70 sm:inline">{minutes(left)}</span>}</span>
         <input type="range" className="slider flex-1" min={0} max={Math.max(0, count - 1)} value={page} dir={dir}
           style={{ ['--fill' as string]: `${count > 1 ? (page / (count - 1)) * 100 : 100}%` }} onChange={e => jumpTo(parseInt(e.target.value))} />
         <button className="btn btn-icon hover:bg-white/10" disabled={dir === 'ltr' ? !item.nextId : !item.prevId}
@@ -376,15 +464,34 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   )
 }
 
+/** A PDF without a page: it is locked, and says so; the password is asked once for everybody. */
+function LockedPdf({ id }: { id: number }) {
+  const qc = useQueryClient(), [word, setWord] = useState(''), [said, setSaid] = useState<string | null>(null), [busy, setBusy] = useState(false)
+  const { data } = useQuery({ queryKey: ['pdf', id], queryFn: () => api.get<{ problem: string | null; pages: number }>(`api/items/${id}/pdf`), staleTime: 0 })
+  const again = () => { void qc.invalidateQueries({ queryKey: ['read', id] }); void qc.invalidateQueries({ queryKey: ['item', id] }); location.reload() }
+  useEffect(() => { if (data && !data.problem && data.pages > 0) again() }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!data?.problem) return null
+  const open = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setSaid(null); try { await api.post(`api/items/${id}/pdf/key`, { password: word }); again() } catch (x) { setSaid(x instanceof ApiError ? x.message : t('Erreur')) } finally { setBusy(false) } }
+  return (
+    <div className="absolute inset-0 z-20 grid place-items-center bg-black/80 p-6 text-center">
+      {data.problem === 'locked' ? (
+        <form onSubmit={e => void open(e)} className="w-full max-w-sm"><KeyRound size={34} className="mx-auto mb-4 text-accent" /><h2 className="mb-2 text-lg font-bold">{t('Ce PDF a un mot de passe')}</h2><p className="mb-5 text-sm leading-relaxed text-white/70">{t('Il est demandé une seule fois, puis le livre s’ouvre comme les autres.')}</p>
+          <input type="password" autoFocus className="input mb-3" value={word} onChange={e => setWord(e.target.value)} placeholder={t('Mot de passe du livre')} aria-label={t('Mot de passe du livre')} autoComplete="off" />{said && <p className="mb-3 text-sm text-red-300" role="alert">{said}</p>}
+          <button className="btn btn-primary w-full" disabled={busy || !word}>{t('Ouvrir')}</button></form>
+      ) : <p className="max-w-sm leading-relaxed">{t(data.problem === 'missing' ? 'Le fichier de ce livre n\'est plus à sa place sur le serveur.' : 'Le fichier de ce livre est abîmé : il ne s\'ouvre pas.')}</p>}
+    </div>
+  )
+}
+
 /** A page of the book: something turns while it comes, and it can be asked for again when it does not. */
-function Page({ src, alt, className, onLoad }: { src: string; alt: string; className: string; onLoad: (im: HTMLImageElement) => void }) {
+function Page({ n, src, alt, className, onLoad }: { n: number; src: string; alt: string; className: string; onLoad: (im: HTMLImageElement) => void }) {
   const [state, setState] = useState<'coming' | 'here' | 'lost'>('coming')
   const [tries, setTries] = useState(0)
   // A connection that drops for a moment: two more goes before asking the reader.
   useEffect(() => { if (state !== 'lost' || tries > 1) return; const h = window.setTimeout(() => { setTries(n => n + 1); setState('coming') }, 700 * (tries + 1)); return () => window.clearTimeout(h) }, [state, tries])
   return (
     <>
-      {(state !== 'lost' || tries < 2) && <img src={tries ? `${src}&again=${tries}` : src} alt={alt} draggable={false} fetchPriority="high" className={className}
+      {(state !== 'lost' || tries < 2) && <img data-n={n} src={tries ? `${src}&again=${tries}` : src} alt={alt} draggable={false} fetchPriority="high" className={className}
         onLoad={e => { setState('here'); onLoad(e.currentTarget) }} onError={() => setState('lost')} style={state === 'here' ? undefined : { color: 'transparent' }} />}
       {state === 'coming' && <span className="reader-wait pointer-events-none absolute inset-0 grid place-items-center"><span className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/70 border-t-transparent" /></span>}
       {state === 'lost' && tries >= 2 && (
@@ -425,9 +532,9 @@ function insideOf(item: ItemDetail, page: number) {
  * One long strip for manhwa and webtoons: the pictures follow each other without a gap, and load as they come near the screen.
  * The place is the picture in the middle of the screen, and how far into it: one picture can be ten screens tall.
  */
-function Strip({ zoom, count, url, width, start, inside, jump, onPlace, onTap, next, back, name }: {
+function Strip({ zoom, count, url, width, start, inside, jump, onPlace, onTap, over, next, back, name }: {
   zoom: Zoom; count: number; url: (n: number) => string; width: number; start: number; inside: number; jump: { page: number } | null
-  onPlace: (page: number, inside: number, end: boolean) => void; onTap: () => void; next?: () => void; back: () => void; name: string
+  onPlace: (page: number, inside: number, end: boolean) => void; onTap: (e: React.MouseEvent) => void; over: (n: number) => React.ReactNode; next?: () => void; back: () => void; name: string
 }) {
   const { box, stage } = zoom
   const z = () => zoom.look.z
@@ -490,6 +597,7 @@ function Strip({ zoom, count, url, width, start, inside, jump, onPlace, onTap, n
             onLoad={e => { e.currentTarget.style.minHeight = '0'; e.currentTarget.classList.remove('strip-wait'); if (goal.current) settle(); else look() }}
             onError={e => { const im = e.currentTarget, n = Number(im.dataset.again ?? 0); if (n < 3) window.setTimeout(() => { im.dataset.again = String(n + 1); im.src = `${im.src.replace(/&again=\d+$/, '')}&again=${n + 1}` }, 800 * (n + 1)) }} />
         ))}
+        {Array.from({ length: count }, (_, n) => over(n))}
         <div className="flex flex-col items-center gap-4 px-6 py-16 text-center" onClick={e => e.stopPropagation()}>
           <p className="text-white/70">{t('Fin de « {name} »', { name })}</p>
           {next ? <button className="btn btn-primary" onClick={next}>{t('Continuer avec la suite')}<ArrowRight size={17} className="rtl:rotate-180" /></button> : <button className="btn btn-ghost" onClick={back}>{t('Retour')}</button>}

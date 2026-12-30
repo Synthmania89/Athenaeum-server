@@ -12,7 +12,10 @@ export interface ProgressBody { page?: number; locator?: string; pointer?: strin
  * as far as its own clock allows, and keeps them for that person alone (their journal), unless they turned it off.
  */
 const spent = new Map<number, number>()
-export const spend = (id: number, seconds: number) => { if (seconds > 0 && seconds < 120) spent.set(id, (spent.get(id) ?? 0) + seconds) }
+/** When the server last kept a place that was saved from here. */
+const kept = new Map<number, string>()
+export const savedAt = (id: number) => kept.get(id)
+export const spend = (id: number, seconds: number) => { if (id > 0 && seconds > 0 && seconds < 120) spent.set(id, (spent.get(id) ?? 0) + seconds) }
 const take = (id: number) => { const s = Math.round(spent.get(id) ?? 0); spent.delete(id); return s > 0 ? s : undefined }
 
 /** A book open in front of somebody. After three minutes without a sign of them, the time does not count any more. */
@@ -49,6 +52,7 @@ export function saveProgress(qc: QueryClient, itemId: number, body: ProgressBody
     if (res.headers.has('x-offline')) throw new Error('offline')
     if (!res.ok || order.get(itemId) !== n) return
     const progress = await res.json() as Progress
+    kept.set(itemId, progress.updatedAt)
     if (placeOf(itemId) || keptOf(itemId)) settled(itemId, progress)
     show(progress)
     if (unsent().length) void sendPlaces(qc)
@@ -110,9 +114,10 @@ export async function syncPlaces(qc: QueryClient, user: number) {
  * Position saver of a reader: waits a moment while pages are turned quickly, and saves at once
  * when the reader closes, the book changes, the tab is hidden or the browser quits.
  */
-export function useProgressSaver(itemId: number, seriesId: number) {
+/** `off`: somebody only leafs through the book, and their place stays where it is. */
+export function useProgressSaver(itemId: number, seriesId: number, off = false) {
   const qc = useQueryClient()
-  useAttention(itemId)
+  useAttention(off ? 0 : itemId)
   const pending = useRef<ProgressBody | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const saver = useRef({
@@ -135,6 +140,7 @@ export function useProgressSaver(itemId: number, seriesId: number) {
     }
     saver.current.flush = flush
     saver.current.save = body => {
+      if (off) return
       pending.current = body
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(flush, 600)
@@ -147,6 +153,6 @@ export function useProgressSaver(itemId: number, seriesId: number) {
       document.removeEventListener('visibilitychange', hidden)
       flush()
     }
-  }, [qc, itemId, seriesId])
+  }, [qc, itemId, seriesId, off])
   return saver.current
 }

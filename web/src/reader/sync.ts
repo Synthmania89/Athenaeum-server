@@ -1,7 +1,7 @@
 import type { Chapter } from '../api'
 
 /** A chapter of the text: its name in the table of contents and where it starts (0 to 1). */
-export interface Mark { label: string; pct: number }
+export interface Mark { label: string; pct: number; /** The entry of the table of contents. */ href?: string }
 export interface TimeMap {
   /** Place in the text (0 to 1) of a moment of the audiobook. */
   toText: (seconds: number) => number

@@ -13,6 +13,8 @@ public record ComicInfo(string? Series, string? Title, string? Number, string? V
     string? Publisher, string? Genre, string? Tags, string? LanguageISO, int? Year, string? AgeRating, int? PageCount)
 {
     public string? Artists { get; init; }
+    /// <summary>The pages where a chapter begins, as readers mark them.</summary>
+    public List<(int Page, string Title)> Marks { get; init; } = [];
     /// <summary>The day it came out, when all of it is written.</summary>
     public DateTime? Published { get; init; }
 }
@@ -90,6 +92,24 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
         }
         names.Sort(NaturalComparer.Instance);
         return names;
+    }
+
+    /// <summary>The chapters of a comic: those that its ComicInfo marks, or its folders when the pages are in several.</summary>
+    public List<PdfChapter> Chapters(string path, IReadOnlyList<string> pages)
+    {
+        List<PdfChapter> all = [];
+        try { ListArchivePages(path, out var info); if (info?.Marks is { Count: > 0 } m) all.AddRange(m.Where(x => x.Page < pages.Count).OrderBy(x => x.Page).Select(x => new PdfChapter(x.Title, x.Page, 0))); }
+        catch (Exception ex) { log.LogWarning("No chapters in {Path}: {Message}", path, ex.Message); }
+        if (all.Count > 0) return all;
+        string? last = null;
+        for (var i = 0; i < pages.Count; i++)
+        {
+            var parts = pages[i].Replace('\\', '/').Split('/'); var folder = parts.Length > 1 ? parts[^2] : "";
+            if (folder != last && folder.Length > 0) all.Add(new(folder, i, 0));
+            last = folder;
+        }
+        // One folder for the whole book is not a chapter.
+        return all.Count > 1 ? all : [];
     }
 
     /// <summary>Ordered image files of a folder (one book made of loose images).</summary>
@@ -253,6 +273,8 @@ public class ArchiveService(AppOptions options, ILogger<ArchiveService> log)
                 // Letters and cover are not named: a volume would have ten artists.
                 Artists = string.Join(", ", new[] { V("Penciller"), V("Inker"), V("Colorist") }.OfType<string>().SelectMany(v => v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     .Distinct(StringComparer.OrdinalIgnoreCase).Take(6)) is { Length: > 0 } drawn ? drawn : V("CoverArtist"),
+                Marks = x.Descendants().Where(e => e.Name.LocalName == "Page" && !string.IsNullOrWhiteSpace((string?)e.Attribute("Bookmark")) && int.TryParse((string?)e.Attribute("Image"), out var n) && n >= 0)
+                    .Select(e => (int.Parse((string)e.Attribute("Image")!), ((string)e.Attribute("Bookmark")!).Trim())).Take(2000).ToList(),
             };
         }
         catch { return null; }

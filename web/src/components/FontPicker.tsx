@@ -36,23 +36,23 @@ function Remove({ f }: { f: OwnFont }) {
 }
 
 /** A file from the computer or the phone. An administrator may give it to everybody. */
-export function AddFont() {
+export function AddFont({ onAdded, small }: { /** The font that has just arrived, as it is called in the settings. */ onAdded?: (id: string) => void; small?: boolean } = {}) {
   const me = useMe(), qc = useQueryClient(), file = useRef<HTMLInputElement>(null)
   const [all, setAll] = useState(false), [said, setSaid] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const send = async (files: FileList | null) => {
     if (!files?.length) return
-    setBusy(true); setSaid(null)
+    setBusy(true); setSaid(null); let came = ''
     for (const f of [...files]) {
       const form = new FormData(); form.append('file', f)
-      try { await api.post(`api/fonts${all ? '?everybody=true' : ''}`, form) } catch (e) { setSaid(`${f.name} : ${e instanceof ApiError ? e.message : t('Erreur')}`) }
+      try { const f = await api.post<{ name?: string }>(`api/fonts${all ? '?everybody=true' : ''}`, form); if (f?.name) came = `own:${f.name}` } catch (e) { setSaid(`${f.name} : ${e instanceof ApiError ? e.message : t('Erreur')}`) }
     }
     if (file.current) file.current.value = ''
-    forgetOwnFonts(); await qc.invalidateQueries({ queryKey: ['fonts'] }); setBusy(false)
+    forgetOwnFonts(); await qc.invalidateQueries({ queryKey: ['fonts'] }); setBusy(false); if (came) onAdded?.(came)
   }
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-dim">
+    <div className={`flex flex-wrap items-center gap-y-2 text-dim ${small ? 'gap-x-3 text-xs' : 'mt-4 gap-x-4 text-sm'}`}>
       <input ref={file} type="file" multiple accept=".ttf,.otf,.woff,.woff2" className="hidden" onChange={e => void send(e.target.files)} />
-      <button className="btn btn-ghost h-9" disabled={busy} onClick={() => file.current?.click()}><Plus size={16} />{t('Ajouter une police')}</button>
+      <button className={`btn btn-ghost ${small ? 'h-8 text-xs' : 'h-9'}`} disabled={busy} onClick={() => file.current?.click()}><Plus size={16} />{t('Ajouter une police')}</button>
       {me.isAdmin && <label className="inline-flex cursor-pointer items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={all} onChange={e => setAll(e.target.checked)} />{t('pour tout le monde')}</label>}
       <span role="status">{said ?? 'TTF, OTF, WOFF, WOFF2'}</span>
     </div>
