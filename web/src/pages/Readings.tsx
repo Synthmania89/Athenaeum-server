@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Highlighter, LayoutGrid, Rows3, Search } from 'lucide-react'
+import { useSearch } from '@tanstack/react-router'
+import { LayoutGrid, Rows3, Search } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { api, formatHours, isSquare, type ContinueEntry } from '../api'
 import { CardGrid } from '../components/CardGrid'
@@ -8,28 +8,22 @@ import { ItemPoster } from '../components/Cards'
 import { Img } from '../components/Img'
 import { Owl } from '../components/Logo'
 import { Spinner } from '../components/Modal'
-import { ReadingDialog, ReadingLine, STATE_ICONS, Stars } from '../components/ReadState'
+import { MINE, MineTabs, type ReadingsTab } from '../components/Mine'
+import { ReadingDialog, ReadingLine, Stars } from '../components/ReadState'
 import { locale, t, tn } from '../i18n'
-import { STATES, type BookState, type Reading } from '../journal'
+import { type BookState, type Reading } from '../journal'
 import { savePref } from '../userPrefs'
 import { Passages } from './Passages'
 
+export type { ReadingsTab }
 interface Page { total: number; years: { year: number; count: number }[]; reads: Reading[] }
-const TABS: BookState[] = ['want', 'reading', 'finished', 'paused', 'dropped']
-export type ReadingsTab = BookState | 'passages'
 
 /** "My readings": what this person wants to read, reads, has read, and when. */
 export function ReadingsPage() {
-  const { tab, item } = useSearch({ strict: false }) as { tab?: ReadingsTab; item?: number }, now: ReadingsTab = tab === 'passages' || tab && TABS.includes(tab) ? tab : 'finished'
-  const go = useNavigate(), tabs = useRef<HTMLDivElement>(null)
-  useEffect(() => { const b = tabs.current, on = b?.querySelector<HTMLElement>('[aria-selected=true]'); if (b && on) b.scrollLeft = on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2 }, [now])
+  const { tab, item } = useSearch({ strict: false }) as { tab?: ReadingsTab; item?: number }, now: ReadingsTab = tab === 'passages' || tab && MINE.includes(tab) ? tab : 'finished'
   return (
     <div className="page max-w-[84rem]">
-      <h1 className="page-title mb-4">{t('Mes lectures')}</h1>
-      <div ref={tabs} className="segments relative mb-6" role="tablist" aria-label={t('Mes lectures')}>
-        {TABS.map(s => { const I = STATE_ICONS[s]; return <button key={s} role="tab" aria-selected={s === now} onClick={() => void go({ to: '/history', search: { tab: s }, replace: true })}><I size={16} />{t(s === 'finished' ? 'Terminés' : s === 'dropped' ? 'Abandonnés' : STATES[s])}</button> })}
-        <button role="tab" aria-selected={now === 'passages'} onClick={() => void go({ to: '/history', search: { tab: 'passages' }, replace: true })}><Highlighter size={16} />{t('Passages')}</button>
-      </div>
+      <MineTabs now={now} />
       {now === 'passages' ? <Passages item={item} /> : now === 'want' ? <Wanted /> : <Reads key={now} state={now} />}
     </div>
   )

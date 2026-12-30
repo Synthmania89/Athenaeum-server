@@ -6,6 +6,7 @@ import type { LibraryKind } from '../api'
 import { ext, useExt, type DetailInfo, type ExtAction, type SectionRenderer , type PassageInfo } from '../ext'
 import { t } from '../i18n'
 import { Spinner } from './Modal'
+import { MineTabs } from './Mine'
 
 // Where plugin output goes in the pages (window.Athenaeum): buttons, sections, header and menu entries.
 
@@ -158,6 +159,7 @@ export function PluginPageView() {
   useEffect(() => { const h = setTimeout(() => setLate(true), 8000); return () => clearTimeout(h) }, [])
   const p = ext.page(plugin, page)
   if (!p) return late ? <div className="pt-32 text-center text-dim">{t('Page introuvable.')}</div> : <div className="pt-24"><Spinner /></div>
+  if (p.mine) return <div className="page max-w-[84rem]"><MineTabs now={`/p/${plugin}/${page}`} /><Drawn key={`${plugin}/${page}/${rest}`} dep={`${plugin}/${page}/${rest}`} draw={el => p.render(el, { rest })} className="ath-plugin-page" /></div>
   return <Drawn key={`${plugin}/${page}/${rest}`} dep={`${plugin}/${page}/${rest}`} draw={el => p.render(el, { rest })} className={`ath-plugin-page ${p.bleed ? '' : 'page max-w-[78rem]'}`} />
 }
 

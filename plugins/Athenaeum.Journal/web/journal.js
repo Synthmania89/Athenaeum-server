@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------ where it stands in the interface
 
 function register() {
-  A.pages.register('home', { title: tr('Mon journal'), icon: ICONS.journal, render: page })
+  A.pages.register('home', { mine: true, title: tr('Mon journal'), icon: ICONS.journal, render: page })
   A.home.register('cards', { title: tr('Petites cartes du journal'), place: 'next', render: homeCards })
   A.details.registerSection('book', bookSection)
   A.passages?.registerActions('share', p => (p.text ? [{ label: tr('Une image à partager'), icon: ICONS.share, run: async () => { let d = null; try { d = await A.api.get(`api/items/${p.itemId}`) } catch { /* the words alone */ } shareCard({ quote: p.text, title: p.book, maker: d?.authors, cover: d?.card?.cover ?? d?.seriesCover }) } }] : []))

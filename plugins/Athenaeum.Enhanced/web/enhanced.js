@@ -93,7 +93,7 @@
     'tags.new': true, 'tags.newDays': 14, 'tags.read': true, 'tags.genreMax': 3, 'tags.replaceBuiltIn': true, 'tags.look': 'glass', 'tags.size': 100, 'tags.glint': true,
     'pos.format': 'tl', 'pos.new': 'tl', 'pos.read': 'tl', 'pos.genre': 'tr', 'pos.count': 'tr', 'pos.language': 'bl', 'pos.status': 'bl', 'pos.rating': 'br', 'pos.age': 'br',
     'here.button': true, 'bell.button': true, 'random.button': true, 'random.scope': 'current', 'random.unread': false, 'random.ask': true,
-    'details.fileInfo': true, 'details.endTime': true, 'details.links': true, 'details.elsewhere': true, 'details.region': 'CA', 'reviews.enabled': true,
+    'details.fileInfo': true, 'details.links': true, 'details.elsewhere': true, 'details.region': 'CA', 'reviews.enabled': true,
     'links.custom': '', 'links.customAdminOnly': true, 'shortcuts.enabled': true, 'words.enabled': true, 'translate.enabled': true, 'tags.formatLook': 'text',
     'hidden.library': true, 'hidden.home': true, 'hidden.search': false,
     'playback.autoPause': false, 'playback.autoResume': false, 'playback.podcastSkip': 0,
@@ -421,7 +421,8 @@
 
   function info(d) {
     const rows = []
-    const fileInfo = get('details.fileInfo'), endTime = get('details.endTime')
+    // A book alone says all of this on its own page.
+    const fileInfo = get('details.fileInfo') && !(d.type === 'series' && d.items?.length === 1)
     if (d.type === 'series') {
       const audio = d.kind === 'audiobook' || d.kind === 'podcast'
       if (fileInfo) {
@@ -432,7 +433,7 @@
           rows.push({ label: tr('Temps de lecture estimé'), value: tr('environ {t}', { t: hours(left * pageSeconds(d.kind)) }), icon: icon('hourglass') })
         }
       }
-      if (audio && (fileInfo || endTime)) {
+      if (audio && fileInfo) {
         const left = (d.items ?? []).filter(i => !i.progress?.finished).reduce((a, i) => a + Math.max(0, i.duration - (i.progress?.position ?? 0)), 0)
         if (left > 0) {
           rows.push({ label: tr('Reste à écouter'), value: `${hours(left)}${rate() !== 1 ? ` (${hours(left / rate())} ${tr('à {r}×', { r: rate() })})` : ''}`, icon: icon('clock') })
@@ -441,25 +442,7 @@
     } else {
       const c = d.card
       if (fileInfo) {
-        // Audio books are often a folder of files: the format comes from the tracks then.
-        const MIME = { 'audio/mpeg': 'MP3', 'audio/mp4': 'M4B', 'audio/x-m4b': 'M4B', 'audio/x-m4a': 'M4A', 'audio/aac': 'AAC', 'audio/flac': 'FLAC', 'audio/ogg': 'OGG', 'audio/opus': 'OPUS' }
-        const fmt = c.format === 'imageFolder' ? 'IMG'
-          : c.format === 'audio' && d.tracks?.length ? [...new Set(d.tracks.map(tk => MIME[tk.mime] ?? tk.mime.replace('audio/', '').toUpperCase()))].join('/')
-          : (FORMATS[ext(d.path)]?.[0] ?? ext(d.path).toUpperCase())
-        rows.push({ label: tr('Taille'), value: `${size(d.size)} · ${fmt}`, icon: icon('hard-drive') })
         if (c.format === 'audio' && d.tracks?.length > 1) rows.push({ label: tr('Fichiers audio'), value: String(d.tracks.length), icon: icon('list-music') })
-        if (c.format !== 'audio' && c.pageCount > 0) {
-          const left = c.pageCount * (1 - (c.progress?.finished ? 1 : c.progress?.percent ?? 0))
-          if (left > 0) rows.push({ label: tr('Temps de lecture estimé'), value: tr('environ {t}', { t: hours(left * pageSeconds(d.kind)) }), icon: icon('hourglass') })
-        }
-        if (c.progress?.updatedAt) rows.push({ label: tr('Dernière lecture'), value: new Date(time(c.progress.updatedAt)).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }), icon: icon('book-open') })
-      }
-      if (c.format === 'audio' && endTime && c.duration > 0) {
-        const left = Math.max(0, c.duration - (c.progress?.finished ? c.duration : c.progress?.position ?? 0))
-        if (left > 0) {
-          const r = rate()
-          rows.push({ label: tr('Reste à écouter'), value: `${hours(left / r)} · ${tr('Fin à {time}', { time: timeAt(left / r) })}${r !== 1 ? ` (${tr('à {r}×', { r })})` : ''}`, icon: icon('clock') })
-        }
       }
     }
     return rows
@@ -515,10 +498,12 @@
     const out = []
     const v = terms(d)
     if (!v.title) return out
+    // A site that already has the page of this very book is not searched as well.
+    const site = u => { try { return new URL(u).hostname.replace(/^(www|[a-z]{2})\./, '') } catch { return '' } }, there = new Set((d.links ?? []).map(l => site(l.url)))
     if (get('details.links')) {
       for (const [name, tpl] of SEARCH[d.kind] ?? []) {
         const url = tpl === 'wiki' ? `https://${A.lang()}.wikipedia.org/w/index.php?search=${q(v.title)}` : fill(tpl, v)
-        out.push({ label: name, url, group: tr('Rechercher sur'), icon: icon('search') })
+        if (!there.has(site(url))) out.push({ label: name, url, group: tr('Rechercher sur'), icon: icon('search') })
       }
     }
     if (get('details.elsewhere') && d.kind !== 'podcast') {
@@ -572,7 +557,10 @@
       try { data = await A.api.get(`api/plugins/enhanced/reviews/${d.id}`) } catch { return }
       if (!alive) return
       const mine = data.mine
-      let pick = mine?.stars ?? 0
+      // The stars and the note that this person keeps for themselves: offered, and published only when they say so.
+      const own = mine || d.items?.length !== 1 ? null : await A.api.get(`api/items/${d.items[0].id}/journal`).then(j => [...(j.reads ?? [])].reverse().find(r => r.rating || r.note), () => null)
+      if (!alive) return
+      let pick = mine?.stars ?? own?.rating ?? 0
       // What it is judged on: a book that is drawn has its drawing, one that is told has its voice.
       const PARTS = { story: 'L\'histoire', people: 'Les personnages', writing: 'L\'écriture', world: 'L\'univers', ...(d.kind === 'comic' || d.kind === 'manga' ? { art: 'Le dessin' } : {}), ...(d.kind === 'audiobook' ? { voice: 'La voix' } : {}) }
       const parts = { ...(mine?.parts ?? {}) }, shown = Object.entries(PARTS).filter(([k]) => data.parts?.[k])
@@ -580,17 +568,18 @@
         <section class="ae-section">
           <h2 class="ae-h2">${esc(tr('Avis'))} ${data.count ? `<span class="ae-dim">${data.average.toFixed(1)} ★ · ${data.count}</span>` : ''}</h2>
           ${shown.length ? `<div class="ae-parts">${shown.map(([k, n]) => `<div><span>${esc(tr(n))}</span><i><b style="width:${data.parts[k] * 20}%"></b></i><em>${data.parts[k].toLocaleString(locale(), { maximumFractionDigits: 1 })}</em></div>`).join('')}</div>` : ''}
-          <div class="surface ae-review-form">
-            <div class="ae-label">${esc(tr('Votre avis'))}</div>
+          <details class="surface ae-review-form">
+            <summary class="ae-label">${esc(tr(mine ? 'Votre avis' : 'Donner mon avis'))} <span class="ae-stars-small">${mine || own?.rating ? stars(pick, 13) : ''}</span></summary>
+            ${own ? `<p class="ae-dim">${esc(tr('Repris de vos notes privées. Il n\'est visible des autres que si vous le publiez.'))}</p>` : ''}
             <div class="ae-stars-input" role="slider" aria-valuemin="0.5" aria-valuemax="5">${stars(pick, 26)}</div>
-            <textarea class="input ae-review-text" maxlength="2000" placeholder="${esc(tr('Votre commentaire (facultatif)'))}">${esc(mine?.text ?? '')}</textarea>
+            <textarea class="input ae-review-text" maxlength="2000" placeholder="${esc(tr('Votre commentaire (facultatif)'))}">${esc(mine?.text ?? own?.note ?? '')}</textarea>
             <details class="ae-more" ${Object.keys(parts).length ? 'open' : ''}><summary>${esc(tr('Noter en détail'))}</summary>${Object.entries(PARTS).map(([k, n]) => `<div class="ae-part"><span>${esc(tr(n))}</span><div class="ae-part-stars" data-part="${k}">${stars(parts[k] ?? 0, 19)}</div></div>`).join('')}</details>
             <label class="ae-tells"><input type="checkbox" ${mine?.tells ? 'checked' : ''}> ${esc(tr('Mon commentaire dévoile l\'histoire'))}</label>
             <div class="ae-row">
               <button class="btn btn-primary ae-save">${esc(tr('Publier'))}</button>
               ${mine ? `<button class="btn btn-ghost ae-remove">${esc(tr('Retirer mon avis'))}</button>` : ''}
             </div>
-          </div>
+          </details>
           <div class="ae-reviews">
             ${data.others.length === 0 ? `<p class="ae-dim">${esc(mine ? '' : tr('Pas encore d\'avis.'))}</p>` : data.others.map(r => `
               <div class="ae-review">
@@ -730,7 +719,6 @@
     body.innerHTML = `
       <h3 class="ae-h3">${esc(tr('Pages des séries et des livres'))}</h3>
       ${toggle('details.fileInfo', 'Infos de fichier et temps de lecture')}
-      ${toggle('details.endTime', 'Heure de fin d\'écoute')}
       ${toggle('details.links', 'Liens de recherche')}
       ${toggle('details.elsewhere', 'Où le trouver')}
       <div class="ae-inline"><span>${esc(tr('Région'))}</span>${select('details.region', [['CA', 'Canada'], ['FR', 'France'], ['BE', 'Belgique'], ['CH', 'Suisse'], ['US', 'États-Unis'], ['UK', 'Royaume-Uni']])}</div>

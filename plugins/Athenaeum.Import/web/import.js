@@ -62,5 +62,5 @@ function result(r) {
 }
 
 let may = false
-function register() { A.pages.register('mine', { title: tr('Importer ma lecture'), icon: ICONS.import, account: true, menu: false, configures: ID, render: el => { page = h('div.im'); el.append(page); if (may) start(); else void A.api.get(`${API}/`).then(r => { may = r.may; if (may) start(); else page.append(h('p.im-dim', tr('Demandez à l\'administrateur.'))) }).catch(oops) } }) }
+function register() { A.pages.register('mine', { title: tr('Importer ma lecture'), icon: ICONS.import, account: { text: tr('Vos pages, vos étoiles et vos dates, depuis un autre serveur ou une liste.'), button: tr('Importer') }, menu: false, configures: ID, render: el => { page = h('div.im'); el.append(page); if (may) start(); else void A.api.get(`${API}/`).then(r => { may = r.may; if (may) start(); else page.append(h('p.im-dim', tr('Demandez à l\'administrateur.'))) }).catch(oops) } }) }
 register(); window.addEventListener('ath:lang', register)

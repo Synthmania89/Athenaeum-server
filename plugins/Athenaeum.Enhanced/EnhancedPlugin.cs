@@ -53,7 +53,6 @@ public class EnhancedPlugin : IPlugin
         new("bell.button", "Cloche des nouveautés dans le menu du haut", SettingType.Bool, "true"),
         new("random.button", "Bouton Au hasard dans le menu du haut", SettingType.Bool, "true"),
         new("details.fileInfo", "Infos de fichier et temps de lecture sur les pages", SettingType.Bool, "true"),
-        new("details.endTime", "Heure de fin d'écoute", SettingType.Bool, "true"),
         new("details.links", "Liens de recherche (Goodreads, Babelio, Bédéthèque…)", SettingType.Bool, "true"),
         new("details.elsewhere", "« Où le trouver » (librairies, bibliothèques)", SettingType.Bool, "true"),
         new("details.region", "Région pour « Où le trouver »", SettingType.Select, "CA", null, ["CA", "FR", "BE", "CH", "US", "UK"]),

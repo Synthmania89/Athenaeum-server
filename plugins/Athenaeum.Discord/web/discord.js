@@ -79,10 +79,9 @@ async function load() {
   state = await A.api.get(`${API}/state`)
   const show = state.may && (state.ready || A.me()?.isAdmin) || state.linked
   if (show) {
-    A.menu.register('me', { label: 'Discord', icon: ICONS['message-circle-heart'], run: () => A.navigate('/p/discord/me') })
-    // The card of the plugin in the administration leads here, and so does "Linked accounts" in everybody's profile (server 2.1.2).
+    // The card of the plugin in the administration leads here, and so does "Linked accounts" in everybody's profile (server 2.1.2): its only place for whoever reads.
     A.pages.register('me', {
-      title: 'Discord', icon: ICONS['message-circle-heart'], render: page,
+      title: 'Discord', icon: ICONS['message-circle-heart'], menu: false, render: page,
       configures: ID, todo: state.ready ? null : tr('Il reste à créer l\'application Discord et à coller son Application ID. Après, chacun relie son compte depuis son profil.'),
       account: state.ready || state.linked ? { linked: state.linked, button: tr(state.linked ? 'Régler ma carte' : 'Relier mon compte Discord'), text: tr(state.linked ? 'Votre compte est relié. Choisissez ce que vos amis voient.' : 'Montrez sur votre profil ce que vous lisez ou écoutez.') } : null,
     })

@@ -53,7 +53,7 @@ export function SideMenu({ way, all, admin, path, here, onPin, onClose }: { way:
       <div className="side-name"><button type="button" onClick={() => fold(id)} aria-expanded={!folded.includes(id)}><ChevronDown size={14} />{name}</button>{tool}</div>
       {(slim || !folded.includes(id)) && children}
     </div>)
-  const pages = ext.pages().filter(p => p.menu !== false), own = ext.side()
+  const pages = ext.pages().filter(p => p.menu !== false && !p.mine), own = ext.side()
   const shown = all.filter(l => !l.hidden)
   return (
     <div className="side-menu" data-way={way}>

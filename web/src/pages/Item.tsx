@@ -35,7 +35,7 @@ import { binding } from '../components/Cards'
 import { locale, t, tn } from '../i18n'
 import { freshItem } from '../progress'
 import { KeepButton } from './Kept'
-import { MyReadings, StateButton } from '../components/ReadState'
+import { MyReadings, StateButton, useBookJournal } from '../components/ReadState'
 
 export function ItemPage() {
   const { id } = useParams({ strict: false }) as { id: string }
@@ -94,6 +94,7 @@ export function ItemPage() {
               <span className="uppercase">{i.format === 'imageFolder' ? t('images') : i.format === 'archive' ? d.path.split('.').pop() : i.format}</span>
               <span>{(d.size / 1048576).toFixed(d.size > 1073741824 ? 0 : 1)} {t('Mo')}</span>
               {pct > 0 && <span className="font-semibold text-accent">{i.progress?.finished ? t('Terminé') : `${Math.round(pct * 100)} %`}</span>}
+              <Left id={i.id} audio={audio} share={i.progress?.finished ? 0 : 1 - pct} seconds={audio ? Math.max(0, i.duration - (i.progress?.position ?? 0)) : null} />
               {d.custom && <span title={t('Modifiée à la main : les scans et les recherches automatiques n\'y touchent pas.')} className="flex items-center gap-1.5 text-accent"><PencilLine size={14} />{t('Personnalisée')}</span>}
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
@@ -156,4 +157,13 @@ function ItemChapters({ d }: { d: ItemDetail }) {
       <div className="surface chaps-wide"><Chapters all={all} at={d.card.duration ? position / d.card.duration : 0} current={now >= 0 ? String(now) : null} seconds={null} onPick={c => player.play(d, d.chapters[Number(c.key)].start)} none="" still /></div>
     </section>
   )
+}
+
+/** What is left: an audiobook at the speed that this person listens at, a book at the pace that they read. Nothing while nobody knows. */
+function Left({ id, audio, share, seconds }: { id: number; audio: boolean; share: number; seconds: number | null }) {
+  const { data } = useBookJournal(id), rate = audio ? parseFloat(localStorage.getItem('ath.rate') || '1') || 1 : 1
+  const s = share <= 0 ? 0 : audio ? (share < 1 ? seconds! / rate : 0) : data?.pace ? data.pace * share : 0
+  if (s < 60) return null
+  const time = formatHours(s), at = new Date(Date.now() + s * 1000).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })
+  return <span title={audio ? t('Fin à {time}', { time: at }) : t('À votre rythme')}>{share < 1 ? t('encore {time}', { time }) : t('environ {time}', { time })}</span>
 }

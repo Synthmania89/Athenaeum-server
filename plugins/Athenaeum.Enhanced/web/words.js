@@ -99,14 +99,14 @@ function theWords({ A, tr, esc, icon, locale, get }) {
     let q = '', learning = null
     const draw = () => {
       root.replaceChildren()
-      const head = el('div', 'ae-words-head'), h = el('h1', 'page-title', tr('Mes mots')); head.append(h, el('span', 'ae-grow'))
+      const head = el('div', 'ae-words-head'), find = el('input', 'input ae-words-find'); head.append(words?.length && !learning ? find : el('span', 'ae-grow'), el('span', 'ae-grow'))
       const wait1 = due().length
       if (learning == null && wait1) { const b = el('button', 'btn btn-primary', `${tr('Réviser')} (${Math.min(20, wait1)})`); b.addEventListener('click', () => { learning = due().slice(0, 20); draw() }); head.append(b) }
       if (words?.length) { const a = el('a', 'btn btn-ghost', tr('Exporter')); a.href = `${base}/words/export`; a.download = ''; head.append(a) }
       root.append(head)
       if (learning) { learn(root); return }
       if (!words?.length) { root.append(el('p', 'ae-dim ae-words-none', tr('Rien pour l\'instant. Dans un livre, touchez un mot longtemps, puis « Dictionnaire » et « Garder ce mot ».'))); return }
-      const find = el('input', 'input ae-words-find'); find.placeholder = tr('Chercher un mot…'); find.setAttribute('aria-label', tr('Chercher un mot…')); find.value = q; find.addEventListener('input', () => { q = find.value; list() }); root.append(find)
+      find.placeholder = tr('Chercher un mot…'); find.setAttribute('aria-label', tr('Chercher un mot…')); find.value = q; find.addEventListener('input', () => { q = find.value; list() })
       const grid = el('div', 'ae-words'); root.append(grid)
       const list = () => { const low = q.trim().toLowerCase(); grid.replaceChildren(...words.filter(w => !low || `${w.word} ${w.meaning ?? ''} ${w.sentence ?? ''}`.toLowerCase().includes(low)).map(one)) }
       list()
@@ -129,7 +129,7 @@ function theWords({ A, tr, esc, icon, locale, get }) {
     }
     if (words == null) void load().then(draw); else draw()
   }
-  const show = () => A.pages.register('words', { title: tr('Mes mots'), icon: icon('book-a'), menu: (words?.length ?? 0) > 0, badge: 0, render: el => page(el) })
+  const show = () => A.pages.register('words', { mine: (words?.length ?? 0) > 0, title: tr('Mes mots'), icon: icon('book-a'), menu: (words?.length ?? 0) > 0, badge: 0, render: el => page(el) })
   void load().then(show)
   A.on('route', () => { if (box && !A.path().startsWith('/read/')) close(); show() })
   return { load, DAYS }

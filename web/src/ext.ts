@@ -43,7 +43,7 @@ export interface MenuEntry extends Configures { label: string; icon?: string; ru
  * in the bar at the top; `bleed` gives it the whole width, from the top of the screen, for a picture that goes from edge to edge.
  */
 /** `account`: something each person links or arranges for themselves; it is listed in "Linked accounts", in their profile (server 2.1.2). */
-export interface PluginPage extends Configures { title: string; icon?: string; menu?: boolean; badge?: number; account?: { text: string; button: string; linked?: boolean } | null; tab?: boolean; bleed?: boolean; render: (el: HTMLElement, at: { rest: string }) => void | (() => void) }
+export interface PluginPage extends Configures { title: string; icon?: string; menu?: boolean; badge?: number; account?: { text: string; button: string; linked?: boolean } | null; tab?: boolean; bleed?: boolean; /** About what this person reads: a tab of "My readings", and no line of its own in the menu (server 4.1). */ mine?: boolean; render: (el: HTMLElement, at: { rest: string }) => void | (() => void) }
 /** A section under the search results; `found` is how many the libraries gave. */
 export type SearchSection = (el: HTMLElement, search: { q: string; found: number }) => void | (() => void)
 export interface Marker { time: number; label?: string }

@@ -116,7 +116,7 @@ async function send(body) {
 }
 
 function register() {
-  A.pages.register('devices', { title: tr('Ma Kobo'), icon: ICONS.kobo, account: true, configures: ID, render: el => { page = h('div.kb'); el.append(page); draw(); void load().then(draw).catch(oops) } })
+  A.pages.register('devices', { title: tr('Ma Kobo'), icon: ICONS.kobo, menu: false, account: { text: tr('Vos étagères sur la liseuse ; la page et les passages reviennent ici.'), button: tr('Mes liseuses') }, configures: ID, render: el => { page = h('div.kb'); el.append(page); draw(); void load().then(draw).catch(oops) } })
   const some = () => (known?.devices.length ?? 0) > 0, fits = d => d.kind === 'book'
   A.details.registerMenu('send', d => (some() && fits(d) ? [{ label: tr('Envoyer sur ma Kobo'), icon: ICONS.send, run: () => void send(d.type === 'item' ? { add: [d.card.id] } : { series: [d.id] }) }] : []))
   A.chosen.registerActions('send', c => (some() ? [{ label: tr('Kobo'), title: tr('Envoyer sur ma Kobo'), icon: ICONS.send, run: () => { void send({ series: c.series }); c.close() } }] : []))

@@ -9,8 +9,8 @@ function page(el, at) {
     if (!el.isConnected) return
     const tabs = TABS.filter(t => t[0] !== 'badges' || x.settings.badges), body = h('div.jo-body')
     const years = h('select.input.jo-years', { 'aria-label': tr('Bilan d\'une année'), onchange: e => { const y = e.target.value; e.target.value = ''; if (y) void story(+y) } }, h('option', { value: '' }, tr('Bilan de l\'année')), x.years.map(y => h('option', { value: y }, String(y))))
-    el.replaceChildren(...[h('header.jo-head', h('h1.page-title', tr('Mon journal')), h('div.jo-tools', x.years.length > 0 && years, h('button.btn.btn-ghost', { type: 'button', onclick: () => pick() }, ic('dice'), tr('Quoi lire ?')))),
-      h('div.segments.jo-tabs', { role: 'tablist' }, tabs.map(([k, n, i]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === tab[0]), onclick: () => A.navigate(`/p/journal/home${k ? `/${k}` : ''}`) }, ic(i), h('span', tr(n))))), !x.on && h('p.jo-off', tr('Le journal est arrêté : rien de nouveau n\'y entre.'), ' ', h('a', { href: 'profile#journal', onclick: e => { e.preventDefault(); A.navigate('/profile#journal') } }, tr('Le reprendre'))), body].filter(Boolean))
+    // The name of the page is that of its tab in "My readings".
+    el.replaceChildren(...[h('header.jo-head', h('div.segments.jo-tabs', { role: 'tablist' }, tabs.map(([k, n, i]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === tab[0]), onclick: () => A.navigate(`/p/journal/home${k ? `/${k}` : ''}`) }, ic(i), h('span', tr(n))))), h('div.jo-tools', x.years.length > 0 && years, h('button.btn.btn-ghost', { type: 'button', onclick: () => pick() }, ic('dice'), tr('Quoi lire ?')))), !x.on && h('p.jo-off', tr('Le journal est arrêté : rien de nouveau n\'y entre.'), ' ', h('a', { href: 'profile#journal', onclick: e => { e.preventDefault(); A.navigate('/profile#journal') } }, tr('Le reprendre'))), body].filter(Boolean))
     ;({ '': overview, days, stats: statistics, badges })[tab[0]](body, x)
   })
 }

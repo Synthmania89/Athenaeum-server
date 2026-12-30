@@ -88,9 +88,9 @@ export function ProfilePage() {
             <p className="mt-0.5 text-dim">{me.isAdmin ? t('Administrateur') : t('Utilisateur')}</p>
           </div>
           {counts.length > 0 && (
-            <dl className="grid grid-cols-4 gap-x-6 text-center sm:pb-2 sm:text-start md:gap-x-9">
+            <Link to="/history" title={t('Mes lectures')}><dl className="grid grid-cols-4 gap-x-6 text-center sm:pb-2 sm:text-start md:gap-x-9">
               {counts.map(([what, n]) => <div key={what} className="flex flex-col-reverse"><dt className="text-sm leading-tight text-dim">{what}</dt><dd className="text-[1.55rem] font-bold tabular-nums leading-tight">{n.toLocaleString(locale())}</dd></div>)}
-            </dl>
+            </dl></Link>
           )}
         </header>
 

@@ -131,7 +131,7 @@ function draw() {
 }
 
 function register() {
-  A.pages.register('mine', { title: tr('Mes liens'), icon: ICONS.links, account: true, configures: ID, render: el => { page = h('div.lk'); el.append(page); void load().catch(oops) } })
+  A.pages.register('mine', { title: tr('Mes liens'), icon: ICONS.links, menu: false, account: { text: tr('Être prévenu hors du site, envoyer un livre par courriel, et garder vos notes ailleurs aussi.'), button: tr('Régler') }, configures: ID, render: el => { page = h('div.lk'); el.append(page); void load().catch(oops) } })
   const sends = d => known?.books && ((d.type === 'item' && (d.card.format === 'epub' || d.card.format === 'pdf')))
   A.details.registerMenu('mail', d => (sends(d) ? [{ label: tr('Envoyer par courriel'), icon: ICONS.mail, run: () => void mail([d.card.id]) }] : []))
   A.chosen.registerActions('mail', c => (known?.books && c.items.length ? [{ label: tr('Courriel'), title: tr('Envoyer par courriel'), icon: ICONS.mail, run: () => { void mail(c.items); c.close() } }] : []))
