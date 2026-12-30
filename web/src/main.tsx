@@ -32,6 +32,8 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 20_000, refetchOnWindowFocus: false, retry: (n, e) => n < 1 && (e as { status?: number }).status !== 404 } },
 })
 
+window.addEventListener('ath:reload', () => void queryClient.invalidateQueries())
+
 /** Changing language redraws every page; the audio player above keeps playing. */
 function Localized() {
   const [lang, setLang] = useState(getLang())

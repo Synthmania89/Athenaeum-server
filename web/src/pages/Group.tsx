@@ -13,7 +13,7 @@ import { Path } from '../components/Path'
 import { PeopleRow, type Maker } from '../components/People'
 import { Cases, countBooks, ShelfParts, years } from '../components/Shelf'
 import { MakerDialog } from '../components/ShelfDialogs'
-import { Summary } from '../components/Summary'
+import { Lead } from '../components/Summary'
 import { ext, useExt } from '../ext'
 import { useInLibrary } from '../here'
 import { locale, t, tn } from '../i18n'
@@ -57,6 +57,7 @@ export function GroupPage() {
         <Deck name={g.name} kind={g.kind} backdrop={g.backdrop} poster={g.poster} hand={g.cover ? [{ cover: g.cover, name: g.name, go: undefined }, ...hand] : hand}
           over={<Path library={{ id: g.libraryId, name: g.libraryName }} within={g.within ? [g.within] : []} />}
           facts={[years(g), g.series > 0 && tn('{n} série', '{n} séries', g.series), countBooks(g.books, g.kind), g.duration > 0 ? formatHours(g.duration) : g.pages > 0 && t('{n} pages', { n: g.pages.toLocaleString(locale()) })].filter(Boolean)}>
+          {g.summary && <Lead key={g.id} text={g.summary} />}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {g.nextItemId && <button className="btn btn-primary" onClick={open}>{audio ? <Headphones size={18} /> : <BookOpen size={18} />}{t('Reprendre')}</button>}
             <GroupMenu g={g} admin={me.isAdmin} />
@@ -68,7 +69,6 @@ export function GroupPage() {
         {!few && g.shelf && <article className="case case-wide"><ShelfParts parts={g.shelf.parts} kind={g.kind} rows={g.shelf.rows || g.rows} label={g.name} /></article>}
         {cases.length > 0 && <Cases items={cases} kind={g.kind} rows={g.rows} onSeen={look} />}
       </div>
-      {g.summary && <div className="mt-8 max-w-5xl px-4 sm:px-8"><Summary text={g.summary} /></div>}
       {g.people.length > 0 && <div className="mt-2 px-4 sm:px-8"><PeopleRow people={g.people} names={[]} onOut={me.isAdmin ? setOut : undefined} /></div>}
       {out && <PersonOut name={out.name} roles={out.roles} scopes={scopesOf({ type: 'group', id: g.id, name: g.name, books: g.books, kind: g.kind })} onClose={() => setOut(null)} onDone={() => { for (const k of ['series', 'item', 'person', 'people', 'home', 'shelves', 'group']) void qc.invalidateQueries({ queryKey: [k] }) }} />}
       {below.length > 0 && <div className="mt-8"><Cases items={below} kind={g.kind} rows={g.rows} onSeen={look} /></div>}

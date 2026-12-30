@@ -100,6 +100,7 @@ export function useProgressSaver(itemId: number, seriesId: number) {
       void saveProgress(qc, itemId, body).then(() => {
         void qc.invalidateQueries({ queryKey: ['home'] })
         void qc.invalidateQueries({ queryKey: ['series', seriesId] })
+        void qc.invalidateQueries({ queryKey: ['shelves'] })
       })
     }
     const flush = () => {

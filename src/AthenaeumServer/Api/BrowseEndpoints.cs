@@ -54,6 +54,16 @@ public static class BrowseEndpoints
             return (await db.Progress.AsNoTracking().Where(p => p.UserId == id && wanted.Contains(p.ItemId)).ToListAsync(ct)).ToDictionary(p => p.ItemId, p => Map.Progress(p));
         });
 
+        // What the person took out of "Continue", the last one first.
+        api.MapGet("/me/aside", async (HttpContext ctx, UserService users, AppDb db, CancellationToken ct) =>
+        {
+            var id = ctx.User.UserId(); var libs = users.AllowedLibraryIds(id);
+            var aside = await db.Progress.AsNoTracking().Where(p => p.UserId == id && p.AsideAt != null && !p.Finished).OrderByDescending(p => p.AsideAt).Take(200).ToListAsync(ct);
+            var ids = aside.Select(p => p.ItemId).ToList();
+            var items = await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).Where(i => ids.Contains(i.Id) && libs.Contains(i.LibraryId)).For(users.SeesAdult(id)).ToDictionaryAsync(i => i.Id, ct);
+            return aside.Where(p => items.ContainsKey(p.ItemId)).Select(p => Map.Begun(items[p.ItemId], p)).ToList();
+        });
+
         // "Other apps" in the profile.
         api.MapGet("/me/apps", async (HttpContext ctx, AppDb db, SettingsService settings, CancellationToken ct) =>
         {
@@ -71,6 +81,10 @@ public static class BrowseEndpoints
         {
             return await users.SavePreferencesAsync(ctx.User.UserId(), prefs) ? Results.NoContent() : Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         });
+
+        // Only what was chosen just now: another device that was open meanwhile keeps nothing old of its own over it.
+        api.MapPut("/me/preferences/changes", async (HttpContext ctx, UserService users, PreferenceChanges changes) =>
+            await users.ChangePreferencesAsync(ctx.User.UserId(), changes) ? Results.NoContent() : Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
 
         // Libraries the user may open, with tile covers and counts.
         api.MapGet("/libraries", async (HttpContext ctx, UserService users, AppDb db, CancellationToken ct) =>
@@ -251,7 +265,7 @@ public static class BrowseEndpoints
             var size = Math.Clamp(settings.GetInt("home.rowSize"), 6, 60);
 
             var recent = await db.Progress.AsNoTracking().Where(p => p.UserId == uid).OrderByDescending(p => p.UpdatedAt).Take(80).ToListAsync(ct);
-            var inProgressIds = recent.Where(p => !p.Finished && p.Percent > 0).Select(p => p.ItemId).ToList();
+            var inProgressIds = recent.Where(p => !p.Finished && p.Percent > 0 && p.AsideAt == null).Select(p => p.ItemId).ToList();
             var finished = recent.Where(p => p.Finished).ToList();
 
             // "Up next": for recently finished items, the following unfinished item of the same series.
@@ -280,7 +294,7 @@ public static class BrowseEndpoints
             var items = await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library)
                 .Where(i => wanted.Contains(i.Id) && libs.Contains(i.LibraryId)).For(adult).ToDictionaryAsync(i => i.Id, ct);
             var progress = recent.ToDictionary(p => p.ItemId);
-            ContinueDto C(int id) => new(Map.Card(items[id], progress.GetValueOrDefault(id)), items[id].Series!.Name, items[id].LibraryId, items[id].Series!.Library!.Kind) { Alone = items[id].Series!.ItemCount == 1, SeriesCover = items[id].Series!.CoverKey };
+            ContinueDto C(int id) => Map.Begun(items[id], progress.GetValueOrDefault(id));
 
             var rows = new List<object>();
             foreach (var lib in users.Libraries().Where(l => libs.Contains(l.Id)))
@@ -305,7 +319,7 @@ public static class BrowseEndpoints
             var q = db.Series.AsNoTracking().Where(s => pool.Contains(s.LibraryId) && (s.BackdropKey != null || s.CoverKey != null));
             // No 18+ in the big banner, which everyone around the screen sees, unless an administrator turned it on for this person.
             if (!users.State(uid).AdultInBanner) q = q.Where(s => s.Adult != true && !s.Library!.Adult);
-            var readingSeries = recent.Where(p => !p.Finished).Select(p => p.SeriesId).Distinct().ToList();
+            var readingSeries = recent.Where(p => !p.Finished && p.AsideAt == null).Select(p => p.SeriesId).Distinct().ToList();
             q = source switch
             {
                 "topRated" => q.Where(s => s.Rating != null),

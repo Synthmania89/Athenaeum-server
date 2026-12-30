@@ -10,7 +10,7 @@ import { useCardSize } from '../cardSize'
 import { SHELF_SORTS, SORTS } from '../sorts'
 import { fitCards } from '../components/CardGrid'
 import { Atmosphere } from '../components/Atmosphere'
-import { ContinueCard, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
+import { ContinueCard, itemInfo, SeriesPoster, seriesInfo, useVisible } from '../components/Cards'
 import { ExtLibraryButtons } from '../components/ExtSlots'
 import { kindIcon, useLibraries } from '../components/Layout'
 import { Spinner } from '../components/Modal'
@@ -157,7 +157,7 @@ function ByShelf({ id, lib, by, sort, q, letter, setLetter, onSeen }: { id: stri
 
 function TopShelf({ p, kind }: { p: ShelfPart; kind: LibraryKind }) {
   const visible = useVisible()
-  const cards = p.cards.filter(c => !c.series || visible(seriesInfo(c.series, 'library')))
+  const cards = p.cards.filter(c => (c.series ? visible(seriesInfo(c.series, 'library')) : !c.book || visible(itemInfo(c.book.item, p.key === 'continue' ? 'continue' : 'library', kind, c.book.seriesName))))
   if (cards.length === 0) return null
   return <Row title={partLabel(p.key, kind)}>{cards.map(c => (p.key === 'continue' && c.book ? <ContinueCard key={c.book.item.id} c={c.book} /> : <div key={c.series ? `s${c.series.id}` : `i${c.book!.item.id}`}><OnShelf c={{ ...c, hand: null }} kind={kind} /></div>))}</Row>
 }

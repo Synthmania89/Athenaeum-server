@@ -116,6 +116,7 @@ public static partial class MediaEndpoints
             // Read further on another device in the meantime: that is the place to keep.
             if (p != null && input.Ago > 0 && p.UpdatedAt > at) return Results.Ok(Map.Progress(p));
             if (p == null) { p = new Progress { UserId = uid, ItemId = id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
+            var before = p.Place();
             if (input.Page is { } page) p.Page = Math.Clamp(page, 0, Math.Max(0, item.PageCount - 1));
             // The two ways of writing a place go together: one without the other would be an old one.
             if (input.Locator is { Length: <= 4000 } && input.Pointer is null or { Length: <= 4000 }) { p.Locator = input.Locator; p.Pointer = input.Pointer; }
@@ -126,6 +127,7 @@ public static partial class MediaEndpoints
             if (finished && !p.Finished) p.FinishedAt = at;
             p.Finished = finished;
             p.UpdatedAt = at;
+            p.Back(before);
             await db.SaveChangesAsync(ct);
             reading.Saved(p, "web");
             return Results.Ok(Map.Progress(p));
@@ -137,6 +139,10 @@ public static partial class MediaEndpoints
             await db.Progress.Where(x => x.UserId == uid && x.ItemId == id).ExecuteDeleteAsync(ct);
             return Results.NoContent();
         });
+
+        // Out of "Continue", and back. The place in the book does not change. It is kept here and not in the browser: true on every device.
+        api.MapPut("/aside", async (int id, HttpContext ctx, AppDb db, CancellationToken ct) => await Aside(id, DateTime.UtcNow, ctx, db, ct));
+        api.MapDelete("/aside", async (int id, HttpContext ctx, AppDb db, CancellationToken ct) => await Aside(id, null, ctx, db, ct));
 
         // Mark a whole series read or unread.
         app.MapPost("/api/series/{id:int}/read-state", async (int id, bool finished, HttpContext ctx, AppDb db, UserService users, CancellationToken ct) =>
@@ -157,6 +163,12 @@ public static partial class MediaEndpoints
             }
             return Results.NoContent();
         }).RequireAuthorization();
+    }
+
+    private static async Task<IResult> Aside(int id, DateTime? at, HttpContext ctx, AppDb db, CancellationToken ct)
+    {
+        var uid = ctx.User.UserId();
+        return await db.Progress.Where(p => p.UserId == uid && p.ItemId == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.AsideAt, at), ct) == 0 ? Results.NotFound() : Results.NoContent();
     }
 
     private static async Task<ItemRef?> Lookup(int id, AppDb db, IMemoryCache cache, CancellationToken ct) =>

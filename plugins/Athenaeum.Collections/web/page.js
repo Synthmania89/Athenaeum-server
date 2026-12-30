@@ -102,24 +102,52 @@ function face(cover, kind, width = 400) {
   return box
 }
 
-/** A collection in a list: its wide picture, three of its covers like books in the hand, its years and what is in it. */
+/** A collection in a list: its wide picture, three of its covers like books in the hand, its years, what is in it, and its first words. The rest of them opens on the card itself. */
 function tile(c) {
   const wide = c.banner?.url ?? (c.banner?.key && picture(c.banner.key, 960))
   const back = c.cover.url ?? ((c.cover.key ?? c.cover.keys?.[0]) && picture(c.cover.key ?? c.cover.keys[0], 200))
   const own = c.cover.url ? [{ url: c.cover.url }] : c.cover.key ? [{ key: c.cover.key }] : []
   const hand = [...own, ...(c.cover.keys ?? []).map(key => ({ key }))].slice(0, 3)
   const y = years(c)
-  return link(to(c), { class: `card co-tile ${c.kind === 'listen' ? 'co-listen' : ''}`, 'aria-label': c.name },
+  const more = c.text && h('button.co-chevron', { type: 'button', hidden: true, title: tr('Tout lire'), 'aria-label': tr('Tout lire'), 'aria-expanded': 'false' }, icon('chevron-down'))
+  const words = c.text && h('p.co-first', c.text)
+  const el = link(to(c), { class: `card co-tile ${c.kind === 'listen' ? 'co-listen' : ''}`, 'aria-label': c.name },
     h('div.card-img.co-tile-in',
       wide ? h('img.co-wide', { src: wide, alt: '', loading: 'lazy' }) : back ? h('img.co-wide.co-far', { src: back, alt: '', loading: 'lazy' }) : null,
       h('div.co-shade'),
       h('div.co-hand', { 'data-n': hand.length }, hand.map(k => h('span', h('img', { src: k.url ?? picture(k.key, 200), alt: '', loading: 'lazy' }))).reverse()),
-      h('div.co-said',
+      h('div.co-said', { class: c.text ? 'co-says' : '' },
         h('div.co-name', c.name),
-        y && h('div.co-years', y),
-        h('div.co-count', counted(c).join(' · ') || tr('Vide'))),
+        y && !c.text && h('div.co-years', y),
+        h('div.co-count', [c.text && y, ...counted(c)].filter(Boolean).join(' · ') || tr('Vide')),
+        words),
+      more,
       (c.personal || c.adult) && h('div.co-marks', c.adult && h('b', '18+'), c.personal && h('span', { title: tr('Vous êtes seul à la voir') }, icon('lock'))),
       c.total > 0 && c.done > 0 && c.kind !== 'listen' && h('div.progress-track.co-done', h('div.progress-bar', { style: { width: `${100 * c.done / c.total}%` } }))))
+  if (words) opens(el, words, more, c)
+  return el
+}
+
+/** The words of a card, all of them when that is asked for: the card grows where it stands. The server is asked for the rest then. */
+function opens(el, words, more, c) {
+  const inner = el.querySelector('.co-tile-in'), some = c.text.endsWith('…')
+  // Whole lines only: as many as the name and the numbers leave.
+  const look = () => {
+    if (inner.classList.contains('co-whole') || !el.isConnected) return
+    const said = words.parentElement, room = said.clientHeight - [...said.children].reduce((n, x) => n + (x === words ? 9 : x.offsetHeight + 5), 0)
+    words.style.webkitLineClamp = String(Math.max(1, Math.floor(room / parseFloat(getComputedStyle(words).lineHeight))))
+    more.hidden = !some && words.scrollHeight <= words.clientHeight + 3
+  }
+  new ResizeObserver(look).observe(inner)
+  let all = null
+  more.onclick = e => {
+    e.preventDefault(); e.stopPropagation()
+    const whole = inner.classList.toggle('co-whole'); if (whole) words.style.webkitLineClamp = ''; else look()
+    const say = tr(whole ? 'Réduire' : 'Tout lire')
+    more.title = say; more.setAttribute('aria-label', say); more.setAttribute('aria-expanded', String(whole)); words.scrollTop = 0
+    words.textContent = whole && all ? all : c.text
+    if (whole && some && !all) void A.api.get(`${API}/${c.id}`).then(x => { all = x.text; if (all && inner.classList.contains('co-whole')) words.textContent = all }).catch(() => {})
+  }
 }
 
 // ================================================================== the page of all of them
@@ -188,7 +216,6 @@ function onePage(el, where) {
     const c = x.card, listen = c.kind === 'listen'
     const body = h('div.co-body'), glance = h('div.co-glance')
     const facts = [years(c), ...counted(c), !listen && x.duration > 0 && c.counts.audiobook && hours(x.duration), listen && x.last && tr('Dernier épisode le {day}', { day: day(x.last) })].filter(Boolean)
-    const text = x.text && h('p.co-text', { onclick: e => e.currentTarget.classList.toggle('open') }, x.text)
     const sagas = x.sections.filter(s => s.type === 'saga')
     // More than two sagas: all of them at a glance first, each one with its volumes behind it.
     const brief = !listen && by === 'saga' && sagas.length > 2 && sagas.every(s => s.card)
@@ -197,10 +224,9 @@ function onePage(el, where) {
       h('div.co-sheet',
         head(x, facts, () => openEdit(c.id, 'contents'), () => openEdit(c.id, 'about'), Object.assign(kept, { year: by === 'year' })),
         brief && glance,
-        listen && text,
-        !listen && !brief && by === 'saga' ? [body, text] : [!listen && text, !listen && x.years.length > 2 && timeline(x.years, y => { by = 'year'; void draw().then(() => jump(`y${y}`)) }), body]))
+        !listen && !brief && by === 'saga' ? body : [!listen && x.years.length > 2 && timeline(x.years, y => { by = 'year'; void draw().then(() => jump(`y${y}`)) }), body]))
     el.replaceChildren(page)
-    if (text && text.scrollHeight <= text.clientHeight + 2) text.classList.add('open', 'short')
+    fits(page)
     if (brief) undo.push(A.ui.shelf(glance, { label: c.name, kind: sagas[0].kind, rows: sagas.length > 12 ? 2 : 1, parts: atGlance(x) }))
     if (listen) undo.push(...drawShows(body, x))
     else undo.push(...drawBooks(body, x, by, v => { by = v; void draw() }))
@@ -234,6 +260,7 @@ function head(x, facts, add, edit, kept) {
       h('nav.path', link('/p/collections/all', {}, tr('Collections'))),
       h('h1', c.name),
       h('div.facts', facts.map(f => h('span', f)), c.adult && h('span', h('b.co-age', '18+')), c.personal && h('span.co-mine', icon('lock'), tr('À vous seul'))),
+      x.text && about(x.text, kept),
       h('div.co-do',
         x.next && button(`${tr(x.next.started ? 'Reprendre' : square(x.next.kind) ? 'Écouter' : 'Commencer')}`, square(x.next.kind) ? 'headphones' : 'book-open', () => begin(x.next), 'btn-primary', { title: x.next.title }),
         x.next && h('span.co-next', x.next.title),
@@ -244,6 +271,23 @@ function head(x, facts, add, edit, kept) {
       const side = some.length === 2 ? n - .5 : Math.ceil(n / 2) * (n % 2 ? -1 : 1), pic = h('img', { src: v.src, alt: '' })
       return h(v.to ? 'button' : 'span', { style: { '--at': String(side), zIndex: String(10 - n) }, ...(v.to ? { type: 'button', title: v.name, 'aria-label': v.name, onclick: () => A.navigate(v.to) } : {}) }, pic)
     })))
+}
+
+/** What the collection is about, under its name: its first lines, and the rest when it is asked for. */
+function about(text, kept) {
+  const p = h('p.co-about', text), more = h('button.co-more', { type: 'button', hidden: true })
+  const draw = () => { p.classList.toggle('open', !!kept.said); more.textContent = tr(kept.said ? 'Réduire' : 'Tout lire'); more.setAttribute('aria-expanded', String(!!kept.said)) }
+  more.onclick = () => { kept.said = !kept.said; draw() }
+  draw()
+  return h('div.co-story', p, more)
+}
+/** The button is there only when lines are missing. */
+function fits(page) {
+  const p = page.querySelector('.co-about'), more = page.querySelector('.co-more')
+  if (!p) return
+  const look = () => { if (!p.classList.contains('open')) more.hidden = p.scrollHeight <= p.clientHeight + 2 }
+  look(); more.hidden &&= !p.classList.contains('open')
+  new ResizeObserver(look).observe(p)
 }
 
 /** The parts of the shelf at the top: the sagas, then what stands alone. */

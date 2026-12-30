@@ -36,7 +36,7 @@ public static class Opds
         opds.MapGet("/continue", async (HttpContext ctx, Shelf shelf, CancellationToken ct) =>
         {
             var uid = ctx.User.UserId();
-            var ids = await shelf.Db.Progress.AsNoTracking().Where(p => p.UserId == uid && !p.Finished && p.Percent > 0).OrderByDescending(p => p.UpdatedAt).Take(60).Select(p => p.ItemId).ToListAsync(ct);
+            var ids = await shelf.Db.Progress.AsNoTracking().Where(p => p.UserId == uid && !p.Finished && p.Percent > 0 && p.AsideAt == null).OrderByDescending(p => p.UpdatedAt).Take(60).Select(p => p.ItemId).ToListAsync(ct);
             var found = await Books(shelf, uid).Where(i => ids.Contains(i.Id)).ToListAsync(ct);
             return Feed(ctx, "continue", new Words(ctx).Continue, Acq, await Entries(ctx, shelf, found.OrderBy(i => ids.IndexOf(i.Id)).ToList(), ct));
         });

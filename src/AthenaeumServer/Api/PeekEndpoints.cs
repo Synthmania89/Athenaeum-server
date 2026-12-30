@@ -12,8 +12,16 @@ public static class PeekEndpoints
     /// <param name="Next">The book to begin, or to go on with.</param>
     /// <param name="Volumes">The first books of a series, for their covers.</param>
     public sealed record PeekDto(SeriesCardDto? Series, ItemCardDto? Item, string SeriesName, bool Alone, LibraryKind Kind, string? Summary, string? Authors, string? Narrators, string? Genres, double? Rating, int? Year,
-        ItemCardDto? Next, List<VolumeDto> Volumes, int Total);
+        ItemCardDto? Next, List<VolumeDto> Volumes, int Total)
+    {
+        /// <summary>Of a book that has no text of its own: what its series is about.</summary>
+        public string? About { get; init; }
+        public string? AgeRating { get; init; }
+    }
     public sealed record VolumeDto(int Id, string? Cover, string? Blurhash, string? Title, double? Number);
+
+    /// <summary>The text with its paragraphs: a card shows the beginning, and the rest when it is asked for.</summary>
+    private static string? Words(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim() is { Length: > 6000 } t ? BrowseEndpoints.Beginning(t, 6000) : text.Trim();
 
     public static void MapPeek(this IEndpointRouteBuilder app)
     {
@@ -29,8 +37,8 @@ public static class PeekEndpoints
             var own = s.Alone ? ByHand.Summary(i, s) : i.Summary;
             string? Or(string field, string? mine, string? its) => mine ?? (closed.Contains(field) ? null : its);
             var card = Map.Card(i, p);
-            return Results.Ok(new PeekDto(null, card, s.Name, s.Alone || s.ItemCount == 1, s.Library!.Kind, BrowseEndpoints.Beginning(own, 700), Or("authors", i.Authors, s.Authors), Or("narrators", i.Narrators, s.Narrators), Or("genres", i.Genres, s.Genres),
-                i.Rating ?? (s.Alone && !closed.Contains("rating") ? s.Rating : null), i.Year ?? (s.Alone ? s.Year : null), card, [], 1));
+            return Results.Ok(new PeekDto(null, card, s.Name, s.Alone || s.ItemCount == 1, s.Library!.Kind, Words(own), Or("authors", i.Authors, s.Authors), Or("narrators", i.Narrators, s.Narrators), Or("genres", i.Genres, s.Genres),
+                i.Rating ?? (s.Alone && !closed.Contains("rating") ? s.Rating : null), i.Year ?? (s.Alone ? s.Year : null), card, [], 1) { AgeRating = Or("ageRating", i.AgeRating, s.AgeRating), About = own == null && !s.Alone ? Words(s.Summary) : null });
         });
 
         api.MapGet("/series/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, CancellationToken ct) =>
@@ -46,8 +54,8 @@ public static class PeekEndpoints
             var place = next == null ? null : await db.Progress.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == uid && x.ItemId == next.Id, ct);
             var first = podcast ? [] : await all.OrderBy(i => i.SortKey).Take(7).Select(i => new { i.Id, i.CoverKey, i.CoverBlurhash, i.Title, i.Number, i.Summary, i.LockedFields }).ToListAsync(ct);
             var text = s.Summary ?? (first.Count > 0 ? ByHand.Summary(s, new Item { Summary = first[0].Summary, LockedFields = first[0].LockedFields }) : null);
-            return Results.Ok(new PeekDto((await BrowseEndpoints.Cards(db, uid, [s], ct))[0], null, s.Name, s.Alone, s.Library.Kind, BrowseEndpoints.Beginning(text, 700), s.Authors ?? s.Artists, s.Narrators, s.Genres, s.Rating, s.Year,
-                next == null ? null : Map.Card(next, place), first.Select(i => new VolumeDto(i.Id, i.CoverKey, i.CoverBlurhash, i.Title, i.Number)).ToList(), s.ItemCount));
+            return Results.Ok(new PeekDto((await BrowseEndpoints.Cards(db, uid, [s], ct))[0], null, s.Name, s.Alone, s.Library.Kind, Words(text), s.Authors ?? s.Artists, s.Narrators, s.Genres, s.Rating, s.Year,
+                next == null ? null : Map.Card(next, place), first.Select(i => new VolumeDto(i.Id, i.CoverKey, i.CoverBlurhash, i.Title, i.Number)).ToList(), s.ItemCount) { AgeRating = s.AgeRating });
         });
     }
 }

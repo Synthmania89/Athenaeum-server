@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import type { CSSProperties } from 'react'
-import { BookOpen, Check, Headphones, Play } from 'lucide-react'
-import { formatHours, img, itemLabel, type ContinueEntry, type ItemCard, type LibraryKind, type SeriesCard } from '../api'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { BookOpen, Check, ChevronDown, Headphones, Play, Star } from 'lucide-react'
+import { api, formatHours, img, itemLabel, type ContinueEntry, type ItemCard, type LibraryKind, type SeriesCard } from '../api'
 import { seriesLabel, seriesParts, shelfName, titleParts } from '../titles'
 import { Title } from './Title'
 import { posterWidth, useCardSize } from '../cardSize'
@@ -140,31 +140,70 @@ export function ItemPoster({ i, square, onOpen, kind, seriesName, seriesCover, u
     : <Link to="/item/$id" params={{ id: String(i.id) }} className={`card block ${cardWidth(square)}`}>{body}</Link>
 }
 
-/** Wide "continue" card with the series name and a progress bar. */
+/** "Mature 17+" is said "17+", in a small frame. The whole of it when it is pointed at. */
+export function Age({ value }: { value: string }) {
+  const adult = /18|adult|xxx|hentai|r\+|rx/i.test(value), n = /\d+/.exec(value)?.[0]
+  const short = adult ? '18+' : n ? `${n}+` : /mature/i.test(value) ? '17+' : /teen/i.test(value) ? '13+' : /every|all ages|kid|tous|general/i.test(value) ? '0+' : value.slice(0, 6)
+  return <span className="age" data-adult={adult} title={value}>{short}</span>
+}
+
+/** As many whole lines as the place holds. "cut": there is more. */
+function Lines({ text, whole, onCut }: { text: string; whole: boolean; onCut: (cut: boolean) => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [lines, setLines] = useState(3)
+  useLayoutEffect(() => {
+    const el = box.current, p = el?.firstElementChild
+    if (!el || !p || whole) return
+    const look = () => {
+      const n = Math.floor((el.clientHeight + 2) / parseFloat(getComputedStyle(p).lineHeight))
+      setLines(n); requestAnimationFrame(() => onCut(p.scrollHeight > p.clientHeight + 4))
+    }
+    const o = new ResizeObserver(look); look(); o.observe(el)
+    return () => o.disconnect()
+  }, [text, whole, onCut])
+  return <div ref={box} className="resume-words"><p style={whole ? undefined : { WebkitLineClamp: Math.max(1, lines), visibility: lines < 1 ? 'hidden' : undefined }}>{text}</p></div>
+}
+
+/** The card of a book that was begun, or that comes next: what it is, what it is about, and how far it was read. Its text opens where it stands. */
 export function ContinueCard({ c, context = 'continue' }: { c: ContinueEntry; context?: CardContext }) {
   useExt()
   const info = itemInfo(c.item, context, c.kind, c.seriesName)
   const sq = c.kind === 'audiobook' || c.kind === 'podcast'
   const pct = c.item.progress?.percent ?? 0
   const audio = c.item.format === 'audio'
-  const left = audio ? t('{time} restantes', { time: formatHours(Math.max(0, c.item.duration - (c.item.progress?.position ?? 0))) }) : `${Math.round(pct * 100)} %`
+  const left = audio ? t('{time} restantes', { time: formatHours(Math.max(0, c.item.duration - (c.item.progress?.position ?? 0))) }) : pct > 0 || c.item.pageCount === 0 ? `${Math.round(pct * 100)} %` : tn('{n} page', '{n} pages', c.item.pageCount)
   const name = itemLabel(c.item, { series: c.seriesName, kind: c.kind, alone: c.alone })
   const wash = blurUrl(c.item.blurhash)
+  const [whole, setWhole] = useState(false), [cut, setCut] = useState(false), [all, setAll] = useState<string | null>(null)
+  // The card has the first words; the rest is asked when somebody wants it.
+  const more = !!c.summary && (cut || c.summary.endsWith('…'))
+  const open = (e: MouseEvent) => {
+    e.preventDefault(); e.stopPropagation(); setWhole(v => !v)
+    if (!all && c.summary?.endsWith('…')) void api.get<{ summary: string | null; about?: string | null }>(`api/peek/item/${c.item.id}`).then(x => setAll(x.summary ?? x.about ?? null)).catch(() => {})
+  }
+  const by = (c.authors ?? '').split(',').map(x => x.trim()).filter(Boolean), facts = [c.year, by.length > 0 && by.slice(0, 2).join(', ')].filter(Boolean)
   return (
     <Link to="/item/$id" params={{ id: String(c.item.id) }} className="card group block poster-wide">
-      <div className="card-img resume poster-wide-img">
+      <div className="card-img resume poster-wide-img" data-whole={whole}>
         <div className="resume-wash" aria-hidden><i style={{ background: wash ? `url(${wash}) center / cover` : c.seriesCover ? `url(${img(c.seriesCover, 200)}) center / cover` : 'linear-gradient(120deg, var(--accent-dark), var(--bg2))' }} /></div>
-        <div className={`relative h-full shrink-0 overflow-hidden shadow-[0_10px_18px_-8px_rgba(0,0,0,.7)] ${sq ? 'aspect-square rounded-lg' : `aspect-[2/3] ${binding(false, c.kind)}`}`}>
+        <div className={`relative ${whole ? 'resume-cover' : 'h-full'} shrink-0 overflow-hidden shadow-[0_10px_18px_-8px_rgba(0,0,0,.7)] ${sq ? 'aspect-square rounded-lg' : `aspect-[2/3] ${binding(false, c.kind)}`}`}>
           <Img k={c.item.cover ?? (c.kind === 'podcast' ? c.seriesCover : null)} hash={c.item.blurhash} width={400} title={c.item.title || c.seriesName} className="h-full w-full" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col py-0.5 pe-1">
-          <div className="resume-title line-clamp-2 text-[1.02rem] font-bold leading-snug">{name}</div>
+          <div className={`resume-title text-[1.02rem] font-bold leading-snug ${c.summary ? 'line-clamp-1' : 'line-clamp-2'}`} title={name}>{name}</div>
           {!name.includes(shelfName(c.seriesName, c.kind)) && !(c.alone && c.item.saga) && <div className="mt-0.5 truncate text-[.84rem] text-white/75">{c.seriesName}</div>}
-          <div className="mt-auto flex items-end justify-between gap-3">
+          {(!!c.rating || c.ageRating || facts.length > 0) && <div className="resume-facts">
+            {!!c.rating && <span className="resume-stars" title={t('Note')}><Star size={13} className="fill-current" />{c.rating.toFixed(1)}</span>}
+            {c.ageRating && <Age value={c.ageRating} />}
+            {facts.map((f, n) => <span key={n}>{f}</span>)}
+          </div>}
+          {c.summary ? <Lines text={whole && all ? all : c.summary} whole={whole} onCut={setCut} /> : <div className="flex-1" />}
+          <div className="mt-2 flex items-end justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="mb-1.5 flex items-center gap-1.5 truncate text-[.82rem] font-medium text-white/85">{audio ? <Headphones size={14} /> : <BookOpen size={14} />}{left}</div>
               <div className="meter"><span style={{ width: `${pct * 100}%` }} /></div>
             </div>
+            {(more || whole) && <button type="button" className="resume-more -me-2" onClick={open} aria-expanded={whole} title={whole ? t('Réduire') : t('Tout lire')} aria-label={whole ? t('Réduire') : t('Tout lire')}><ChevronDown size={19} /></button>}
             <span className="resume-go">{audio ? <Play size={16} className="ms-0.5 fill-current" /> : <BookOpen size={17} />}</span>
           </div>
         </div>

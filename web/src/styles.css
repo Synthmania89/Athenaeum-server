@@ -80,7 +80,7 @@ h1 { color: var(--title); }
 :lang(ar) * { letter-spacing: 0 !important; }
 /* Arabic letters are joined: spacing cuts them apart. They are also taller than Latin ones. */
 /* A text in English keeps its full stop at its end in a page that goes from right to left. */
-[dir=rtl] :is(.prose-summary, .prose, h1, .line-clamp-2, .line-clamp-3, .line-clamp-4) { unicode-bidi: plaintext; }
+[dir=rtl] :is(.prose-summary, .lead p, .resume-words p, .peek-text, .prose, h1, .line-clamp-2, .line-clamp-3, .line-clamp-4) { unicode-bidi: plaintext; }
 [dir=rtl] :is(h1, .line-clamp-2) { text-align: right; }
 @media (max-width: 767px) { [dir=rtl] .text-center h1 { text-align: center; } }
 :root:lang(ar) * { letter-spacing: normal !important; }
@@ -104,14 +104,16 @@ img { user-select: none; -webkit-user-drag: none; }
 /* Posters: the usual width times the size chosen in "My profile" (cardSize.ts). */
 .poster { width: calc(9rem * var(--card-scale, 1)); }
 .poster-square { width: calc(10.5rem * var(--card-scale, 1)); }
-.poster-wide { width: min(calc(19rem * var(--card-scale, 1)), 88vw); }
-.poster-wide-img { height: calc(8.8rem * var(--card-scale, 1)); }
+.poster-wide { width: min(calc(20.5rem * var(--card-scale, 1)), 88vw); }
+.poster-wide-img { height: calc(10.4rem * var(--card-scale, 1)); }
 @media (min-width: 640px) {
   .poster { width: calc(10.25rem * var(--card-scale, 1)); }
   .poster-square { width: calc(11.5rem * var(--card-scale, 1)); }
-  .poster-wide { width: calc(22rem * var(--card-scale, 1)); }
-  .poster-wide-img { height: calc(10rem * var(--card-scale, 1)); }
+  .poster-wide { width: calc(25rem * var(--card-scale, 1)); }
+  .poster-wide-img { height: calc(11.8rem * var(--card-scale, 1)); }
 }
+/* Its text is open: the card grows where it stands. */
+.poster-wide-img[data-whole=true] { height: auto; }
 /* The room between covers follows their size, and so do the words under them, a little. */
 :root { --card-gap: calc(1.1rem * (.55 + .45 * var(--card-scale, 1))); --card-type: clamp(.94, .72 + .28 * var(--card-scale, 1), 1.2); }
 /* Covers in rows (CardGrid.tsx), and covers of several widths that follow each other. */
@@ -318,6 +320,24 @@ button.chip:hover, a.chip:hover { background: color-mix(in srgb, var(--text) 15%
 .card:hover .resume-go { background: var(--fill-accent); border-color: transparent; color: var(--on-accent); }
 .resume .meter { background: rgba(255,255,255,.22); }
 .resume .meter > * { background: linear-gradient(90deg, var(--run-dark)); }
+/* What the book is: a line of facts, then its first words, as many lines as there is room for. */
+.resume-facts { display: flex; align-items: center; gap: .1rem .55rem; margin-top: .3rem; min-width: 0; font-size: .8rem; font-weight: 550; line-height: 1.35; color: rgba(255, 255, 255, .78); white-space: nowrap; }
+.resume-facts > :last-child:not(.age) { overflow: hidden; text-overflow: ellipsis; }
+.resume-stars { display: inline-flex; align-items: center; gap: .22rem; font-weight: 700; color: #ffd873; }
+.age { direction: ltr; display: inline-block; flex: none; padding: 0 .34rem; border: 1px solid currentColor; border-radius: .34rem; font-size: .92em; font-weight: 700; line-height: 1.38; }
+.age[data-adult=true] { border-color: #e11d48; background: #e11d48; color: #fff; }
+.resume-words { flex: 1 1 0; min-height: 0; margin-top: .4rem; overflow: hidden; }
+.resume-words p { font-size: .83rem; line-height: 1.42; color: rgba(255, 255, 255, .84); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.resume-more { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; flex: none; border-radius: 999px; color: rgba(255, 255, 255, .85); transition: background .15s; }
+.resume-more:hover { background: rgba(255, 255, 255, .18); color: #fff; }
+.resume-more svg { transition: transform .25s; }
+.resume-more[aria-expanded=true] svg { transform: rotate(180deg); }
+/* All of it: the card grows where it stands. */
+.resume[data-whole=true] { align-items: flex-start; min-height: calc(11.8rem * var(--card-scale, 1)); }
+.resume[data-whole=true] .resume-cover { align-self: flex-start; height: calc(11.8rem * var(--card-scale, 1) - 1.4rem); }
+.resume[data-whole=true] .resume-words { flex: none; max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .4) transparent; padding-inline-end: .3rem; }
+.resume[data-whole=true] .resume-words p { display: block; white-space: pre-line; }
+@media (max-width: 639px) { .resume[data-whole=true] { min-height: calc(10.4rem * var(--card-scale, 1)); } .resume[data-whole=true] .resume-cover { height: calc(10.4rem * var(--card-scale, 1) - 1.4rem); } }
 @media (hover: none) { .resume .resume-title { padding-inline-end: 1.7rem; } }
 
 /* The episodes of a show, one under the other. On a phone the button sits on the picture. */
@@ -361,6 +381,16 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 }
 
 .prose-summary { white-space: pre-line; line-height: 1.65; color: color-mix(in srgb, var(--text) 92%, transparent); }
+/* The same at the top of a page, under the name: three lines, and the rest when it is asked for. */
+.lead { max-width: 52rem; margin-top: 1rem; }
+.lead p { font-size: 1.02rem; line-height: 1.62; overflow-wrap: anywhere; color: color-mix(in srgb, var(--text) 90%, transparent); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.lead p[data-whole=true] { display: block; white-space: pre-line; }
+.lead button { margin-top: .3rem; font-size: .95rem; font-weight: 650; color: var(--accent-text); }
+.lead button:hover { text-decoration: underline; text-underline-offset: .22em; }
+.deal .lead { max-width: 46rem; }
+.deal .lead p { color: rgba(255, 255, 255, .9); text-shadow: 0 1px 12px rgba(0, 0, 0, .55); }
+.deal .lead button { color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .4); text-underline-offset: .25em; }
+@media (max-width: 767px) { .lead { margin-inline: auto; } .lead p { -webkit-line-clamp: 4; } }
 .line-clamp-4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .skeleton { background: linear-gradient(90deg, color-mix(in srgb, var(--text) 5%, transparent), color-mix(in srgb, var(--text) 11%, transparent), color-mix(in srgb, var(--text) 5%, transparent)); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
 @keyframes shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
@@ -828,7 +858,15 @@ button.tree-fold[aria-expanded=true] svg { transform: rotate(90deg); }
 .peek-said { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; font-size: .85rem; line-height: 1.4; color: var(--dim); }
 .peek-said b { flex-basis: 100%; font-weight: 600; color: color-mix(in srgb, var(--text) 88%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .peek-stars { display: inline-flex; align-items: center; gap: .25rem; color: var(--accent-text); font-weight: 650; }
-.peek-text { flex: 1 1 0; min-height: 1.4rem; overflow: hidden; font-size: .92rem; line-height: 1.5; color: color-mix(in srgb, var(--text) 86%, transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 1.9rem), transparent); overflow-wrap: anywhere; animation: fade .25s both; }
+.peek-text { flex: 1 1 0; min-height: 1.4rem; overflow: hidden; font-size: .92rem; line-height: 1.5; color: color-mix(in srgb, var(--text) 86%, transparent); overflow-wrap: anywhere; animation: fade .25s both; }
+.peek-text[data-cut=true] { mask-image: linear-gradient(180deg, #000 calc(100% - 1.7rem), transparent); }
+.peek-text[data-whole=true] { white-space: pre-line; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-inline-end: .4rem; }
+.peek-text b { display: block; margin-bottom: .1rem; font-weight: 650; }
+.peek-more { flex: none; align-self: flex-start; margin-top: -.3rem; font-size: .88rem; font-weight: 650; color: var(--accent-text); }
+.peek-more:hover { text-decoration: underline; text-underline-offset: .2em; }
+/* All of the text: the volumes leave it their place. */
+.peek-page:has(> .peek-text[data-whole=true]) .peek-books { display: none; }
+.peek-page:has(> .peek-text[data-whole=true]) .peek-foot { justify-content: flex-end; }
 .peek-wait { flex: 1; display: grid; align-content: start; gap: .6rem; padding-top: .3rem; }
 .peek-wait i { height: .65rem; border-radius: 99px; background: color-mix(in srgb, var(--text) 11%, transparent); }
 .peek-wait i:nth-child(2) { width: 88%; } .peek-wait i:nth-child(3) { width: 62%; }
@@ -838,6 +876,7 @@ button.tree-fold[aria-expanded=true] svg { transform: rotate(90deg); }
 .peek-books a:hover { transform: translateY(-3px); }
 .peek-books img { width: 100%; height: 100%; object-fit: cover; }
 .peek-books span { padding-inline-start: .25rem; font-size: .85rem; font-weight: 650; color: var(--dim); }
+.peek-foot > .btn { position: relative; z-index: 1; }
 .peek-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .9rem; min-height: 2.25rem; }
 .peek-read { flex: 1; min-width: 0; display: flex; align-items: center; gap: .7rem; }
 .peek-page > .peek-read { flex: none; }
@@ -847,7 +886,8 @@ button.tree-fold[aria-expanded=true] svg { transform: rotate(90deg); }
 /* With a finger: at the bottom, within reach of the thumb. */
 .peek-dim { position: fixed; z-index: 54; inset: 0; background: rgba(0, 0, 0, .55); animation: fade .2s both; }
 .peek-dim[data-going=true] { opacity: 0; transition: opacity .16s; }
-.peek[data-touch=true] { z-index: 55; inset-inline: .75rem; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + .75rem); width: auto; max-width: 34rem; margin-inline: auto; height: 17.5rem; --wide: min(38vw, 11.5rem); perspective: none; animation: peek-up .28s var(--ease) both; }
+.peek[data-touch=true] { z-index: 55; inset-inline: .75rem; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + .75rem); width: auto; max-width: 34rem; margin-inline: auto; height: min(19rem, 62vh); transition: height .22s var(--ease); --wide: min(38vw, 11.5rem); perspective: none; animation: peek-up .28s var(--ease) both; }
+.peek[data-touch=true]:has(.peek-text[data-whole=true]) { height: min(32rem, 72vh); --wide: min(26vw, 7.5rem); }
 .peek[data-touch=true] .peek-cover { align-self: center; height: auto; aspect-ratio: 2 / 3; animation: none; }
 .peek[data-touch=true][data-square=true] .peek-cover { aspect-ratio: 1; }
 .peek[data-touch=true] .peek-leaf { position: relative; flex: 1; inset: 0; left: 0; right: 0; width: auto; margin-inline-start: -.5rem; animation: none; }

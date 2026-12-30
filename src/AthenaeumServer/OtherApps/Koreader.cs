@@ -137,12 +137,14 @@ public static partial class Koreader
     {
         var p = await db.Progress.FirstOrDefaultAsync(x => x.UserId == user && x.ItemId == item.Id, ct);
         if (p == null) { p = new Progress { UserId = user, ItemId = item.Id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
+        var before = p.Place();
         p.Percent = place.Percentage;
         if (item.Format == ItemFormat.Epub) { if (p.Pointer != place.Progress) { p.Pointer = place.Progress; p.Locator = null; } }
         else if (int.TryParse(place.Progress, out var page) && item.PageCount > 0) p.Page = Math.Clamp(page - 1, 0, item.PageCount - 1);
         var done = p.Percent >= 0.985;
         if (done && !p.Finished) p.FinishedAt = place.At;
         p.Finished = done; p.UpdatedAt = place.At;
+        p.Back(before);
         await db.SaveChangesAsync(ct);
         return p;
     }

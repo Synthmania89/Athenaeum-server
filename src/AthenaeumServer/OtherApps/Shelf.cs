@@ -68,11 +68,12 @@ public class Shelf(AppDb db, UserService users, PageService pages, ImageService 
     {
         var p = await db.Progress.FirstOrDefaultAsync(x => x.UserId == user && x.ItemId == item.Id, ct);
         if (p == null) { p = new Progress { UserId = user, ItemId = item.Id, SeriesId = item.SeriesId }; db.Progress.Add(p); }
-        var before = p.Finished;
+        var before = p.Finished; var place = p.Place();
         change(p);
         p.Percent = Math.Clamp(p.Percent, 0, 1);
         if (p.Finished && !before) p.FinishedAt = DateTime.UtcNow;
         p.UpdatedAt = DateTime.UtcNow;
+        p.Back(place);
         await db.SaveChangesAsync(ct);
         reading.Saved(p, "mihon");
     }

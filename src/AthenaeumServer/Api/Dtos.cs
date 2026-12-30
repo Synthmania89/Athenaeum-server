@@ -52,6 +52,11 @@ public record ContinueDto(ItemCardDto Item, string SeriesName, int LibraryId, Li
     public bool Alone { get; init; }
     /// <summary>For the shelves of plugins.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Authors { get; init; }
+    /// <summary>For the card of a book that was begun, which says something about it: its own words, or those of its series.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Summary { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public double? Rating { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? AgeRating { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? Year { get; init; }
 }
 
 public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, LibraryKind Kind, string Name, string? OriginalName,
@@ -148,6 +153,18 @@ public static class Map
     public static SeriesCardDto Card(Series s, double readPercent = 0, int finished = 0, LibraryKind? kind = null, List<string>? formats = null, string? genres = null) =>
         new(s.Id, s.LibraryId, s.Name, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.ItemCount, s.Year, s.Authors ?? s.Artists, s.AddedAt, s.UpdatedAt, readPercent,
             kind ?? s.Library?.Kind, string.IsNullOrEmpty(s.Genres) ? genres : s.Genres, s.Language, s.Status, s.AgeRating, s.Rating, s.TotalPages, s.TotalDuration, finished, formats) { Origin = Media.Reading.Type(s.Origin), Form = s.Alone ? null : Forms.Of(s) };
+
+    /// <summary>A book that was begun, or that comes next: with what there is to say about it. What was emptied by hand stays empty.</summary>
+    public static ContinueDto Begun(Item i, Progress? p)
+    {
+        var s = i.Series!; var closed = ByHand.Locks(i.LockedFields); bool Free(string field) => !closed.Contains(field);
+        return new(Card(i, p), s.Name, i.LibraryId, s.Library!.Kind)
+        {
+            Alone = s.ItemCount == 1, SeriesCover = s.CoverKey, PublishedAt = i.PublishedAt,
+            Summary = BrowseEndpoints.Beginning(i.Summary ?? (Free("summary") ? s.Summary : null), 320), Rating = i.Rating ?? (Free("rating") ? s.Rating : null), AgeRating = i.AgeRating ?? (Free("ageRating") ? s.AgeRating : null), Year = i.Year ?? s.Year,
+            Authors = i.Authors ?? (Free("authors") ? s.Authors : null) ?? i.Artists ?? s.Artists,
+        };
+    }
 
     public static TitleDto Title(Item i) => new(i.Title, i.FileName, i.Number, i.NumberKind, i.NumberLabel, i.IsSpecial, i.Saga, i.SagaNumber);
 }

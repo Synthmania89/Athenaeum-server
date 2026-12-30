@@ -15,7 +15,7 @@ import { PeopleRow, peopleRows, type Maker } from '../components/People'
 import { FORM_NAMES, Lane } from '../components/Shelf'
 import { savePref } from '../userPrefs'
 import { Rating } from '../components/Rating'
-import { Summary } from '../components/Summary'
+import { Lead, Summary } from '../components/Summary'
 import { PeopleDialog } from '../components/PeopleEditor'
 import { ThemeSong } from '../components/ThemeSong'
 import { CompanionSection, useReadAndListen } from '../components/ReadListen'
@@ -83,12 +83,14 @@ export function SeriesPage() {
     void qc.invalidateQueries({ queryKey: ['series', s.id] }); void qc.invalidateQueries({ queryKey: ['home'] })
   }
 
+  const lead = s.items.length > 1 && s.kind !== 'podcast'
   /** What it is about, what people think of it, who made it. `top`: at the top of its own tab. */
   const pageAbout = (top?: boolean) => (
         <div className={`grid ${top ? '' : 'mt-10'} grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]`}>
           <div>
             {s.genres && <div className="mb-5 flex flex-wrap gap-2">{s.genres.split(',').map(g => <span key={g} className="chip">{g.trim()}</span>)}</div>}
-            {s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
+            {/* Of a series with its volumes, it stands at the top, under the name. */}
+            {lead ? null : s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
             {/* What people think of it, then who made it, then the rest. */}
             <ExtSections detail={detail} />
             <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} onOut={me.isAdmin ? setOut : undefined} />
@@ -112,7 +114,7 @@ export function SeriesPage() {
       <Backdrop backdrop={s.backdrop} banner={s.banner} poster={s.poster} cover={s.cover} />
       <div className="relative mx-auto -mt-[28vh] max-w-[1600px] px-4 sm:px-8">
         <div className="over flex flex-col gap-6 md:flex-row md:items-end md:gap-9">
-          <div className={`mx-auto shrink-0 md:mx-0 ${square ? 'w-56 md:w-72' : 'w-44 md:w-64'}`}>
+          <div className={`mx-auto shrink-0 md:mx-0 md:self-start ${square ? 'w-56 md:w-72' : 'w-44 md:w-64'}`}>
             <div className={`card-img ${binding(square, s.kind)}`} style={{ aspectRatio: square ? '1' : '2 / 3' }}><Img k={s.cover} hash={s.blurhash} width={400} eager title={s.name} className="h-full w-full" /></div>
           </div>
           <div className="min-w-0 flex-1 pb-1 text-center md:text-start">
@@ -130,6 +132,7 @@ export function SeriesPage() {
               {s.ageRating && <span><span className="rounded-md border border-hair px-1.5 text-xs font-semibold">{s.ageRating}</span></span>}
               {s.custom && <span title={t('Modifiée à la main : les scans et les recherches automatiques n\'y touchent pas.')} className="flex items-center gap-1.5 text-accent"><PencilLine size={14} />{t('Personnalisée')}</span>}
             </div>
+            {lead && s.summary && <Lead key={s.id} text={s.summary} />}
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {cont && audio && paired.length > 0 && (
                 <button className="btn btn-primary" onClick={() => void together(cont.id, paired[0].card.id)}>

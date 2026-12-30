@@ -80,6 +80,24 @@ public class UserService(IDbContextFactory<AppDb> dbf)
         return true;
     }
 
+    private readonly SemaphoreSlim choosing = new(1, 1);
+
+    /// <summary>One choice or a few, put among the others. One at a time: two devices that choose together lose nothing.</summary>
+    public async Task<bool> ChangePreferencesAsync(int userId, PreferenceChanges changes)
+    {
+        await choosing.WaitAsync();
+        try
+        {
+            var p = Preferences(userId);
+            if (changes.HiddenLibraries is { } hidden) p.HiddenLibraries = hidden;
+            p.Theme = changes.Theme ?? p.Theme; p.Font = changes.Font ?? p.Font; p.Language = changes.Language ?? p.Language;
+            foreach (var (key, value) in changes.Reader ?? [])
+                if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) p.Reader.Remove(key); else p.Reader[key] = value;
+            return await SavePreferencesAsync(userId, p);
+        }
+        finally { choosing.Release(); }
+    }
+
     /// <summary>Call after any change to libraries or access rules.</summary>
     public void Invalidate()
     {
@@ -113,6 +131,16 @@ public class UserPreferences
     public string? Language { get; set; }
     /// <summary>Free-form reader / player settings owned by the frontend (direction, fit, speed, sleep...).</summary>
     public Dictionary<string, JsonElement> Reader { get; set; } = [];
+}
+
+/// <summary>What changed in <see cref="UserPreferences"/>: the rest stays as it is. A reader or plugin value that is null goes away.</summary>
+public class PreferenceChanges
+{
+    public List<int>? HiddenLibraries { get; set; }
+    public string? Theme { get; set; }
+    public string? Font { get; set; }
+    public string? Language { get; set; }
+    public Dictionary<string, JsonElement>? Reader { get; set; }
 }
 
 public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false, long? SessionsFrom = null, string? Role = null);

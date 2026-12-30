@@ -50,7 +50,9 @@ export interface GroupPage {
 export interface ItemCard { id: number; seriesId: number; format: ItemFormat; saga?: string | null; sagaNumber?: number | null; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
 /** An episode in the list of its show. */
 export interface Episode { item: ItemCard; summary: string | null; publishedAt: string | null; rating: number | null; people: { id: number | null; name: string; role: Role; portrait: string | null; blurhash: string | null }[] }
-export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind; publishedAt?: string | null; seriesCover?: string | null; alone?: boolean; authors?: string | null }
+export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind; publishedAt?: string | null; seriesCover?: string | null; alone?: boolean; authors?: string | null
+  /** Of a book that was begun: what its card says. */
+  summary?: string | null; rating?: number | null; ageRating?: string | null; year?: number | null }
 export interface ExternalLink { provider: string; name: string; id: string; url: string }
 export interface SeriesDetail {
   id: number; libraryId: number; libraryName: string; kind: LibraryKind; name: string; originalName: string | null; summary: string | null

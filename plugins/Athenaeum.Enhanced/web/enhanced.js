@@ -54,7 +54,7 @@
       'Defaults: Administration › Plugins › Athenaeum Enhanced. Your choices here are yours only and follow you on every device.',
     'Revenir aux réglages par défaut': 'Back to the default settings', 'Réglages remis par défaut.': 'Settings reset.',
     'Aucune série à tirer.': 'No series to pick from.', 'Tout est déjà lu ici !': 'Everything here is already read!',
-    'Retirer de Continuer': 'Remove from Continue', 'Retiré de Continuer.': 'Removed from Continue.', 'Masquer': 'Hide', 'Ne plus masquer': 'Unhide',
+    'Retirer de Continuer': 'Remove from Continue', 'Retiré de Continuer.': 'Removed from Continue.', 'Le serveur ne répond pas.': 'The server does not answer.', 'Masquer': 'Hide', 'Ne plus masquer': 'Unhide',
     'Série masquée.': 'Series hidden.', 'Série réaffichée.': 'Series shown again.', 'Signet ajouté : {label}': 'Bookmark added: {label}',
     'Page {n}': 'Page {n}', 'Retour à {t}': 'Back to {t}', 'Vitesse {r}×': 'Speed {r}×', 'Son coupé': 'Muted', 'Son remis': 'Sound on',
     'Minuterie : {n} min': 'Sleep timer: {n} min', 'Minuterie : fin du chapitre': 'Sleep timer: end of chapter', 'Minuterie désactivée': 'Sleep timer off',
@@ -236,7 +236,28 @@
   // ================================================================== hidden content
 
   const hiddenList = () => json('hidden', [])
+  // What was taken out of "Continue". Since 3.0.3 the server knows it; before, it was a choice of the person like the others.
   const contHidden = () => json('continueHidden', [])
+  let aside = null
+  const gone = new Map()
+  const asideName = c => (c.item.title ?? c.item.numberLabel ? [c.alone ? null : c.seriesName, c.item.title ?? c.item.numberLabel].filter(Boolean).join(' · ') : c.seriesName ?? c.item.fileName)
+  async function loadAside() {
+    try { aside = await A.api.get('api/me/aside') } catch { return }
+    const old = contHidden()
+    if (!old.length) return
+    // Those that were out before go on the server, unless they were read since.
+    try {
+      const at = await A.api.get(`api/me/progress?ids=${old.map(h => Number(h.id)).join()}`)
+      for (const h of old) if (at[h.id] && !at[h.id].finished && time(at[h.id].updatedAt) <= (h.seen ?? time(h.at))) await A.api.put(`api/items/${Number(h.id)}/aside`, {})
+      A.prefs.set('continueHidden', '[]'); aside = await A.api.get('api/me/aside'); A.reload?.()
+    } catch (e) { console.warn('[Enhanced] continue', e) }
+  }
+  async function setAside(id, out, seen) {
+    if (out) gone.set(id, seen); else gone.delete(id)
+    A.refresh()
+    try { await (out ? A.api.put(`api/items/${id}/aside`, {}) : A.api.del(`api/items/${id}/aside`)); aside = await A.api.get('api/me/aside'); A.reload?.(); return true }
+    catch { gone.delete(id); A.refresh(); A.toast(tr('Le serveur ne répond pas.')); return false }
+  }
   const isHidden = sid => hiddenList().some(h => h.id === sid)
   function setHidden(series, hide) {
     const list = hiddenList().filter(h => h.id !== series.id)
@@ -246,6 +267,7 @@
   function filter(card) {
     const sid = card.type === 'series' ? card.id : card.seriesId
     if (card.context === 'continue') {
+      if (gone.has(card.id) && (!card.progress || time(card.progress.updatedAt) <= gone.get(card.id))) return false
       const h = contHidden().find(x => x.id === card.id)
       // Hidden until it is read or listened to again. The last reading is compared with itself, not with the clock of this device.
       if (h && (!card.progress || time(card.progress.updatedAt) <= (h.seen ?? time(h.at)))) return false
@@ -261,7 +283,8 @@
   function cardActions(card) {
     if (card.context !== 'continue') return null
     return [{
-      label: tr('Retirer de Continuer'), icon: icon('x'), run: () => {
+      label: tr('Retirer de Continuer'), icon: icon('x'), run: async () => {
+        if (aside) { if (await setAside(card.id, true, card.progress ? time(card.progress.updatedAt) : Date.now())) A.toast(tr('Retiré de Continuer.')); return }
         const list = contHidden().filter(x => x.id !== card.id)
         list.push({ id: card.id, name: card.seriesName ? `${card.seriesName} · ${card.title ?? card.numberLabel ?? ''}` : card.title ?? card.fileName, at: new Date().toISOString(), seen: card.progress ? time(card.progress.updatedAt) : Date.now() })
         A.prefs.set('continueHidden', JSON.stringify(list)); A.refresh(); A.toast(tr('Retiré de Continuer.'))
@@ -793,7 +816,7 @@
   }
 
   function tabHidden(body) {
-    const list = hiddenList(), cont = contHidden()
+    const list = hiddenList(), cont = aside ? aside.map(c => ({ id: c.item.id, name: asideName(c) })) : contHidden()
     body.innerHTML = `
       <h3 class="ae-h3">${esc(tr('Masquer aussi dans'))}</h3>
       ${toggle('hidden.library', 'les bibliothèques')}${toggle('hidden.home', 'l\'accueil (rangées, Continuer)')}${toggle('hidden.search', 'la recherche')}
@@ -808,7 +831,8 @@
         <button class="btn btn-ghost ae-small" data-uncont="${Number(c.id)}">${icon('rotate-ccw')}${esc(tr('Réafficher'))}</button></div>`).join('')}</div>` : ''}`
     wire(body)
     body.querySelectorAll('[data-unhide]').forEach(b => b.addEventListener('click', () => { setHidden({ id: Number(b.dataset.unhide) }, false); drawPanel() }))
-    body.querySelectorAll('[data-uncont]').forEach(b => b.addEventListener('click', () => {
+    body.querySelectorAll('[data-uncont]').forEach(b => b.addEventListener('click', async () => {
+      if (aside) { await setAside(Number(b.dataset.uncont), false); drawPanel(); return }
       A.prefs.set('continueHidden', JSON.stringify(contHidden().filter(x => x.id !== Number(b.dataset.uncont)))); A.refresh(); drawPanel()
     }))
     body.querySelectorAll('[data-nav]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); closePanel(); A.navigate(a.dataset.nav) }))
@@ -905,4 +929,5 @@
   apply()
   void A.api.get('api/plugins/enhanced/config').then(c => { admin = c || {}; apply() }).catch(() => {})
   void loadBookmarks()
+  void loadAside()
 })()

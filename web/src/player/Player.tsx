@@ -147,7 +147,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const pos = (tracks[track]?.offset ?? 0) + a.currentTime
     void saveProgress(qc, item.card.id, { position: pos, percent: total > 0 ? Math.min(1, pos / total) : 0 })
       // The lists say where it is now: when it stops, and not every few seconds.
-      .then(() => { void qc.invalidateQueries({ queryKey: ['home'] }); if (force) void qc.invalidateQueries({ queryKey: ['series', item.card.seriesId] }) })
+      .then(() => { void qc.invalidateQueries({ queryKey: ['home'] }); if (force) { void qc.invalidateQueries({ queryKey: ['series', item.card.seriesId] }); void qc.invalidateQueries({ queryKey: ['shelves'] }) } })
   }, [item, track, tracks, total, qc])
 
   const loadTrack = useCallback((index: number, at: number, autoplay: boolean) => {

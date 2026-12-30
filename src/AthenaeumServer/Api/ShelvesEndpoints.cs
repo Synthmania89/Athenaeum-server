@@ -301,10 +301,10 @@ public static class ShelvesEndpoints
         {
             if (p.Key == "continue")
             {
-                var begun = await db.Progress.AsNoTracking().Where(x => x.UserId == uid && !x.Finished && x.Percent > 0 && db.Items.Any(i => i.Id == x.ItemId && i.LibraryId == lib.Id)).OrderByDescending(x => x.UpdatedAt).Take(20).ToListAsync(ct);
+                var begun = await db.Progress.AsNoTracking().Where(x => x.UserId == uid && !x.Finished && x.Percent > 0 && x.AsideAt == null && db.Items.Any(i => i.Id == x.ItemId && i.LibraryId == lib.Id)).OrderByDescending(x => x.UpdatedAt).Take(20).ToListAsync(ct);
                 var ids = begun.Select(x => x.ItemId).ToList();
                 var items = await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library).Where(i => ids.Contains(i.Id)).For(users.SeesAdult(uid)).ToDictionaryAsync(i => i.Id, ct);
-                if (items.Count > 0) parts.Add(new("continue", [.. begun.Where(x => items.ContainsKey(x.ItemId)).Select(x => new ShelfCard(Book: new(Map.Card(items[x.ItemId], x), items[x.ItemId].Series!.Name, lib.Id, lib.Kind) { Alone = items[x.ItemId].Series!.ItemCount == 1, SeriesCover = items[x.ItemId].Series!.CoverKey }))], items.Count));
+                if (items.Count > 0) parts.Add(new("continue", [.. begun.Where(x => items.ContainsKey(x.ItemId)).Select(x => new ShelfCard(Book: Map.Begun(items[x.ItemId], x)))], items.Count));
             }
             else
             {

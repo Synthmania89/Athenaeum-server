@@ -911,6 +911,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("AsideAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("Finished")
                         .HasColumnType("INTEGER");
 

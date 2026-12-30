@@ -296,6 +296,8 @@ export function installGlobal() {
     navigate: (p: string) => navigateFn(p),
     toast,
     refresh,
+    /** After a plugin changed something on the server (server 3.0.3): the page asks for it again. refresh() only draws what it has. */
+    reload: () => window.dispatchEvent(new Event('ath:reload')),
     on,
     /** Covers, rows, episodes and windows drawn by the interface itself (server 2.8). Each takes an element of its own and gives a function that takes them away. */
     get ui() { return ui },

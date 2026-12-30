@@ -7,5 +7,5 @@
   "category": "Library",
   "targetAbi": "3.0.1",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "A folder that Athenaeum takes for a collection has its page here by itself, and its series come in and go out with the folder. The page of a collection opens on a large card with its covers, its sagas stand on a shelf right below, and its picture is behind the whole page. A collection made from a folder can be taken away and brought back."
+  "changelog": "The description of a collection stands on its large card, under its name, with the rest of it one press away. The small cards say more too, wherever they are: the first words of the description, that open on the card itself."
 }

@@ -429,6 +429,18 @@ public class Progress
     public bool Finished { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? FinishedAt { get; set; }
+    /// <summary>Taken out of "Continue" by the person, at that moment: it stays out until the book is read further (<see cref="Back"/>).</summary>
+    public DateTime? AsideAt { get; set; }
+
+    /// <summary>Where it is, to know after a save whether the person went on reading: a page opened and closed again at the same place is not reading.</summary>
+    public (int, string?, string?, double, bool) Place() => (Page, Locator, Pointer, Position, Finished);
+    /// <summary>Back in "Continue" when the place is another one than before.</summary>
+    public void Back((int Page, string? Locator, string? Pointer, double Position, bool Finished) before)
+    {
+        if (AsideAt == null) return;
+        var words = Locator != before.Locator && before.Locator != null || Locator == null && Pointer != before.Pointer;
+        if (Page != before.Page || words || Math.Abs(Position - before.Position) > 5 || Finished != before.Finished) AsideAt = null;
+    }
 }
 
 /// <summary>What a subscription downloads by itself.</summary>
