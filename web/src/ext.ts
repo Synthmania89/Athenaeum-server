@@ -74,7 +74,12 @@ export interface UiBridge {
 export interface PlayerBridge {
   state: () => { itemId: number | null; seriesId: number | null; title: string | null; playing: boolean; position: number; duration: number; rate: number; volume: number; chapters: { title: string; start: number; end: number }[]; kind: LibraryKind | null }
   toggle: () => void; play: () => void; pause: () => void; seek: (s: number) => void
-  setRate: (r: number) => void; setVolume: (v: number) => void; playItem: (id: number, from?: number) => Promise<void>
+  setRate: (r: number) => void; setVolume: (v: number) => void
+  /** The sleep timer of the player (server 4.1): in so many minutes, or at the end of this chapter (1) or of a later one. */
+  sleep: { in: (minutes: number) => void; after: (chapters: number) => void; off: () => void; state: () => { until: number | null; end: number | null; chapters: number; minutes: number } }
+  /** Back or on by the seconds this person chose (server 4.1). */
+  skip: (way: 1 | -1) => void
+  playItem: (id: number, from?: number) => Promise<void>
 }
 export interface ReaderState { itemId: number; seriesId: number; format: string; page: number; count: number; locator: string | null; percent: number
   /** Title of the chapter that is open, for a book that has some (server 2.1.1). */
@@ -290,6 +295,9 @@ function makePublic(ns: string) {
       toggle: () => player?.toggle(), play: () => player?.play(), pause: () => player?.pause(),
       seek: (s: number) => player?.seek(s), setRate: (r: number) => player?.setRate(r), setVolume: (v: number) => player?.setVolume(v),
       playItem: (id: number, from?: number) => player?.playItem(id, from),
+      get sleep() { return player?.sleep }, skip: (way: 1 | -1) => player?.skip(way),
+      /** A bookmark at this moment, or the end of the one that is there (server 4.1). */
+      bookmark: () => { window.dispatchEvent(new Event('ath:bookmark')) },
       registerMarkers: reg(registry.markers),
     },
     reader: {

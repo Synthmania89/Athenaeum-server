@@ -1,15 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { BookOpen, BookOpenText, ChevronLeft, ChevronRight, Download, Headphones, Play, PencilLine } from 'lucide-react'
-import { useState } from 'react'
-import { api, fileUrl, formatDuration, formatHours, isSquare, type Role, type SeriesDetail } from '../api'
+import { useState, useMemo } from 'react'
+import { api, fileUrl, formatHours, isSquare, type Role, type SeriesDetail, type ItemDetail } from '../api'
 import { useMe } from '../auth'
 import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
-import { playItem, useNow } from '../player/Player'
+import { playItem, useNow, usePlayer } from '../player/Player'
 import { Backdrop, Details } from './Series'
 import { ExtActions, ExtMenu, ExtSections } from '../components/ExtSlots'
+import { chaptersOf, QueueButton } from '../player/Side'
+import { Chapters } from '../reader/Panel'
 import { GenreChips } from './Books'
 import { BookPassages } from './Passages'
 import { CreditsButton, EditionsSection, languageName, SagaSection, SameSection, useAbout } from '../components/About'
@@ -100,6 +102,7 @@ export function ItemPage() {
               {readable && <button className="btn btn-primary" onClick={() => void navigate({ to: '/read/$id', params: { id: String(i.id) } })}><Play size={18} />{pct > 0 && pct < 1 ? t('Reprendre') : t('Lire')}</button>}
               {readable && <button className="btn btn-ghost btn-icon" title={t('Feuilleter, sans changer votre place')} aria-label={t('Feuilleter, sans changer votre place')} onClick={() => void navigate({ to: '/read/$id', params: { id: String(i.id) }, search: { peek: 1 } as never })}><BookOpenText size={18} /></button>}
               {readable && d.companions.length > 0 && <button className="btn btn-ghost" onClick={() => void together(d.companions[0].card.id, i.id)}><Headphones size={18} />{t('Lire et écouter')}</button>}
+              {audio && <QueueButton item={d} />}
               <KeepButton item={d} />
               <a className="btn btn-ghost btn-icon" href={fileUrl(i.id)} download title={t('Télécharger')}><Download size={18} /></a>
               <StateButton id={i.id} finished={!!i.progress?.finished} onFinished={mark} />
@@ -126,23 +129,7 @@ export function ItemPage() {
             <SameSection about={about} linked={d.companions.map(c => c.card.id)} />
             <EditionsSection itemId={i.id} workId={about?.workId} />
 
-            {audio && d.chapters.length > 0 && (
-              <section className="mt-10">
-                <h2 className="sect-title mb-4">{t('Chapitres')}<small>{d.chapters.length}</small></h2>
-                <div className="surface divide-y divide-[var(--hair)] overflow-hidden">
-                  {d.chapters.map(c => {
-                    const done = (i.progress?.position ?? 0) >= c.end - 1
-                    return (
-                      <button key={c.index} onClick={() => player.play(d, c.start)} className="flex w-full items-center gap-3.5 px-4 py-3 text-start text-[.94rem] hover:bg-fg/6">
-                        <Play size={14} className="shrink-0 text-accent" />
-                        <span className={`flex-1 truncate ${done ? 'text-dim' : ''}`}>{c.title}</span>
-                        <span className="shrink-0 tabular-nums text-xs text-dim">{formatDuration(c.end - c.start)}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
-            )}
+            {audio && d.chapters.length > 1 && <ItemChapters d={d} />}
             <MyReadings id={i.id} />
             <BookPassages id={i.id} />
             {all && <ExtSections detail={all} />}
@@ -156,5 +143,17 @@ export function ItemPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** The chapters of a recording: how long each one is, those that were heard, and the one where this person is. A click plays from there. */
+function ItemChapters({ d }: { d: ItemDetail }) {
+  const player = usePlayer(), on = player.item?.card.id === d.card.id, position = on ? player.position : d.card.progress?.finished ? d.card.duration : d.card.progress?.position ?? 0
+  const all = useMemo(() => chaptersOf(d), [d]), now = position > 0 && !d.card.progress?.finished || on ? d.chapters.findLastIndex(c => c.start <= position + .5) : -1
+  return (
+    <section className="mt-10">
+      <h2 className="sect-title mb-4">{t('Chapitres')}<small>{now >= 0 ? `${now + 1} / ${all.length}` : all.length}</small></h2>
+      <div className="surface chaps-wide"><Chapters all={all} at={d.card.duration ? position / d.card.duration : 0} current={now >= 0 ? String(now) : null} seconds={null} onPick={c => player.play(d, d.chapters[Number(c.key)].start)} none="" still /></div>
+    </section>
   )
 }

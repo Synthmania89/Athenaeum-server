@@ -32,9 +32,9 @@ export interface Chapter { key: string; title: string; depth: number; /** Where 
 export const minutes = (s: number) => (s < 60 ? t('moins d’une minute') : s < 3600 ? t('{n} min', { n: Math.round(s / 60) }) : `${Math.floor(s / 3600)} h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}`)
 
 /** The chapters: a tick on those behind, how far in the one that is open, and how long each takes. */
-export function Chapters({ all, at, current, seconds, onPick, none }: { all: Chapter[]; at: number; current: string | null; /** For the whole book, at the pace of whoever reads. */ seconds: number | null; onPick: (c: Chapter) => void; none: string }) {
+export function Chapters({ all, at, current, seconds, onPick, none, still }: { all: Chapter[]; at: number; current: string | null; /** For the whole book, at the pace of whoever reads. */ seconds: number | null; onPick: (c: Chapter) => void; none: string; /** On a page: it does not move to the chapter that is open. */ still?: boolean }) {
   const [q, setQ] = useState(''), here = useRef<HTMLButtonElement>(null)
-  useEffect(() => { here.current?.scrollIntoView({ block: 'center' }) }, [])
+  useEffect(() => { if (still) return; const li = here.current, box = li?.closest<HTMLElement>('.read-body, .play-side-body'); if (li && box) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3 }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const low = q.trim().toLowerCase(), shown = low ? all.filter(c => c.title.toLowerCase().includes(low)) : all
   if (all.length === 0) return <p className="px-3 py-4 text-dim">{none}</p>
   return (

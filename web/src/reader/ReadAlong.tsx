@@ -1,10 +1,12 @@
-import { BookOpenCheck, Headphones, List, LoaderCircle, Pause, Play, RotateCcw, RotateCw, X } from 'lucide-react'
+import { BookOpenCheck, Headphones, List, LoaderCircle, Pause, Play, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatDuration, img, itemLabel, type ItemDetail } from '../api'
 import { useMe } from '../auth'
 import { LinkDialog, startedAt, useCompanions } from '../components/ReadListen'
 import { isRtl, t } from '../i18n'
 import { SPEEDS, usePlayer } from '../player/Player'
+import { ways } from '../player/listen'
+import { SkipIcon } from '../player/Tools'
 import { Visualizer } from '../player/Visualizer'
 import { freshItem } from '../progress'
 import { timeMap, type Mark } from './sync'
@@ -56,7 +58,7 @@ export function ListenButton({ item, port, className }: { item: ItemDetail; port
  * brings the text to the voice or the voice to the page. Each side keeps its own saved place.
  */
 export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; port: ReaderPort; ready: boolean; bg: string; fg: string }) {
-  const player = usePlayer()
+  const player = usePlayer(), skips = ways.use()
   const audio = player.item
   const companions = useCompanions(item.card.id, item.companions)
   const linked = !!audio && companions.some(c => c.card.id === audio.card.id)
@@ -137,9 +139,9 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
             <div className="truncate text-sm font-semibold">{itemLabel(audio.card, { series: audio.seriesName, kind: audio.kind, alone: audio.alone })}</div>
             <div className="truncate text-xs opacity-65">{chapter?.title ?? audio.seriesName}</div>
           </div>
-          <button className={icon} onClick={() => seek(position - 30)} title="-30 s"><RotateCcw size={18} /></button>
+          <button className={icon} onClick={() => seek(position - skips.back)} title={t('Reculer de {n} s', { n: skips.back })} aria-label={t('Reculer de {n} s', { n: skips.back })}><SkipIcon n={skips.back} back size={20} /></button>
           <button className="btn btn-primary btn-icon h-10 w-10 shrink-0" onClick={toggle} title={playing ? t('Pause') : t('Lecture')} aria-label={playing ? t('Pause') : t('Lecture')}>{playing ? <Pause size={20} /> : <Play size={20} className="ml-0.5" />}</button>
-          <button className={icon} onClick={() => seek(position + 30)} title="+30 s"><RotateCw size={18} /></button>
+          <button className={icon} onClick={() => seek(position + skips.fwd)} title={t('Avancer de {n} s', { n: skips.fwd })} aria-label={t('Avancer de {n} s', { n: skips.fwd })}><SkipIcon n={skips.fwd} size={20} /></button>
           <button className={`${icon} md:hidden`} onClick={close} title={t('Arrêter l\'audio')} aria-label={t('Arrêter l\'audio')}><X size={18} /></button>
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
