@@ -110,6 +110,8 @@ public class AtlasPlugin : IPlugin
         {
             if (store.Find(id) is not { } w || !Edits(ctx, w)) return Results.NotFound();
             if (ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } f) f.MaxRequestBodySize = PictureMax;
+            // A folder that is filled without end would fill the disk of the server.
+            if (Directory.EnumerateFiles(store.Folder(id)).Count() > 150) return Results.BadRequest(new { error = "Ce monde a déjà beaucoup d'images." });
             if (ctx.Request.ContentLength > PictureMax) return Results.BadRequest(new { error = "Cette image est trop lourde : 40 Mo au plus." });
             var head = new byte[12]; var n = await ctx.Request.Body.ReadAtLeastAsync(head, 12, false, ct); var ext = n == 12 ? Kind(head) : null;
             if (ext == null) return Results.BadRequest(new { error = "Il faut une image JPEG, PNG ou WebP." });
@@ -145,6 +147,7 @@ public class AtlasPlugin : IPlugin
         api.MapPost("/import", async (HttpContext ctx, Store store, IPluginSettings settings, CancellationToken ct) =>
         {
             if (!Makes(ctx, settings)) return Results.Forbid();
+            if (!Admin(ctx) && store.All.Count(w => w.Owner == Uid(ctx)) >= 100) return Results.BadRequest(new { error = "Cent mondes, c'est déjà beaucoup." });
             if (ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } f) f.MaxRequestBodySize = PictureMax * 4;
             Packed? file; try { file = await JsonSerializer.DeserializeAsync<Packed>(ctx.Request.Body, Store.Json, ct); } catch (JsonException) { file = null; }
             if (file?.World is not { } w || file.Athenaeum != "atlas") return Results.BadRequest(new { error = "Ce fichier n'est pas un monde de l'Atlas." });
