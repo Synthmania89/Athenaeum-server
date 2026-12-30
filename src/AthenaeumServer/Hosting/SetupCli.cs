@@ -422,7 +422,14 @@ public static class SetupCli
         var until = DateTime.UtcNow + timeout;
         while (DateTime.UtcNow < until)
         {
-            try { if (http.GetStringAsync($"http://127.0.0.1:{port}/api/health").Result.Contains("Athenaeum")) return true; } catch { }
+            try
+            {
+                var said = http.GetStringAsync($"http://127.0.0.1:{port}/api/health").Result;
+                // The database of an older version is being updated: that takes the time it takes.
+                if (said.Contains("\"status\":\"updating\"")) until = DateTime.UtcNow + timeout;
+                else if (said.Contains("Athenaeum")) return true;
+            }
+            catch { }
             if (File.Exists(ServerConfig.StateFile("startup-error.txt")) && File.GetLastWriteTimeUtc(ServerConfig.StateFile("startup-error.txt")) > DateTime.UtcNow.AddMinutes(-2)) return false;
             Thread.Sleep(1000);
         }

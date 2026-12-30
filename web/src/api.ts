@@ -162,6 +162,7 @@ export class ApiError extends Error {
   constructor(status: number, message: string, detail?: string, went?: number) { super(message); this.status = status; this.detail = detail; this.went = went }
 }
 
+let refreshed = false
 async function request<T>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(url, {
     method, signal,
@@ -169,8 +170,10 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
     headers: body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   }).catch((e: unknown) => { if (!signal?.aborted) window.dispatchEvent(new Event('ath:lost')); throw e })
+  // A new version is updating its database: the page that says so is at every address, and comes back here.
+  if (res.status === 503 && res.headers.has('x-athenaeum-updating')) { if (!refreshed) { refreshed = true; location.reload() } }
   // A proxy that answers for a stopped server.
-  if (res.status >= 502 && res.status <= 504 && !res.headers.has('x-offline')) window.dispatchEvent(new Event('ath:lost'))
+  else if (res.status >= 502 && res.status <= 504 && !res.headers.has('x-offline')) window.dispatchEvent(new Event('ath:lost'))
   if (res.status === 401 && !url.startsWith('api/auth/')) {
     window.dispatchEvent(new Event('ath:unauthorized'))
   }

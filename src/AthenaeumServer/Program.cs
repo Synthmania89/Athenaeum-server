@@ -165,8 +165,13 @@ try
     using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-        db.Database.Migrate();
-        Upgrades.RunAsync(db).GetAwaiter().GetResult();
+        // Whoever comes while an older database is updated finds a page that says so.
+        var page = DatabaseUpdate.Needed(db, options.DbPath) ? UpdatePage.StartAsync(args, options).GetAwaiter().GetResult() : null;
+        try
+        {
+            DatabaseUpdate.RunAsync(db, options.DbPath, SystemEndpoints.Version, Upgrades.RunAsync, x => app.Logger.LogInformation("{Message}", x), x => { if (page != null) page.Step = x; }).GetAwaiter().GetResult();
+        }
+        finally { page?.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
         // Names, password hashes and the keys of the sources: not for the other accounts of the machine. (On Windows the installer closes the folder.)
         if (!OperatingSystem.IsWindows())
             foreach (var f in new[] { options.DbPath, options.DbPath + "-wal", options.DbPath + "-shm" }.Where(File.Exists))

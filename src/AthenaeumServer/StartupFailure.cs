@@ -25,6 +25,7 @@ public static class StartupFailure
     {
         for (var e = ex; e != null; e = e.InnerException)
         {
+            if (e is Data.DatabaseUpdateException) return e.Message;
             if (e is SocketException { SocketErrorCode: SocketError.AccessDenied })
                 return "The port is refused by Windows. Hyper-V / Docker Desktop / WSL reserve port ranges: run " +
                        "'netsh int ipv4 show excludedportrange protocol=tcp' and pick a port outside them (Urls in " + Hosting.ServerConfig.FilePath + ", or run the installer again).";

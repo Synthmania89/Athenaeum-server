@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <!-- The web interface (built from /web) ships next to the exe. -->
+    <EmbeddedResource Include="Hosting\updating.html" LogicalName="updating.html" />
     <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

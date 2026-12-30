@@ -304,10 +304,16 @@ fi
 # ------------------------------------------------------------------ check
 if [ "$START" = 1 ]; then
   ok=0
-  for _ in $(seq 1 60); do
-    if have curl; then curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep Athenaeum > /dev/null && { ok=1; break; }
-    elif have wget; then wget -qO- "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep Athenaeum > /dev/null && { ok=1; break; }
+  n=0
+  while [ "$n" -lt 60 ]; do
+    if have curl; then said="$(curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null || true)"
+    elif have wget; then said="$(wget -qO- "http://127.0.0.1:$PORT/api/health" 2>/dev/null || true)"
     else sleep 5; ok=1; break; fi
+    case "$said" in
+      *'"status":"updating"'*) n=0 ;;  # the database of an older version is being updated: that takes the time it takes
+      *Athenaeum*) ok=1; break ;;
+      *) n=$((n + 1)) ;;
+    esac
     sleep 1
   done
   if [ "$ok" = 1 ]; then
