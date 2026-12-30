@@ -1819,7 +1819,7 @@ const de: Record<string, string> = {
   'Fluide': 'Flüssig',
   'Cartes': 'Karten',
   'Aperçu des livres': 'Buchvorschau',
-  'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'Das Buch kommt ein Stück aus dem Regal, mit dem Anfang seiner Beschreibung, wenn die Maus darauf ruht oder der Finger liegen bleibt.',
+  'Une petite fiche à côté de la couverture, avec le début du résumé, quand la souris y reste une seconde ou que le doigt la garde pressée.': 'Eine kleine Karte neben dem Cover, mit dem Anfang der Beschreibung, wenn die Maus eine Sekunde darauf bleibt oder ein Finger es gedrückt hält.',
   '{h} h {m}': '{h} Std. {m}',
   'Dans cet ordre': 'In dieser Reihenfolge',
   'Collections et studios': 'Sammlungen und Studios',

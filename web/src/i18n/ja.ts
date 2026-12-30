@@ -1819,7 +1819,7 @@ const ja: Record<string, string> = {
   'Fluide': 'なめらか',
   'Cartes': 'カード',
   'Aperçu des livres': '本のプレビュー',
-  'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'マウスを止めるか指で長押しすると、本が棚から少し出て、あらすじの始まりが見えます。',
+  'Une petite fiche à côté de la couverture, avec le début du résumé, quand la souris y reste une seconde ou que le doigt la garde pressée.': 'マウスを1秒のせておくか指で長押しすると、表紙の横にあらすじの始まりを書いた小さなカードが出ます。',
   '{h} h {m}': '{h}時間{m}分',
   'Dans cet ordre': '並び順',
   'Collections et studios': 'コレクションとスタジオ',

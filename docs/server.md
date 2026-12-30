@@ -342,7 +342,7 @@ choice is their own, and is kept.
 
 The small button next to the name of an author, a studio or a collection gives them **shelves of their own**. *Like the others* takes that back.
 
-**A book comes out of its shelf** when the mouse stops at it, when the keyboard is on it, or when a finger stays on it: its cover, who wrote it, how it begins and where you are in it.
+**A small note** appears next to a cover when the mouse stays on it for a second, when the keyboard is on it, or when a finger keeps it pressed: who wrote it, how it begins, where you are in it, and a button to open it.
 Each account can turn this off in **My profile › Cards**, where the size of the covers is. The number of columns follows that size and the width of the screen.
 
 A library of manga can say what it holds, in **Edit**: *Manga*, read from right to left, *Manhwa*, read downwards, or *Hentai*, only for accounts that may see 18+ content.

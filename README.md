@@ -246,7 +246,7 @@ come by series, or by artist, studio or collection.
 - **It moves the way you do**: arrows, wheel, finger or keyboard. The page behind takes the colours of what you look at, out of focus.
 - **A series shows its volumes** behind the first one. **A book on its own opens at once**, with no page in between.
 - **Everybody chooses their own way** to look at a library, the grid included.
-- **Stop at a book, and it comes out of the shelf a little**, with who wrote it, how it begins and where you are in it. On a phone, keep a finger on it.
+- **Stay on a cover for a second, and a small note says what it is**: who wrote it, how it begins, where you are in it, and a button to read. On a phone, keep a finger on it.
 - **Administrators set each library**: what comes first, one to three rows, which parts, in which order. An author can have shelves of their own. The preview shows it before it
   is kept.
 
@@ -255,7 +255,7 @@ come by series, or by artist, studio or collection.
 <td width="23%"><img src="docs/images/shelves-phone.webp" alt="The same shelves on a phone"><br><sub>And on a phone</sub></td>
 </tr></table>
 
-<img src="docs/images/preview.webp" alt="A trilogy taken a little out of its shelf: its cover, the first words of its summary, its three volumes and a button to read">
+<img src="docs/images/preview.webp" alt="A small note next to a cover: the name, the author, the year, the first words of the summary and a button to read">
 
 ### Your folders say what belongs together
 

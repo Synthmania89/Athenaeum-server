@@ -226,7 +226,7 @@ function CardSize() {
       <p className="mt-3 text-sm text-dim">{t('Pour l\'accueil, les bibliothèques et les tomes d\'une série. Gardé avec votre compte, sur tous vos appareils.')}</p>
       {percent !== 100 && <button className="btn btn-ghost mt-3 h-8 px-3 text-xs" onClick={() => saveCardSize(1)}>{t('Taille normale')}</button>}
       <label className="mt-4 flex cursor-pointer items-start gap-3 border-t border-line pt-4"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" checked={peek} onChange={e => { setOn(e.target.checked); setPeek(e.target.checked) }} />
-        <span><span className="font-semibold">{t('Aperçu des livres')}</span><span className="block text-sm text-dim">{t('Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.')}</span></span></label>
+        <span><span className="font-semibold">{t('Aperçu des livres')}</span><span className="block text-sm text-dim">{t('Une petite fiche à côté de la couverture, avec le début du résumé, quand la souris y reste une seconde ou que le doigt la garde pressée.')}</span></span></label>
       {samples.length > 0 && <div className="row-scroll mt-5 items-end">{samples.map(x => <SeriesPoster key={x.s.id} s={x.s} kind={x.kind} square={isSquare(x.kind)} context="home" />)}</div>}
     </>
   )

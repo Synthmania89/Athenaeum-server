@@ -1819,7 +1819,7 @@ const ru: Record<string, string> = {
   'Fluide': 'Плавный',
   'Cartes': 'Карточки',
   'Aperçu des livres': 'Предпросмотр книг',
-  'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'Книга немного выдвигается с полки и показывает начало описания, когда на ней задерживается мышь или палец.',
+  'Une petite fiche à côté de la couverture, avec le début du résumé, quand la souris y reste une seconde ou que le doigt la garde pressée.': 'Небольшая карточка рядом с обложкой с началом описания: когда мышь задержится на ней на секунду или палец удерживает её.',
   '{h} h {m}': '{h} ч {m}',
   'Dans cet ordre': 'В этом порядке',
   'Collections et studios': 'Коллекции и студии',

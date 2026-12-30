@@ -1810,7 +1810,7 @@ const en: Record<string, string> = {
   'Fluide': 'Fluent',
   'Cartes': 'Cards',
   'Aperçu des livres': 'Book preview',
-  'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'The book comes a little out of its shelf, with the start of its summary, when the mouse rests on it or a finger stays on it.',
+  'Une petite fiche à côté de la couverture, avec le début du résumé, quand la souris y reste une seconde ou que le doigt la garde pressée.': 'A small note next to the cover, with the start of the summary, when the mouse stays on it for a second or a finger keeps it pressed.',
   '{h} h {m}': '{h} h {m}',
   'Dans cet ordre': 'In this order',
   'Collections et studios': 'Collections and studios',

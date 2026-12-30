@@ -1819,7 +1819,7 @@ const ar: Record<string, string> = {
   'Fluide': 'سلس',
   'Cartes': 'البطاقات',
   'Aperçu des livres': 'معاينة الكتب',
-  'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'يخرج الكتاب قليلًا من الرف مع بداية ملخصه عندما تتوقف الفأرة عليه أو يبقى الإصبع فوقه.',
+  'Une petite fiche à côté de la couverture, avec le début du résumé, quand la souris y reste une seconde ou que le doigt la garde pressée.': 'بطاقة صغيرة بجانب الغلاف مع بداية الملخص، عندما تبقى الفأرة عليه ثانية أو يظل الإصبع ضاغطًا عليه.',
   '{h} h {m}': '{h} س {m} د',
   'Dans cet ordre': 'بهذا الترتيب',
   'Collections et studios': 'المجموعات والاستوديوهات',

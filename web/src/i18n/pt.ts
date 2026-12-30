@@ -1819,7 +1819,7 @@ const pt: Record<string, string> = {
   'Fluide': 'Fluida',
   'Cartes': 'Cartões',
   'Aperçu des livres': 'Pré-visualização dos livros',
-  'Le livre sort un peu de l\'étagère, avec le début de son résumé, quand la souris s\'y arrête ou que le doigt reste dessus.': 'O livro sai um pouco da estante, com o início do resumo, quando o rato para nele ou o dedo fica em cima.',
+  'Une petite fiche à côté de la couverture, avec le début du résumé, quand la souris y reste une seconde ou que le doigt la garde pressée.': 'Uma pequena ficha ao lado da capa, com o início do resumo, quando o rato fica em cima dela um segundo ou o dedo a mantém premida.',
   '{h} h {m}': '{h} h {m}',
   'Dans cet ordre': 'Por esta ordem',
   'Collections et studios': 'Coleções e estúdios',

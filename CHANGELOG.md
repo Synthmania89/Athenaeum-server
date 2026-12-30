@@ -1,5 +1,10 @@
 # Changes
 
+## 3.0.4
+
+- **A light note instead of the book that unfolded.** Stay on a cover for a second, and what it is about appears next to it, with a button to read. The cover does not move, keeps its badges and can be
+  clicked at any time. The note comes and goes in a moment, and is gone as soon as the page moves. It can still be turned off in your profile.
+
 ## 3.0.3
 
 Cards that say what they are, and corrections in what was new in 3.0.1.
