@@ -69,6 +69,7 @@ A new way to look at a library, and a server that understands folders: authors, 
 **Good to know**
 - The first start after the update reads the folders of each library again. It takes from a few seconds to a few minutes.
 - Update the **Collections** and **Enhanced** plugins too, in *Administration › Plugins*. The old ones work, but Collections does not know the folders.
+- For those who make plugins: a script has to come from the plugin itself, not from another site. [What the page runs](docs/plugins.md#in-the-interface).
 
 ## 2.8.3
 
