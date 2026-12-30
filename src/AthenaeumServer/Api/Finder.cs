@@ -42,6 +42,10 @@ public sealed class Filter
     public int? Days { get; set; }
     /// <summary>Series with a volume that is not there between two that are.</summary>
     public bool? Holes { get; set; }
+    /// <summary>A field of the house: "lent:Marie|Paul", or "lent:*" for what has something there.</summary>
+    public string? Own { get; set; }
+    /// <summary>One card for a book in all its forms (text, recording, translation) when each is alone in its folder: the text first.</summary>
+    public bool? One { get; set; }
 }
 
 public static class Finder
@@ -161,6 +165,11 @@ public static class Finder
         if (f.MaxHours is { } maxh) query = query.Where(s => s.Items.Any(i => i.Duration > 0 && i.Duration <= maxh * 3600));
         if (f.Rating is { } r) query = query.Where(s => s.Rating >= r);
         if (f.Days is > 0 and var days) { var since = DateTime.UtcNow.AddDays(-Math.Min(days, 36500)); query = query.Where(s => s.Items.Any(i => i.AddedAt >= since)); }
+        if (f.Own is { Length: > 2 } own && own.IndexOf(':') is > 0 and var colon && Care.OwnFields.Good(own[..colon]))
+        {
+            var path = "$." + own[..colon];
+            query = own[(colon + 1)..] == "*" ? query.Where(s => s.Items.Any(i => AppDb.Json(i.Extra, path) != null)) : Any(query, own[(colon + 1)..], w => { var g = Like(w); return s => s.Items.Any(i => EF.Functions.Like(AppDb.Json(i.Extra, path)!, g, "\\")); });
+        }
         if (f.Holes == true)
         {
             var holed = db.Items.Where(i => i.Number >= 1 && !i.IsSpecial && (i.NumberKind == NumberKind.Volume || i.NumberKind == NumberKind.Issue || i.NumberKind == NumberKind.Chapter))
@@ -206,6 +215,20 @@ public static class Finder
         return (o ?? query.OrderBy(s => s.SortName)).ThenBy(s => s.SortName).ThenBy(s => s.Id);
     }
 
+    /// <summary>The cards that go behind another one of the same book, and what each that stays also is.</summary>
+    internal static async Task<(HashSet<int> Drop, Dictionary<int, List<LibraryKind>> Also)> FormsAsync(AppDb db, IQueryable<Series> query, CancellationToken ct)
+    {
+        var alone = await query.Where(s => s.ItemCount == 1).SelectMany(s => s.Items, (s, i) => new { s.Id, i.WorkId, s.Library!.Kind, s.CoverKey }).Where(x => x.WorkId != null).ToListAsync(ct);
+        HashSet<int> drop = []; Dictionary<int, List<LibraryKind>> also = [];
+        foreach (var g in alone.GroupBy(x => x.WorkId).Where(g => g.Count() > 1))
+        {
+            var first = g.OrderBy(x => x.Kind == LibraryKind.Audiobook).ThenBy(x => x.CoverKey == null).ThenBy(x => x.Id).First();
+            foreach (var x in g) if (x.Id != first.Id) drop.Add(x.Id);
+            also[first.Id] = [.. g.Select(x => x.Kind).Distinct()];
+        }
+        return (drop, also);
+    }
+
     private sealed record Choice(string Name, int Count);
 
     public static void MapFind(this IEndpointRouteBuilder app)
@@ -218,11 +241,13 @@ public static class Finder
         {
             var uid = ctx.User.UserId();
             var query = Apply(Within(db, users, uid, f.Lib), f, db, uid);
+            (HashSet<int> Drop, Dictionary<int, List<LibraryKind>> Also)? forms = f.One == true ? await FormsAsync(db, query, ct) : null;
+            if (forms is { Drop.Count: > 0 }) { var drop = forms.Value.Drop; query = query.Where(s => !drop.Contains(s.Id)); }
             var total = await query.CountAsync(ct);
             var sorted = Order(query, db, uid, sort, dir.Equals("desc", StringComparison.OrdinalIgnoreCase), then, "desc".Equals(thenDir, StringComparison.OrdinalIgnoreCase));
             if (offset > 0) sorted = sorted.Skip(offset);
             if (limit > 0) sorted = sorted.Take(Math.Min(limit, 1000));
-            return Results.Ok(new PagedDto<SeriesCardDto>(total, await BrowseEndpoints.Cards(db, uid, await sorted.ToListAsync(ct), ct)));
+            return Results.Ok(new PagedDto<SeriesCardDto>(total, forms == null ? await BrowseEndpoints.Cards(db, uid, await sorted.ToListAsync(ct), ct) : [.. (await BrowseEndpoints.Cards(db, uid, await sorted.ToListAsync(ct), ct)).Select(c => forms.Value.Also.TryGetValue(c.Id, out var also) ? c with { Also = also } : c)]));
         });
 
         // The genres that are here, with a few covers of each; a cover stands for one genre only, as long as there are others.

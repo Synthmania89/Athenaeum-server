@@ -30,6 +30,8 @@ public record SeriesCardDto(int Id, int LibraryId, string Name, string? Cover, s
     public int? ItemId { get; init; }
     /// <summary>"series", "saga" or "trilogy". Null for a book alone.</summary>
     public string? Form { get; init; }
+    /// <summary>When one card stands for a book in all its forms: which ones are here.</summary>
+    public List<LibraryKind>? Also { get; init; }
 }
 public record TitleDto(string? Title, string FileName, double? Number, NumberKind NumberKind, string? NumberLabel, bool IsSpecial, string? Saga, double? SagaNumber);
 

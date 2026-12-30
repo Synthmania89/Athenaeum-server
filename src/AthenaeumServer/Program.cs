@@ -97,7 +97,7 @@ try
     s.AddSingleton<TokenService>();
     s.AddSingleton<UserService>();
     s.AddSingleton<ThemeFiles>();
-    s.AddSingleton<ApiKeyService>(); s.AddSingleton<DeviceBook>(); s.AddSingleton<Doors>(); s.AddSingleton<Mailer>(); s.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, MayHandler>();
+    s.AddSingleton<ApiKeyService>(); s.AddSingleton<DeviceBook>(); s.AddSingleton<AthenaeumServer.Care.Quay>(); s.AddSingleton<AthenaeumServer.Care.FileTools>(); s.AddSingleton<Doors>(); s.AddSingleton<Mailer>(); s.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, MayHandler>();
     s.AddSingleton<ImageService>();
     s.AddSingleton<Owls>();
     s.AddSingleton<ArchiveService>();
@@ -224,10 +224,10 @@ try
     app.MapSecurity();
     app.MapQuickSignIn();
     app.MapAccounts(); app.MapDevices(); app.MapDoors(); app.MapChanges();
-    app.MapBrowse(); app.MapFind(); app.MapShelves(); app.MapPeek();
+    app.MapBrowse(); app.MapFind(); app.MapLists(); app.MapShelves(); app.MapPeek();
     app.MapMedia(); app.MapBookText(); app.MapCast(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
     app.MapLinks();
-    app.MapAdmin(); app.MapObservatory(); app.MapTasks(); AthenaeumServer.Care.CareEndpoints.MapCare(app); app.MapSagas(); app.MapArrange();
+    app.MapAdmin(); app.MapObservatory(); app.MapTasks(); AthenaeumServer.Care.CareEndpoints.MapCare(app); AthenaeumServer.Care.QuayEndpoints.MapQuay(app); AthenaeumServer.Care.FileToolEndpoints.MapFileTools(app); app.MapSagas(); app.MapArrange();
     app.MapMetadata();
     app.MapCatalog();
     app.MapThemes();

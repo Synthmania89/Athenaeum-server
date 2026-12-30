@@ -57,6 +57,16 @@ public class ShelfHost(IDbContextFactory<AppDb> dbf, UserService users) : IShelf
 
     private record Row(int Id, int SeriesId, string? Title, string? Saga, string? People, string? Genres, int? Year);
 
+    public async Task<IReadOnlyList<int>> FilterAsync(string query, int userId, int most, CancellationToken ct)
+    {
+        var f = new Api.Filter(); var said = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(query);
+        foreach (var p in typeof(Api.Filter).GetProperties())
+            if (said.TryGetValue(char.ToLowerInvariant(p.Name[0]) + p.Name[1..], out var v) && v.ToString() is { Length: > 0 and <= 1000 } text)
+                p.SetValue(f, p.PropertyType == typeof(string) ? text : p.PropertyType == typeof(bool?) ? text == "true" : p.PropertyType == typeof(int?) ? int.TryParse(text, out var n) ? n : null : double.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null);
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        return await Api.Finder.Apply(Api.Finder.Within(db, users, userId, f.Lib), f, db, userId).OrderByDescending(s => s.AddedAt).Select(s => s.Id).Take(Math.Clamp(most, 1, 5000)).ToListAsync(ct);
+    }
+
     public async Task<ShelfMatches> FindAsync(ShelfQuery query, int userId, CancellationToken ct)
     {
         if (query.Empty) return new([], []);

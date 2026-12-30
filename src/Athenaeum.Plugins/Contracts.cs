@@ -380,6 +380,8 @@ public interface ILibraryHost
     void Scan(int libraryId);
     /// <summary>True while a scan of this library waits or runs.</summary>
     bool IsScanning(int libraryId);
+    /// <summary>May this account "download", "ask" for a book, "add", "shelve", "edit" or "delete"? Administrators may do everything. Since 4.1.</summary>
+    bool May(int userId, string right) => true;
     Task<HostBookPage> BooksAsync(int libraryId, int skip, int take, CancellationToken ct);
     /// <summary>
     /// The book with this title, or null. The author must agree when both sides have one. <paramref name="kind"/> null = any library;
@@ -557,6 +559,11 @@ public interface IShelfHost
     Task<IReadOnlyList<ShelfSeries>> SeriesAsync(IReadOnlyCollection<int> ids, int userId, int episodes, CancellationToken ct);
     Task<IReadOnlyList<ShelfItem>> ItemsAsync(IReadOnlyCollection<int> ids, int userId, CancellationToken ct);
     Task<ShelfMatches> FindAsync(ShelfQuery query, int userId, CancellationToken ct);
+    /// <summary>
+    /// The series that answer to a filter of the pages, written as in their address ("genre=Fantasy|Horror&amp;state=unread&amp;minPages=300"), in the order of the
+    /// addition. "state" is that of the person who looks. Since 4.1.
+    /// </summary>
+    Task<IReadOnlyList<int>> FilterAsync(string query, int userId, int most, CancellationToken ct) => Task.FromResult<IReadOnlyList<int>>([]);
     /// <summary>
     /// The series each of these books is in today, without those that are gone. Books move to the page of their saga and back, so a plugin that
     /// keeps the number of a series keeps some of its books too, and finds it again by them. Not about what somebody may see.

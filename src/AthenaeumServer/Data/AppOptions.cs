@@ -78,6 +78,8 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         ["names.rules"] = "[]", ["fields.custom"] = "[]", ["metadata.fields"] = "{}",
         // The tools that write in the folders of the books: off, and nothing on the disk is ever renamed or written.
         ["tools.files"] = "false",
+        // Where files that are brought wait for somebody to put them away (Care.Quay): empty, in the data folder. And how books are called when they are put away.
+        ["quay.folder"] = "", ["quay.maxMb"] = "4000", ["names.pattern.book"] = "", ["names.pattern.audiobook"] = "", ["names.pattern.comic"] = "", ["names.pattern.manga"] = "", ["names.pattern.podcast"] = "",
         // The address people type, for the links that are sent; the mail server; one account for the whole house (OpenID Connect).
         ["site.url"] = "",
         // Work in the background that was stopped for a while (Background.Desk).

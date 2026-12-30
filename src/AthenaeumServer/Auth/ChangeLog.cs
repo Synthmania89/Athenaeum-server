@@ -13,7 +13,7 @@ public static class ChangeLog
     private const int Most = 20_000;
     private static DateTime _swept;
     // Tries, looks and orders that change nothing: not worth a line.
-    private static readonly string[] Quiet = ["try", "test", "check", "preview", "compare", "seen", "now", "identify", "find", "look", "search", "read"];
+    private static readonly string[] Quiet = ["try", "test", "check", "preview", "compare", "seen", "now", "identify", "find", "look", "land", "search", "read"];
 
     public static async Task Follow(HttpContext ctx, Func<Task> next)
     {

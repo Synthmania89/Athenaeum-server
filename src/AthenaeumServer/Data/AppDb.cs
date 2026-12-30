@@ -175,6 +175,9 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     private static void Again(Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry<Item, bool> indexed) { indexed.CurrentValue = false; indexed.IsModified = true; }
     private static void Again(Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry<Series, bool> indexed) { indexed.CurrentValue = false; indexed.IsModified = true; }
 
+    /// <summary>One value of a JSON object, as SQLite reads it.</summary>
+    [DbFunction("json_extract", IsBuiltIn = true)] public static string? Json(string? json, string path) => throw new NotSupportedException();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<SecurityEvent>(e => { e.HasIndex(x => x.At); e.HasIndex(x => x.UserId); });

@@ -16,6 +16,7 @@ public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQu
         .Select(l => new HostLibrary(l.Id, l.Name, (MediaKind)(int)l.Kind, l.PathList.ToList(), l.Adult, l.LastScanAt)).ToList();
 
     public IReadOnlySet<int> AllowedLibraries(int userId) => users.AllowedLibraryIds(userId);
+    public bool May(int userId, string right) { var s = users.State(userId); return !s.Disabled && ((s.LocalRole ?? s.Role) == "admin" || Enum.TryParse<Rights>(right, true, out var r) && s.Rights.HasFlag(r)); }
 
     public void Scan(int libraryId) => queue.Enqueue(libraryId, false);
 
