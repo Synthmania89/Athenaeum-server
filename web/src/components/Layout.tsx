@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChevronDown, CloudOff, Headphones, History, Home, Library as LibIcon, LogOut, Menu, Mic, MonitorSmartphone, Plus, Search, Settings, ScrollText, UserCog, BookText, Layers } from 'lucide-react'
+import { ChevronDown, CloudOff, History, Home, Library as LibIcon, LogOut, Menu, MonitorSmartphone, Plus, Search, Settings, UserCog } from 'lucide-react'
 import { Avatar } from './Avatar'
 import { QuickSignInDialog } from './QuickSignIn'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ExtHeaderButtons, ExtMenuEntries, Svg } from './ExtSlots'
 import { ext, useExt } from '../ext'
-import { api, type AuthState, type Category, type Library, type LibraryKind } from '../api'
+import { api, type AuthState, type Library } from '../api'
 import { BackForward } from './BackForward'
 import { useMe } from '../auth'
 import { useHere } from '../here'
@@ -14,6 +14,7 @@ import { useOffline } from '../offline'
 import { KeptPage } from '../pages/Kept'
 import { ExtOutlet } from './ExtUi'
 import { DisplayButton } from './DisplayMenu'
+import { kindIcon } from './LibraryIcon'
 import { LogoMark, Wordmark } from './Logo'
 import { Peek } from './Peek'
 import { PlayerBar } from '../player/Player'
@@ -24,7 +25,7 @@ import { t } from '../i18n'
 /** Only the page itself is "current", not the ones above it. */
 export const EXACT = { exact: true }
 
-export const kindIcon = (k: LibraryKind, category?: Category | null) => (category === 'manhwa' ? ScrollText : ({ comic: Layers, manga: BookOpen, book: BookText, audiobook: Headphones, podcast: Mic }[k] ?? LibIcon))
+export { kindIcon }
 
 export function useLibraries() {
   return useQuery({ queryKey: ['libraries'], queryFn: () => api.get<{ library: Library; hidden: boolean }[]>('api/libraries'), staleTime: 60_000 })
@@ -58,7 +59,7 @@ export function Layout() {
   const open = path.startsWith('/library/') ? Number(path.slice(9)) : here
   // The libraries, then the pages of plugins that asked for a place there.
   const tabs: Tab[] = [
-    ...libraries.map(l => { const Icon = kindIcon(l.kind, l.category); return { id: `l${l.id}`, to: `/library/${l.id}`, name: l.name, icon: <Icon />, on: l.id === open } }),
+    ...libraries.map(l => { const Icon = kindIcon(l.kind, l.category, l.icon); return { id: `l${l.id}`, to: `/library/${l.id}`, name: l.name, icon: <Icon />, on: l.id === open } }),
     ...ext.pages().filter(p => p.tab).map(p => ({ id: p.path, to: p.path, name: p.title, icon: <Svg html={p.icon} />, on: path === p.path || tabOn(p.path, path) })),
   ]
   // Out of reach of the server: the page on screen stays if it had time to come, the next ones are the books kept here.

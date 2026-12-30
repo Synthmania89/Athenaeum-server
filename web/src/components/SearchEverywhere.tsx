@@ -43,7 +43,7 @@ export function SearchEverywhere({ onClose }: { onClose: () => void }) {
     }
     if (q) {
       const places: Line[] = [
-        ...(libs.data ?? []).filter(l => has(l.library.name)).map(l => ({ key: `l${l.library.id}`, name: l.library.name, about: t('Bibliothèque'), Icon: kindIcon(l.library.kind, l.library.category), run: () => to(`/library/${l.library.id}`) })),
+        ...(libs.data ?? []).filter(l => has(l.library.name)).map(l => ({ key: `l${l.library.id}`, name: l.library.name, about: t('Bibliothèque'), Icon: kindIcon(l.library.kind, l.library.category, l.library.icon), run: () => to(`/library/${l.library.id}`) })),
         ...ext.pages().filter(p => p.menu !== false && has(p.title)).map(p => ({ key: p.path, name: p.title, svg: p.icon, run: () => to(p.path) })),
         ...findSpots(q, me.isAdmin, t).map(s => ({ key: s.to + (s.hash ?? ''), name: t(s.name), about: s.of ? t(s.of) : undefined, Icon: s.Icon, run: () => to(s.to, s.hash) }))]
       if (places.length) out.push({ name: t('Aller à'), lines: places.slice(0, 8) })

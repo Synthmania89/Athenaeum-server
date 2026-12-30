@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Pencil, Plus, SlidersHorizontal, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Library as LibIcon, Check, Eye, EyeOff, X, ShieldAlert, ShieldCheck, LockOpen } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, Trash2, Wand2, KeyRound, Copy, Check, Eye, EyeOff, X, ShieldAlert, ShieldCheck, LockOpen } from 'lucide-react'
 import { FONTS } from '../fonts'
 import { Avatar } from '../components/Avatar'
 import { UpdateNotice } from './UpdateNotice'
@@ -10,20 +10,15 @@ import { type LogoStyle, Owl } from '../components/Logo'
 import { LogoPicker } from '../components/LogoPicker'
 import { ThemeSelect } from '../components/ThemePicker'
 import { useEffect, useState } from 'react'
-import { api, ApiError, kindLabel, type LibraryKind } from '../api'
+import { api, ApiError, type LibraryKind } from '../api'
 import { Title } from '../components/Title'
 import { setTitleOrder, TITLE_ORDER, titleParts, type Titled, type TitlePart } from '../titles'
 import { kindIcon } from '../components/Layout'
-import { countBooks } from '../components/Shelf'
-import { ViewDialog } from '../components/ShelfDialogs'
-import { FoldersButton } from './Folders'
-import { ReviewButton } from './Review'
 import { useMe } from '../auth'
 import { Modal, Spinner } from '../components/Modal'
 import { locale, t, tn } from '../i18n'
 import { ago, Card, CoreSettings, Page, Toggle, useFlash, type AdminLibrary } from './ui'
 import { METADATA_FIELDS, SETTINGS } from './fields'
-import { emptyLib, LibraryDialog, type LibraryDraft } from './LibraryDialog'
 import { BannersCard, DoublesCard, EngineCard, PictureOrders, RatingsCard, UsageCard, CustomProviders, KindOrders, SourceCards } from './Sources'
 import { alertCount, SecurityCard, SecurityDialog, PasswordDialog, useSecurity } from './Security'
 import { CustomCss, HomeSettings, RestartBanner, ServerCard, ServerPaths } from './System'
@@ -106,7 +101,7 @@ export function AdminDashboard() {
         {libs.isLoading ? <Spinner /> : (
           <div className="divide-y divide-[var(--hair)]">
             {libs.data?.map(l => {
-              const Icon = kindIcon(l.kind, l.category)
+              const Icon = kindIcon(l.kind, l.category, l.rules.icon)
               const last = st?.last.find(r => r.libraryId === l.id)
               const on = st?.running && st.libraryId === l.id, wait = scan.data?.queued.indexOf(l.id) ?? -1, just = !on && wait < 0 && busy && round?.done.includes(l.id)
               return (
@@ -157,65 +152,6 @@ function Round({ round, on, libs, part }: { round: ScanState['round']; on: numbe
 const Count = ({ n, what }: { n: number; what: string }) => <div className="min-w-14"><dd className="text-xl font-bold tabular-nums leading-tight">{n.toLocaleString(locale())}</dd><dt className="text-dim">{what}</dt></div>
 
 // ------------------------------------------------------------------ libraries
-
-export function AdminLibraries() {
-  const qc = useQueryClient()
-  const { flash, node } = useFlash()
-  const libs = useQuery({ queryKey: ['admin', 'libraries'], queryFn: () => api.get<AdminLibrary[]>('api/admin/libraries') })
-  const [editing, setEditing] = useState<LibraryDraft | null>(null)
-  const [view, setView] = useState<number | null>(null)
-  const reload = () => { void qc.invalidateQueries({ queryKey: ['admin', 'libraries'] }); void qc.invalidateQueries({ queryKey: ['libraries'] }); void qc.invalidateQueries({ queryKey: ['home'] }) }
-  const move = async (index: number, dir: number) => {
-    const ids = libs.data!.map(l => l.id); const j = index + dir
-    if (j < 0 || j >= ids.length) return
-    ;[ids[index], ids[j]] = [ids[j], ids[index]]
-    await api.put('api/admin/libraries/order', ids); reload()
-  }
-  const remove = async (l: AdminLibrary) => {
-    if (!confirm(t('Supprimer la bibliothèque « {name} » ? Les fichiers ne sont pas touchés ; la progression de lecture de cette bibliothèque est perdue.', { name: l.name }))) return
-    await api.del(`api/admin/libraries/${l.id}`); reload(); flash(t('Bibliothèque supprimée.'))
-  }
-  return (
-    <Page title={t('Bibliothèques')} subtitle={t('Dossiers scannés, type de contenu et options. L\'ordre est celui des menus et de l\'accueil.')}
-      actions={<button className="btn btn-primary" onClick={() => setEditing(emptyLib())}><Plus size={16} />{t('Ajouter')}</button>}>
-      {libs.data?.length === 0 && (
-        <div className="surface p-10 text-center">
-          <LibIcon size={36} className="mx-auto mb-3 text-accent" />
-          <p className="mb-1 font-semibold">{t('Aucune bibliothèque pour l\'instant.')}</p>
-          <p className="mb-5 text-sm text-dim">{t('Ajoutez-en autant que vous voulez : BD, mangas, livres, livres audio, podcasts. Chacune apparaît dans le menu du haut.')}</p>
-          <button className="btn btn-primary" onClick={() => setEditing(emptyLib())}><Plus size={16} />{t('Ajouter une bibliothèque')}</button>
-        </div>
-      )}
-      {libs.isLoading ? <Spinner /> : libs.data?.map((l, n) => {
-        const Icon = kindIcon(l.kind, l.category)
-        return (
-          <div key={l.id} className="surface mb-3 flex flex-wrap items-center gap-4 p-4">
-            <div className="flex flex-col">
-              <button className="text-dim hover:text-accent disabled:opacity-20" disabled={n === 0} title={t('Monter')} aria-label={t('Monter')} onClick={() => void move(n, -1)}><ArrowUp size={16} /></button>
-              <button className="text-dim hover:text-accent disabled:opacity-20" disabled={n === libs.data.length - 1} title={t('Descendre')} aria-label={t('Descendre')} onClick={() => void move(n, 1)}><ArrowDown size={16} /></button>
-            </div>
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={23} /></div>
-            <div className="min-w-0 flex-[1_1_9rem]">
-              <div className="flex flex-wrap items-center gap-2 text-[1.05rem] font-semibold">{l.name}{!l.visible && <span className="chip h-6 text-xs">{t('masquée')}</span>}</div>
-              <div className="text-sm text-dim">{kindLabel(l.kind, l.category)}, {countBooks(l.items, l.kind)}</div>
-              {l.paths.map(x => <div key={x} className="truncate font-mono text-xs text-dim" title={x}>{x}</div>)}
-            </div>
-            <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:justify-end">
-              {l.kind !== 'podcast' && <FoldersButton id={l.id} />}
-              <ReviewButton id={l.id} />
-              <button className="btn btn-ghost h-9" onClick={() => setView(l.id)}><SlidersHorizontal size={16} />{t('Présentation')}</button>
-              <button className="btn btn-ghost h-9" onClick={() => setEditing({ ...l })}><Pencil size={16} />{t('Modifier')}</button>
-              <button className="btn btn-danger btn-icon h-9 w-9" onClick={() => void remove(l)} title={t('Supprimer')} aria-label={t('Supprimer')}><Trash2 size={16} /></button>
-            </div>
-          </div>
-        )
-      })}
-      {view != null && <ViewDialog id={view} onClose={() => setView(null)} />}
-      {editing && <LibraryDialog lib={editing} onClose={() => setEditing(null)} onSaved={msg => { reload(); flash(msg) }} />}
-      {node}
-    </Page>
-  )
-}
 
 // ------------------------------------------------------------------ metadata
 

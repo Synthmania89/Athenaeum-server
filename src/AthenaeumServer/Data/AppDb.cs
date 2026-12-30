@@ -26,6 +26,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<WantedBook> WantedBooks => Set<WantedBook>();
     public DbSet<Mark> Marks => Set<Mark>();
     public DbSet<HourTotal> HourTotals => Set<HourTotal>();
+    public DbSet<ScanRun> ScanRuns => Set<ScanRun>();
     public DbSet<PodcastFeed> PodcastFeeds => Set<PodcastFeed>();
     public DbSet<PodcastEpisode> PodcastEpisodes => Set<PodcastEpisode>();
     public DbSet<KoreaderPlace> KoreaderPlaces => Set<KoreaderPlace>();
@@ -267,6 +268,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         b.Entity<ReadingSession>(e => { e.HasIndex(x => new { x.UserId, x.StartedAt }); e.HasIndex(x => x.ReadId); });
         b.Entity<WantedBook>(e => e.HasKey(x => new { x.UserId, x.ItemId }));
         b.Entity<Mark>(e => { e.HasIndex(x => new { x.UserId, x.ItemId }); e.HasIndex(x => new { x.UserId, x.UpdatedAt }); });
+        b.Entity<ScanRun>(e => { e.HasIndex(x => new { x.LibraryId, x.At }); e.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade); });
         b.Entity<HourTotal>(e => e.HasKey(x => new { x.Hour, x.Name }));
 
         b.Entity<PodcastFeed>(e =>

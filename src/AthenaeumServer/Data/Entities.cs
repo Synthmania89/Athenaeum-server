@@ -50,6 +50,8 @@ public class Library
     public string? Category { get; set; }
     /// <summary>How it is shown, as JSON (<see cref="Api.LibraryView"/>). Null: the usual one of its kind.</summary>
     public string? View { get; set; }
+    /// <summary>What it does differently, as JSON (<see cref="Scanning.Rules"/>): its picture, its files, its hour. Null: nothing.</summary>
+    public string? Rules { get; set; }
     public DateTime? LastScanAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -555,6 +557,21 @@ public class HourTotal
     public long Count { get; set; }
     public long Bytes { get; set; }
     public long Ms { get; set; }
+}
+
+/// <summary>One reading of the folders of a library: what came, what went, and how long it took.</summary>
+public class ScanRun
+{
+    public int Id { get; set; }
+    public int LibraryId { get; set; }
+    public DateTime At { get; set; }
+    public double Seconds { get; set; }
+    public int Found { get; set; }
+    public int Added { get; set; }
+    public int Updated { get; set; }
+    public int Removed { get; set; }
+    public int Errors { get; set; }
+    public string? Message { get; set; }
 }
 
 /// <summary>What a subscription downloads by itself.</summary>

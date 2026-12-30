@@ -29,6 +29,9 @@ public class UserService(IDbContextFactory<AppDb> dbf)
         if (changed) { _states.TryRemove(p.Uid, out _); _access.TryRemove(p.Uid, out _); }
     }
 
+    /// <summary>What a library does differently: from where a book is one that somebody reads, and from where it is read.</summary>
+    public Scanning.Rules RulesOf(int library) => Libraries().Find(l => l.Id == library) is { } l ? Scanning.Rules.Of(l) : new();
+
     public List<Library> Libraries()
     {
         var libs = _libraries;

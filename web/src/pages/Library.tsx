@@ -66,7 +66,7 @@ function LibraryView({ id, lib }: { id: string; lib?: Library }) {
   const turn = (m: View) => { setMode(m); savePref(`ath.view.${id}`, m); setLetter(null) }
   const order = (w: Way) => { setBy(w); savePref(`ath.by.${id}`, w); setLetter(null); if (now !== 'shelves') turn('shelves') }
 
-  const Icon = lib ? kindIcon(lib.kind, lib.category) : null
+  const Icon = lib ? kindIcon(lib.kind, lib.category, lib.icon) : null
   const total = lib ? lib.itemCount : null
   return (
     <div className="page lib max-w-[1900px]">

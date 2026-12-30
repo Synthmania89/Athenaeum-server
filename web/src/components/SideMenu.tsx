@@ -62,13 +62,13 @@ export function SideMenu({ way, all, admin, path, here, onPin, onClose }: { way:
         {item('/people', t('Auteurs et narrateurs'), Feather)}
         {canKeep && item('/kept', t('Sur cet appareil'), Smartphone)}
         {all.length > 0 && group('libs', t('Bibliothèques'), editing && !slim ? (
-          <div className="side-edit">{list.map((l, i) => { const Icon = kindIcon(l.library.kind, l.library.category); return (
+          <div className="side-edit">{list.map((l, i) => { const Icon = kindIcon(l.library.kind, l.library.category, l.library.icon); return (
             <div key={l.library.id} data-hidden={l.hidden}><Icon /><span>{l.library.name}</span>
               <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('Monter')} title={t('Monter')}><ArrowUp /></button>
               <button type="button" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label={t('Descendre')} title={t('Descendre')}><ArrowDown /></button>
               <button type="button" aria-pressed={!l.hidden} onClick={() => change(list.map(x => x === l ? { ...x, hidden: !x.hidden } : x))} aria-label={l.hidden ? t('Montrer') : t('Cacher')} title={l.hidden ? t('Montrer') : t('Cacher')}>{l.hidden ? <EyeOff /> : <Eye />}</button></div>) })}
             <p>{t('L\'ordre et ce qui est caché ne valent que pour vous, dans tous les menus.')}</p></div>
-        ) : <>{shown.map(l => item(`/library/${l.library.id}`, l.library.name, kindIcon(l.library.kind, l.library.category), { on: l.library.id === here, count: l.library.itemCount }))}{shown.length === 0 && !slim && <p className="px-3.5 text-sm text-dim">{t('Toutes sont cachées.')}</p>}</>,
+        ) : <>{shown.map(l => item(`/library/${l.library.id}`, l.library.name, kindIcon(l.library.kind, l.library.category, l.library.icon), { on: l.library.id === here, count: l.library.itemCount }))}{shown.length === 0 && !slim && <p className="px-3.5 text-sm text-dim">{t('Toutes sont cachées.')}</p>}</>,
         !slim && <button type="button" className="side-tool" aria-pressed={editing} onClick={() => setEditing(v => !v)} title={editing ? t('Terminé') : t('Ranger ou cacher')} aria-label={editing ? t('Terminé') : t('Ranger ou cacher')}>{editing ? <Check size={15} /> : <SlidersHorizontal size={14} />}</button>)}
         {own.length > 0 && group('own', t('À portée de main'), own.map(e => <Link key={e.path} to={e.path} title={slim ? e.label : undefined} aria-current={path === e.path ? 'page' : undefined}><Svg html={e.icon} className="ath-header-icon" /><span>{e.label}</span>{!!e.count && <em>{num(e.count)}</em>}</Link>))}
         {pages.length > 0 && group('pages', t('Plugins'), pages.map(p => (

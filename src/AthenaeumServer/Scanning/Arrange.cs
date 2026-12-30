@@ -29,7 +29,7 @@ public partial class LibraryScanner
     {
         if (lib.Kind == LibraryKind.Podcast)
         {
-            var shows = lib.PathList.Where(Directory.Exists).SelectMany(DiscoverPodcasts).ToList();
+            var shows = lib.PathList.Where(Directory.Exists).SelectMany(root => DiscoverPodcasts(root, Rules.Of(lib).Takes(root))).ToList();
             return new(shows, [], []);
         }
         found ??= Discover(lib);

@@ -8,7 +8,7 @@ export type ItemFormat = 'archive' | 'pdf' | 'epub' | 'imageFolder' | 'audio'
 export type NumberKind = 'none' | 'volume' | 'chapter' | 'issue' | 'episode'
 
 export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string; pointer?: string | null }
-export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null; category?: Category | null }
+export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null; category?: Category | null; /** The name of its own drawing (LIBRARY_ICONS). */ icon?: string | null }
 /** A library of what is drawn in Japan and around it says which one it is. */
 export type Category = 'manga' | 'manhwa' | 'hentai'
 /** Where a drawn series comes from: Japan, Korea or China. */

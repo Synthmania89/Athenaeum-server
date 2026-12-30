@@ -143,7 +143,7 @@ public static partial class Koreader
         p.Percent = place.Percentage;
         if (item.Format == ItemFormat.Epub) { if (p.Pointer != place.Progress) { p.Pointer = place.Progress; p.Locator = null; } }
         else if (int.TryParse(place.Progress, out var page) && item.PageCount > 0) p.Page = Math.Clamp(page - 1, 0, item.PageCount - 1);
-        var done = p.Percent >= 0.985;
+        var done = Scanning.Rules.Read(await db.Libraries.Where(l => l.Id == item.LibraryId).Select(l => l.Rules).FirstOrDefaultAsync(ct)).Done(p.Percent);
         if (done && !p.Finished) p.FinishedAt = place.At;
         p.Finished = done; p.UpdatedAt = place.At;
         p.Back(before);

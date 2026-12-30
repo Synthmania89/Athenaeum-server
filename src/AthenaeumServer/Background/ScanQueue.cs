@@ -137,7 +137,7 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
                 await using var db = await dbf.CreateDbContextAsync(ct);
                 var interval = TimeSpan.FromHours(Math.Max(1, settings.GetInt("scan.intervalHours")));
                 foreach (var lib in await db.Libraries.AsNoTracking().ToListAsync(ct))
-                    if (lib.LastScanAt == null || DateTime.UtcNow - lib.LastScanAt > interval) queue.Enqueue(lib.Id, false);
+                    if (Rules.Of(lib).Due(lib.LastScanAt, interval, DateTime.UtcNow)) queue.Enqueue(lib.Id, false);
                 archives.TrimPageCache((long)settings.GetInt("cache.pagesMaxGb") * 1024 * 1024 * 1024);
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "Scheduler pass failed"); }

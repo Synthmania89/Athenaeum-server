@@ -756,6 +756,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<string>("ReadingMode")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Rules")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("SagaPages")
                         .HasColumnType("INTEGER");
 
@@ -1159,6 +1162,46 @@ namespace AthenaeumServer.Data.Migrations
                     b.HasIndex("UserId", "StartedAt");
 
                     b.ToTable("ReadingSessions");
+                });
+
+            modelBuilder.Entity("AthenaeumServer.Data.ScanRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Added")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Errors")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Found")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LibraryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Removed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Seconds")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("Updated")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LibraryId", "At");
+
+                    b.ToTable("ScanRuns");
                 });
 
             modelBuilder.Entity("AthenaeumServer.Data.SecurityEvent", b =>
@@ -1641,6 +1684,15 @@ namespace AthenaeumServer.Data.Migrations
                 });
 
             modelBuilder.Entity("AthenaeumServer.Data.PodcastFeed", b =>
+                {
+                    b.HasOne("AthenaeumServer.Data.Library", null)
+                        .WithMany()
+                        .HasForeignKey("LibraryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AthenaeumServer.Data.ScanRun", b =>
                 {
                     b.HasOne("AthenaeumServer.Data.Library", null)
                         .WithMany()

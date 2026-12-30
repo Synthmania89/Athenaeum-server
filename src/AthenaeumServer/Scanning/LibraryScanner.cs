@@ -63,6 +63,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             status.Error($"{lib.Name}: {msg}");
             var fail = new ScanResult(lib.Id, lib.Name, started, sw.Elapsed.TotalSeconds, 0, 0, 0, 0, 0, 1, msg);
             status.Finish(fail);
+            await KeepAsync(fail);
             return fail;
         }
 
@@ -135,6 +136,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         var result = new ScanResult(lib.Id, lib.Name, started, Math.Round(sw.Elapsed.TotalSeconds, 1), candidates.Count, added, updated, gone.Count, unchanged, errors,
             offline.Count > 0 ? $"Dossiers hors ligne ignorés : {string.Join(", ", offline)}" : null);
         status.Finish(result);
+        await KeepAsync(result);
         log.LogInformation("Scan {Library}: {Found} found, {Added} added, {Updated} updated, {Removed} removed, {Errors} errors in {Seconds}s",
             lib.Name, result.Found, added, updated, gone.Count, errors, result.Seconds);
         return result;
@@ -269,22 +271,39 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         return true;
     }
 
+    /// <summary>The line of this scan in the history of its library. One where nothing moved is kept only when it is the last: the sixty that matter stay.</summary>
+    private async Task KeepAsync(ScanResult r)
+    {
+        try
+        {
+            await using var db = await dbf.CreateDbContextAsync();
+            var last = await db.ScanRuns.Where(x => x.LibraryId == r.LibraryId).OrderByDescending(x => x.At).FirstOrDefaultAsync();
+            static bool Quiet(int added, int updated, int removed, int errors) => added + updated + removed + errors == 0;
+            var line = last != null && Quiet(last.Added, last.Updated, last.Removed, last.Errors) && Quiet(r.Added, r.Updated, r.Removed, r.Errors) ? last : db.ScanRuns.Add(new ScanRun { LibraryId = r.LibraryId }).Entity;
+            (line.At, line.Seconds, line.Found, line.Added, line.Updated, line.Removed, line.Errors, line.Message) = (r.StartedAt, Math.Round(r.Seconds, 1), r.Found, r.Added, r.Updated, r.Removed, r.Errors, r.Message);
+            await db.SaveChangesAsync();
+            var old = await db.ScanRuns.Where(x => x.LibraryId == r.LibraryId).OrderByDescending(x => x.At).Skip(60).Select(x => x.Id).ToListAsync();
+            if (old.Count > 0) await db.ScanRuns.Where(x => old.Contains(x.Id)).ExecuteDeleteAsync();
+        }
+        catch (Exception ex) { log.LogDebug(ex, "The scan was not written in the history"); }
+    }
+
     // ---------------------------------------------------------------- discovery
 
     /// <summary>Every book there is under the folders of a library that can be reached, as they lie on the disk.</summary>
     private static List<Found> Discover(Library lib)
     {
         var layout = Layout.Of(lib);
-        return lib.PathList.Where(Directory.Exists).SelectMany(root => lib.Kind == LibraryKind.Audiobook ? DiscoverAudiobooks(root, layout) : DiscoverBooks(root, lib)).ToList();
+        return lib.PathList.Where(Directory.Exists).SelectMany(root => lib.Kind == LibraryKind.Audiobook ? DiscoverAudiobooks(root, layout, Rules.Of(lib).Takes(root)) : DiscoverBooks(root, lib, Rules.Of(lib).Takes(root))).ToList();
     }
 
-    private static IEnumerable<Found> DiscoverBooks(string root, Library lib)
+    private static IEnumerable<Found> DiscoverBooks(string root, Library lib, Func<string, bool> takes)
     {
         foreach (var dir in WalkDirectories(root))
         {
             string[] files;
             try { files = Directory.GetFiles(dir); } catch { continue; }
-            var books = files.Where(f => BookExtensions.Contains(Path.GetExtension(f)) && !Path.GetFileName(f).StartsWith('.')).ToList();
+            var books = files.Where(f => BookExtensions.Contains(Path.GetExtension(f)) && !Path.GetFileName(f).StartsWith('.') && takes(f)).ToList();
 
             foreach (var f in books)
             {
@@ -294,7 +313,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             }
 
             // A folder of loose images is one book (the whole Hentai library is like this).
-            if (books.Count == 0 && lib.ImageFolders && !PathEquals(dir, root) && !IsUnderIgnoredFolder(root, dir))
+            if (books.Count == 0 && lib.ImageFolders && !PathEquals(dir, root) && !IsUnderIgnoredFolder(root, dir) && takes(dir))
             {
                 var imgs = files.Where(f => ArchiveService.IsImageName(f) && !Beside.IsPicture(f)).Select(f => new FileInfo(f)).ToList();
                 if (imgs.Count >= 10)
@@ -319,14 +338,14 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         return folder;
     }
 
-    private static IEnumerable<Found> DiscoverAudiobooks(string root, Layout layout)
+    private static IEnumerable<Found> DiscoverAudiobooks(string root, Layout layout, Func<string, bool> takes)
     {
         // Audio files by the folder of their book; "CD1"/"Disc 2" sub-folders merge into their parent.
         var folders = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var dir in WalkDirectories(root))
         {
             List<string> audioFiles;
-            try { audioFiles = Directory.EnumerateFiles(dir).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f)).ToList(); }
+            try { audioFiles = Directory.EnumerateFiles(dir).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f) && takes(f)).ToList(); }
             catch { continue; }
             if (audioFiles.Count == 0) continue;
             var bookDir = !PathEquals(dir, root) && DiscFolder().IsMatch(Path.GetFileName(dir)) && !PathEquals(Path.GetDirectoryName(dir)!, root) ? Path.GetDirectoryName(dir)! : dir;
@@ -372,12 +391,12 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         return names.Count > 1 && names.Count * 3 >= stems.Count * 2 && names.All(n => n.Length > 1) && (whole || shelf);
     }
 
-    private static IEnumerable<Candidate> DiscoverPodcasts(string root)
+    private static IEnumerable<Candidate> DiscoverPodcasts(string root, Func<string, bool> takes)
     {
         foreach (var show in SafeDirs(root))
         {
             var showName = NameParser.CleanSeriesName(Path.GetFileName(show));
-            foreach (var f in Directory.EnumerateFiles(show, "*", SearchOption.AllDirectories).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f)))
+            foreach (var f in Directory.EnumerateFiles(show, "*", SearchOption.AllDirectories).Where(f => AudioProbe.AudioExtensions.Contains(Path.GetExtension(f)) && !Themes.Is(f) && takes(f)))
             {
                 var fi = new FileInfo(f);
                 yield return new Candidate(f, ItemFormat.Audio, "dir:" + Rel(root, show), showName, show, $"{fi.Length}:{fi.LastWriteTimeUtc.Ticks}", fi.Length, [f], null);

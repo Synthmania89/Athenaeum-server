@@ -125,7 +125,7 @@ public static partial class MediaEndpoints
             if (input.Position is { } pos) p.Position = Math.Clamp(pos, 0, item.Duration > 0 ? item.Duration : double.MaxValue);
             p.Percent = input.Percent ?? (item.Duration > 0 ? p.Position / item.Duration : item.PageCount > 0 ? (p.Page + 1) / (double)item.PageCount : p.Percent);
             p.Percent = Math.Clamp(p.Percent, 0, 1);
-            var finished = input.Finished ?? (p.Percent >= 0.985 || (item.Duration > 300 && p.Position > 0 && item.Duration - p.Position < 20));
+            var finished = input.Finished ?? (users.RulesOf(item.LibraryId).Done(p.Percent) || (item.Duration > 300 && p.Position > 0 && item.Duration - p.Position < 20));
             if (finished && !p.Finished) p.FinishedAt = at;
             p.Finished = finished;
             p.UpdatedAt = at;

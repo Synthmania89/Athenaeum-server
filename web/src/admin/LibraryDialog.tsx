@@ -1,18 +1,19 @@
 import { useMutation } from '@tanstack/react-query'
 import { AlertTriangle, Folder, FolderOpen, Globe, Save, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, ApiError, kindLabel, type Category, type LibraryKind } from '../api'
-import { kindIcon } from '../components/Layout'
+import { Fold } from '../components/Fold'
+import { kindIcon, LIBRARY_ICONS } from '../components/LibraryIcon'
 import { Modal } from '../components/Modal'
-import { LANGUAGES, t } from '../i18n'
+import { LANGUAGES, num, t } from '../i18n'
 import { ProviderOrderList, useProviders } from './Sources'
-import { FolderPicker, KINDS, Toggle, type AdminLibrary } from './ui'
+import { FolderPicker, KINDS, NO_RULES, Toggle, type AdminLibrary, type LibraryRules } from './ui'
 
-export type LibraryDraft = Omit<AdminLibrary, 'id' | 'series' | 'items' | 'coverKey' | 'lastScanAt' | 'sortOrder' | 'besideError'> & { id?: number }
+export type LibraryDraft = Omit<AdminLibrary, 'id' | 'series' | 'items' | 'coverKey' | 'lastScanAt' | 'sortOrder' | 'besideError' | 'bytes' | 'formats'> & { id?: number }
 
 export const emptyLib = (kind: LibraryKind = 'comic'): LibraryDraft => ({
   name: '', kind, category: kind === 'manga' ? 'manga' : null, paths: [], visible: true, adult: false, grouping: 'folder', useLocalMetadata: true, imageFolders: true, fetchMetadata: true,
-  metadataProviders: null, metadataLanguage: null, readingMode: null, keepBeside: true, sagaPages: true,
+  metadataProviders: null, metadataLanguage: null, readingMode: null, keepBeside: true, sagaPages: true, rules: NO_RULES,
 })
 
 /** What each content type reads, shown under the type picker. */
@@ -56,7 +57,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
   const save = useMutation({
     mutationFn: () => {
       const body = { name: v.name.trim(), kind: v.kind, category: v.category ?? '', paths: v.paths, visible: v.visible, adult: v.adult, grouping: v.grouping, useLocalMetadata: v.useLocalMetadata, imageFolders: v.imageFolders, fetchMetadata: v.fetchMetadata,
-        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '', readingMode: v.readingMode ?? '', keepBeside: v.keepBeside, sagaPages: v.sagaPages }
+        metadataProviders: v.metadataProviders ? v.metadataProviders.split(',') : [], metadataLanguage: v.metadataLanguage ?? '', readingMode: v.readingMode ?? '', keepBeside: v.keepBeside, sagaPages: v.sagaPages, rules: v.rules }
       if (!v.id) return api.post('api/admin/libraries', body)
       return api.put(`api/admin/libraries/${v.id}`, body).then(() => clear && !v.keepBeside ? api.del(`api/admin/libraries/${v.id}/beside`) : undefined)
     },
@@ -91,7 +92,7 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
 
         <div>
           <label className="label">{t('Nom d\'affichage')}</label>
-          <input className="input" value={v.name} onChange={e => { setNamed(true); if (!adultChosen) set('adult', ADULT_NAME.test(e.target.value)); set('name', e.target.value) }} placeholder={defaultName(v.kind, v.category)} />
+          <div className="flex gap-2"><IconPicker kind={v.kind} category={v.category} value={v.rules.icon} onPick={icon => set('rules', { ...v.rules, icon })} /><input className="input" value={v.name} onChange={e => { setNamed(true); if (!adultChosen) set('adult', ADULT_NAME.test(e.target.value)); set('name', e.target.value) }} placeholder={defaultName(v.kind, v.category)} /></div>
           <p className="mt-1 text-xs text-dim">{t('Affiché dans le menu du haut et sur l\'accueil. Modifiable à tout moment.')}</p>
         </div>
 
@@ -154,9 +155,60 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
             </div>
           )}
         </div>
+        <Fold id="lib-rules" inside title={t('Fichiers, heure et suivi')} value={ruleWords(v.rules)}><RulesPart v={v} set={r => set('rules', r)} /></Fold>
         {error && <p className="text-sm text-red-400">{error}</p>}
       </div>
       {browse && <FolderPicker onClose={() => setBrowse(false)} onPick={p => { addPath(p); setBrowse(false) }} />}
     </Modal>
+  )
+}
+
+/** The drawing of the library in the menus: that of its kind, or one of these. */
+function IconPicker({ kind, category, value, onPick }: { kind: LibraryKind; category: Category | null; value?: string | null; onPick: (v: string | null) => void }) {
+  const [open, setOpen] = useState(false), Icon = kindIcon(kind, category, value), Plain = kindIcon(kind, category)
+  return (
+    <div className="relative">
+      <button type="button" className="btn btn-ghost btn-icon h-full min-h-11 w-11 text-accent" onClick={() => setOpen(o => !o)} aria-expanded={open} title={t('Icône dans les menus')} aria-label={t('Icône dans les menus')}><Icon size={20} /></button>
+      {open && <><div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+        <div className="pop absolute start-0 top-[calc(100%+.4rem)] z-50 grid w-72 grid-cols-7 gap-1 p-2.5 fade-in">
+          <button type="button" className="icon-tile" aria-pressed={!value} title={t('Celle du type')} aria-label={t('Celle du type')} onClick={() => { onPick(null); setOpen(false) }}><Plain /></button>
+          {Object.entries(LIBRARY_ICONS).map(([k, I]) => <button key={k} type="button" className="icon-tile" aria-pressed={value === k} aria-label={k} onClick={() => { onPick(k); setOpen(false) }}><I /></button>)}
+        </div></>}
+    </div>
+  )
+}
+
+const ENDINGS: Record<LibraryKind, string[]> = { comic: ['cbz', 'cbr', 'cb7', 'zip', 'rar', 'pdf', 'epub'], manga: ['cbz', 'cbr', 'cb7', 'zip', 'rar', 'pdf', 'epub'], book: ['epub', 'pdf', 'cbz', 'cbr'], audiobook: ['m4b', 'mp3', 'm4a', 'flac', 'ogg', 'opus'], podcast: ['mp3', 'm4a', 'ogg', 'opus'] }
+const ruleWords = (r: LibraryRules) => [r.formats.length > 0 && r.formats.map(f => f.toUpperCase()).join(', '), r.ignore.length > 0 && t('{n} à ignorer', { n: r.ignore.length }), r.scan === 'off' ? t('à la demande') : r.scan].filter(Boolean).join(', ') || null
+
+/** Which files, when, and from where to where a book is one that is being read. What would be left out is counted at once. */
+function RulesPart({ v, set }: { v: LibraryDraft; set: (r: LibraryRules) => void }) {
+  const r = v.rules, [ignore, setIgnore] = useState(r.ignore.join('\n')), [seen, setSeen] = useState<{ files: number; left: number; some: string[]; whole: boolean } | null>(null)
+  const key = JSON.stringify([v.paths, r.formats, r.ignore])
+  useEffect(() => {
+    if (!v.paths.length || (!r.formats.length && !r.ignore.length)) { setSeen(null); return }
+    let on = true; const w = window.setTimeout(() => void api.post<typeof seen>('api/admin/libraries/try', { name: v.name || '-', kind: v.kind, paths: v.paths, rules: r }).then(x => { if (on) setSeen(x) }, () => {}), 500)
+    return () => { on = false; window.clearTimeout(w) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  const daily = /^\d/.test(r.scan)
+  return (
+    <div className="space-y-4">
+      <div><div className="label">{t('Formats acceptés')}</div><div className="flex flex-wrap gap-1.5">
+        {ENDINGS[v.kind].map(f => <button key={f} type="button" className={`chip h-8 px-3 ${r.formats.includes(f) ? 'chip-accent' : ''}`} aria-pressed={r.formats.includes(f)} onClick={() => set({ ...r, formats: r.formats.includes(f) ? r.formats.filter(x => x !== f) : [...r.formats, f] })}>{f.toUpperCase()}</button>)}</div>
+        <p className="mt-1.5 text-xs text-dim">{r.formats.length ? t('Seulement ceux-là. Les autres fichiers sont laissés de côté.') : t('Rien de choisi : tous ceux que le serveur sait lire.')}</p></div>
+      <div><label className="label" htmlFor="lib-ignore">{t('Fichiers et dossiers à ignorer')}</label>
+        <textarea id="lib-ignore" className="input font-mono text-xs" rows={3} spellCheck={false} value={ignore} placeholder={'*.sample.*\nRaw/*'} onChange={e => { setIgnore(e.target.value); set({ ...r, ignore: e.target.value.split('\n').map(x => x.trim()).filter(Boolean) }) }} />
+        <p className="mt-1.5 text-xs text-dim">{t('Un par ligne. L\'étoile remplace n\'importe quoi. Un nom suffit pour laisser un dossier entier de côté.')}</p></div>
+      {seen && seen.files > 0 && <div className={`rounded-xl p-3 text-sm ${seen.left === seen.files ? 'bg-red-500/15' : 'bg-well'}`} aria-live="polite"><b>{seen.left === 0 ? t('Aucun fichier n\'est laissé de côté.') : t('{n} fichiers sur {total} seraient laissés de côté.', { n: num(seen.left), total: num(seen.files) })}</b>{!seen.whole && ` ${t('(compté sur une partie)')}`}
+        {seen.some.map(x => <div key={x} className="truncate font-mono text-xs text-dim" title={x}>{x}</div>)}{seen.left > 0 && v.id && <p className="mt-1 text-xs text-dim">{t('Ceux qui sont déjà dans la bibliothèque en sortent au prochain scan. Les fichiers restent où ils sont.')}</p>}</div>}
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="text-sm font-semibold">{t('Quand relire les dossiers')}</div><p className="text-xs text-dim">{t('À l\'heure de l\'ordinateur qui fait tourner le serveur.')}</p></div>
+        <div className="flex gap-2"><select className="input h-9 w-52 text-sm" aria-label={t('Quand relire les dossiers')} value={daily ? 'daily' : r.scan} onChange={e => set({ ...r, scan: e.target.value === 'daily' ? '03:30' : e.target.value })}><option value="">{t('Comme le serveur')}</option><option value="daily">{t('Une fois par jour')}</option><option value="off">{t('Seulement à la demande')}</option></select>
+          {daily && <input type="time" className="input h-9 w-28 text-sm" aria-label={t('Heure')} value={r.scan} onChange={e => e.target.value && set({ ...r, scan: e.target.value })} />}</div></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="text-sm font-semibold">{t('Commencé à partir de {n} %', { n: num(r.started) })}<input type="range" className="mt-2 w-full accent-[var(--accent)]" min={0} max={10} step={.5} value={r.started} onChange={e => set({ ...r, started: +e.target.value })} /></label>
+        <label className="text-sm font-semibold">{t('Terminé à partir de {n} %', { n: num(r.finished) })}<input type="range" className="mt-2 w-full accent-[var(--accent)]" min={80} max={100} step={.5} value={r.finished} onChange={e => set({ ...r, finished: +e.target.value })} /></label>
+      </div>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
-import { ArrowLeft, Check, ClipboardCheck, Eraser, RefreshCw, RotateCcw, TriangleAlert, UserRoundPen, Wand2 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { ArrowLeft, Check, Eraser, RefreshCw, RotateCcw, TriangleAlert, UserRoundPen, Wand2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { api, ApiError, isSquare, type ItemDetail, type SeriesDetail, type Touched } from '../api'
 import { FieldPick, said } from '../components/Corrections'
 import { Img } from '../components/Img'
@@ -157,4 +157,3 @@ function NameField({ id, label, value, set }: { id: string; label: string; value
   return <div><label className="label" htmlFor={id}>{label}</label><input id={id} className="input" value={value} onChange={e => { set(e.target.value); setTyping(true) }} placeholder={t('Chercher ou écrire un nom…')} autoComplete="off" />{typing && <PeopleFound q={value} online={false} onPick={p => { set(p.name); setTyping(false) }} />}</div>
 }
 
-export const ReviewButton = ({ id }: { id: number }): ReactNode => <Link to="/admin/review/$id" params={{ id: String(id) }} className="btn btn-ghost h-9"><ClipboardCheck size={16} />{t('Fiches')}</Link>

@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
-import { ArrowLeft, BookOpenText, Brush, Building2, Check, ChevronRight, CircleHelp, CornerDownRight, Feather, Folder, FolderTree, GripVertical, Hand, History, Layers, Plus, RotateCcw, SquareLibrary, Trash2, Undo2, WandSparkles, X, type LucideIcon } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { ArrowLeft, BookOpenText, Brush, Building2, Check, ChevronRight, CircleHelp, CornerDownRight, Feather, Folder, GripVertical, Hand, History, Layers, Plus, RotateCcw, SquareLibrary, Trash2, Undo2, WandSparkles, X, type LucideIcon } from 'lucide-react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { api, ApiError, kindLabel, type Category, type LibraryKind } from '../api'
 import { kindIcon } from '../components/Layout'
 import { Modal, Spinner } from '../components/Modal'
@@ -273,6 +273,4 @@ function Tree({ list, more, doubts, hand, say, flat }: { list: Dir[]; more: numb
   )
 }
 
-/** On the page of the libraries. */
-export const FoldersButton = ({ id }: { id: number }): ReactNode => <Link to="/admin/folders/$id" params={{ id: String(id) }} className="btn btn-ghost h-9"><FolderTree size={16} />{t('Dossiers')}</Link>
 export const libraryKind = (l: { kind: LibraryKind; category?: Category | null }) => kindLabel(l.kind, l.category)

@@ -20,13 +20,18 @@ public static class AdminEndpoints
 
         // ---------------- libraries
         admin.MapGet("/libraries", async (AppDb db, CancellationToken ct) =>
-            await db.Libraries.AsNoTracking().OrderBy(l => l.SortOrder).ThenBy(l => l.Name).Select(l => new
+        {
+            var held = await db.Items.GroupBy(i => new { i.LibraryId, i.Format }).Select(g => new { g.Key.LibraryId, g.Key.Format, n = g.Count(), bytes = g.Sum(i => i.Size) }).ToListAsync(ct);
+            var series = await db.Series.GroupBy(s => s.LibraryId).Select(g => new { g.Key, n = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.n, ct);
+            return (await db.Libraries.AsNoTracking().OrderBy(l => l.SortOrder).ThenBy(l => l.Name).ToListAsync(ct)).Select(l => new
             {
-                l.Id, l.Name, l.Kind, paths = l.Paths.Split('\n', StringSplitOptions.RemoveEmptyEntries), l.SortOrder, l.Visible, l.Adult,
+                l.Id, l.Name, l.Kind, paths = l.PathList, l.SortOrder, l.Visible, l.Adult,
                 l.Grouping, l.UseLocalMetadata, l.ImageFolders, l.FetchMetadata,
-                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.KeepBeside, l.BesideError, l.SagaPages, l.Category, l.CoverKey, l.LastScanAt,
-                series = db.Series.Count(s => s.LibraryId == l.Id), items = db.Items.Count(i => i.LibraryId == l.Id),
-            }).ToListAsync(ct));
+                metadataProviders = l.MetadataProviders, l.MetadataLanguage, l.ReadingMode, l.KeepBeside, l.BesideError, l.SagaPages, l.Category, l.CoverKey, l.LastScanAt, rules = Rules.Of(l),
+                series = series.GetValueOrDefault(l.Id), items = held.Where(h => h.LibraryId == l.Id).Sum(h => h.n), bytes = held.Where(h => h.LibraryId == l.Id).Sum(h => h.bytes),
+                formats = held.Where(h => h.LibraryId == l.Id).OrderByDescending(h => h.n).Select(h => new { h.Format, h.n }),
+            });
+        });
 
         admin.MapPost("/libraries", async (LibraryInput input, AppDb db, UserService users, ScanQueue queue, CancellationToken ct) =>
         {
@@ -48,7 +53,7 @@ public static class AdminEndpoints
             var missing = input.Paths.Where(p => !SafePath.FolderExists(p)).ToList();
             if (missing.Count > 0) return Results.BadRequest(new { error = $"Dossier introuvable : {string.Join(", ", missing)}" });
             var kindChanged = lib.Kind != input.Kind;
-            var beside = lib.KeepBeside; var sagas = lib.SagaPages;
+            var beside = lib.KeepBeside; var sagas = lib.SagaPages; var files = Rules.Of(lib);
             var pathsChanged = !lib.PathList.OrderBy(x => x).SequenceEqual(input.Paths.OrderBy(x => x));
             lib.Name = input.Name.Trim();
             lib.Kind = input.Kind;
@@ -62,10 +67,20 @@ public static class AdminEndpoints
                 await DropOrphanProgress(db, ct);
             }
             users.Invalidate();
-            if (kindChanged || pathsChanged) queue.Enqueue(lib.Id, kindChanged);
+            if (kindChanged || pathsChanged || Rules.Of(lib) is var now && !(now.Formats.SequenceEqual(files.Formats) && now.Ignore.SequenceEqual(files.Ignore))) queue.Enqueue(lib.Id, kindChanged);
             if (!kindChanged && lib.SagaPages != sagas) await meta.ShelveAsync(id, null, CancellationToken.None);
             if (lib.KeepBeside && !beside) Beside.RingAll();
             return Results.NoContent();
+        });
+
+        // The last scans of one library, with what each brought.
+        admin.MapGet("/libraries/{id:int}/scans", async (int id, AppDb db, CancellationToken ct) => await db.ScanRuns.AsNoTracking().Where(x => x.LibraryId == id).OrderByDescending(x => x.At).Take(60).ToListAsync(ct));
+
+        // What rules would leave out, before they are kept: a pattern typed wrong could empty a library.
+        admin.MapPost("/libraries/try", (LibraryInput input) =>
+        {
+            var (files, left, some, whole) = (input.Rules ?? new()).Try(input.Paths, input.Kind);
+            return new { files, left, some, whole };
         });
 
         // Order of libraries in menus and on the home page: body is the list of ids in order.
@@ -370,6 +385,7 @@ public static class AdminEndpoints
         // An empty list (or none) means "the defaults of this kind".
         if (input.MetadataProviders != null) lib.MetadataProviders = input.MetadataProviders.Count == 0 ? null : string.Join(',', input.MetadataProviders.Distinct());
         if (input.KeepBeside != null) { if (input.KeepBeside == false) lib.BesideError = null; lib.KeepBeside = input.KeepBeside.Value; }
+        if (input.Rules != null) lib.Rules = input.Rules.Write();
         if (input.SagaPages != null) lib.SagaPages = input.SagaPages.Value;
         if (input.Category != null || lib.Kind != LibraryKind.Manga) lib.Category = lib.Kind == LibraryKind.Manga && input.Category is "manga" or "manhwa" or "hentai" ? input.Category : null;
         // Nobody sees such a library who has not been let in.

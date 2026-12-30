@@ -7,6 +7,8 @@ public record LibraryDto(int Id, string Name, LibraryKind Kind, int SortOrder, b
 {
     /// <summary>"manga", "manhwa" or "hentai", for a library of what is drawn there; else null.</summary>
     public string? Category { get; init; }
+    /// <summary>The name of its own drawing in the menus (4.1).</summary>
+    public string? Icon { get; init; }
 }
 
 public record ProgressDto(int Page, string? Locator, double Position, double Percent, bool Finished, DateTime UpdatedAt, string? Pointer = null);
@@ -134,7 +136,7 @@ public record PagedDto<T>(int Total, List<T> Items);
 public record ProgressInput(int? Page, string? Locator, double? Position, double? Percent, bool? Finished, string? Pointer = null, double? Ago = null, double? Spent = null);
 
 public record LibraryInput(string Name, LibraryKind Kind, List<string> Paths, int? SortOrder, bool? Visible, bool? Adult,
-    GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage, string? ReadingMode = null, bool? KeepBeside = null, bool? SagaPages = null, string? Category = null);
+    GroupingMode? Grouping, bool? UseLocalMetadata, bool? ImageFolders, bool? FetchMetadata, List<string>? MetadataProviders, string? MetadataLanguage, string? ReadingMode = null, bool? KeepBeside = null, bool? SagaPages = null, string? Category = null, Scanning.Rules? Rules = null);
 
 public record SeriesEditInput(string? Name, string? OriginalName, string? Summary, string? Authors, string? Narrators, string? Genres,
     string? Tags, string? Publisher, string? Language, int? Year, string? Status, string? AgeRating, List<string>? LockedFields,

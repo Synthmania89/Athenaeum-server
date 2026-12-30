@@ -1,5 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
-import { AdminApiKeys, AdminDashboard, AdminLibraries, AdminLook, AdminMetadata, AdminSettings, AdminUsers } from './admin/Admin'
+import { AdminApiKeys, AdminDashboard, AdminLook, AdminMetadata, AdminSettings, AdminUsers } from './admin/Admin'
+import { AdminObservatory } from './admin/Observatory'
+import { AdminLibraries } from './admin/Libraries'
 import { AdminFolders } from './admin/Folders'
 import { AdminPlugins } from './admin/Plugins'
 import { AdminReview } from './admin/Review'
@@ -52,6 +54,7 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/p/$plugin/$page', component: PluginPageView }),
     createRoute({ getParentRoute: () => shell, path: '/p/$plugin/$page/$', component: PluginPageView }),
     admin('/admin', AdminDashboard),
+    admin('/admin/observatory', AdminObservatory),
     admin('/admin/apikeys', AdminApiKeys),
     admin('/admin/libraries', AdminLibraries),
     admin('/admin/folders/$id', AdminFolders),

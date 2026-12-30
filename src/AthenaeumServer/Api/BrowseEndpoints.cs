@@ -100,7 +100,7 @@ public static class BrowseEndpoints
                 return new
                 {
                     library = new LibraryDto(l.Id, l.Name, l.Kind, l.SortOrder, l.Adult, l.CoverKey ?? c?.Cover?.CoverKey, l.CoverKey != null ? null : c?.Cover?.CoverBlurhash,
-                        c?.Series ?? 0, c?.Items ?? 0, l.LastScanAt) { Category = l.Category },
+                        c?.Series ?? 0, c?.Items ?? 0, l.LastScanAt) { Category = l.Category, Icon = Scanning.Rules.Of(l).Icon },
                     hidden = hidden.Contains(l.Id),
                 };
             }).ToList();
@@ -262,6 +262,8 @@ public static class BrowseEndpoints
             var items = await db.Items.AsNoTracking().Include(i => i.Series).ThenInclude(s => s!.Library)
                 .Where(i => wanted.Contains(i.Id) && libs.Contains(i.LibraryId)).For(adult).ToDictionaryAsync(i => i.Id, ct);
             var progress = recent.ToDictionary(p => p.ItemId);
+            // A library may say that a few pages looked at are not a book that is being read.
+            inProgressIds.RemoveAll(id => items.TryGetValue(id, out var i) && !users.RulesOf(i.LibraryId).Begun(progress[id].Percent));
             ContinueDto C(int id) => Map.Begun(items[id], progress.GetValueOrDefault(id));
 
             var rows = new List<object>();

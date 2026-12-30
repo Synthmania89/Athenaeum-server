@@ -141,7 +141,7 @@ try
     s.AddSingleton<Athenaeum.Plugins.IGroupHost>(x => x.GetRequiredService<GroupHost>());
     s.AddSingleton<ReadingHost>();
     s.AddSingleton<AthenaeumServer.Journals.Journal>();
-    s.AddSingleton<Traffic>(); s.AddHostedService(sp => sp.GetRequiredService<Traffic>());
+    s.AddSingleton<Traffic>(); s.AddHostedService(sp => sp.GetRequiredService<Traffic>()); s.AddSingleton<Vitals>(); s.AddHostedService(sp => sp.GetRequiredService<Vitals>());
     s.AddSingleton<Athenaeum.Plugins.IReadingHost>(sp => sp.GetRequiredService<ReadingHost>());
     plugins.ConfigureServices(s);
 
@@ -222,7 +222,7 @@ try
     app.MapBrowse(); app.MapFind(); app.MapShelves(); app.MapPeek();
     app.MapMedia(); app.MapBookText(); app.MapCast(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
     app.MapLinks();
-    app.MapAdmin(); app.MapSagas(); app.MapArrange();
+    app.MapAdmin(); app.MapObservatory(); app.MapSagas(); app.MapArrange();
     app.MapMetadata();
     app.MapCatalog();
     app.MapThemes();
