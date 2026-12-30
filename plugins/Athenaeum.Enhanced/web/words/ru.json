@@ -239,5 +239,16 @@
  "{n} nouveaux livres audio": "Новых аудиокниг: {n}",
  "{n} nouveaux tomes": "Новых томов: {n}",
  "{n} personnes connectées": "Подключено человек: {n}",
- "{n} tomes": "томов: {n}"
+ "{n} tomes": "томов: {n}",
+ "Reculer": "Назад",
+ "Avancer": "Вперёд",
+ "Discret": "Сдержанный",
+ "En lettres": "Буквами",
+ "Un trait de couleur": "Цветная полоска",
+ "Canada": "Канада",
+ "France": "Франция",
+ "Belgique": "Бельгия",
+ "Suisse": "Швейцария",
+ "Dictionnaire quand on choisit un mot": "Словарь при выборе слова",
+ "Traduire un passage": "Перевести отрывок"
 }

@@ -239,5 +239,16 @@
  "{n} nouveaux livres audio": "{n} كتب صوتية جديدة",
  "{n} nouveaux tomes": "{n} مجلدات جديدة",
  "{n} personnes connectées": "{n} من الأشخاص متصلون",
- "{n} tomes": "المجلدات: {n}"
+ "{n} tomes": "المجلدات: {n}",
+ "Reculer": "رجوع",
+ "Avancer": "تقديم",
+ "Discret": "هادئ",
+ "En lettres": "بالحروف",
+ "Un trait de couleur": "خط ملوّن",
+ "Canada": "كندا",
+ "France": "فرنسا",
+ "Belgique": "بلجيكا",
+ "Suisse": "سويسرا",
+ "Dictionnaire quand on choisit un mot": "قاموس عند اختيار كلمة",
+ "Traduire un passage": "ترجمة مقطع"
 }

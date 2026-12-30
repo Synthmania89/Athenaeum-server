@@ -3,7 +3,7 @@
 A plugin for [Athenaeum Server](https://github.com/Synthmania89/Athenaeum-server) with every function there is, all of them blank.
 It builds and runs as it is. Fill in what you want, delete the rest.
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), and a server to try it on (2.8.0 or later). In a terminal, in this folder:
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), and a server to try it on (4.1.0 or later). In a terminal, in this folder:
 
 ```sh
 dotnet run --file make.cs name "Moon Phase" "Your name"             # once: its name, its id, its addresses
@@ -17,6 +17,7 @@ Then **Administration › Plugins › Install a .zip**, and restart the server. 
 | `Plugin.cs` | its settings, its classes, its addresses |
 | `web/blank-plugin.js` | what shows in the interface: covers, pages, buttons, menus, keys, the player, the reader |
 | `web/blank-plugin.css` | your styles |
+| `web/words/fr.json` | your words in French; one file for each language, `es.json`, `de.json`… |
 | `Worker.cs` | work in the background, and what happens when somebody turns a page |
 | `Source.cs` | a source of titles, texts, people and covers |
 | `Themes.cs` | themes |

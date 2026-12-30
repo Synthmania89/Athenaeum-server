@@ -239,5 +239,16 @@
  "{n} nouveaux livres audio": "{n} new audiobooks",
  "{n} nouveaux tomes": "{n} new volumes",
  "{n} personnes connectées": "{n} people connected",
- "{n} tomes": "{n} volumes"
+ "{n} tomes": "{n} volumes",
+ "Reculer": "Back",
+ "Avancer": "Forward",
+ "Discret": "Quiet",
+ "En lettres": "In letters",
+ "Un trait de couleur": "A line of color",
+ "Canada": "Canada",
+ "France": "France",
+ "Belgique": "Belgium",
+ "Suisse": "Switzerland",
+ "Dictionnaire quand on choisit un mot": "Dictionary when you choose a word",
+ "Traduire un passage": "Translate a passage"
 }

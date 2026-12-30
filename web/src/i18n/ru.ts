@@ -2576,7 +2576,6 @@ const ru: Record<string, string> = {
   'Votre compte ne permet pas cela.': 'Ваш аккаунт этого не позволяет.',
   'To': 'ТБ',
   'Ko': 'КБ',
-  'En double': 'Дубликаты',
   'Noms': 'Имена',
   'Fichiers': 'Файлы',
   'Identifié': 'Опознано',
@@ -2864,5 +2863,6 @@ const ru: Record<string, string> = {
   'En pause|read': 'На паузе',
   'Terminé|read': 'Прочитано',
   'En cours|task': 'Выполняется',
+  'En double': 'Дубликаты',
 }
 export default ru

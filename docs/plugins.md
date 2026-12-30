@@ -215,6 +215,12 @@ Ask for these in the constructor of your services, or as parameters of your endp
 | `IReadingHost` | since 2.1: where people are in their books, as they turn the pages, and how many they finished |
 | `IShelfHost` | the libraries **as one person sees them**: series with their volumes, single books and episodes, and a search by words, people, genres and years. What the account may not open is not in the answers. Each comes with a `Card`, to hand over to `A.ui` ([below](#covers-and-windows)) |
 | `IGroupHost` | since 3.0.1: the folders that hold several series, collections, authors, studios, with their name, their text, their pictures and the numbers of their series. `Changed` says when they are others |
+| `IJournalHost` | since 4.1: what the signed-in person has read, and when, with their passages. It is theirs alone: never show it to somebody else |
+| `IDeviceHost` | since 4.1: books as a device that reads needs them: their file, their numbers at other places, and the place of the person. It can write that place too |
+| `ITextHost` | since 4.1: the words of a book, chapter by chapter, and up to where a person has read them |
+| `INoticeHost` | since 4.1: what happens, for a plugin that tells it elsewhere: new volumes, requests, a scan with errors |
+| `IMailHost` | since 4.1: the mail of the server, when the administrator set one up |
+| `IOutsideHost` | since 4.1: two `HttpClient`. `Guarded` refuses the devices of the home network: use it for every address that an ordinary account may type |
 | `IThemeSource`, `ILogoSource` | not asked for, but given: [your themes](#themes) and [your logos](#logos) |
 | `IHttpClientFactory`, `ILogger<T>` | the usual tools of ASP.NET Core |
 
@@ -258,6 +264,13 @@ return in its own style, so everything follows the theme.
 | `A.header.register(id, { label, icon, run, badge })` | a button at the top |
 | `A.menu.register(id, { label, icon, run })` | an entry in the account menu |
 | `A.shortcuts.register(id, [{ id, keys, label, run }])` | keys, such as `Shift+H` or `K` |
+| `A.commands.register(id, { label, icon, title, run })` | since 4.1: an action found by its name in the search field, and with `Ctrl K` |
+| `A.side.register(id, () => [{ label, path, icon, count }])` | since 4.1: lines of the side menu, under the libraries |
+| `A.beside.register(id, at => ({ label, icon, render }))` | since 4.1: a button in the readers and in the player, that opens something next to the book: on the side on a computer, from below on a phone |
+| `A.chosen.registerActions`, `A.filters.registerActions` | since 4.1: buttons for what was ticked in a list, and next to a filter that is on |
+| `A.reader.registerSelection`, `A.passages.registerActions` | since 4.1: buttons for the words chosen in a book, and for a passage that was kept |
+| `A.charts` | since 4.1: columns, lines, squares, rings, in the colours of the theme, with their figures as a table |
+| `A.words(name)` | since 4.1: [your words in other languages](#languages) |
 | `A.player.state()`, `toggle()`, `seek(s)`, `setRate(r)`, `playItem(id)` | the audio player |
 | `A.player.registerMarkers(id, itemId => [...])` | marks on the progress bar |
 | `A.reader.state()` | what is open in the reader, and where |
@@ -274,11 +287,35 @@ the text of an SVG, 24 by 24.
 `btn-primary`, `btn-ghost`, `chip` and `input`. With them, your page looks right in every theme, light, dark or
 bright. Text on the accent colour is `var(--on-accent)`, and text in the accent colour `var(--accent-text)`: never black or white by hand.
 
-**Languages**: the interface speaks nine. English is enough for a first version; a table by language, as in the example, does
-the rest. Arabic is written from right to left: use `margin-inline-start` rather than `margin-left`, and your page follows.
+**Languages**: the interface speaks nine. English is enough for a first version; [the rest is one file for each language](#languages).
+Arabic is written from right to left: use `margin-inline-start` rather than `margin-left`, and your page follows.
 
 **Your scripts come from the server.** The page runs the files that your plugin gives (`script.js` and what it loads from its own address), and nothing else: no script from another
 site, no `onclick="…"` in HTML, no `eval`. Use `addEventListener`, and put text in the page with `textContent`. Since server 3.0.1.
+
+### Languages
+
+Since server 4.1. Write one file for each language, `web/words/fr.json`, `es.json`, `ja.json`: the text of your page, then its translation.
+
+```json
+{ "Say hello": "Dire bonjour", "{n} books": "{n} livres" }
+```
+
+Embed them in the DLL, in your `.csproj`:
+
+```xml
+<EmbeddedResource Include="web/words/*.json" LogicalName="words.%(Filename).json" />
+```
+
+And read them, with the name of your DLL:
+
+```js
+const WORDS = A.words('My.Plugin')
+const tr = text => WORDS[A.lang()]?.[text] ?? text
+```
+
+The server gathers the words of all the plugins in one small file, and each browser receives its own language, before your script runs. When the person changes
+language, the new words are there when your page is drawn again. The language in which your page is written needs no file.
 
 ### Covers and windows
 
@@ -298,7 +335,7 @@ has the name of the series, or give `{ el, key }` to put something of your own i
 when your page closes.
 
 `IShelfHost`, `IThemeSource`, `A.ui`, `A.home`, `A.library`, `registerMenu`, `rest`, `tab` and `bleed` are there since server 2.8. Write
-`"targetAbi": "2.8.0"` in your `plugin.json` when you use one of them, `"3.0.1"` for `IGroupHost`, `A.groups` and `A.ui.shelf`, and `"3.0.3"` for `ILogoSource`. [Collections](../plugins/Athenaeum.Collections) uses them all.
+`"targetAbi": "2.8.0"` in your `plugin.json` when you use one of them, `"3.0.1"` for `IGroupHost`, `A.groups` and `A.ui.shelf`, `"3.0.3"` for `ILogoSource`, and `"4.1.0"` for what is marked *since 4.1*. [Collections](../plugins/Athenaeum.Collections) uses them all.
 
 ## Themes
 

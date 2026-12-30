@@ -357,12 +357,11 @@ function makePublic(ns: string) {
 
 /**
  * The words of the plugins (server 4.1): one file with those of all of them, in the language of the person and no other. The French text is
- * the key, so French needs none. A plugin holds the object of `A.words('Its.Assembly')`: { ru: { 'Texte': 'Текст' } }, filled as languages come.
+ * the key in ours, so French is nearly empty. A plugin holds the object of `A.words('Its.Assembly')`: { ru: { 'Texte': 'Текст' } }, filled as languages come.
  */
 const WORDS: Record<string, Record<string, Record<string, string>>> = {}
 export async function loadWords(url: string) {
   const load = async (lang: Lang) => {
-    if (lang === 'fr') return
     const all = await api.get<Record<string, Record<string, string>>>(url.replace('{lang}', lang))
     for (const name of Object.keys(all)) (WORDS[name] ??= {})[lang] = all[name]
   }

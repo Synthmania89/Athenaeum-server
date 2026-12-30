@@ -37,6 +37,36 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/me/progress?ids=1,2,3` | the places in several books at once |
 | `GET /api/series/{id}/volumes` | every book of a saga in its order: `number`, `title`, `year`, and `itemId` for those that are here |
 
+## Your reading
+
+Always about the person who asks. There is no route that gives the reading of somebody else, not even to an administrator (server 4.1).
+
+| | |
+|---|---|
+| `PUT /api/items/{id}/state` `{state}` | `want`, `reading`, `paused`, `dropped`, `finished` or `unread` |
+| `GET /api/items/{id}/journal` | the readings, the sittings and the stars of a book |
+| `GET /api/me/wanted` | the books to read |
+| `GET`, `POST /api/me/reads`, `PUT`, `DELETE /api/me/reads/{id}` | the history: one line for each time that a book was read. An old one can be added |
+| `GET`, `POST /api/me/sessions`, `PUT`, `DELETE /api/me/sessions/{id}` | the sittings: when, how long, from where to where |
+| `GET`, `PUT`, `DELETE /api/me/journal`, `GET /api/me/journal/export` | whether it is kept, stop it, erase it all, take it away |
+| `GET`, `POST /api/items/{id}/marks` | passages, notes and bookmarks of a book |
+| `GET /api/me/marks`, `PUT`, `DELETE /api/me/marks/{id}`, `POST …/many`, `GET …/export`, `POST …/import` | all of them, in one place |
+
+## Find
+
+`GET /api/find` answers to any mix of filters, in the libraries that the account can see (server 4.1): `lib`, `kind`, `genre`, `tag`, `author`, `artist`, `narrator`, `publisher`, `language`, `origin`, `status`, `age`, `format`, `state`,
+`missing`, `from` and `to` (years), `minPages`, `maxPages`, `minHours`, `maxHours`, `rating`, `days`, `holes`, `own`. `|` means *or*: `genre=Fantasy|Horror&state=unread&minPages=300`.
+
+| | |
+|---|---|
+| `GET /api/find/choices`, `GET /api/find/genres` | what there is to choose from, with how many of each |
+| `GET /api/find/table?sort=`, `GET /api/find/export?file=csv\|json` | the books as lines, for the table or for a file |
+| `POST /api/find/act` `{do, series, items}` | marks several books at once: `read`, `unread`, `want` or `unwant` |
+| `GET /api/find/zip?series=&items=` | several books in one file, for those who may download |
+| `GET /api/items/{id}/like`, `GET /api/series/{id}/like` | what looks like it |
+| `GET /api/isbn/{isbn}` | is this book here? For the camera |
+| `GET /api/items/{id}/text/{page}`, `…/find?q=`, `…/outline` | the words of a PDF or a DjVu |
+
 ## Metadata
 
 The same routes exist under `/api/admin/series/{id}` and `/api/admin/items/{id}`.
@@ -133,5 +163,10 @@ A code works once, for 5 minutes (an account) or 10 (a device).
 
 ## Administration
 
+An API key that can only look is refused (403) for everything that writes, and a key without the administration for all of this.
+
 Under `/api/admin`: libraries, scans, settings, people and their rights, API keys, plugins (`/plugins/installed`, `/updates`, `/upload`, `/link`,
 `/catalog`, `/install`, `/repositories`) and the system (`/system/info`, `/paths`, `/restart`).
+
+Since server 4.1: `/invites`, `/changes` (who changed what), `/tasks` (the work in the background), `/observatory` (`?range=day|week|month|year`), `/care` (state, doubles, names, chapters),
+`/files` (the tools that change files: `look` before `do`, and `undo`), `/quay`, and `/accounts/{id}/devices`. Books are sent to the quay with `PUT /api/quay/file`, by those who may add some.

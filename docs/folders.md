@@ -12,7 +12,7 @@ These are the arrangements that it understands best.
 
 Then **Scan** the library, from the dashboard. New files are found by themselves afterwards.
 
-[What the folders mean](#what-the-folders-mean) &nbsp;|&nbsp; [Comics](#comics) &nbsp;|&nbsp; [Manga and manhwa](#manga-manhwa-and-manhua) &nbsp;|&nbsp; [Books](#books) &nbsp;|&nbsp;
+[What the folders mean](#what-the-folders-mean) &nbsp;|&nbsp; [Comics](#comics) &nbsp;|&nbsp; [Manga and manhwa](#manga-manhwa-and-manhua) &nbsp;|&nbsp; [Books](#books) &nbsp;|&nbsp; [Magazines](#magazines-and-newspapers) &nbsp;|&nbsp;
 [Audiobooks](#audiobooks) &nbsp;|&nbsp; [Podcasts](#podcasts) &nbsp;|&nbsp; [What names mean](#what-names-mean) &nbsp;|&nbsp;
 [Covers and information](#covers-and-information) &nbsp;|&nbsp; [What Athenaeum writes there](#what-athenaeum-writes-there) &nbsp;|&nbsp; [When something is in the wrong place](#when-something-is-in-the-wrong-place)
 
@@ -64,7 +64,7 @@ An updated server reads its folders once, by itself, at its first start.
 
 ## Comics
 
-`.cbz` `.cbr` `.cb7` `.zip` `.rar` `.7z` `.pdf` `.epub`
+`.cbz` `.cbr` `.cb7` `.zip` `.rar` `.7z` `.pdf` `.epub` `.djvu`
 
 ```text
 Comics/
@@ -118,8 +118,8 @@ manhua and a comic from left to right. In this order, what decides is:
 
 ## Books
 
-`.epub` and `.pdf`. An EPUB brings its own title, author, summary and cover. In the folders that Calibre makes, each book
-stands on its own.
+`.epub` `.kepub` `.pdf` `.mobi` `.azw` `.azw3` `.prc` `.fb2` `.fbz` `.txt` `.djvu`. An EPUB, a MOBI or an FB2 brings its own title, author, summary and cover. In the
+folders that Calibre makes, each book stands on its own. Books that are locked by a shop cannot be opened.
 
 ```text
 Books/
@@ -132,6 +132,18 @@ Books/
 │       ├── 01 - Twenty Thousand Leagues.epub           volume 1
 │       └── 02 - The Mysterious Island.epub             volume 2
 └── Frankenstein.epub                                   a book on its own
+```
+
+## Magazines and newspapers
+
+A library of **Magazines** (*Administration › Libraries › Edit*, below the kind) reads the date of an issue in its name, in nine languages, puts the newest first, and has a shelf for each year.
+
+```text
+Magazines/
+└── The Lantern Review/                                 the magazine
+    ├── The Lantern Review - June 2024.pdf              the issue of June 2024
+    ├── The Lantern Review 2024-07.pdf                  the issue of July 2024
+    └── The Lantern Review No 214 - 2024-08-15.pdf      issue 214, of 15 August 2024
 ```
 
 ## Audiobooks
@@ -221,6 +233,7 @@ Capital letters do not matter. Folders whose name starts with a dot are left out
 - **Music for a page**: `theme.mp3` in the folder of a series, a show or an audiobook (`.ogg`, `.opus`, `.wav`, `.flac` and `.m4a` too). It is not
   taken for a chapter or an episode.
 - **Chapters**: those inside the M4B or the podcast's MP3. Otherwise each file is a chapter.
+- **Chapters that are wrong** are put right in *Administration › Care › Chapters*, on the wave of the sound. They stay on the server: the file is not changed.
 - Whatever is missing is looked for online, if you let it. What you correct by hand is never replaced.
 
 ## What Athenaeum writes there

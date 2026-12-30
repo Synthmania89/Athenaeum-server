@@ -4,7 +4,7 @@
 
 The worlds that books tell of, beside the page that you read or the voice that you listen to. What you have not reached yet stays in the mist.
 
-<img src="../../docs/images/atlas.webp" alt="A map of an island beside an open book: the journey goes as far as the page, the rest is in the mist">
+<img src="../../docs/images/atlas.webp" alt="Four worlds: the journey of the Eighty Days on a map of the Earth, an island drawn at random, the real stars near the Sun with an invented road, and the whole library as a galaxy">
 
 - **Maps**: a picture of yours, the Earth, a blank sheet, or an island that the Atlas draws with its mountains, woods and rivers. Put places on it, trace journeys, circle regions, and say at what point of the
   story each one comes.

@@ -174,6 +174,11 @@ install the newer file over it.
 out of reach, the app opens on the books that are on the phone. Your places are sent when the server is back. *On this
 device*, in the menu, shows what is there and how much room it takes, and can wait for Wi-Fi to download.
 
+**On the home screen.** Two widgets: what you are in the middle of, and a shelf of covers. Keep a finger on the home screen, *Widgets*, *Athenaeum*.
+
+**In the car.** Android Auto shows your audiobooks and podcasts, what you began first, with their chapters, and answers to *play The Time Machine on Athenaeum*. Because the app does not come from the Play Store, allow it once: in the
+settings of Android Auto, press *Version* several times to open the developer settings, and turn on *Unknown sources*.
+
 *To change server*: on the sign-in page, **Change server**.
 
 ## Windows app
@@ -202,6 +207,9 @@ No sound in M4B audiobooks? Install the codecs of your distribution: `gstreamer1
 
 There is no app for them yet. Open the address of your server in the browser. On an iPhone or an iPad, *Share › Add to Home
 Screen* gives it an icon and the whole screen.
+
+**When the server is on https**, the site is an app of its own on every device: *Install* in the menu of Chrome or Edge, *Add to Dock* in Safari. **Keep on this device**, on the page of a book, then keeps it for a day without a
+connection, as in the Android app. A browser that lacks room may erase what a site keeps: the Android app does not.
 
 ---
 

@@ -63,7 +63,7 @@ async function worldPage(el, id, sheetId, mode) {
 
 function newWorld(x, first) {
   let name = first?.name ?? '', personal = !x.share
-  const w = A.ui.dialog({ title: tr('Nouveau monde'), render: el => { const input = textIn(name, v => { name = v }, { maxlength: 160, placeholder: tr('Le nom de cet univers') }); el.append(field(tr('Nom'), input), x.share && shareCheck(personal, v => { personal = v })); setTimeout(() => input.focus(), 50) },
+  const w = A.ui.dialog({ title: tr('Nouveau monde'), render: el => { const input = textIn(name, v => { name = v }, { maxlength: 160, placeholder: tr('Le nom de cet univers') }); el.append(field(tr('Nom'), input), x.share ? shareCheck(personal, v => { personal = v }) : ''); setTimeout(() => input.focus(), 50) },
     foot: el => el.append(h('button.btn.btn-primary', { type: 'button', onclick: async () => { if (!name.trim()) return; try { const made = await A.api.post(API, { name, personal, links: first?.links ?? [] }); w.close(); askedAt = 0; await all(true); go(made.id) } catch (e) { oops(e) } } }, tr('Créer'))) })
 }
 const shareCheck = (personal, set) => h('label.at-check', h('input', { type: 'checkbox', checked: !personal, onchange: e => set(!e.target.checked) }), h('span', tr('Pour tout le monde'), h('small', tr('Pour ceux qui peuvent ouvrir un de ses livres.'))))

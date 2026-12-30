@@ -5,7 +5,7 @@
   "description": "Snow at Christmas, leaves in autumn, petals, lanterns, confetti... Thirty-seven feasts from around the world gather in small piles on the covers and boxes of the page. No sound, nothing in the readers, no work for the server. Each person picks their own, and the days around them.",
   "owner": "Synthmania",
   "category": "Interface",
-  "targetAbi": "2.1.2",
+  "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "The snow, the leaves and the hearts no longer disappear by themselves: on a page that is slow there are fewer of them, and they all come back when it goes well again. A screen or a browser that saves power keeps them all. The owl of the simple logos has its hat too."
+  "changelog": "Each browser receives the words of its own language only: the plugin weighs less. Needs server 4.1."
 }

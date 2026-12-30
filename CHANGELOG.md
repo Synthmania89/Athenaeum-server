@@ -2,13 +2,77 @@
 
 ## 4.1.0
 
-One sentence that says what this version is about.
+The largest version so far. Reading, listening, looking for a book, taking care of a library and running the server: each of them has been gone over, and six plugins are new. Your libraries, places and settings
+stay as they are, and the database is copied before it is brought to this version.
 
-**New**
-- 
+**Reading**
+- **Passages and notes**: five colours, four styles, in books, PDF and comics. *My reading › Passages* gathers them, exports them (Markdown, CSV, JSON) and imports those from elsewhere.
+- **Search in the book**, chapters with their length, a panel with chapters, bookmarks and passages, and the time that is left in the chapter and in the book.
+- **A book reads itself aloud**, with the voices of the device, their speed and a timer.
+- **The page as you like it**: justified text, hyphens, spaces, margins, one long page, where to touch, left hand, and your own fonts.
+- **Leaf through** a book without losing your place, and *You are further on your phone. Go there?* when it is so.
+- **More formats**: MOBI, AZW, AZW3, KEPUB, FB2, TXT and DjVu. A PDF can be searched, its words chosen, and its password typed.
+- **Comics, frame by frame**, on every screen. Double pages can be moved by one, and the space between them set.
+- **The text lights up with the recording**, sentence by sentence, for a book that is linked to its audiobook.
 
-**Fixed**
-- 
+**Listening**
+- **A list of what comes next**, a speed up to 4× that each book remembers, and how far a skip goes.
+- **Chapters that say more**: search, a tick on those that are heard, how long each one is, and when it will end.
+- **Falling asleep**: in two chapters, in 25 minutes, shake the phone for more, and a step back when you come back.
+- **Another device in the room**: a speaker or a television, with Cast or AirPlay.
+- **Chapters corrected by hand**, on the wave of the sound, without changing the file.
+
+**Your own reading**
+- **To read, reading, paused, given up, finished**, with the dates and each time you read it again. The page of a book shows your sittings, your pace and your progress.
+- **It belongs to you alone.** No administrator can read it. A button stops it and another erases it, in your profile.
+
+**Finding and arranging**
+- **Airy, normal or compact**, in shelves, a grid, a list or a table, with what you want under the covers, and the alphabet along the edge.
+- **Filters on everything**, that mix. Every genre and every name opens what goes with it.
+- **One search for everything**, with `Ctrl K`: books, people, pages, settings and actions.
+- **A series at a glance**: one small square for each volume, read, begun, new or missing.
+- **Choose several books** and act on all of them, a table to correct them in, and a list to export (CSV, JSON).
+- **A side menu** that can stay open, a home page that each person arranges, and libraries that can be hidden from one's own home.
+- **Magazines**, by the date of the issue. **One card for all the forms of a book**, if you like. **Fields of your own**: lent to, shelf, signed.
+
+**Taking care of the library**
+- **Care**: what is missing from the records and which books would gain the most, doubles to put together with the reading of everybody, names to rename and unite, files that are gone or damaged.
+- **The quay**: drop files on the page, or in a folder. The server says what they are and where they go, you check, and they are put away.
+- **Rename files after a pattern, or write the records inside them** (EPUB, CBZ, audio). Off until an administrator turns it on, shown before it is done, and undone with a click.
+- One source with the last word on each field: the summary from here, the genres from there.
+
+**People and server**
+- **What each person may do**, right by right, an **age limit**, and genres that stay hidden. They hold in the other apps too.
+- **Invitations by link**, a **forgotten password** by mail, **OpenID Connect** (Authentik, Keycloak, Authelia, Pocket ID), and each device signed out alone.
+- **API keys with limits**: look only, some libraries, until a date. A log of who changed what.
+- **The Observatory**: traffic, hours read and heard, apps, countries, disks and errors, for a day, a week, a month or a year. Totals only: never who read what.
+- **Tasks**: what runs in the background, to pause, start or try again.
+- A profile made again, in sections that fold. Accent, corners and background on every theme. Sign-in pages with a scene.
+
+**Apps**
+- **The site is an app** when the server is on https: installed from the browser, it keeps books for a day without a connection, on an iPhone too.
+- **Android 1.2**: audiobooks and podcasts in **Android Auto**, two **widgets**, a **bar code** to know whether a book is here, and **a photo of a page of paper** that opens the book at the same place.
+- **A plugin for KOReader**: your shelves, your place, your passages, your time and your stars, in both directions.
+
+**New plugins**, in the catalogue
+- **Journal**: statistics, a square for each day, goals, more than a hundred badges, a notebook, the story of your year, and what to read tonight.
+- **Atlas**: maps of invented worlds, charts of the stars and the people of a story, beside the book. They only show what you have read. You draw them, or bring a picture.
+- **Kobo**: the e-reader takes its books from your server, and gives back the page and the passages.
+- **Links**: news by ntfy, Telegram, Discord, Pushover, mail or webhook, books sent by mail, Hardcover, Readwise and Obsidian.
+- **Import**: books, places, stars and dates from the files or the servers that you used before, tried first without writing anything.
+- **Companion**: where were we, who is who, and questions that do not spoil the end. With Ollama at home, or your own key. Off until it is set up.
+
+**Plugins that changed**: Enhanced 1.8 (a dictionary and a translation in the books, words to learn, reviews in detail, quieter badges), Collections 1.3 (a filter that fills a collection, pinned in the menu, shown to
+the people you choose), Requests 2.1 (discover, on its way, missing volumes), Discord 1.0.3, Seasons 1.0.3. They need server 4.1: update the server first.
+
+**Good to know**
+- Bookmarks, the sleep timer and the time that is left were in Enhanced. The server does it now, and yours went there by themselves.
+- Android Auto shows an app that does not come from the Play Store once *Unknown sources* is on, in its developer settings.
+
+**Corrected**
+- The limit of age and the libraries of an account hold in the carousel, among the authors, in OPDS, Mihon and KOReader. The file of a comic needs the right to download, as the others.
+- A plugin that was made for another version of the server no longer keeps it from starting.
+- Each browser receives the words of its own language only: the pages open faster.
 
 ## 3.0.4
 

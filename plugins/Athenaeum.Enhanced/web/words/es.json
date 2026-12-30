@@ -239,5 +239,16 @@
  "{n} nouveaux livres audio": "{n} audiolibros nuevos",
  "{n} nouveaux tomes": "{n} tomos nuevos",
  "{n} personnes connectées": "{n} personas conectadas",
- "{n} tomes": "{n} tomos"
+ "{n} tomes": "{n} tomos",
+ "Reculer": "Retroceder",
+ "Avancer": "Avanzar",
+ "Discret": "Discreto",
+ "En lettres": "En letras",
+ "Un trait de couleur": "Una línea de color",
+ "Canada": "Canadá",
+ "France": "Francia",
+ "Belgique": "Bélgica",
+ "Suisse": "Suiza",
+ "Dictionnaire quand on choisit un mot": "Diccionario al elegir una palabra",
+ "Traduire un passage": "Traducir un pasaje"
 }

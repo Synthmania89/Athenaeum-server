@@ -6,6 +6,9 @@
 
   const A = window.Athenaeum.plugin('blank-plugin')
   const NAME = "Blank Plugin"
+  // Your words in other languages are in words/fr.json, words/es.json…: { "Say hello": "Dire bonjour" }. Each browser receives its own only.
+  const WORDS = A.words('BlankPlugin')
+  const tr = text => WORDS[A.lang()]?.[text] ?? text
   // An icon is the text of an SVG, 24 by 24.
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M12 8v8M8 12h8"/></svg>'
 
@@ -67,7 +70,25 @@
   /** A section under the results of a search. `q` is what was typed, `found` how many books there are. */
   function searchSection(el, { q, found }) { }
 
+  /** Lines of the side menu, under the libraries. For example: [{ label: tr('My page'), path: '/p/blank-plugin/home', icon: ICON }] */
+  function sideMenu() { return [] }
+
+  /** Buttons for what was ticked in a list: { series, items, close }. */
+  function forChosen(chosen) { return [] }
+
+  /** Buttons next to a filter that is on: { query, text, total }. */
+  function forFilter(found) { return [] }
+
   // ================================================================ keys, listening and reading
+
+  /** Something that opens beside the book: { label, icon, render: (el, at, close) => {} }. `at` says which book, in the reader or in the player. Null: nothing for this one. */
+  function beside(at) { return null }
+
+  /** Buttons for the words chosen in a book: { text, sentence, language, close }. */
+  function forWords(selection) { return [] }
+
+  /** Buttons for a passage that was kept: { text, note, book }. */
+  function forPassage(passage) { return [] }
 
   /** Keys. For example: [{ id: 'hello', keys: 'Shift+H', label: 'Say hello', run: () => A.toast('Hello') }] */
   const KEYS = []
@@ -105,6 +126,15 @@
   A.on('player', onPlayer)
   A.on('player:time', onPlayerTime)
   A.on('reader', onReader)
+
+  A.side.register('menu', sideMenu)
+  A.chosen.registerActions('buttons', forChosen)
+  A.filters.registerActions('buttons', forFilter)
+  A.beside.register('beside', beside)
+  A.reader.registerSelection('buttons', forWords)
+  A.passages.registerActions('buttons', forPassage)
+  // An action found by its name in the search field, and with Ctrl K.
+  // A.commands.register('open', { label: NAME, icon: ICON, title: 'other words for it', run: headerButton })
 
   A.pages.register('home', { title: NAME, icon: ICON, render: page })
   // These show as soon as they are there. Take away the // of those that you want.

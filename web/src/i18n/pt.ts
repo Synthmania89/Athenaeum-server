@@ -2576,7 +2576,6 @@ const pt: Record<string, string> = {
   'Votre compte ne permet pas cela.': 'Sua conta não permite isso.',
   'To': 'TB',
   'Ko': 'KB',
-  'En double': 'Em dobro',
   'Noms': 'Nomes',
   'Fichiers': 'Arquivos',
   'Identifié': 'Identificado',
@@ -2864,5 +2863,6 @@ const pt: Record<string, string> = {
   'En pause|read': 'Em pausa',
   'Terminé|read': 'Terminado',
   'En cours|task': 'Em andamento',
+  'En double': 'Repetidos',
 }
 export default pt

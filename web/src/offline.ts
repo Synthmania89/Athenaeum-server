@@ -78,7 +78,7 @@ async function keepShell(me: Me) {
   if (mark === state.shell) return
   native.send('save', {
     id: 'shell', version: mark, info: null,
-    files: [{ url: '' }, ...files, ...Object.entries(texts).map(([url, v]) => ({ url, text: JSON.stringify(v) })), ...pictures.map(url => ({ url, size: 60_000 })), ...scripts.filter(s => s.type !== 'words' || getLang() !== 'fr').map(s => ({ url: s.url.replace('{lang}', getLang()) })), ...(auth.ui.css ? [{ url: `api/branding/css?v=${auth.ui.css}` }] : [])],
+    files: [{ url: '' }, ...files, ...Object.entries(texts).map(([url, v]) => ({ url, text: JSON.stringify(v) })), ...pictures.map(url => ({ url, size: 60_000 })), ...scripts.map(s => ({ url: s.url.replace('{lang}', getLang()) })), ...(auth.ui.css ? [{ url: `api/branding/css?v=${auth.ui.css}` }] : [])],
   })
 }
 

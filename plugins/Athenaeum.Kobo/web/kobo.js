@@ -97,7 +97,7 @@ function device(d) {
       h('p.kb-dim', tr('Pour une autre : filtrez dans Explorer, puis « Sur ma Kobo ». Un livre seul s\'envoie depuis ses trois points.')),
       h('div.kb-toggles', toggle(tr('Passages et notes'), tr('Ce que vous surlignez va dans les deux sens.'), d.passages, 'passages'), known.shop && toggle(tr('Garder la boutique Kobo'), tr('Vos achats Kobo continuent d\'arriver aussi.'), d.shop, 'shop')),
       h('div.kb-row', btn(list ? tr('Relire la liste') : tr('Voir ce qu\'elle reçoit'), 'book', () => void look()), d.removed > 0 && btn(tr('Renvoyer ce que j\'ai jeté ({n})', { n: d.removed }), 'refresh', () => void save({ back: true }))), books,
-      d.log.length > 0 && h('details.kb-log', h('summary', tr('Ce qui s\'est passé')), h('ul', d.log.map(l => h('li', h('span', said[l.what]?.(l.count) ?? l.what), h('time', ago(l.at)))))))
+      d.log.length ? h('details.kb-log', h('summary', tr('Ce qui s\'est passé')), h('ul', d.log.map(l => h('li', h('span', said[l.what]?.(l.count) ?? l.what), h('time', ago(l.at)))))) : '')
   }
   const rename = () => A.ui.dialog({ title: tr('Renommer'), render: (el, close) => { const input = h('input.input', { value: d.name, maxlength: 60 }); el.append(h('form.kb-form', { onsubmit: e => { e.preventDefault(); void save({ name: input.value }).then(close) } }, input, h('div.kb-foot', h('button.btn.btn-primary', { type: 'submit' }, tr('Enregistrer'))))); input.focus() } })
   fill(); return box

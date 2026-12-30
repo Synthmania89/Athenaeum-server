@@ -15,6 +15,6 @@ What each person reads, told to them alone. Nobody else can open a journal, admi
 - **What to read next**: say how long you have and what you are in the mood for, and three books come with the reason for each.
 - **Small cards on the home page**: each person chooses which, and in what order.
 
-It is a tab of *My readings*. It uses the history that the server keeps for each person (*My profile › My reading*): whoever stops that history stops the journal, and whoever erases it empties it.
+It is a tab of *My reading*. It uses the history that the server keeps for each person (*My profile › My reading*): whoever stops that history stops the journal, and whoever erases it empties it.
 
 It needs Athenaeum Server 4.1 or later, and comes from the catalogue: **Administration › Plugins**.

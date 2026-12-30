@@ -2576,7 +2576,6 @@ const ja: Record<string, string> = {
   'Votre compte ne permet pas cela.': 'このアカウントではできません。',
   'To': 'TB',
   'Ko': 'KB',
-  'En double': '重複',
   'Noms': '名前',
   'Fichiers': 'ファイル',
   'Identifié': '識別済み',
@@ -2864,5 +2863,6 @@ const ja: Record<string, string> = {
   'En pause|read': '一時停止',
   'Terminé|read': '読了',
   'En cours|task': '実行中',
+  'En double': '重複',
 }
 export default ja

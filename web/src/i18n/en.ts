@@ -2261,7 +2261,7 @@ const en: Record<string, string> = {
   'Ajouter une lecture passée': 'Add a past reading',
   'depuis le {d}': 'since {d}',
   'du {a} au {b}': 'from {a} to {b}',
-  '{n}e fois': 'time no. {n}',
+  '{n}e fois': 'reading no. {n}',
   'sans date': 'no date',
   '{n} séance': '{n} sitting',
   '{n} séances': '{n} sittings',
@@ -2567,7 +2567,6 @@ const en: Record<string, string> = {
   'Votre compte ne permet pas cela.': 'Your account does not allow that.',
   'To': 'TB',
   'Ko': 'KB',
-  'En double': 'Twice',
   'Noms': 'Names',
   'Fichiers': 'Files',
   'Identifié': 'Identified',
@@ -2855,5 +2854,6 @@ const en: Record<string, string> = {
   'En pause|read': 'Paused',
   'Terminé|read': 'Finished',
   'En cours|task': 'Running',
+  'En double': 'Doubles',
 }
 export default en

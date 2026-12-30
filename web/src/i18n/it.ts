@@ -2576,7 +2576,6 @@ const it: Record<string, string> = {
   'Votre compte ne permet pas cela.': 'Il tuo account non lo permette.',
   'To': 'TB',
   'Ko': 'KB',
-  'En double': 'Doppi',
   'Noms': 'Nomi',
   'Fichiers': 'File',
   'Identifié': 'Identificato',
@@ -2864,5 +2863,6 @@ const it: Record<string, string> = {
   'En pause|read': 'In pausa',
   'Terminé|read': 'Finito',
   'En cours|task': 'In corso',
+  'En double': 'Doppioni',
 }
 export default it

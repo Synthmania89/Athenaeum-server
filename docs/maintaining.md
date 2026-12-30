@@ -198,7 +198,7 @@ Three colours, as at a crossroads.
 | The project's page | `README.md` |
 | The guides | `docs/*.md` |
 | A sentence of the interface, in a language | `web/src/i18n/<language>.ts`: on the left the French of the code, on the right yours |
-| A sentence of a plugin | `web/lang.js`, in its folder |
+| A sentence of a plugin | `web/words/<language>.json`, in its folder. `node deploy/tools/i18n/plugins.mjs` says what is missing |
 | The pictures of the guides | `docs/images`: same name, same shape |
 | The logo of a plugin | `logo.webp`, in its folder, 320 by 320 |
 | The name, text and changelog of a plugin | `plugin.json`, in its folder |

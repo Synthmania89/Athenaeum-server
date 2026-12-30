@@ -2576,7 +2576,6 @@ const de: Record<string, string> = {
   'Votre compte ne permet pas cela.': 'Dein Konto erlaubt das nicht.',
   'To': 'TB',
   'Ko': 'KB',
-  'En double': 'Doppelt',
   'Noms': 'Namen',
   'Fichiers': 'Dateien',
   'Identifié': 'Erkannt',
@@ -2864,5 +2863,6 @@ const de: Record<string, string> = {
   'En pause|read': 'Pausiert',
   'Terminé|read': 'Beendet',
   'En cours|task': 'Läuft',
+  'En double': 'Doppelt',
 }
 export default de

@@ -21,7 +21,9 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The files of web/ travel inside the DLL. -->
-    <EmbeddedResource Include="web/**" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="web/**" Exclude="web/words/**" LogicalName="%(Filename)%(Extension)" />
+    <!-- Its words in other languages: the server gives each browser its own. -->
+    <EmbeddedResource Include="web/words/*.json" LogicalName="words.%(Filename).json" />
     <!-- The tool that names and packs the plugin is not part of it. -->
     <Compile Remove="make.cs;bin/**;obj/**;dist/**" />
   </ItemGroup>

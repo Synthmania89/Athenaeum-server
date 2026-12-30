@@ -4,7 +4,7 @@
 
 *Where were we?* Somebody who read the book with you, up to your page and not a line further.
 
-<img src="../../docs/images/companion.webp" alt="The companion beside an open book: who is who, from what the book said so far">
+<img src="../../docs/images/companion.webp" alt="The companion beside an open book: the story up to the page, and no further">
 
 - **The story so far**, when you come back after two months.
 - **Who is who**: each person, and what the book said of them, chapter after chapter.

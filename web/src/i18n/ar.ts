@@ -2576,7 +2576,6 @@ const ar: Record<string, string> = {
   'Votre compte ne permet pas cela.': 'حسابك لا يسمح بذلك.',
   'To': 'ت.ب',
   'Ko': 'ك.ب',
-  'En double': 'مكرر',
   'Noms': 'الأسماء',
   'Fichiers': 'الملفات',
   'Identifié': 'مُعرَّف',
@@ -2864,5 +2863,6 @@ const ar: Record<string, string> = {
   'En pause|read': 'متوقفة مؤقتًا',
   'Terminé|read': 'منتهٍ',
   'En cours|task': 'قيد التنفيذ',
+  'En double': 'مكرر',
 }
 export default ar

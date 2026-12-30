@@ -34,7 +34,9 @@ Nobody here speaks all nine languages at home. If a sentence sounds odd in yours
 | | |
 |---|---|
 | The interface | `web/src/i18n/<language>.ts`: the French text, then yours. A new language: copy `en.ts`, and add a line to `LANGUAGES` in `index.ts`. |
-| The plugins | `plugins/*/web/lang.js`, and the table at the top of `book-of-the-day.js` |
+| The plugins | `plugins/*/web/words/<language>.json`, and the table at the top of `book-of-the-day.js`. `node deploy/tools/i18n/plugins.mjs` lists what is missing |
+| The plugin for KOReader | `apps/koreader/athenaeum.koplugin/words.lua` |
+| The letters of the server | `src/AthenaeumServer/Hosting/Letters.cs` |
 | The first page of the apps | `apps/shared/connect/texts.js` |
 | Android | `apps/android/app/src/main/res/values-<language>/strings.xml` |
 | Windows and Linux app | `apps/desktop/src/texts.rs`, `apps/desktop/windows/installer.nsi` |

@@ -5,6 +5,11 @@
 - [Quiet installs](#quiet-installs)
 - [Behind a reverse proxy](#behind-a-reverse-proxy)
 - [Accounts and security](#accounts-and-security)
+- [Mail](#mail)
+- [The history of each person](#the-history-of-each-person)
+- [Care of the library](#care-of-the-library)
+- [The quay](#the-quay)
+- [The Observatory and the tasks](#the-observatory-and-the-tasks)
 - [Metadata sources](#metadata-sources)
 - [Speed](#speed)
 - [Deleting](#deleting)
@@ -109,7 +114,7 @@ settings.
 To live under a path (`example.com/books`), set the Base URL `/books` in the installer or in the settings file.
 
 A website that already has members can sign them in to Athenaeum without a second password:
-[sign in from another website](single-sign-on.md).
+[sign in from another website](single-sign-on.md). The same page explains how to sign in with Authentik, Keycloak and the like.
 
 ## Accounts and security
 
@@ -120,6 +125,66 @@ passwords and rights that changed. Five wrong passwords lock an account for fift
 new one to somebody who lost theirs. The password of a member of another website is changed on that website.
 
 What people type is never kept: not the passwords, nor the names that do not exist, as a password sometimes ends up in the wrong box.
+
+**What each person may do** is on their line: download, ask for books, send some, put them in their place, correct records and pictures, delete. An administrator may do everything. **What
+they may see** is there too: their libraries, 18+ content, an **age limit**, and genres that stay hidden. A book that says no age can be shown or not. These limits hold everywhere: in the lists, in
+the search, in the carousel, and in the other apps.
+
+**Invite** makes a link: the person who opens it chooses a name and a password, and receives the rights that you set. It is good for a number of days and of people. Only a mark of the link is kept, so it
+is shown once.
+
+**Devices**: each sign-in is one, with its browser and the day it was last seen, in *My profile › My account* and on the line of the account. One of them can be signed out alone.
+
+**API keys** (*Administration › API keys*) can only look, act as you do without the administration, or do everything; for some libraries, and until a date.
+
+**The log of the changes** says who changed what in the administration, for a year. Never what somebody reads.
+
+## Mail
+
+*Administration › Settings › Mail*: the address of an SMTP server, its port, a name and a password, and the address that sends. **Send a trial** says whether it works. Without it, nothing is ever sent.
+
+It serves for a **forgotten password**: a link that is good for one hour and works once, sent to the address that the person wrote in their profile. The page says the same thing whether the account
+exists or not. The plugin [Links](../plugins/Athenaeum.Links) also uses it, to send books. Write the **public address of the site** in the same page: the links in the letters begin with it.
+
+## The history of each person
+
+The server keeps, for each person: the state of each book (to read, reading, paused, given up, finished) with its dates, their stars and their words, and the sittings: when, how long, from where to where, on
+which kind of device. It is what *My reading* shows.
+
+- **Nobody else reads it**, administrators included: no page and no route gives the history of somebody else. The Observatory has totals, without names or titles.
+- **My profile › My reading › Reading journal**: a button stops it, another erases it for good, and it can be taken away as a file. Stopped, only the place in each book is kept.
+- Passages and notes belong to the person too. *My reading › Passages* exports and imports them.
+
+## Care of the library
+
+*Administration › Care*:
+
+| | |
+|---|---|
+| **State** | how complete the records are, on 100, what is missing, and the books that would gain the most. How the library grows, its formats, languages and years |
+| **Doubles** | the same file, the same ISBN, the same book or title, and what they weigh. *Put the reading together* moves the places, notes, passages and lists of everybody to the one that you keep; the others stay on the disk |
+| **Names** | people, genres, keywords and publishers: rename, put together, split, never take. What you decide is remembered for the next books |
+| **Chapters** | audiobooks whose chapters are doubtful: none, too few, cut by the clock, numbers instead of names. Open one to move its chapters on the wave of the sound. The file is not changed |
+| **My fields** | what you want to know about a book and nobody asks: lent to, shelf, signed. They are on its page, in the table, in the filters and in the export |
+| **Files** | files that are gone or damaged, pictures that serve no more. And, **once you allow them**, two tools: rename the files after a pattern, and write the records inside EPUB, CBZ and audio files |
+
+The two tools that change files are off until an administrator turns them on. They show everything before they do it, they check each copy before the old one goes, and *What was done* undoes a whole batch.
+
+## The quay
+
+Books that arrive wait in the folder `quay` of the data folder: dropped on the page (*Administration › The quay*, or **Add books** in the menu for those who may), sent by somebody, or copied into that folder.
+For each one the server says what it is, whether you have it already, and where it will go. Correct what is wrong, and **Put away**: the file is copied into the library, checked, then taken off the quay. **Refuse** erases it from the quay only.
+
+## The Observatory and the tasks
+
+*Administration › Observatory* counts, for each hour: the requests, what was sent in pages, sound, whole books and covers, the time to answer, the errors, how many people came and for how many minutes they read or
+listened, by kind of app, and the refusals. On 24 hours, a week, a month or a year. The counts are kept for four hundred days, and have neither names, nor titles, nor addresses. The country is only known behind Cloudflare, which gives it.
+
+*Tasks* shows what runs in the background: reading the folders, looking for records, people and ratings, making banners, podcasts, writing next to the books. Each one can wait, start now, or try again what failed. All of them step aside
+for somebody who reads.
+
+**A photo of a page of paper** is read in the browser of the person, never by the server. The first time, the server fetches the letters of that language (*Tesseract*, 1 to 4 MB) from GitHub and keeps them.
+Without Internet, a sentence can be typed instead.
 
 ## Metadata sources
 
@@ -347,6 +412,11 @@ Each account can turn this off in **My profile › Cards**, where the size of th
 
 A library of manga can say what it holds, in **Edit**: *Manga*, read from right to left, *Manhwa*, read downwards, or *Hentai*, only for accounts that may see 18+ content.
 
+**Icon, kind and more**, in **Edit**: the icon in the menus, *Magazines* for a library of issues, by date, the formats that are taken, files and folders to leave out (`*.sample.*`, `Drafts`), the hour of the daily scan,
+and from what per cent a book counts as begun and as finished.
+
+**The display button**, at the top right of a library, is for each person: shelves, grid, list or table, the size of the covers, what is written under them, their density, and one card for all the forms of a book or one for each.
+
 ## Scans
 
 The dashboard shows which library is being read, how far it is, and which ones wait. **Scan everything** goes through all of them, one after the other. A scan of one
@@ -436,8 +506,8 @@ page mutes it for that account, and **My profile › Page music** has the volume
 | `src/AthenaeumServer` | the server: API, scanner, pictures, readers, metadata, plugins (.NET 10, SQLite) |
 | `src/Athenaeum.Plugins` | what a plugin can use |
 | `web` | the interface (React 19, Vite, TanStack, Tailwind), built into the server's `wwwroot` |
-| `apps` | Android (Kotlin), Windows and Linux (Tauri) |
-| `plugins` | Enhanced, Collections, Requests, Discord, Seasons, and Book of the Day, the example |
+| `apps` | Android (Kotlin), Windows and Linux (Tauri), and the plugin for KOReader (Lua) |
+| `plugins` | Enhanced, Collections, Requests, Journal, Atlas, Kobo, Links, Import, Companion, Discord, Seasons, and Book of the Day, the example |
 | `templates` | the blank plugin, to start your own from |
 | `deploy` | installers: NSIS and MSI for Windows, `.run` and `.deb` for Linux |
 

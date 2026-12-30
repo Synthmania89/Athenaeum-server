@@ -61,8 +61,8 @@ function result(r) {
   const check = (k, name) => h('label.im-check', h('input', { type: 'checkbox', checked: true, onchange: e => { opt[k] = e.target.checked } }), tr(name))
   page.replaceChildren(h('header', btn(tr('Recommencer'), 'back', start), h('h1.page-title', tr('Voici ce que j\'ai trouvé')), h('p.im-dim', [many(r.total, '{n} livre là-bas', '{n} livres là-bas'), many(r.matched, '{n} reconnu ici', '{n} reconnus ici'), many(fresh.length, '{n} à apporter', '{n} à apporter')].join(' · '))),
     h('section.surface.im-form', h('div.im-checks', check('places', 'Les pages en cours'), check('history', 'Les livres lus, avec leurs dates et étoiles'), check('notes', 'Mes critiques'), check('bookmarks', 'Les signets')), h('div.im-foot', btn(tr('Écrire'), 'check', e => void write(e), 'btn-primary', { disabled: !fresh.length }))),
-    r.lines.length > 0 && h('section.surface.im-list', fresh.map(row), r.lines.filter(l => l.kept).map(row)),
-    r.missing.length > 0 && h('details.surface.im-form', h('summary', many(r.missing.length, '{n} livre que vous n\'avez pas ici', '{n} livres que vous n\'avez pas ici')), h('ul', r.missing.map(m => h('li', m.title, m.authors && h('small', ` ${m.authors}`))))))
+    r.lines.length > 0 ? h('section.surface.im-list', fresh.map(row), r.lines.filter(l => l.kept).map(row)) : '',
+    r.missing.length > 0 ? h('details.surface.im-form', h('summary', many(r.missing.length, '{n} livre que vous n\'avez pas ici', '{n} livres que vous n\'avez pas ici')), h('ul', r.missing.map(m => h('li', m.title, m.authors && h('small', ` ${m.authors}`))))) : '')
 }
 
 let may = false

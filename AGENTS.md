@@ -30,9 +30,9 @@ node deploy/tools/i18n/collect.mjs                                              
 ## Rules
 
 - **Rights.** Whatever lists or serves a book goes through the rights of the account: `UserService.CanOpen`, and `.For(adult)` on queries of series and items.
-- **Files of people.** Never delete, move or change a file of a library.
+- **Files of people.** Never delete, move or change a file of a library by yourself. Only the tools of *Care › Files* do, when an administrator turned them on, after a preview, and with a way back.
 - **Database.** A change to an entity needs a migration. One that was published is never edited.
-- **Texts.** The texts of the interface are in French in the code, `t('…')`, with their translations in `web/src/i18n`: English at least. Guides, comments and
+- **Texts.** The texts of the interface are in French in the code, `t('…')`, with their translations in `web/src/i18n`: English at least. Those of a plugin are in its `web/words/<language>.json`, one file for each language (`node deploy/tools/i18n/plugins.mjs`). Guides, comments and
   commit messages are in English, short and plain.
 - **Contracts.** Add to `Contracts.cs` and to `/api`, never take away or rename: plugins and apps in people's homes use them.
 - **Versions.** Do not change a number by hand: `dotnet run --file deploy/publish.cs version 2.8.4`. A plugin that changes needs a higher `<Version>`. A `guid` never changes.

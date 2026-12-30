@@ -35,10 +35,10 @@
 | <img src="docs/images/icons/library.svg" width="22" align="absmiddle" alt=""> | **One&nbsp;server&nbsp;for&nbsp;everything** | Six kinds of media, one address, one account for each person, one search. |
 | <img src="docs/images/icons/headphones.svg" width="22" align="absmiddle" alt=""> | **Reading&nbsp;and&nbsp;listening,&nbsp;together** | Open a book with its audiobook underneath. The place where you stopped follows you to every device. |
 | <img src="docs/images/icons/wand-sparkles.svg" width="22" align="absmiddle" alt=""> | **A&nbsp;library&nbsp;that&nbsp;organises&nbsp;itself** | Titles, covers, summaries, authors, genres and series are filled in for you, and what you correct by hand is never overwritten. |
-| <img src="docs/images/icons/gauge.svg" width="22" align="absmiddle" alt=""> | **Fast,&nbsp;even&nbsp;from&nbsp;outside** | Pages are sized for your screen, cached and prepared ahead. An EPUB is sent one chapter at a time. |
-| <img src="docs/images/icons/shield-check.svg" width="22" align="absmiddle" alt=""> | **Serious&nbsp;about&nbsp;security** | Strong password hashing, automatic lockout, sessions that can be ended, and alerts for the administrator. |
-| <img src="docs/images/icons/users.svg" width="22" align="absmiddle" alt=""> | **Made&nbsp;to&nbsp;be&nbsp;shared** | Rights for each library, separate access to 18+ content, and a live view of who is reading. |
-| <img src="docs/images/icons/plane.svg" width="22" align="absmiddle" alt=""> | **Available&nbsp;offline** | The Android app keeps books, comics and audiobooks on the phone, and sends your progress back later. |
+| <img src="docs/images/icons/gauge.svg" width="22" align="absmiddle" alt=""> | **Fast,&nbsp;even&nbsp;from&nbsp;outside** | Pages are sized for your screen, cached and prepared ahead. An EPUB is sent one chapter at a time, and the texts of the interface in your language only. |
+| <img src="docs/images/icons/shield-check.svg" width="22" align="absmiddle" alt=""> | **Serious&nbsp;about&nbsp;security** | Strong password hashing, automatic lockout, devices that can be signed out one by one, a log of what was changed, and alerts for the administrator. |
+| <img src="docs/images/icons/users.svg" width="22" align="absmiddle" alt=""> | **Made&nbsp;to&nbsp;be&nbsp;shared** | Rights for each library and for each action, an age limit for children, invitations by link, separate access to 18+ content, and a live view of who is reading. |
+| <img src="docs/images/icons/plane.svg" width="22" align="absmiddle" alt=""> | **Available&nbsp;offline** | The Android app and the browser keep books, comics and audiobooks on the device, and send your progress back later. |
 | <img src="docs/images/icons/blocks.svg" width="22" align="absmiddle" alt=""> | **Yours&nbsp;to&nbsp;extend** | Themes, plugins, custom CSS and a documented API. |
 | <img src="docs/images/icons/lock-open.svg" width="22" align="absmiddle" alt=""> | **Free&nbsp;and&nbsp;independent** | Open source, no subscription, no account elsewhere. Your files, your accounts and your progress stay on your machine. |
 
@@ -47,15 +47,15 @@
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Component | Details |
 |:-:|:--|:--|
 | <img src="docs/images/icons/book-open.svg" width="22" align="absmiddle" alt=""> | **Media** | Books, comics, manga, manhwa, audiobooks and podcasts |
-| <img src="docs/images/icons/file-stack.svg" width="22" align="absmiddle" alt=""> | **File&nbsp;types** | **20**, among them EPUB, PDF, CBZ, CBR, CB7, M4B, MP3, M4A, AAC, FLAC, OGG, OPUS and WAV |
+| <img src="docs/images/icons/file-stack.svg" width="22" align="absmiddle" alt=""> | **File&nbsp;types** | **30**, among them EPUB, KEPUB, PDF, MOBI, AZW3, FB2, TXT, DjVu, CBZ, CBR, CB7, M4B, MP3, M4A, AAC, FLAC, OGG, OPUS and WAV |
 | <img src="docs/images/icons/tags.svg" width="22" align="absmiddle" alt=""> | **Metadata** | **46 sources**, with a main one and fallbacks for each library. Reads ComicInfo.xml, OPF, metadata.json and audio tags |
 | <img src="docs/images/icons/server.svg" width="22" align="absmiddle" alt=""> | **Server** | .NET 10, one process, one port, SQLite built in. **No database to install** |
 | <img src="docs/images/icons/monitor.svg" width="22" align="absmiddle" alt=""> | **Systems** | Windows 10, 11 and Server, Debian, Ubuntu, any Linux with systemd, Docker on **x64 and ARM64** |
-| <img src="docs/images/icons/tablet-smartphone.svg" width="22" align="absmiddle" alt=""> | **Clients** | Any modern browser, apps for Android, Windows and Linux, and OPDS readers |
-| <img src="docs/images/icons/braces.svg" width="22" align="absmiddle" alt=""> | **API** | REST, **more than 200 endpoints**, with API keys |
-| <img src="docs/images/icons/puzzle.svg" width="22" align="absmiddle" alt=""> | **Extensions** | **6 official plugins**, a catalogue to install and update them, and your own in C# and JavaScript |
+| <img src="docs/images/icons/tablet-smartphone.svg" width="22" align="absmiddle" alt=""> | **Clients** | Any modern browser, where it can be installed and work offline, apps for Android (and Android Auto), Windows and Linux, Kobo and KOReader e-readers, and OPDS readers |
+| <img src="docs/images/icons/braces.svg" width="22" align="absmiddle" alt=""> | **API** | REST, **more than 350 endpoints**, with API keys that can be limited to reading, to some libraries and to a date |
+| <img src="docs/images/icons/puzzle.svg" width="22" align="absmiddle" alt=""> | **Extensions** | **12 official plugins**, a catalogue to install and update them, and your own in C# and JavaScript |
 | <img src="docs/images/icons/key-round.svg" width="22" align="absmiddle" alt=""> | **Passwords** | Salted PBKDF2-SHA256, **600,000 iterations**. Lockout after five failed attempts |
-| <img src="docs/images/icons/user-check.svg" width="22" align="absmiddle" alt=""> | **Accounts** | **90 days** of security history, sign-in with a code or a QR code, single sign-on |
+| <img src="docs/images/icons/user-check.svg" width="22" align="absmiddle" alt=""> | **Accounts** | **90 days** of security history, sign-in with a code or a QR code, single sign-on with OpenID Connect |
 | <img src="docs/images/icons/network.svg" width="22" align="absmiddle" alt=""> | **Network** | Works behind a reverse proxy with HTTPS, and under its own path |
 | <img src="docs/images/icons/palette.svg" width="22" align="absmiddle" alt=""> | **Interface** | **110 themes** (15 built in, 95 with the Enhanced plugin), **9 languages**, right-to-left support |
 | <img src="docs/images/icons/scale.svg" width="22" align="absmiddle" alt=""> | **Licence** | GPL-3.0 |
@@ -98,9 +98,9 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 
 | | |
 |---|---|
-| **Read and listen** | [Books and comics](#read), [manga, manhwa and manhua](#manga-manhwa-and-manhua), [audiobooks](#listen), [podcasts](#podcasts), [both at the same time](#read-and-listen-at-the-same-time), [without a connection](#without-a-connection), [in your favourite reader](#in-your-favourite-reader) |
-| **Find and arrange** | [Search and filters](#find), [shelves by author, series or collection](#shelves-by-author-series-or-collection), [folders that are understood](#your-folders-say-what-belongs-together), [wrong entries put right](#when-an-entry-is-wrong), [the page of a book](#every-book-has-its-page), [trilogies and sagas](#every-trilogy-in-its-place), [collections](#collections-whatever-belongs-together), [covers](#the-cover-you-want-from-where-you-want), [banners](#a-banner-for-everything) |
-| **Together** | [An account for each person](#share), [quick sign-in](#quick-sign-in-no-password-to-type), [who is here](#who-is-here), [a bell for what is new](#a-bell-for-what-is-new), [accounts that are looked after](#accounts-that-are-looked-after) |
+| **Read and listen** | [Books and comics](#read), [manga, manhwa and manhua](#manga-manhwa-and-manhua), [audiobooks](#listen), [podcasts](#podcasts), [both at the same time](#read-and-listen-at-the-same-time), [without a connection](#without-a-connection), [in your favourite reader](#in-your-favourite-reader), [your passages](#your-passages-and-your-notes), [your reading history](#your-reading-history), [maps and stars](#maps-of-the-worlds-you-read) |
+| **Find and arrange** | [Search and filters](#find), [lists and a table](#as-airy-or-as-compact-as-you-like), [shelves by author, series or collection](#shelves-by-author-series-or-collection), [folders that are understood](#your-folders-say-what-belongs-together), [wrong entries put right](#when-an-entry-is-wrong), [a library kept tidy](#a-library-that-stays-tidy), [books that arrive](#the-quay-where-books-arrive), [the page of a book](#every-book-has-its-page), [trilogies and sagas](#every-trilogy-in-its-place), [collections](#collections-whatever-belongs-together), [covers](#the-cover-you-want-from-where-you-want), [banners](#a-banner-for-everything) |
+| **Together** | [An account for each person](#share), [quick sign-in](#quick-sign-in-no-password-to-type), [who is here](#who-is-here), [a bell for what is new](#a-bell-for-what-is-new), [accounts that are looked after](#accounts-that-are-looked-after), [what each person may do](#what-each-person-may-do), [the life of the server](#the-observatory) |
 | **Yours** | [Nine languages](#in-your-language), [110 themes, fonts and badges](#make-it-yours), [plugins](#plugins) |
 
 ### Read
@@ -108,19 +108,38 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 <img src="docs/images/comic.webp" alt="The comic reader, with two pages side by side">
 
 - **Comics, manga and manhwa** in CBZ, CBR, CB7, ZIP, PDF or plain folders of pictures. One page or two, or one long strip.
-- **Books** in EPUB, right in the browser: size of the text, eight fonts (one of them for dyslexia), day and night colours, chapters, one page or two.
+- **Books** in EPUB, right in the browser: size of the text, eight fonts (one of them for dyslexia) and your own, day and night colours, chapters, one page, two, or a text that scrolls.
+- **MOBI, AZW3, FB2 and TXT** open like an EPUB. **PDF** as a real document: search it, choose its text, follow its table of contents, type its password once. **DjVu** for old scanned books.
 - **Paper that is kind to the eyes**: twelve soft colours, each for the day, the evening and the night, or by the clock. See below.
 - **Your place is kept**, down to the line, and follows you from one device to the next.
 - **Quick, even from far away.** A book opens at your chapter without waiting for the rest of it, and a page comes at the size of
   your screen, the next ones ready behind it.
 - **Look closely**: zoom with two fingers, or with Ctrl and the wheel, then drag the page in any direction. It stays sharp.
 - **Right to left** for manga, and for books in Arabic and Hebrew.
+- **Panel by panel** on a small screen: one press goes to the next drawing, in the order it is read. The files are not changed.
+- **Fine layout**: justified text, hyphens, margins, the space between letters, words and paragraphs, and where you touch to turn the page, left hand included.
+- **Search in the book**, and leaf through it without losing your place.
+- **Read aloud**, by the voices of your device, a sentence at a time, with a timer.
+- **You read it on paper too?** Take a photo of the page, and the book opens at the same place. The photo is read on your device, and is sent nowhere.
+- **Further on another device?** It asks whether to go there, and does not move by itself.
 - Even the sound of a page being turned, if you like it. It is real paper.
 
 <img src="docs/images/papers.webp" alt="A book open on lavender paper with the settings of the page, and the same book on peach, mint, sky, linden, rose and lagoon, from pale to dark">
 
 **Black on white tires the eyes.** Choose a paper, from ivory to lavender or mint, and its ink comes with it, softer or crisper as you like. Another ink, your own two colours, or
 *Invert* for pale letters on a dark page: one tap each. It is measured, so that the text stays easy to read, and a PDF of a novel can be read on it too.
+
+### Your passages and your notes
+
+<img src="docs/images/passages.webp" alt="A chapter of Alice with three passages, in yellow, in pink and underlined in blue, and the panel that lists them with a note">
+
+**Choose words in a book, and keep them**: in five colours, highlighted, underlined, wavy or struck out, with a note if you like.
+
+- **All of them on one page**, *My reading › Passages*: by book, by colour, by date. Change several at once; what you throw away waits in a bin.
+- **A panel in the reader** has the chapters with the time each one takes, your bookmarks, your passages and the search. On a phone it comes up from the bottom.
+- **They are yours to take away**, as Markdown, CSV or JSON, and to bring back. The clippings of a Kindle can come in too.
+- **On a page of a comic or a PDF**, a note or a bookmark. **In an audiobook**, a moment.
+- With Enhanced, **a word gives its meaning**, a passage its translation, and the words that you keep come back to be learned.
 
 ### Manga, manhwa and manhua
 
@@ -155,6 +174,13 @@ Three ways of drawing, three ways of reading. **Athenaeum tells them apart, and 
 - Chapters, speed, 30 second jumps, a volume that goes up to 150 %, and a player that stays while you look around. On a phone, the arrow opens it: every
   chapter is there, one tap away.
 - A **visualizer** that moves with the voice, in the colours of your theme.
+- **Up next**: a queue that you fill as you like. The speed goes from 0.5 to 4, to the hundredth, and is remembered for each series.
+- **Chapters that say more**: a check on those that you have heard, the length of each, and the hour at which it will be over.
+- **Fall asleep while listening**: at the end of the chapter, in two chapters, or after any time. The sound goes down first; shake the phone for a little more, and it goes back a few seconds the next day.
+- **To a speaker or a TV**, with the cast button of your browser. **In the car**, with Android Auto and the Android app.
+- **Wrong chapters?** Correct them on the wave of the sound, take their names from the book, and undo what you like. The file is not changed.
+
+<img src="docs/images/chapters.webp" alt="The chapters of an audiobook: their beginnings in a list, and the wave of the sound around one of them, with buttons to move it">
 
 ### Podcasts
 
@@ -200,12 +226,15 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
 <img src="docs/images/readlisten.webp" alt="Alice's Adventures in Wonderland, open as a book while its audiobook plays">
 
 Link an audiobook to its book, once. **Resume with the book** then opens the text with the voice underneath. *Go to the
-voice* brings the page to what is being read; *Listen from here* does the opposite.
+voice* brings the page to what is being read; *Listen from here* does the opposite. *Follow the voice* lights up the text and turns the page by itself: it is an
+estimate, that you set by touching a sentence as the voice begins it.
 
 ### Without a connection
 
 On Android, **Keep on this device** puts a comic, a book or an audiobook on the phone, or the next five of a series. On a plane, in
 the metro or at the cabin, the app opens on what you kept. The page where you stopped is sent to the server when it is back.
+
+**In a browser too**, when your server is on https: install Athenaeum from the menu of the browser, on a computer, a phone or an iPhone, and keep books on it in the same way.
 
 ### In your favourite reader
 
@@ -215,10 +244,30 @@ You are used to another app? Athenaeum opens its shelves to it, with your own na
 
 - **Mihon** reads your comics and manga, and marks the chapters as read here;
 - **KOReader**, on an e-reader, downloads your books and opens them at the page where you stopped in the browser. Close it, and the
-  browser knows where you are;
+  browser knows where you are. With [our own plugin for it](docs/other-apps.md#with-our-plugin), your shelves, your passages, your reading time and your stars go both ways;
+- **A Kobo e-reader**, as it is, with the [Kobo](plugins/Athenaeum.Kobo) plugin: the books you choose arrive by themselves, and the page and the passages come back;
 - **Moon+ Reader, Librera, Panels** and every other **OPDS** app browse the library and download from it.
 
 The addresses are in **My profile › Other apps**. [How to set up each one](docs/other-apps.md).
+
+### Your reading history
+
+<img src="docs/images/history.webp" alt="My reading: the books finished in December, with the stars they were given">
+
+**What you have read, when, and how you liked it.** To read, reading, finished, paused, given up: each book has its state, its dates, your stars and a few words for yourself. Add
+the books that you read before, and read one again: each time has its own line.
+
+- **It is yours alone.** Nobody else sees it, not even an administrator. One button stops it, another erases it for good, and you can take it with you as a file.
+- With the [Journal](plugins/Athenaeum.Journal), it becomes a year of small squares, figures, goals, badges, and the story of your year.
+- With [Import](plugins/Athenaeum.Import), it begins with what you read elsewhere: Komga, Kavita, Audiobookshelf, Goodreads or The StoryGraph.
+
+### Maps of the worlds you read
+
+<img src="docs/images/atlas.webp" alt="Four worlds of the Atlas: a journey around the Earth as far as the page, an island with its mountains, the real stars near the Sun with an invented road, and the whole library as a galaxy">
+
+With the [Atlas](plugins/Athenaeum.Atlas), a map opens **next to the text, or next to the voice**. Put a map of your own, take the Earth, or let it draw an island. Places and
+journeys appear as you read, and **what you have not reached yet stays in the mist**. For science fiction, the real stars around the Sun, in three dimensions, and yours among them.
+And your whole library is a galaxy: a star for each book, that shines once it is read.
 
 ### Find
 
@@ -234,7 +283,10 @@ The addresses are in **My profile › Other apps**. [How to set up each one](doc
 - What you already have is respected: ComicInfo.xml, OPF, metadata.json, audio tags.
 - **What was found stays with your books.** Information, numbers and chosen pictures are written in your folders, next to each book. Add them to another
   server, and everything is there at once. [How it works](docs/folders.md#what-athenaeum-writes-there)
-- Search that forgives accents and word order, and finds people, collections and genres too.
+- Search that forgives accents and word order, and finds people, collections and genres too. `Ctrl K` goes anywhere: a book, a page, a setting, or an action such as *dark theme*.
+- **Filter on anything**: genre, author, language, year, length, rating, state, format, age, what is missing. What you want, and what you do not. Keep a filter as a collection that fills itself.
+- **Explore**: every genre with its books, short ones for tonight, long ones for the winter.
+- **In front of a shelf in a bookshop?** Point your phone at the barcode: *do I have it already?*
 
 ### Shelves, by author, series or collection
 
@@ -256,6 +308,16 @@ come by series, or by artist, studio or collection.
 </tr></table>
 
 <img src="docs/images/preview.webp" alt="A small note next to a cover: the name, the author, the year, the first words of the summary and a button to read">
+
+### As airy or as compact as you like
+
+<img src="docs/images/lists.webp" alt="The same library as a list, with the progress of each book, and as a table whose cells can be corrected">
+
+Shelves, a grid, **a list** with one line for each book, or **a table** whose columns you choose and whose cells you correct. One button at the top of each page changes the size of
+the covers, what is written under them, and how close everything stands. **A series can be small squares**, one for each volume: read, begun, not read, or missing.
+
+Tick several books, and mark, download, edit or delete them together. **Magazines** have a kind of their own, by year. **Fields of your own**, *lent to*, *shelf*, *signed*, follow each book
+into the table, the filters and the export.
 
 ### Your folders say what belongs together
 
@@ -281,6 +343,23 @@ come by series, or by artist, studio or collection.
 - **An × on a face** takes a person out of a book, of a series, or of the series and all of its books at once. It says how many first.
 - **Forget only what is wrong**: the summary, the covers, the saga. Or everything, and start afresh.
 - **A page for the whole library**: what no source knew, what looks wrong, what has no author or no cover, with the tools to correct many at once.
+
+### A library that stays tidy
+
+<img src="docs/images/care.webp" alt="The Care page: a mark out of 100 for the records, what is missing, and the books to begin with">
+
+**Administration › Care** says how complete your library is, and where to begin.
+
+- **Doubles**: the same file, the same ISBN, the same title. Put two records together, and the places, notes and lists of everybody go to the one that you keep.
+- **Names**: one author written in three ways, a genre that you never want again. What you decide is remembered for the next books.
+- **Files**: rename them after a pattern, or write the title, the authors and the summary inside them. **These tools are off until you turn them on**, they show everything before they do it, and all of it can
+  be undone.
+- **What is gone, damaged or useless**: files that disappeared, books that do not open, pictures that serve no more.
+
+### The quay, where books arrive
+
+Drop books on the page, or in a folder of the server: **they wait on the quay**. You see what they are, correct them if needed, and each one goes to its place, under the right name. You can let somebody
+at home send books, and keep the last word.
 
 ### Every book has its page
 
@@ -398,14 +477,23 @@ are. It comes with the [Enhanced](plugins/Athenaeum.Enhanced) plugin, and those 
 - **What is personal stays personal.** What you may not open, 18+ or a closed library, is only *personal reading*, *personal listening* or
   *personal podcast*. No title, no cover, not even why: a pane of stained glass stands in its place.
 - **Each person chooses what the others see**: what they read, only that they are here, or nothing at all.
-- **Nothing is written down.** There is no history of who read what.
+- **It is only the present.** What was read is written in the [reading history](#your-reading-history) of each person, that nobody else can open: not even an administrator, who sees totals and never titles.
+
+### What each person may do
+
+- **Rights, one by one**: download, ask for books, send some, put them in their place, correct, delete.
+- **For children**: an age limit, and genres that they do not see.
+- **Invite somebody with a link**: they choose their name and their password.
+- **Forgotten password?** With a mail server, a link that is good for one hour.
+- **One account for the whole house**, with Authentik, Keycloak, Authelia, Pocket ID or another OpenID Connect provider. [How to set it up](docs/single-sign-on.md).
+- **Your devices**, in your profile, and a button to sign one of them out.
 
 ### A bell for what is new
 
 <img src="docs/images/bell.webp" alt="The page of a manhwa that is followed, with the bell open: a new episode, three new chapters and a new book, and an alert for the administrator. The same bell on a phone">
 
 **Follow** a series, a manga or a podcast from its page. When a new volume, chapter or episode arrives, the bell tells you, with the link to open it.
-It is in the [Enhanced](plugins/Athenaeum.Enhanced) plugin too.
+It is in the [Enhanced](plugins/Athenaeum.Enhanced) plugin too. **Outside the site**, on a phone with ntfy, Telegram, Discord or Pushover, by mail or in the browser, it rings with [Links](plugins/Athenaeum.Links).
 
 - **One line for what came together**: three chapters on the same evening are one alert, not three.
 - **It knows what you are in the middle of**, and offers to follow it.
@@ -420,6 +508,15 @@ It is in the [Enhanced](plugins/Athenaeum.Enhanced) plugin too.
   its old sessions end.
 - **Five mistakes lock an account** for fifteen minutes, and changing a password signs the other devices out.
 - What people type is never kept: neither the passwords, nor the names that do not exist. [How it works](docs/server.md#accounts-and-security).
+
+### The Observatory
+
+<img src="docs/images/observatory.webp" alt="The Observatory: what happens right now, what the server sent each day for a month, the people and the hours read">
+
+**The life of your server, in pictures.** What it sends each hour or each day, in pages, sound and whole books; who comes, from which apps, at what time of the day; the processor, the memory, the disks; how fast
+it answers. On 24 hours, a week, a month or a year.
+
+**Only totals.** Who reads what is written nowhere in it. Next to it, the tasks that run in the background, with a button to pause each one, and a log of who changed what in the administration.
 
 ### In your language
 
@@ -442,6 +539,8 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 - Covers **as large or as small as you want**, with a slider in your profile. The columns and the room between them follow.
 - **Pick up where you left off**: each card has the rating, the age, the year, who made it and what it is about. The cards of your collections too.
 - A home page to arrange: what the banner shows, from which libraries, which rows, in which order.
+- **An accent, corners, a pattern behind the page**, on top of any theme, from the palette at the top. Your own fonts, for the interface and for the books.
+- **Your profile in four parts**, with themes, logos and fonts by family, and lines that fold.
 
 <img src="docs/images/continue.webp" alt="The home page: the cards of what was begun, each with who made it, its first words and how far it was read, and under them the cards of the collections">
 
@@ -468,6 +567,12 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Who is here and what they read, a bell for what is new in the series that you follow, 95 more themes. Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Collections/logo.webp" width="84" alt=""> | **[Collections](plugins/Athenaeum.Collections)**<br>`Athenaeum.Collections-….zip` | Books, audiobooks, comics and manga of every library on one page, each saga in its section, with a cover, a banner and its years. It can fill itself. Podcasts have collections of their own. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book, an audiobook, a comic or a manga that is missing: the library updates itself when it arrives, and the person who asked is told. Follow a catalogue or a web comic like a podcast. Works with [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr), Readarr, Kapowarr, Mylar3, Suwayomi, Uchiyomi and KamiYomu. |
+| <img src="plugins/Athenaeum.Journal/logo.webp" width="84" alt=""> | **[Journal](plugins/Athenaeum.Journal)**<br>`Athenaeum.Journal-….zip` | Your year of reading, day by day: figures, goals, more than 130 badges, a notebook for each book, what to read next, and the story of your year. For you alone. |
+| <img src="plugins/Athenaeum.Atlas/logo.webp" width="84" alt=""> | **[Atlas](plugins/Athenaeum.Atlas)**<br>`Athenaeum.Atlas-….zip` | The worlds of your books: maps that follow the page, star maps, who is who, next to the text or the voice. The whole library as a galaxy. |
+| <img src="plugins/Athenaeum.Kobo/logo.webp" width="84" alt=""> | **[Kobo](plugins/Athenaeum.Kobo)**<br>`Athenaeum.Kobo-….zip` | A Kobo e-reader takes its books from Athenaeum as from its own shop, and brings back the page, the time and the passages. |
+| <img src="plugins/Athenaeum.Links/logo.webp" width="84" alt=""> | **[Links](plugins/Athenaeum.Links)**<br>`Athenaeum.Links-….zip` | Notices on your phone, books by mail or to a Kindle, Hardcover, Readwise, and notes for Obsidian. Each person plugs in their own. |
+| <img src="plugins/Athenaeum.Import/logo.webp" width="84" alt=""> | **[Import](plugins/Athenaeum.Import)**<br>`Athenaeum.Import-….zip` | What you read elsewhere comes with you: Komga, Kavita, Audiobookshelf, Goodreads and The StoryGraph. A trial first, then it is written. |
+| <img src="plugins/Athenaeum.Companion/logo.webp" width="84" alt=""> | **[Companion](plugins/Athenaeum.Companion)**<br>`Athenaeum.Companion-….zip` | *Where were we?* The story up to your page, who is who, and answers that do not spoil the ending. Off at first. It thinks at your place with Ollama, or at a service with your key and a limit for the month. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
 | <img src="plugins/Athenaeum.Seasons/logo.webp" width="84" alt=""> | **[Seasons](plugins/Athenaeum.Seasons)**<br>`Athenaeum.Seasons-….zip` | Snow that settles on the covers at Christmas, pumpkins, lanterns, petals, confetti: thirty-seven holidays from around the world. No sound, nothing in the readers. Each person picks theirs, and the days around them. |
 | <img src="plugins/Athenaeum.BookOfTheDay/logo.webp" width="84" alt=""> | **[Book of the Day](plugins/Athenaeum.BookOfTheDay)**<br>`Athenaeum.BookOfTheDay-….zip` | One book from your shelves, picked each day. Also the example to start your own plugin from. |
@@ -497,6 +602,40 @@ Project Gutenberg and LibriVox arrive at once. For the others, the application t
 
 Follow an OPDS catalogue or a web comic like a podcast: what comes out goes to the library by itself. The pictures of a web comic become
 a `.cbz` that the reader opens like any other. [Everything it does](plugins/Athenaeum.Requests).
+
+### Journal
+
+<img src="docs/images/journal.webp" alt="The journal: a square for each day of the year, the challenges of the month, how much is left of each book, and the latest badges">
+
+A square for each day, a goal for the year, badges to win, and *what to read tonight?* when you have an hour. It is yours alone. [Everything it does](plugins/Athenaeum.Journal).
+
+### Atlas
+
+Maps, stars and characters, no further than your page. [See the worlds](#maps-of-the-worlds-you-read), or [everything it does](plugins/Athenaeum.Atlas).
+
+### Kobo
+
+<img src="docs/images/kobo.webp" alt="The page of a Kobo: its shelves, what it does with passages and with the shop, and the covers of what it receives">
+
+Change one line in the e-reader, once. From then on, it syncs with your server. [Everything it does](plugins/Athenaeum.Kobo).
+
+### Links
+
+<img src="docs/images/links.webp" alt="The page My links: notices, books by mail, Hardcover, Readwise and Obsidian, and the window with the six ways to be told">
+
+Nothing leaves the server as long as you have plugged in nothing. [Everything it does](plugins/Athenaeum.Links).
+
+### Import
+
+<img src="docs/images/import.webp" alt="What a trial found in a list: eight books, seven of them recognized, each with its state, its date and its stars">
+
+First a trial that writes nothing, then your pages, your dates and your stars are here. [Everything it does](plugins/Athenaeum.Import).
+
+### Companion
+
+<img src="docs/images/companion.webp" alt="The companion next to the seventh chapter of Alice: the story up to this page">
+
+You come back to a book after two months. *Where were we?* It has read what you have read, and not one page more. [Everything it does](plugins/Athenaeum.Companion).
 
 ### Discord
 
@@ -627,9 +766,9 @@ closes the owl, never the server; she comes back from the Start menu.
 
 At the first start, the app looks for your server on the network, or asks for its address. It then adds what a browser
 cannot do: listening with the screen off, buttons on the lock screen and the headset, media keys, an icon next to the clock,
-true full screen, and on Android, books kept on the phone. On a computer, two buttons, `Alt` and the arrows, or the side buttons of the mouse go back and forward.
+true full screen, and on Android, books kept on the phone, **two widgets** for the home screen (what you are in the middle of, and a shelf), and **Android Auto** in the car. On a computer, two buttons, `Alt` and the arrows, or the side buttons of the mouse go back and forward.
 
-On an iPhone, an iPad, a Mac or a TV, open the same address in the browser.
+On an iPhone, an iPad, a Mac or a TV, open the same address in the browser. On https, *Share › Add to Home Screen* makes it an app of its own, that keeps books too.
 
 **Step by step:** [Android](docs/install.md#android), [Windows](docs/install.md#windows-app), [Linux](docs/install.md#linux-app),
 [iPhone, iPad, Mac, TV](docs/install.md#iphone-ipad-mac-tv).
@@ -645,11 +784,11 @@ flowchart LR
   S --> W["Browser"]
   S --> A["Android app"]
   S --> C["Windows and Linux apps"]
-  S --> O["KOReader, Mihon,<br>OPDS readers"]
+  S --> O["Kobo, KOReader, Mihon,<br>OPDS readers"]
 ```
 
 1. **It scans.** The names of your folders and files, and the information inside them, become authors, collections, series, volumes and chapters.
-   New files are noticed by themselves. Your files are never moved, renamed or changed.
+   New files are noticed by themselves. Your files are never moved, renamed or changed, unless an administrator turns those tools on and asks for it.
 2. **It completes.** Covers, summaries, genres and banners come from the sources that you choose, and are kept on your
    machine.
 3. **It serves.** One program, one port, one address. The web interface, the pages of a comic at the right size for the
@@ -702,7 +841,7 @@ Podcasts/
 Webtoons as folders of pictures, discs, seasons, specials, what each part of a name means, covers and metadata files:
 **[How to name and arrange your files](docs/folders.md)**.
 
-The server never changes your books. **⋮ › Delete**, for administrators, erases a book, an episode or a whole series with its files, and shows first what
+The server never changes your books by itself. **⋮ › Delete**, for administrators, erases a book, an episode or a whole series with its files, and shows first what
 will go.
 
 ### 2. Make your libraries
@@ -731,7 +870,7 @@ Is your server for a business? Say so under **Rights and pictures**: it then ask
 
 <img src="docs/images/admin-users.webp" alt="The accounts: security alerts at the top, then each person with their libraries and the 18+ switch">
 
-**Administration › Users › Local account.** Then switch on the libraries that each person may open. The same page shows the
+**Administration › Users › Invite**, and send the person the link. Or make the account yourself. Then choose the libraries that each person may open, and what they may do. The same page shows the
 [security alerts](#accounts-that-are-looked-after), unlocks an account, and gives a new password to somebody who lost theirs.
 
 ### 5. Read and listen
@@ -758,7 +897,7 @@ nginx, IIS and a path such as `/books`: [Behind a reverse proxy](docs/server.md#
 
 What is not there yet, so that nothing takes you by surprise:
 
-- Books kept on the device are for the Android app. The Windows and Linux apps need the server.
+- Books kept on the device are for the Android app, and for a browser on https. The Windows and Linux apps need the server.
 - OPDS readers do not see the audiobooks and the podcasts: the format was made for reading.
 - Mihon and KOReader were tested against what their own code asks for, not yet on every device. Tell us if yours frowns.
 - Most sources were tried for real. These were only tested against stand-ins that answer like them: Wikidata, Wikipedia and Wikimedia
@@ -767,6 +906,9 @@ What is not there yet, so that nothing takes you by surprise:
 - The Discord plugin was tested against a stand-in that imitates Discord, and uses a way that Discord does not document. Tell us how it goes.
 - Requests was tested with a real Shelfarr, Kapowarr and Mylar3. Readarr, Suwayomi, Uchiyomi, KamiYomu, and the sites of its free books
   and web comics, have only been tried against stand-ins that imitate them: tell us how yours behave.
+- Android Auto was tried on a simulated phone and not yet in a car. An app that does not come from the Play Store shows there after a switch in the settings of Android Auto, *Developer settings › Unknown sources*.
+- The Kobo plugin and our plugin for KOReader were tested against stand-ins that ask what the real ones ask. So were Links, Import and the Companion: tell us how the real ones behave.
+- A model can be wrong, the one of the Companion too. It never receives a page that you have not read.
 - Books protected by DRM cannot be opened.
 
 ## More

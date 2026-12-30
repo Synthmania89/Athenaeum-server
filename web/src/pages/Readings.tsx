@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
-import { LayoutGrid, Rows3, Search } from 'lucide-react'
+import { LayoutGrid, Repeat2, Rows3, Search } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { api, formatHours, isSquare, type ContinueEntry } from '../api'
 import { CardGrid } from '../components/CardGrid'
@@ -96,7 +96,7 @@ function Reads({ state }: { state: BookState }) {
               {m.reads.map(r => (
                 <div key={r.id} className="min-w-0">
                   <button className="card block w-full text-start" onClick={() => setOpen(r)} title={r.title}>
-                    <span className="card-img block" style={{ aspectRatio: isSquare(r.kind) ? '1' : '2 / 3' }}><Cover r={r} className="h-full w-full" />{r.nth > 1 && <span className="ath-badge !absolute end-2 top-2">{t('{n}e fois', { n: r.nth })}</span>}</span>
+                    <span className="card-img block" style={{ aspectRatio: isSquare(r.kind) ? '1' : '2 / 3' }}><Cover r={r} className="h-full w-full" />{r.nth > 1 && <span className="ath-badge !absolute end-1.5 top-1.5" title={t('{n}e fois', { n: r.nth })}><Repeat2 size={12} />{r.nth}</span>}</span>
                     <span className="cap block"><span className="block truncate text-[.88rem] font-semibold">{r.title}</span><span className="flex items-center gap-2 text-[.8rem] text-dim">{r.rating != null ? <Stars value={r.rating} /> : <span className="truncate">{r.maker?.split(',')[0]}</span>}</span></span>
                   </button>
                 </div>

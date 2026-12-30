@@ -1,4 +1,25 @@
-# Sign in from another website
+# Sign in with one account
+
+Two ways: with a provider of accounts such as [Authentik, Keycloak or Authelia](#with-openid-connect), or [from a website of yours](#from-a-website-of-yours) that already has members.
+
+## With OpenID Connect
+
+For Authentik, Keycloak, Authelia, Pocket ID, Google and every other provider of OpenID Connect (server 4.1).
+
+1. At the provider, make an application of the kind *web*, *confidential*, with the *authorization code* flow. Its return address is that of your server, followed by `/api/auth/oidc/back`:
+   `https://books.example.com/api/auth/oidc/back`.
+2. In **Administration › Settings › Single sign-on (OpenID Connect)**: the address of the provider (*issuer*), the identifier and the secret of the application, and the name for the button of the sign-in page. Write the **public address
+   of the site** too, in the same page.
+
+| | |
+|---|---|
+| *Make the account at the first sign-in* | whoever has an account at the provider receives one here. Off: only those who linked theirs first, in **My profile › My account** |
+| *Group of the administrators* | those who are in it are administrators here. The provider has to send the claim `groups` |
+| *Link an account from here that has the same name* | only if nobody can choose their own name at the provider. It never links an administrator |
+
+The secret stays on the server and is never shown again. Everybody can still sign in with their password from here, if they have one.
+
+# From a website of yours
 
 A website that already has members can let them into Athenaeum without a second password. Both share one key:
 `token-secret.txt`, in Athenaeum's data folder. **It can sign anybody in as an administrator: it must never leave the two

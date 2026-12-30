@@ -239,5 +239,16 @@
  "{n} nouveaux livres audio": "{n} neue Hörbücher",
  "{n} nouveaux tomes": "{n} neue Bände",
  "{n} personnes connectées": "{n} Personen verbunden",
- "{n} tomes": "{n} Bände"
+ "{n} tomes": "{n} Bände",
+ "Reculer": "Zurück",
+ "Avancer": "Vor",
+ "Discret": "Dezent",
+ "En lettres": "In Buchstaben",
+ "Un trait de couleur": "Ein Farbstrich",
+ "Canada": "Kanada",
+ "France": "Frankreich",
+ "Belgique": "Belgien",
+ "Suisse": "Schweiz",
+ "Dictionnaire quand on choisit un mot": "Wörterbuch beim Markieren eines Worts",
+ "Traduire un passage": "Eine Passage übersetzen"
 }

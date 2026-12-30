@@ -7,7 +7,7 @@ function settle(people, ties, W, H) {
     const heat = 1 - n / 340
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = Math.max(60, dx * dx + dy * dy), f = L * L * .5 / d2; dx *= f / Math.sqrt(d2) * 9; dy *= f / Math.sqrt(d2) * 9; a.vx += dx; a.vy += dy; b.vx -= dx; b.vy -= dy }
     for (const t of ties) { const a = at.get(t.a), b = at.get(t.b); if (!a || !b) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - L * .8) / d * .055; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f }
-    for (const p of all) { p.vx += (W / 2 - p.x) * .0022; p.vy += (H / 2 - p.y) * .0034; if (!p.fixed) { p.x = clamp(p.x + clamp(p.vx, -26, 26) * heat, 46, W - 46); p.y = clamp(p.y + clamp(p.vy, -26, 26) * heat, 40, H - 46) } p.vx *= .55; p.vy *= .55 }
+    for (const p of all) { p.vx += (W / 2 - p.x) * .0022; p.vy += (H / 2 - p.y) * .0034; if (!p.fixed) { p.x = clamp(p.x + clamp(p.vx, -26, 26) * heat, 46, W - 46); p.y = clamp(p.y + clamp(p.vy, -26, 26) * heat, 40, H - 84) } p.vx *= .55; p.vy *= .55 }
   }
   return at
 }
@@ -34,5 +34,11 @@ function castView(box, x, sheet, story, line, edit) {
   }
   const more = h('p.at-more', { 'data-hold': '' }), view = surface(box, world, () => [W, H], { max: 6, whole: true, on: rel => { box.dataset.near = rel > 1.3 ? 'close' : 'far' }, tap: edit ? (p, e) => edit.tap(p, e) : () => { chosen = null; box.querySelector('.at-note')?.remove(); draw() } })
   box.append(zoomButtons(() => view), more); draw()
+  // While some are still to come, the view opens on those who are here, and not on the room kept for the others.
+  const here = edit ? [] : sheet.people.filter(p => known(p.when)).map(p => at.get(p.id))
+  if (here.length && here.length < sheet.people.length) {
+    const xs = here.map(q => q.x), ys = here.map(q => q.y), l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys)
+    requestAnimationFrame(() => view.look((l + r) / 2 / W, (t + b) / 2 / H, clamp(Math.min(W / (r - l + 260), H / (b - t + 240)), 1, 1.7)))
+  }
   return { draw, pick, view: () => view, again: () => { at = settle(sheet.people, sheet.ties, W, H); draw() }, look: p => { const q = at.get(p.id); view.look(q.x / W, q.y / H, 1.8) }, end: () => view.end() }
 }

@@ -239,5 +239,16 @@
  "{n} nouveaux livres audio": "新しいオーディオブック {n} 件",
  "{n} nouveaux tomes": "新しい巻 {n} 冊",
  "{n} personnes connectées": "{n} 人が接続中",
- "{n} tomes": "{n}巻"
+ "{n} tomes": "{n}巻",
+ "Reculer": "戻る",
+ "Avancer": "進む",
+ "Discret": "控えめ",
+ "En lettres": "文字で",
+ "Un trait de couleur": "色の線",
+ "Canada": "カナダ",
+ "France": "フランス",
+ "Belgique": "ベルギー",
+ "Suisse": "スイス",
+ "Dictionnaire quand on choisit un mot": "単語を選んだときの辞書",
+ "Traduire un passage": "選んだ箇所を翻訳"
 }
