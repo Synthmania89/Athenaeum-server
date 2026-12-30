@@ -15,23 +15,24 @@ const kindChoice = (on, run) => h('div.co-kinds', [
   ['listen', ['mic'], 'Podcasts et émissions', 'Les derniers épisodes d\'abord.'],
 ].map(([k, icons, name, text]) => h('button.choice', { type: 'button', class: on === k ? 'choice-on' : '', 'aria-pressed': String(on === k), onclick: () => run(k) }, h('span.co-icons', icons.map(icon)), h('b', tr(name)), h('small', tr(text)))))
 
-function openCreate(kind, { add, name = '', done } = {}) {
+function openCreate(kind, { add, name = '', done, filter } = {}) {
   let personal = false
   void all().then(x => {
     A.ui.dialog({
-      title: tr('Nouvelle collection'),
+      title: tr(filter ? 'Garder ce filtre' : 'Nouvelle collection'),
       render: (el, close) => {
         const input = h('input.input', { value: name, maxlength: 120, placeholder: tr(kind === 'listen' ? 'Les soirs d\'hiver' : 'L\'univers des dragons') })
         const make = async () => {
           if (!input.value.trim()) { input.focus(); return }
-          const r = await doing(() => A.api.post(API, { kind, name: input.value.trim(), personal, add }))
+          const r = await doing(() => A.api.post(API, { kind, name: input.value.trim(), personal, add, rules: filter && { on: true, filter: filter.query } }))
           if (!r) return
           close(); changed()
-          if (add) { A.toast(tr('Ajouté à « {name} ».', { name: input.value.trim() }), 'ok'); done?.(r.id) } else { ask = { id: r.id, tab: 'contents' }; A.navigate(`/p/collections/c/${r.id}`) }
+          if (add) { A.toast(tr('Ajouté à « {name} ».', { name: input.value.trim() }), 'ok'); done?.(r.id) } else if (filter) { pin(r.id, true); A.navigate(`/p/collections/c/${r.id}`) } else { ask = { id: r.id, tab: 'contents' }; A.navigate(`/p/collections/c/${r.id}`) }
         }
         const draw = () => el.replaceChildren(h('form.co-form', { onsubmit: e => { e.preventDefault(); void make() } },
           field(tr('Nom'), input),
-          !add && h('div', h('span.label', tr('Ce qu\'elle réunit')), kindChoice(kind, k => { kind = k; draw() }), h('small.co-dim', tr('Les podcasts ne se mélangent pas aux livres : leur page est faite autrement.'))),
+          filter && h('p.co-dim', filter.text || filter.query, h('br'), tr('Ce qui répondra à ce filtre plus tard entrera tout seul. « Pas commencés » et « Terminés » sont ceux de la personne qui regarde.')),
+          !add && !filter && h('div', h('span.label', tr('Ce qu\'elle réunit')), kindChoice(kind, k => { kind = k; draw() }), h('small.co-dim', tr('Les podcasts ne se mélangent pas aux livres : leur page est faite autrement.'))),
           x.share && toggle(tr('Pour moi seul'), personal, v => { personal = v }, tr('Les autres ne la voient pas.')),
           h('div.co-foot', h('button.btn.btn-primary', { type: 'submit' }, icon('plus'), tr('Créer')))))
         draw(); input.focus(); input.select()
@@ -68,6 +69,41 @@ function openAdd(d) {
       void draw()
     },
   })
+}
+
+// ------------------------------------------------------------------ what was chosen in a list
+
+function openChosen(chosen) {
+  const add = [...chosen.series.map(id => ({ type: 'series', id }))]
+  A.ui.dialog({
+    title: tr('Ajouter à une collection'),
+    render: (el, close) => {
+      const over = () => { close(); chosen.close(); changed() }
+      void all().then(x => {
+        const mine = x.collections.filter(c => c.edits)
+        el.replaceChildren(h('div.co-add', h('p.co-dim', many(add.length, '{n} titre choisi', '{n} titres choisis')),
+          x.create && h('button.co-line.co-new', { type: 'button', onclick: () => openCreate('read', { add, done: over }) }, h('span.co-thumb', icon('plus')), h('b', tr('Nouvelle collection…'))),
+          mine.map(c => h('button.co-line', { type: 'button', onclick: async () => {
+            const r = await doing(() => A.api.post(`${API}/${c.id}/contents`, { add }))
+            if (r) { A.toast(tr(r.refused ? 'Les podcasts ont leurs propres collections : ils ne vont pas avec les livres.' : 'Ajouté à « {name} ».', { name: c.name }), r.refused ? 'error' : 'ok'); over() }
+          } }, h('span.co-thumb', { class: c.kind === 'listen' ? 'co-sq' : '' }, (c.cover.url ?? c.cover.key ?? c.cover.keys?.[0]) ? h('img', { src: c.cover.url ?? picture(c.cover.key ?? c.cover.keys[0], 200), alt: '' }) : icon('collection')),
+          h('span.co-grow', h('b', c.name), h('small', counted(c).join(' · ') || tr('Vide'))))),
+          mine.length === 0 && !x.create && h('p.co-dim', tr('Aucune collection pour l\'instant.'))))
+      })
+    },
+  })
+}
+
+// ------------------------------------------------------------------ to whom one of one's own is shown
+
+function people(e, save) {
+  const row = h('div.co-row'), box = h('div.co-field', h('span.label', tr('La montrer à')), row, h('small', tr('Chacun n\'y voit que ce qu\'il a le droit d\'ouvrir.')))
+  void A.api.get(`${API}/people`).then(list => {
+    if (!list.length) { box.remove(); return }
+    const draw = () => row.replaceChildren(...list.map(p => h('button.chip', { type: 'button', class: e.with.includes(p.id) ? 'chip-accent' : '', 'aria-pressed': String(e.with.includes(p.id)), onclick: () => { e.with = e.with.includes(p.id) ? e.with.filter(v => v !== p.id) : [...e.with, p.id]; void save({ with: e.with }); draw() } }, e.with.includes(p.id) && icon('check'), p.name)))
+    draw()
+  }).catch(() => box.remove())
+  return box
 }
 
 // ------------------------------------------------------------------ changing one
@@ -115,7 +151,8 @@ function openEdit(id, tab = 'about') {
         h('div', { style: { height: '.25rem' } }),
         toggle(tr('Sur la page d\'accueil'), e.home, v => { e.home = v; void save({ home: v }) }),
         known?.adult && toggle(tr('Réservée aux comptes 18+'), e.adult, v => { e.adult = v; void save({ adult: v }) }, tr('Sans cela, chacun la voit sans les contenus auxquels il n\'a pas droit.')),
-        known?.share && toggle(tr('Pour moi seul'), e.personal, v => { e.personal = v; void save({ personal: v }) }, tr('Les autres ne la voient pas.')),
+        known?.share && toggle(tr('Pour moi seul'), e.personal, v => { e.personal = v; void save({ personal: v }); about(el, close) }, tr('Les autres ne la voient pas.')),
+        e.personal && known?.show && people(e, save),
         e.folders.length > 0 && h('p.co-dim.co-from', icon('folder'), tr('Faite d\'après un dossier : {folder}. Ses séries y entrent et en sortent toutes seules.', { folder: e.folders.map(f => f.folder).join(', ') })),
         h('div.co-foot', button(tr(e.folders.length ? 'Ne plus en faire une collection' : 'Supprimer la collection'), 'trash-2', async () => {
           if (!await A.ui.confirm(e.folders.length
@@ -182,13 +219,13 @@ function openEdit(id, tab = 'about') {
   }
 
   // ---------------------------------------------------------------- what comes in by itself
-  function rules(el) {
-    const r = { on: false, words: [], people: [], genres: [], kinds: [], libraries: [], from: null, to: null, ...x.edit.rules }
+  function rules(el, close) {
+    const r = { on: false, words: [], people: [], genres: [], kinds: [], libraries: [], from: null, to: null, filter: null, ...x.edit.rules }
     const seen = h('div.co-try')
     let turn = 0
     const look = debounce(async () => {
       const mine = ++turn
-      const empty = !r.words.length && !r.people.length && !r.genres.length && !r.from && !r.to
+      const empty = !r.filter && !r.words.length && !r.people.length && !r.genres.length && !r.from && !r.to
       if (empty) { seen.replaceChildren(h('p.co-dim', tr('Remplissez au moins une ligne : des mots, un auteur, un genre ou des années.'))); return }
       const t = await doing(() => A.api.post(`${API}/try`, { kind: x.card.kind, rules: r }))
       if (!t || mine !== turn) return
@@ -218,10 +255,12 @@ function openEdit(id, tab = 'about') {
         ...fit.map(l => h('button.chip', { type: 'button', class: r.libraries.includes(l.id) ? 'chip-accent' : '', onclick: () => { r.libraries = r.libraries.includes(l.id) ? r.libraries.filter(v => v !== l.id) : [...r.libraries, l.id]; touch(); draw() } }, icon(KINDS[l.kind].icon), l.name)))
       draw()
     }).catch(() => {})
+    const kept = h('div.co-field', h('span.label', tr('Le filtre')), h('div.co-row', h('span.chip.chip-accent', A.filters.describe?.(r.filter ?? '') || r.filter, h('button', { type: 'button', 'aria-label': tr('Retirer'), onclick: () => { r.filter = null; kept.remove(); look(); keep() } }, icon('x'))),
+      h('button.chip', { type: 'button', onclick: () => { late.forEach(f => f.now()); close(); A.navigate(`/books?${r.filter}`) } }, icon('search'), tr('Voir dans Explorer'))))
     const out = h('div.co-list')
     const drawOut = () => out.replaceChildren(...(x.edit.left.length ? [h('div.co-listhead', h('span', icon('ban'), tr('Laissés dehors'))), ...x.edit.left.map(m => h('div.co-line', thumb(m.cover, m.kind), h('span.co-grow', h('b', m.title), m.authors && h('small', m.authors.split(',')[0])), h('button.btn.btn-icon.co-act', { type: 'button', title: tr('Laisser entrer'), 'aria-label': tr('Laisser entrer'), onclick: async () => { await contents({ back: [{ type: m.type, id: m.id }] }); drawOut(); look() } }, icon('undo-2'))))] : []))
     el.replaceChildren(h('div.co-cols',
-      h('div.co-form', on,
+      h('div.co-form', on, r.filter && kept,
         words(tr('Des mots du titre ou de la saga'), 'words', tr('Un mot, puis Entrée'), tr('Un de ces mots suffit. « dragon » trouve aussi « Dragons ».'), telling(x.card.name)),
         words(tr(listen() ? 'Des animateurs ou des invités' : 'Des auteurs, des artistes ou des narrateurs'), 'people', tr('Un nom, puis Entrée')),
         words(tr('Des genres'), 'genres', tr('Un genre, puis Entrée')),

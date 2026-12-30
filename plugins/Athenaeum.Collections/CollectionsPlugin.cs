@@ -28,6 +28,7 @@ public class CollectionsPlugin : IPlugin
     public IReadOnlyList<PluginSetting> Settings =>
     [
         new("everyone", "Tout le monde peut créer ses propres collections", SettingType.Bool, "false", "Chacun est seul à voir les siennes. Celles des administrateurs sont pour tout le monde."),
+        new("share", "Chacun peut montrer les siennes à d'autres comptes", SettingType.Bool, "true", "Pour choisir à qui, il voit les noms des comptes."),
         new("tab", "Onglet Collections dans la barre du haut", SettingType.Bool, "true"),
         new("library", "Bouton Collections sur la page de chaque bibliothèque", SettingType.Bool, "true"),
         new("search", "Collections dans les résultats de recherche", SettingType.Bool, "true"),
@@ -44,12 +45,13 @@ public class CollectionsPlugin : IPlugin
     private static int Uid(HttpContext ctx) => int.TryParse(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
     private static bool Admin(HttpContext ctx) => ctx.User.FindFirstValue(ClaimTypes.Role) == "admin";
     private static bool Everyone(IPluginSettings settings) => settings.Get(PluginId, "everyone") == "true";
+    private static bool Shares(HttpContext ctx, IPluginSettings settings) => Admin(ctx) || Everyone(settings) && (settings.Get(PluginId, "share") ?? "true") == "true";
     /// <summary>May they know that it is there?</summary>
-    private static bool Sees(HttpContext ctx, IShelfHost host, Collection c) => !c.Hidden && (!c.Personal || c.Owner == Uid(ctx)) && (!c.Adult || host.SeesAdult(Uid(ctx)));
+    private static bool Sees(HttpContext ctx, IShelfHost host, Collection c) => !c.Hidden && (!c.Personal || c.Owner == Uid(ctx) || c.With.Contains(Uid(ctx))) && (!c.Adult || host.SeesAdult(Uid(ctx)));
     private static bool Edits(HttpContext ctx, Collection c) => c.Personal ? c.Owner == Uid(ctx) : Admin(ctx);
 
     public record Input(string? Kind = null, string? Name = null, string? Text = null, bool? Personal = null, bool? Adult = null, bool? Home = null, string? Order = null, string? Sagas = null,
-        Picture? Cover = null, Picture? Banner = null, bool AutoCover = false, bool AutoBanner = false, Rules? Rules = null, List<Entry>? Add = null);
+        Picture? Cover = null, Picture? Banner = null, bool AutoCover = false, bool AutoBanner = false, Rules? Rules = null, List<Entry>? Add = null, List<int>? With = null);
     public record Entry(string Type, int Id);
     public record Contents(List<Entry>? Add = null, List<Entry>? Remove = null, List<Entry>? Order = null, List<Entry>? Back = null);
     public record Trial(string Kind, Rules Rules);
@@ -75,10 +77,10 @@ public class CollectionsPlugin : IPlugin
             foreach (var c in store.All.Where(c => Sees(ctx, host, c)).OrderBy(c => c.Personal).ThenBy(c => c.Place).ThenBy(c => Shelves.Fold(c.Name)))
             {
                 var s = await shelves.GlanceAsync(c, uid, ct);
-                if (!s.Empty || Edits(ctx, c)) list.Add(Glance(s, Edits(ctx, c)));
+                if (!s.Empty || Edits(ctx, c)) list.Add(Glance(s, Edits(ctx, c), Uid(ctx)));
             }
             var on = Settings.ToDictionary(x => x.Key, x => (settings.Get(PluginId, x.Key) ?? x.Default) == "true");
-            return Results.Ok(new { collections = list, hidden = Admin(ctx) ? store.All.Where(c => c.Hidden).Select(c => new { c.Id, c.Name }) : null, create = Admin(ctx) || on["everyone"], share = Admin(ctx), adult = host.SeesAdult(uid), settings = on });
+            return Results.Ok(new { collections = list, hidden = Admin(ctx) ? store.All.Where(c => c.Hidden).Select(c => new { c.Id, c.Name }) : null, create = Admin(ctx) || on["everyone"], share = Admin(ctx), show = Shares(ctx, settings), adult = host.SeesAdult(uid), settings = on });
         });
 
         api.MapGet("/{id}", async (string id, HttpContext ctx, Store store, Shelves shelves, IShelfHost host, Folders folders, CancellationToken ct, string? by = null) =>
@@ -89,9 +91,9 @@ public class CollectionsPlugin : IPlugin
             c = s.Of;
             return Results.Ok(new
             {
-                card = Glance(s, Edits(ctx, c)), text = c.Text, sections = s.Sections, years = s.Years, next = s.Next, duration = s.Duration, pages = s.Pages, last = s.Last,
+                card = Glance(s, Edits(ctx, c), Uid(ctx)), text = c.Text, sections = s.Sections, years = s.Years, next = s.Next, duration = s.Duration, pages = s.Pages, last = s.Last,
                 // For the window where it is changed.
-                edit = !Edits(ctx, c) ? null : new { c.Personal, c.Adult, c.Home, c.Order, c.Sagas, c.Rules, c.Cover, c.Banner, members = await Members(c, s, host, folders, Uid(ctx), ct), folders = c.Folders.Select(f => new { f.Id, f.Library, f.Folder }), left = await Left(c, host, Uid(ctx), ct) },
+                edit = !Edits(ctx, c) ? null : new { c.Personal, c.With, c.Adult, c.Home, c.Order, c.Sagas, c.Rules, c.Cover, c.Banner, members = await Members(c, s, shelves, host, folders, Uid(ctx), ct), folders = c.Folders.Select(f => new { f.Id, f.Library, f.Folder }), left = await Left(c, host, Uid(ctx), ct) },
             });
         });
 
@@ -111,10 +113,14 @@ public class CollectionsPlugin : IPlugin
             foreach (var c in store.All.Where(c => Sees(ctx, host, c)).OrderBy(c => c.Personal).ThenBy(c => c.Place).ThenBy(c => Shelves.Fold(c.Name)))
             {
                 var s = await shelves.GlanceAsync(c, uid, ct);
-                if (s.Holds.Contains(key) || Edits(ctx, c)) list.Add(new { card = Glance(s, Edits(ctx, c)), has = s.Holds.Contains(key), byHand = c.Members.Any(m => m.Key == key), whole = type != "series" && c.Members.All(m => m.Key != key) && s.Holds.Contains($"s{series}") });
+                if (s.Holds.Contains(key) || Edits(ctx, c)) list.Add(new { card = Glance(s, Edits(ctx, c), uid), has = s.Holds.Contains(key), byHand = c.Members.Any(m => m.Key == key), whole = type != "series" && c.Members.All(m => m.Key != key) && s.Holds.Contains($"s{series}") });
             }
             return Results.Ok(list);
         });
+
+        // To whom one of one's own may be shown.
+        api.MapGet("/people", async (HttpContext ctx, ILibraryHost library, IPluginSettings settings, CancellationToken ct) =>
+            !Shares(ctx, settings) ? Results.Ok(Array.Empty<object>()) : Results.Ok((await library.PeopleAsync(ct)).Where(p => p.Id != Uid(ctx))));
 
         api.MapPost("/try", async (Trial trial, HttpContext ctx, Shelves shelves, CancellationToken ct) =>
         {
@@ -126,6 +132,7 @@ public class CollectionsPlugin : IPlugin
         {
             if (!Admin(ctx) && !Everyone(settings)) return Results.Forbid();
             if (string.IsNullOrWhiteSpace(input.Name)) return Results.BadRequest(new { error = "Donnez un nom à la collection." });
+            if (!Shares(ctx, settings)) input = input with { With = null };
             var c = new Collection(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(5)), input.Kind == "listen" ? "listen" : "read", input.Name.Trim()) { Owner = Uid(ctx), Place = store.All.Count };
             c = Merge(c, input, ctx, host);
             if (input.Add is { Count: > 0 } add)
@@ -138,10 +145,11 @@ public class CollectionsPlugin : IPlugin
             return Results.Ok(new { c.Id });
         });
 
-        api.MapPut("/{id}", async (string id, Input input, HttpContext ctx, Store store, Shelves shelves, IShelfHost host, Folders folders, CancellationToken ct) =>
+        api.MapPut("/{id}", async (string id, Input input, HttpContext ctx, Store store, Shelves shelves, IShelfHost host, IPluginSettings settings, Folders folders, CancellationToken ct) =>
         {
             if (store.Get(id) is not { } c || !Sees(ctx, host, c)) return Results.NotFound();
             if (!Edits(ctx, c)) return Results.Forbid();
+            if (!Shares(ctx, settings)) input = input with { With = null };
             if (input.Name != null && input.Name.Trim().Length == 0) return Results.BadRequest(new { error = "Donnez un nom à la collection." });
             var now = await store.UpdateAsync(id, x => Merge(x, input, ctx, host));
             if (now is { Folders.Count: > 0 } && now.Name != c.Name) await folders.TellAsync(now, now.Name, ct);
@@ -229,10 +237,10 @@ public class CollectionsPlugin : IPlugin
     private static string Key(Entry e) => e.Type == "series" ? $"s{e.Id}" : $"i{e.Id}";
 
     /// <summary>What the lists and the home page show of a collection.</summary>
-    private static object Glance(Shelf s, bool edits) => new
+    private static object Glance(Shelf s, bool edits, int me) => new
     {
         id = s.Of.Id, kind = s.Of.Kind, name = s.Of.Name, text = s.Of.Text is { Length: > 220 } t ? t[..220] + "…" : s.Of.Text, cover = s.Cover, banner = s.Banner, from = s.From, to = s.To, last = s.Last, counts = s.Counts,
-        done = s.Done, total = s.Total, personal = s.Of.Personal, adult = s.Of.Adult, home = s.Of.Home, edits, fills = s.Of.Rules?.On == true, folders = s.Of.Folders.Select(f => f.Id), updatedAt = s.Of.UpdatedAt,
+        done = s.Done, total = s.Total, personal = s.Of.Personal, shown = s.Of.Personal && s.Of.With.Count > 0, lent = s.Of.Personal && s.Of.Owner != me, adult = s.Of.Adult, home = s.Of.Home, edits, fills = s.Of.Rules?.On == true, folders = s.Of.Folders.Select(f => f.Id), updatedAt = s.Of.UpdatedAt,
     };
 
     private static Collection Merge(Collection c, Input i, HttpContext ctx, IShelfHost host) => c with
@@ -242,6 +250,7 @@ public class CollectionsPlugin : IPlugin
         // Only an administrator makes one for everybody; the collection of somebody else does not change hands.
         Personal = !Admin(ctx) || (i.Personal ?? c.Personal), Owner = i.Personal == true && !c.Personal ? Uid(ctx) : c.Owner,
         Adult = host.SeesAdult(Uid(ctx)) ? i.Adult ?? c.Adult : c.Adult, Home = i.Home ?? c.Home,
+        With = i.With == null ? c.With : [.. i.With.Where(u => u > 0 && u != c.Owner).Distinct().Take(200)],
         Order = i.Order is "year" or "name" or "added" or "hand" ? i.Order : c.Order, Sagas = i.Sagas is "auto" or "rows" or "covers" ? i.Sagas : c.Sagas,
         Cover = i.AutoCover ? null : i.Cover is { From: "series" or "book", Id: not null } a ? new Picture(a.From, a.Id) : c.Cover,
         Banner = i.AutoBanner ? null : i.Banner is { From: "series" or "book", Id: not null } b ? new Picture(b.From, b.Id) : c.Banner,
@@ -254,7 +263,7 @@ public class CollectionsPlugin : IPlugin
         static int? Year(int? y) => y is > 0 and < 3000 ? y : null;
         var (from, to) = (Year(r.From), Year(r.To));
         if (from > to) (from, to) = (to, from);
-        return r with { Words = Clean(r.Words), People = Clean(r.People), Genres = Clean(r.Genres), Kinds = Clean(r.Kinds), Libraries = [.. (r.Libraries ?? []).Distinct().Take(100)], From = from, To = to };
+        return r with { Filter = r.Filter?.Trim().TrimStart('?') is { Length: > 0 and <= 2000 } filter ? filter : null, Words = Clean(r.Words), People = Clean(r.People), Genres = Clean(r.Genres), Kinds = Clean(r.Kinds), Libraries = [.. (r.Libraries ?? []).Distinct().Take(100)], From = from, To = to };
     }
 
     /// <summary>Those of the entries that this person may open and that go in this kind of collection; and whether some were of the other kind.</summary>
@@ -270,7 +279,7 @@ public class CollectionsPlugin : IPlugin
     }
 
     /// <summary>What was put in by hand and what came by itself, with a cover and a line for the window. "hidden": how many of the first this account may not open.</summary>
-    private static async Task<object> Members(Collection c, Shelf s, IShelfHost host, Folders folders, int user, CancellationToken ct)
+    private static async Task<object> Members(Collection c, Shelf s, Shelves shelves, IShelfHost host, Folders folders, int user, CancellationToken ct)
     {
         var series = (await host.SeriesAsync([.. c.Members.Where(m => m.Type == "series").Select(m => m.Id)], user, 1, ct)).ToDictionary(x => $"s{x.Id}", x => Line("series", x.Id, x.Name, x.Authors, x.Cover, x.Kind, x.Items.Min(i => i.Year) ?? x.Year, x.Count));
         var books = (await host.ItemsAsync([.. c.Members.Where(m => m.Type != "series").Select(m => m.Id)], user, ct)).ToDictionary(x => $"i{x.Id}", x => Line("book", x.Id, x.Title, x.Authors, x.Cover, x.Kind, x.Year, 1));
@@ -279,7 +288,7 @@ public class CollectionsPlugin : IPlugin
         if (c.Rules is { On: true } r)
         {
             var hand = c.Members.Select(m => m.Key).ToHashSet();
-            var match = await host.FindAsync(Shelves.Query(c.Listen, r), user, ct);
+            var match = await shelves.FoundAsync(c.Listen, r, user, ct);
             found.AddRange((await host.SeriesAsync([.. match.Series.Where(id => !hand.Contains($"s{id}") && !c.Left.Contains($"s{id}")).Take(400)], user, 1, ct)).Select(x => Line("series", x.Id, x.Name, x.Authors, x.Cover, x.Kind, x.Items.Min(i => i.Year) ?? x.Year, x.Count)));
             found.AddRange((await host.ItemsAsync([.. match.Items.Where(id => !hand.Contains($"i{id}") && !c.Left.Contains($"i{id}")).Take(400)], user, ct)).Where(i => !hand.Contains($"s{i.SeriesId}")).Select(x => Line("book", x.Id, x.Title, x.Authors, x.Cover, x.Kind, x.Year, 1)));
         }

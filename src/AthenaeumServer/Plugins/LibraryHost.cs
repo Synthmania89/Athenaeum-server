@@ -18,6 +18,12 @@ public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQu
     public IReadOnlySet<int> AllowedLibraries(int userId) => users.AllowedLibraryIds(userId);
     public bool May(int userId, string right) { var s = users.State(userId); return !s.Disabled && ((s.LocalRole ?? s.Role) == "admin" || Enum.TryParse<Rights>(right, true, out var r) && s.Rights.HasFlag(r)); }
 
+    public async Task<IReadOnlyList<HostPerson>> PeopleAsync(CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        return await db.Users.AsNoTracking().Where(u => !u.Disabled).OrderBy(u => u.Username).Select(u => new HostPerson(u.Id, u.Username)).ToListAsync(ct);
+    }
+
     public void Scan(int libraryId) => queue.Enqueue(libraryId, false);
 
     public bool IsScanning(int libraryId) => status.LibraryId == libraryId || queue.Pending().Contains(libraryId);

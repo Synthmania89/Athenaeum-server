@@ -367,6 +367,9 @@ public record HostBookDetails(HostBook Book)
     public IReadOnlyDictionary<string, string> SeriesIds { get; init; } = new Dictionary<string, string>();
 }
 
+/// <summary>An account, for a list of names (server 4.1).</summary>
+public record HostPerson(int Id, string Name);
+
 /// <summary>
 /// The collection, given by the server (1.6 and later). Results are not filtered by account unless a user id is
 /// asked for: a plugin that shows something to a user checks <see cref="AllowedLibraries"/>.
@@ -382,6 +385,8 @@ public interface ILibraryHost
     bool IsScanning(int libraryId);
     /// <summary>May this account "download", "ask" for a book, "add", "shelve", "edit" or "delete"? Administrators may do everything. Since 4.1.</summary>
     bool May(int userId, string right) => true;
+    /// <summary>The accounts that may sign in, by name: to share something with one of them. Since 4.1.</summary>
+    Task<IReadOnlyList<HostPerson>> PeopleAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<HostPerson>>([]);
     Task<HostBookPage> BooksAsync(int libraryId, int skip, int take, CancellationToken ct);
     /// <summary>
     /// The book with this title, or null. The author must agree when both sides have one. <paramref name="kind"/> null = any library;

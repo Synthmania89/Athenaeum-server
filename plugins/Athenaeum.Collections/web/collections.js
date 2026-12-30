@@ -48,8 +48,11 @@ function register() {
   A.details.registerSection('in', inWhich)
   A.search.registerSection('found', searchRow)
   A.details.registerMenu('add', d => (known?.create || known?.collections.some(c => c.edits) ? [{ label: tr('Ajouter à une collection'), icon: ICONS['list-plus'], run: () => openAdd(d) }] : []))
-  // Those of the folders have their own way in the library: the button is there for the ones that somebody made.
-  A.library.registerActions('open', l => (settings.library && (!l.collections || known?.collections.some(c => !c.folders?.length)) ? [{ label: tr('Collections'), icon: mark, title: tr('Collections de cette bibliothèque'), run: () => A.navigate(`/p/collections/all/library/${l.id}`) }] : []))
+  A.filters?.registerActions('keep', f => (known?.create && f.query ? [{ label: tr('Garder'), icon: ICONS['list-plus'], title: tr('Une collection qui se remplit toute seule avec ce filtre'), run: () => openCreate(/(^|&)kind=podcast(&|$)/.test(f.query) ? 'listen' : 'read', { filter: f, name: f.title ?? '' }) }] : []))
+  A.chosen?.registerActions('add', c => (known?.create || known?.collections.some(v => v.edits) ? [{ label: tr('Collection'), icon: ICONS['list-plus'], title: tr('Ajouter à une collection'), run: () => openChosen(c) }] : []))
+  A.side?.register('pins', () => pins().map(id => known?.collections.find(c => c.id === id)).filter(Boolean).map(c => ({ label: c.name, path: to(c), icon: mark, count: c.total })))
+  // A library that has collections of its own has a tab for them: no button beside it that says the same.
+  A.library.registerActions('open', l => (settings.library && !l.collections ? [{ label: tr('Collections'), icon: mark, title: tr('Collections de cette bibliothèque'), run: () => A.navigate(`/p/collections/all/library/${l.id}`) }] : []))
 }
 
 register()

@@ -1,3 +1,4 @@
+import { clean, told, type Filter } from './find'
 import { useSyncExternalStore } from 'react'
 import { api, type ContinueEntry, type Episode, type ItemCard, type LibraryKind, type Me, type SeriesCard, type ShelfPart } from './api'
 import * as charts from './charts'
@@ -309,7 +310,11 @@ function makePublic(ns: string) {
     /** Lines of the side menu, under the libraries (server 4.1). */
     side: { register: reg(registry.side) },
     /** Buttons beside a filter that is on, in a library or in Explore (server 4.1): to keep it, to do something with what it finds. */
-    filters: { registerActions: reg(registry.finds) },
+    filters: {
+      registerActions: reg(registry.finds),
+      /** What a filter asks for, in the words of the person: "Fantasy, Not started". `query`: as in Found. */
+      describe: (query: string) => told(clean(Object.fromEntries(new URLSearchParams(query)) as Filter)).map(x => (x.not ? `– ${x.text}` : x.text)).join(', '),
+    },
     /** Buttons for what was chosen in a list (server 4.1): put in a collection, send somewhere. */
     chosen: { registerActions: reg(registry.chosen) },
     /** The page of a collection that a folder makes (IGroupHost), when the plugin has its own (server 3.0.1): the path for this number, or null. */

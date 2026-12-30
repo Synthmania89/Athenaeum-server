@@ -81,7 +81,7 @@ public class Shelves(IShelfHost host, ILibraryHost library, Store store, Folders
         series.AddRange(folders.Series(c).Where(id => !left.Contains($"s{id}")));
         if (c.Rules is { On: true } r)
         {
-            var found = await host.FindAsync(Query(c.Listen, r), user, ct);
+            var found = await FoundAsync(c.Listen, r, user, ct);
             series.AddRange(found.Series.Where(id => !left.Contains($"s{id}")));
             // A single book is taken out under its own number, or under that of its series.
             items.AddRange(found.Items.Where(id => !left.Contains($"i{id}")).Take(c.Listen ? 200 : 3000));
@@ -91,6 +91,18 @@ public class Shelves(IShelfHost host, ILibraryHost library, Store store, Folders
         var single = (await host.ItemsAsync(items.Distinct().ToList(), user, ct)).Where(i => c.Accepts(i.Kind) && (c.Listen || !inside.Contains(i.SeriesId)) && !left.Contains($"i{i.Id}")).ToList();
         if (c.Rules is { On: true } || c.Folders.Count > 0) whole = whole.Where(s => s.Count != 1 || s.Items.Count == 0 || !left.Contains($"i{s.Items[0].Id}")).ToList();
         return (whole, single);
+    }
+
+    /// <summary>What the lines and the filter find together: a book answers to all of those that are filled.</summary>
+    public async Task<ShelfMatches> FoundAsync(bool listen, Rules r, int user, CancellationToken ct)
+    {
+        var query = Query(listen, r);
+        if (r.Filter is not { Length: > 0 }) return await host.FindAsync(query, user, ct);
+        var kept = await host.FilterAsync(r.Filter, user, 3000, ct);
+        if (query.Empty) return new(kept, []);
+        var found = await host.FindAsync(query, user, ct); var within = kept.ToHashSet();
+        var books = (await host.ItemsAsync([.. found.Items.Take(3000)], user, ct)).Where(i => within.Contains(i.SeriesId)).Select(i => i.Id).ToList();
+        return new([.. found.Series.Where(within.Contains)], books);
     }
 
     public static ShelfQuery Query(bool listen, Rules r) => new()

@@ -33,6 +33,8 @@ public record Rules
     public List<int> Libraries { get; init; } = [];
     public int? From { get; init; }
     public int? To { get; init; }
+    /// <summary>A filter of the pages, as in their address: "genre=Fantasy&amp;state=unread". What is read or not is that of the person who looks.</summary>
+    public string? Filter { get; init; }
 }
 
 /// <summary>
@@ -50,6 +52,8 @@ public record Collection(string Id, string Kind, string Name)
     public int Owner { get; init; }
     /// <summary>Only its owner sees it.</summary>
     public bool Personal { get; init; }
+    /// <summary>The accounts to which its owner shows it, although it is personal.</summary>
+    public List<int> With { get; init; } = [];
     /// <summary>For the accounts that see 18+ content only.</summary>
     public bool Adult { get; init; }
     public Picture? Cover { get; init; }

@@ -57,7 +57,7 @@ function all(fresh) {
   if (!fresh && known && Date.now() - at < 30_000) return Promise.resolve(known)
   return asked ??= A.api.get(API).then(x => { known = x; at = Date.now(); return x }).finally(() => { asked = null })
 }
-const changed = () => { at = 0; watchers.forEach(f => f()) }
+const changed = () => { at = 0; watchers.forEach(f => f()); void all(true).then(() => A.refresh()).catch(() => {}) }
 const watchers = new Set()
 /** Draws, and draws again after a change, as long as the element is on the page. */
 function alive(el, draw) {
@@ -122,7 +122,7 @@ function tile(c) {
         h('div.co-count', [c.text && y, ...counted(c)].filter(Boolean).join(' · ') || tr('Vide')),
         words),
       more,
-      (c.personal || c.adult) && h('div.co-marks', c.adult && h('b', '18+'), c.personal && h('span', { title: tr('Vous êtes seul à la voir') }, icon('lock'))),
+      (c.personal || c.adult) && h('div.co-marks', c.adult && h('b', '18+'), c.personal && h('span', { title: tr(c.lent ? 'On vous la montre' : c.shown ? 'Montrée à quelques-uns' : 'Vous êtes seul à la voir') }, icon(c.shown || c.lent ? 'users' : 'lock'))),
       c.total > 0 && c.done > 0 && c.kind !== 'listen' && h('div.progress-track.co-done', h('div.progress-bar', { style: { width: `${100 * c.done / c.total}%` } }))))
   if (words) opens(el, words, more, c)
   return el
@@ -259,11 +259,12 @@ function head(x, facts, add, edit, kept) {
     h('div.deal-said',
       h('nav.path', link('/p/collections/all', {}, tr('Collections'))),
       h('h1', c.name),
-      h('div.facts', facts.map(f => h('span', f)), c.adult && h('span', h('b.co-age', '18+')), c.personal && h('span.co-mine', icon('lock'), tr('À vous seul'))),
+      h('div.facts', facts.map(f => h('span', f)), c.adult && h('span', h('b.co-age', '18+')), c.personal && h('span.co-mine', icon(c.shown || c.lent ? 'users' : 'lock'), tr(c.lent ? 'On vous la montre' : c.shown ? 'Montrée à quelques-uns' : 'À vous seul'))),
       x.text && about(x.text, kept),
       h('div.co-do',
         x.next && button(`${tr(x.next.started ? 'Reprendre' : square(x.next.kind) ? 'Écouter' : 'Commencer')}`, square(x.next.kind) ? 'headphones' : 'book-open', () => begin(x.next), 'btn-primary', { title: x.next.title }),
         x.next && h('span.co-next', x.next.title),
+        pinButton(c),
         c.edits && button(tr('Ajouter'), 'plus', add),
         c.edits && button(tr('Modifier'), 'pencil', edit)),
       !listen && c.done > 0 && h('div.co-read', h('div.meter', h('span', { style: { width: `${100 * c.done / c.total}%` } })), h('p', tr('{n} sur {total} terminés', { n: num(c.done), total: num(c.total) })))),
@@ -271,6 +272,16 @@ function head(x, facts, add, edit, kept) {
       const side = some.length === 2 ? n - .5 : Math.ceil(n / 2) * (n % 2 ? -1 : 1), pic = h('img', { src: v.src, alt: '' })
       return h(v.to ? 'button' : 'span', { style: { '--at': String(side), zIndex: String(10 - n) }, ...(v.to ? { type: 'button', title: v.name, 'aria-label': v.name, onclick: () => A.navigate(v.to) } : {}) }, pic)
     })))
+}
+
+/** Those that somebody keeps in the side menu, by their number. */
+const pins = () => { try { return JSON.parse(A.prefs.get('pins') ?? '[]') } catch { return [] } }
+function pin(id, on) { const now = pins().filter(v => v !== id); A.prefs.set('pins', JSON.stringify(on ? [...now, id] : now)); at = 0; void all().then(() => A.refresh()) }
+function pinButton(c) {
+  const b = h('button.btn.btn-ghost.btn-icon', { type: 'button' })
+  const draw = () => { const on = pins().includes(c.id), name = tr(on ? 'Retirer du menu' : 'Garder dans le menu'); b.replaceChildren(icon(on ? 'pin-off' : 'pin')); b.title = name; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(on)) }
+  b.onclick = () => { const on = !pins().includes(c.id); pin(c.id, on); draw(); A.toast(tr(on ? 'Dans le menu, sous les bibliothèques.' : 'Retirée du menu.'), 'ok') }
+  draw(); return b
 }
 
 /** What the collection is about, under its name: its first lines, and the rest when it is asked for. */

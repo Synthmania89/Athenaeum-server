@@ -304,11 +304,25 @@ public class PluginManager(string root)
 
     public void MapEndpoints(IEndpointRouteBuilder routes, ILogger log)
     {
-        foreach (var p in _plugins.Where(p => p.Error == null))
+        foreach (var p in _plugins.Where(p => p.Error == null).ToList())
         {
-            try { p.Plugin.MapEndpoints(routes); }
-            catch (Exception ex) { log.LogError(ex, "Plugin {Name} failed to map endpoints", p.Plugin.Name); }
+            // On a list of its own, and looked at right away: an address that cannot be made (a plugin written for another server) would stop
+            // the whole server later, when it opens.
+            var own = new Routes(routes);
+            try { p.Plugin.MapEndpoints(own); foreach (var source in own.DataSources) _ = source.Endpoints.Count; foreach (var source in own.DataSources) routes.DataSources.Add(source); }
+            catch (Exception ex)
+            {
+                log.LogError(ex, "Plugin {Name} failed to map endpoints", p.Plugin.Name);
+                if (_plugins.IndexOf(p) is >= 0 and var at) _plugins[at] = p with { Error = ex.Message };
+            }
         }
+    }
+
+    private sealed class Routes(IEndpointRouteBuilder of) : IEndpointRouteBuilder
+    {
+        public IServiceProvider ServiceProvider => of.ServiceProvider;
+        public ICollection<EndpointDataSource> DataSources { get; } = [];
+        public IApplicationBuilder CreateApplicationBuilder() => of.CreateApplicationBuilder();
     }
 
     private sealed class PluginLoadContext(string mainAssembly) : AssemblyLoadContext(isCollectible: false)
