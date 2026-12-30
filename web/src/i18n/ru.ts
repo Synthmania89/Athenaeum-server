@@ -1825,5 +1825,6 @@ const ru: Record<string, string> = {
   'Collections et studios': 'Коллекции и студии',
   'Dans leurs genres et mots-clés': 'В жанрах и ключевых словах',
   'Un titre, une personne, une collection, un genre…': 'Название, человек, коллекция, жанр…',
+  'Couleurs': 'Цвета',
 }
 export default ru

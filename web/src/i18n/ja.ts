@@ -1825,5 +1825,6 @@ const ja: Record<string, string> = {
   'Collections et studios': 'コレクションとスタジオ',
   'Dans leurs genres et mots-clés': 'ジャンルとキーワードから',
   'Un titre, une personne, une collection, un genre…': 'タイトル、人物、コレクション、ジャンル…',
+  'Couleurs': '色',
 }
 export default ja

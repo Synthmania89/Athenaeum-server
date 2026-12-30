@@ -1,0 +1,52 @@
+import { useEffect } from 'react'
+import { t } from '../i18n'
+import { coloursOf, loadLogos, markPicture, nameOf, useLogoGroups, wordPicture, type LogoGroup } from '../logos'
+import { getTheme, logoPalette } from '../theme'
+import { LOGO_STYLES, logoUrl, type LogoStyle } from './Logo'
+
+const choice = (on: boolean) => `choice min-w-0 !p-2.5 !text-center text-sm ${on ? 'choice-on' : ''}`, ground = 'mb-1.5 flex h-16 items-center justify-center overflow-hidden rounded-lg px-2.5'
+
+/** The logos, on the ground of a theme: those of the server in stained glass, then those of plugins, a drawing first and its colours under it. */
+export function LogoPicker({ theme, value, onPick }: { theme: string; value: LogoStyle; onPick: (s: LogoStyle) => void }) {
+  const bg = getTheme(theme).bg, palette = logoPalette(theme), groups = useLogoGroups()
+  useEffect(() => { void loadLogos() }, [])
+  return (
+    <div>
+      {groups.length > 0 && <h3 className="mb-2 text-sm font-semibold text-dim">{t('Vitrail')}</h3>}
+      <div className="grid gap-2 sm:grid-cols-3">
+        {LOGO_STYLES.map(s => (
+          <button key={s.id} type="button" onClick={() => onPick(s.id)} aria-pressed={value === s.id} className={choice(value === s.id)}>
+            <span className={ground} style={{ background: bg }}><img src={logoUrl(palette, s.id, 'mark')} alt="" className="h-12 w-12" /><img src={logoUrl(palette, s.id, 'small')} alt="" className="h-9 min-w-0 object-contain" /></span>{t(s.name)}
+          </button>
+        ))}
+      </div>
+      {groups.map((g, n) => <Group key={n} g={g} theme={theme} bg={bg} value={value} onPick={onPick} />)}
+    </div>
+  )
+}
+
+function Group({ g, theme, bg, value, onPick }: { g: LogoGroup; theme: string; bg: string; value: LogoStyle; onPick: (s: LogoStyle) => void }) {
+  const [d, m] = value.split('.'), here = g.drawings.some(x => x.id === d) && g.mixes.some(x => x.id === m)
+  const mix = g.mixes.find(x => here && x.id === m) ?? g.mixes[1] ?? g.mixes[0], form = here ? d : g.drawings[0]?.id
+  if (!mix || !form) return null
+  const colours = coloursOf(mix, theme)
+  return (
+    <>
+      <h3 className="mb-2 mt-6 text-sm font-semibold text-dim">{nameOf(g)}</h3>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {g.drawings.map(x => (
+          <button key={x.id} type="button" onClick={() => onPick(`${x.id}.${mix.id}`)} aria-pressed={here && x.id === d} className={choice(here && x.id === d)}>
+            <span className={`${ground} gap-2.5`} style={{ background: bg }}><img src={markPicture(x, colours)} alt="" className="h-[38px] w-[38px] shrink-0" /><img src={wordPicture(x, colours)} alt="" className="h-[21px] min-w-0 object-contain" /></span>{nameOf(x)}
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('Couleurs')}>
+        {g.mixes.map(x => (
+          <button key={x.id} type="button" onClick={() => onPick(`${form}.${x.id}`)} aria-pressed={here && x.id === m} className={`chip !gap-2 ${here && x.id === m ? '!border-accent !text-accent' : ''}`}>
+            <i className="h-4 w-7 rounded-full" style={{ background: `linear-gradient(90deg, ${coloursOf(x, theme).join(', ')})` }} />{nameOf(x)}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}

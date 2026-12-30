@@ -190,7 +190,7 @@ export function ContinueCard({ c, context = 'continue' }: { c: ContinueEntry; co
           <Img k={c.item.cover ?? (c.kind === 'podcast' ? c.seriesCover : null)} hash={c.item.blurhash} width={400} title={c.item.title || c.seriesName} className="h-full w-full" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col py-0.5 pe-1">
-          <div className={`resume-title text-[1.02rem] font-bold leading-snug ${c.summary ? 'line-clamp-1' : 'line-clamp-2'}`} title={name}>{name}</div>
+          <div className="resume-title line-clamp-2 shrink-0 text-[1.02rem] font-bold leading-snug" title={name}>{name}</div>
           {!name.includes(shelfName(c.seriesName, c.kind)) && !(c.alone && c.item.saga) && <div className="mt-0.5 truncate text-[.84rem] text-white/75">{c.seriesName}</div>}
           {(!!c.rating || c.ageRating || facts.length > 0) && <div className="resume-facts">
             {!!c.rating && <span className="resume-stars" title={t('Note')}><Star size={13} className="fill-current" />{c.rating.toFixed(1)}</span>}

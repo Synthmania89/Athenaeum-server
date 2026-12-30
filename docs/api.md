@@ -16,7 +16,10 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/people/{id}/shelves` | the shelves of a person, in each library |
 | `GET /api/series/{id}`, `GET /api/items/{id}` | a series, a book. `alone`: the series is only the cover of one book, open that one. `form`: `series`, `saga` or `trilogy` |
 | `GET /api/series/{id}/episodes?q=&order=newest\|oldest&show=all\|new\|started\|done&offset=&limit=` | the episodes of a podcast, 100 at most at a time: `item`, the first words of its `summary`, `publishedAt`, `rating`, `people` |
-| `GET /api/peek/item/{id}`, `GET /api/peek/series/{id}` | a few words about a book or a series, for a preview: the beginning of the summary, the people, the year, the volumes, and `next`, the one to open (server 3.0.1) |
+| `PUT /api/items/{id}/aside`, `DELETE /api/items/{id}/aside`, `GET /api/me/aside` | takes a book out of *Continue* and puts it back, and lists those that are out. Its place in the book does not change, and it comes back by itself when it is read further (server 3.0.3) |
+| `PUT /api/me/preferences/changes` | only the settings that change, `{ "theme": "ocean", "reader": { "key": "value" } }`; a `null` in `reader` takes that one away (server 3.0.3) |
+| `GET /api/logos` | the logos that plugins bring, without an account, like `GET /api/themes` (server 3.0.3) |
+| `GET /api/peek/item/{id}`, `GET /api/peek/series/{id}` | about a book or a series, for a preview: the summary, or for a book without one that of its series (`about`), the age, the people, the year, the volumes, and `next`, the one to open (server 3.0.1) |
 | `GET /api/items/{id}/following?way=newer\|older` | the episode after this one |
 | `GET /api/search?q=` | search: `series`, `items` and `people`, the folders that are a collection or a studio in `groups`, and in `themes` what only its genres or keywords say (the last two since server 3.0.1) |
 | `GET /api/items/{id}/about`, `GET /api/series/{id}/about` | its people, its series of books, the same book in other forms, and the credits of its pictures and texts (server 2.2) |

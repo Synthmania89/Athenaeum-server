@@ -306,7 +306,7 @@ The kind of page that films have, for books and audiobooks:
 - **The sources know most sagas.** For the others, choose one in the list, or type a new name.
 - **A saga has its page, wherever its files are.** Eight books in eight folders stand together on it, in their order. On paper and read aloud,
   each has its own.
-- **Series, saga or trilogy?** Its name says it, and you can change it. Its books come first on its page, then its story and what people think of it.
+- **Series, saga or trilogy?** Its name says it, and you can change it. Its story is under its name, its books come right after, then what people think of it.
 - **Make one yourself**: tick the books in the order they are read, name it, and they are numbered. A folder with three trilogies? One after the other.
 - The end of a volume leads to the next, even when it is in another folder.
 - **What you change is yours.** No scan and no source touches it again, even when you rename or move the file.
@@ -437,9 +437,15 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
 - With Enhanced, **95 more themes**: soft ones in a light and a dark version, light, dark, vivid, and of several colours.
+- With Enhanced, **54 simple logos** next to those in stained glass: six drawings, each in eight mixes of colours or in that of your theme.
 - With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
 - Covers **as large or as small as you want**, with a slider in your profile. The columns and the room between them follow.
+- **Pick up where you left off**: each card has the rating, the age, the year, who made it and what it is about. The cards of your collections too.
 - A home page to arrange: what the banner shows, from which libraries, which rows, in which order.
+
+<img src="docs/images/continue.webp" alt="The home page: the cards of what was begun, each with who made it, its first words and how far it was read, and under them the cards of the collections">
+
+<img src="docs/images/logos-simple.webp" alt="The logos: three in stained glass, and the six simple drawings of Enhanced with the name in the same colours">
 
 <img src="docs/images/themes-more.webp" alt="Twenty-four of the themes of Enhanced, from soft pink to neon and to the northern lights">
 

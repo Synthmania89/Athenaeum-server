@@ -6,8 +6,8 @@ import { Avatar } from '../components/Avatar'
 import { UpdateNotice } from './UpdateNotice'
 import { Coffee } from '../components/Coffee'
 import { OwlPicker } from '../components/OwlPicker'
-import { LOGO_STYLES, logoUrl, type LogoStyle, Owl } from '../components/Logo'
-import { getTheme, logoPalette } from '../theme'
+import { type LogoStyle, Owl } from '../components/Logo'
+import { LogoPicker } from '../components/LogoPicker'
 import { ThemeSelect } from '../components/ThemePicker'
 import { useEffect, useState } from 'react'
 import { api, ApiError, kindLabel, type LibraryKind } from '../api'
@@ -464,21 +464,6 @@ export function AdminSettings() {
   )
 }
 
-/** The three logos, in the colours of a theme. */
-export function LogoPicker({ theme, value, onPick }: { theme: string; value: LogoStyle; onPick: (s: LogoStyle) => void }) {
-  const bg = getTheme(theme).bg, palette = logoPalette(theme)
-  return (
-    <div className="grid gap-2 sm:grid-cols-3">
-      {LOGO_STYLES.map(s => (
-        <button key={s.id} onClick={() => onPick(s.id)} className={`choice !p-2.5 !text-center text-sm ${value === s.id ? 'choice-on' : ''}`}>
-          <span className="mb-1.5 flex h-16 items-center justify-center rounded-lg" style={{ background: bg }}>
-            <img src={logoUrl(palette, s.id, 'mark')} alt="" className="h-12 w-12" /><img src={logoUrl(palette, s.id, 'small')} alt="" className="h-9 min-w-0 object-contain" />
-          </span>{t(s.name)}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function Appearance({ values, onSaved }: { values: Record<string, string>; onSaved: () => void }) {
   const qc = useQueryClient()

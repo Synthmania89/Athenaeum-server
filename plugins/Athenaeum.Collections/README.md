@@ -12,6 +12,7 @@ A universe, an author, a decade, the books of a rainy week: a collection puts to
   their order and how far you are. The books that stand alone are together after them, by kind.
 - **From the first year to the last**, always right: when an older or a newer book comes in, the years follow. The line under the title has a bar for each
   year; click one to go there. *By year* shows everything in the order it came out.
+- **Its description** is on the large card, under the name, and a long one opens there. The small cards, on the home page, in a library or in a search, have its first words.
 - **Continue** opens what you had begun, or the first that you have not read.
 
 **Podcasts and audio shows, apart**

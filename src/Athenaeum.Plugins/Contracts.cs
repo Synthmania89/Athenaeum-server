@@ -446,6 +446,36 @@ public interface IThemeSource
     IReadOnlyList<InterfaceTheme> Themes { get; }
 }
 
+/// <summary>
+/// A drawing for the logo, and the name "Athenaeum" in letters that go with it (server 3.0.3).
+/// <c>Mark</c> is what stands inside an SVG of 100 by 100, with <c>{1}</c> to <c>{5}</c> where a colour goes. <c>Word</c> is one path, its line at 0 and its letters about
+/// 70 high, and <c>WordWidth</c> its width: it goes through the five colours from left to right.
+/// </summary>
+public record LogoDrawing(string Id, string Name, string Mark, string Word, double WordWidth)
+{
+    /// <summary>The name in other languages: "fr", "en", "es"… Without: <c>Name</c>.</summary>
+    public IReadOnlyDictionary<string, string>? Names { get; init; }
+}
+
+/// <summary>Five colours that go together, written "#rrggbb"; on a light theme they are drawn darker. None at all: those around the colour of the theme.</summary>
+public record LogoMix(string Id, string Name, IReadOnlyList<string> Colours)
+{
+    public IReadOnlyDictionary<string, string>? Names { get; init; }
+}
+
+/// <summary>
+/// Optional: a plugin that brings logos, next to those of the server (server 3.0.3). People choose a drawing and a mix, and the account keeps "drawing.mix":
+/// do not change the ids. Register it with <c>services.AddSingleton&lt;ILogoSource, MyLogos&gt;()</c>.
+/// </summary>
+public interface ILogoSource
+{
+    /// <summary>What they are called together, above them in the profile.</summary>
+    string Name { get; }
+    IReadOnlyDictionary<string, string>? Names => null;
+    IReadOnlyList<LogoDrawing> Drawings { get; }
+    IReadOnlyList<LogoMix> Mixes { get; }
+}
+
 /// <summary>A book, a volume or an episode as a plugin puts it on a shelf of its own (server 2.8).</summary>
 public record ShelfItem(int Id, int SeriesId, int LibraryId, MediaKind Kind, string SeriesName, string Title)
 {

@@ -215,7 +215,7 @@ Ask for these in the constructor of your services, or as parameters of your endp
 | `IReadingHost` | since 2.1: where people are in their books, as they turn the pages, and how many they finished |
 | `IShelfHost` | the libraries **as one person sees them**: series with their volumes, single books and episodes, and a search by words, people, genres and years. What the account may not open is not in the answers. Each comes with a `Card`, to hand over to `A.ui` ([below](#covers-and-windows)) |
 | `IGroupHost` | since 3.0.1: the folders that hold several series, collections, authors, studios, with their name, their text, their pictures and the numbers of their series. `Changed` says when they are others |
-| `IThemeSource` | not asked for, but given: [your themes](#themes) |
+| `IThemeSource`, `ILogoSource` | not asked for, but given: [your themes](#themes) and [your logos](#logos) |
 | `IHttpClientFactory`, `ILogger<T>` | the usual tools of ASP.NET Core |
 
 Settings can be `Text`, `Password`, `Number`, `Bool`, `Select` and `TextArea`.
@@ -298,7 +298,7 @@ has the name of the series, or give `{ el, key }` to put something of your own i
 when your page closes.
 
 `IShelfHost`, `IThemeSource`, `A.ui`, `A.home`, `A.library`, `registerMenu`, `rest`, `tab` and `bleed` are there since server 2.8. Write
-`"targetAbi": "2.8.0"` in your `plugin.json` when you use one of them, and `"3.0.1"` for `IGroupHost`, `A.groups` and `A.ui.shelf`. [Collections](../plugins/Athenaeum.Collections) uses them all.
+`"targetAbi": "2.8.0"` in your `plugin.json` when you use one of them, `"3.0.1"` for `IGroupHost`, `A.groups` and `A.ui.shelf`, and `"3.0.3"` for `ILogoSource`. [Collections](../plugins/Athenaeum.Collections) uses them all.
 
 ## Themes
 
@@ -326,6 +326,28 @@ public void ConfigureServices(IServiceCollection services) => services.AddSingle
 They appear in *My profile › Theme*, on the shelf of their `Group`: `pastel`, `light`, `dark`, `vivid`, `mixed`, or a name of your own. Two themes with the same `Family`, a light one and a
 dark one, share a card. The id stays with the account of those who choose the theme, so do not change it. The 95 of Enhanced are in one file, a line for each:
 [themes.json](../plugins/Athenaeum.Enhanced/web/themes.json).
+
+## Logos
+
+Since server 3.0.3. A drawing is what stands inside an SVG of 100 by 100, with `{1}` to `{5}` where a colour goes, and the name *Athenaeum* as one path in letters that go with it. A mix is
+five colours. People choose one of each in *My profile › Logo*, and an administrator the one of the server, which the sign-in page wears too.
+
+```csharp
+public class MyLogos : ILogoSource
+{
+    public string Name => "Moons";
+    public IReadOnlyList<LogoDrawing> Drawings { get; } =
+        [new("moon", "Moon", Mark: "<path fill=\"{2}\" d=\"M70 12A42 42 0 1 0 88 62 34 34 0 0 1 70 12Z\"/>", Word: "M0 0L24-70…", WordWidth: 524)];
+    public IReadOnlyList<LogoMix> Mixes { get; } =
+        [new("sunset", "Sunset", ["#ffb347", "#ff7a59", "#ff4f7b", "#c74bd6", "#7a5cff"]), new("theme", "Colour of the theme", [])];
+}
+
+// in your plugin
+public void ConfigureServices(IServiceCollection services) => services.AddSingleton<ILogoSource, MyLogos>();
+```
+
+Choose colours for a dark page: on a light theme they are drawn darker. The account keeps `moon.sunset`, so do not change the ids; when the plugin is gone, the logo of the server comes back.
+Those of Enhanced are in one file: [logos.json](../plugins/Athenaeum.Enhanced/web/logos.json).
 
 ## A source of metadata
 

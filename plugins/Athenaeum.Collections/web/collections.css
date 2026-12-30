@@ -18,6 +18,8 @@
 .co-far { filter: blur(26px) saturate(1.7); transform: scale(1.5); opacity: .8; }
 .co-tile:hover .co-wide:not(.co-far) { transform: scale(1.04); }
 .co-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8, 8, 14, .78), rgba(8, 8, 14, .38) 55%, rgba(8, 8, 14, .12)), linear-gradient(0deg, rgba(8, 8, 14, .6), transparent 60%); }
+/* Words want a darker ground. */
+.co-tile-in:has(.co-says) .co-shade { background: linear-gradient(90deg, rgba(8, 8, 14, .88), rgba(8, 8, 14, .66) 52%, rgba(8, 8, 14, .1) 82%), linear-gradient(0deg, rgba(8, 8, 14, .5), transparent 60%); }
 [dir=rtl] .co-shade { transform: scaleX(-1); }
 .co-hand { position: absolute; inset-inline-end: 7%; top: 50%; width: 27%; aspect-ratio: 2 / 3; transform: translateY(-50%); }
 .co-hand span { position: absolute; inset: 0; overflow: hidden; border-radius: .2rem .5rem .5rem .2rem; background: #2a2a33; box-shadow: 0 10px 22px -8px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .08); transform-origin: 50% 118%; transition: transform .35s cubic-bezier(.25, 1.2, .5, 1); }

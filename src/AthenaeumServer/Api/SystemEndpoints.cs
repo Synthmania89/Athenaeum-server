@@ -50,6 +50,17 @@ public static partial class SystemEndpoints
             return Results.Ok(all.Values);
         }).AllowAnonymous();
 
+        // And their logos, which the sign-in page may wear too. The page draws them as pictures: nothing in them can run.
+        app.MapGet("/api/logos", (IEnumerable<Athenaeum.Plugins.ILogoSource> sources, HttpContext ctx, ILoggerFactory log) =>
+        {
+            ctx.Response.Headers.CacheControl = "no-cache";
+            var all = new List<object>();
+            foreach (var source in sources)
+                try { all.Add(new { source.Name, source.Names, drawings = source.Drawings.Where(d => LogoId().IsMatch(d.Id) && d.Mark.Length < 40_000 && LogoPath().IsMatch(d.Word)), mixes = source.Mixes.Where(m => LogoId().IsMatch(m.Id) && m.Colours.Count is 0 or 5 && m.Colours.All(c => Hex().IsMatch(c))) }); }
+                catch (Exception e) { log.CreateLogger("Plugins").LogWarning(e, "The logos of {Source} cannot be read", source.GetType().FullName); }
+            return Results.Ok(all);
+        }).AllowAnonymous();
+
         var admin = app.MapGroup("/api/admin/plugins").RequireAuthorization("admin");
         admin.MapGet("/", (PluginManager pm, PluginSettingsStore store, IEnumerable<Athenaeum.Plugins.IMetadataProvider> providers) =>
             Results.Ok(pm.Plugins.Select(p => new
@@ -77,6 +88,8 @@ public static partial class SystemEndpoints
             && Colour(x.AccentLight) && Colour(x.AccentDark) && Colour(x.Accent2) && Colour(x.Accent3) && (x.Gradient == null || Paint().IsMatch(x.Gradient));
     }
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")] private static partial Regex Hex();
+    [GeneratedRegex("^[a-z0-9-]{1,40}$")] private static partial Regex LogoId();
+    [GeneratedRegex("^[MmLlHhVvCcSsQqTtAaZzEe0-9 ,.+-]{1,60000}$")] private static partial Regex LogoPath();
     [GeneratedRegex("^[a-z0-9-]{1,60}$")] private static partial Regex Slug();
     [GeneratedRegex(@"^(?!.*url)[-#\w\s(),.%/]{1,1200}$", RegexOptions.IgnoreCase)] private static partial Regex Paint();
 

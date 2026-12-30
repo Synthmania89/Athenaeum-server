@@ -1,5 +1,29 @@
 # Changes
 
+## 3.0.3
+
+Cards that say what they are, and corrections in what was new in 3.0.1.
+
+**New**
+- **The cards of what you began say more**: the rating, the age, the year, who made it, and what it is about. A long summary opens on the card itself. The same for *Up next*.
+- **The summary of a series, a saga, a trilogy or a collection is at the top**, under its name, and no longer under its volumes.
+- The preview of a book shows its age, and opens the whole of its summary.
+- **Plugins can bring logos**, for the bar, the sign-in page and each profile. Enhanced has the first ones, below.
+
+**Corrected**
+- **What you take out of *Continue* stays out**, on the home page and in the libraries, until you read it further. The server remembers it now: a phone or a television that was left open could put it back,
+  and the row of the libraries did not know about it. With Enhanced 1.6.
+- **A choice made on one device no longer erases those of another.** All of the settings were sent each time; now only the one that changed is.
+- **The preview of a book waits until the mouse rests.** One that only passes over a shelf opens nothing, nor does a page that scrolls under it, and an open one goes away as soon as the page moves.
+- **Its button and its cover answer each time.** A slow click closed the preview before it arrived, and in a series with several volumes the small covers lay over the button.
+- With a finger, the end of a long press no longer opens what came under it.
+
+**Plugins**
+- **Seasons 1.0.2**: the snow and all that falls no longer disappear by themselves on a page that is a little slow, or in a browser that saves power.
+- **Collections 1.2**: the description of a collection is on its large card, and its small cards have its first words, that open where they are. It works with server 3.0.1 too.
+- **Enhanced 1.6**: simple logos, in your profile and for the whole server. Six drawings, an owl of one line, an open book, the letter A, five books, facets and a feather, each in eight mixes of
+  colours or in that of your theme. The three in stained glass are still there. And the cross of *Continue*, as above. It needs server 3.0.3.
+
 ## 3.0.2
 
 Security, after a complete review of 3.0.1. Update as soon as you can, above all if your server can be reached from outside.

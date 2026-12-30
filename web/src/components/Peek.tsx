@@ -54,21 +54,30 @@ export function Peek() {
   const near = useRef<HTMLElement | null>(null)
   const count = useRef(0)
 
+  const leaving = useRef(false)
   const close = useCallback((at = 0) => {
     const T = timers.current
     clearTimeout(T.stop); clearTimeout(T.ask); clearTimeout(T.leave)
-    if (!now.current) return
-    T.leave = window.setTimeout(() => { setGoing(true); clearTimeout(T.away); T.away = window.setTimeout(() => { setOpen(null); setGoing(false) }, AWAY) }, at)
+    // Once it goes, it goes: asked again meanwhile, it would never be gone.
+    if (!now.current || leaving.current) return
+    T.leave = window.setTimeout(() => { leaving.current = true; setGoing(true); T.away = window.setTimeout(() => { leaving.current = false; setOpen(null); setGoing(false) }, AWAY) }, at)
+  }, [])
+  /** At once, without its way back: the page moves under it, and its place on the shelf is not there any more. */
+  const drop = useCallback(() => {
+    const T = timers.current
+    for (const n of Object.values(T)) clearTimeout(n)
+    leaving.current = false; near.current = null
+    if (now.current) { setOpen(null); setGoing(false) }
   }, [])
 
-  useEffect(() => { clearTimeout(timers.current.away); setOpen(null); setGoing(false); near.current = null }, [path])
+  useEffect(() => drop(), [path, drop])
 
   useEffect(() => {
     const T = timers.current
     const show = (card: HTMLElement, what: What, touch: boolean) => {
       const box = card.querySelector<HTMLElement>('.card-img')!, from = box.getBoundingClientRect()
       if (!card.isConnected || from.width === 0 || document.querySelector('[data-modal]')) return
-      clearTimeout(T.leave); clearTimeout(T.away); setGoing(false)
+      clearTimeout(T.leave); clearTimeout(T.away); leaving.current = false; setGoing(false)
       setOpen({ ...what, card, from, src: box.querySelector('img')?.currentSrc ?? '', touch, key: ++count.current })
     }
     /** Asked a moment before it is shown, so that the words are there when the leaf opens. */
@@ -84,13 +93,20 @@ export function Peek() {
     }
     /** Where the mouse went in the last moments. */
     let way: { x: number; y: number; at: number }[] = []
-    const seen = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const at = performance.now(); way = [...way.filter(w => at - w.at < LATELY), { x: e.clientX, y: e.clientY, at }] }
+    /** Where the mouse was when the page moved under it: covers that come to it are not covers it stops at. Null when it moved since. */
+    let parked: { x: number; y: number } | null = null, last = { x: 0, y: 0 }
+    const seen = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      last = { x: e.clientX, y: e.clientY }
+      if (parked && Math.hypot(last.x - parked.x, last.y - parked.y) > 3) { parked = null; over(e) }
+      const at = performance.now(); way = [...way.filter(w => at - w.at < LATELY), { x: e.clientX, y: e.clientY, at }]
+    }
     const passing = () => { const at = performance.now(), w = way.filter(p => at - p.at < LATELY); return w.length > 1 && Math.hypot(Math.max(...w.map(p => p.x)) - Math.min(...w.map(p => p.x)), Math.max(...w.map(p => p.y)) - Math.min(...w.map(p => p.y))) > FAR }
     const disarm = () => { clearTimeout(T.stop); clearTimeout(T.ask); near.current = null }
 
     const over = (e: PointerEvent) => {
       // The browser moves a mouse of its own when something new comes under it: a finger that holds is not disturbed.
-      if (e.pointerType === 'touch' || now.current?.touch || !peekOn()) return
+      if (e.pointerType === 'touch' || now.current?.touch || parked || !peekOn()) return
       if ((e.target as Element).closest?.('.peek')) { clearTimeout(T.leave); return }
       const c = cardOf(e.target)
       if (c?.card === near.current && c) return
@@ -131,7 +147,9 @@ export function Peek() {
       const box = e.type === 'scroll' && (e.target as Node).nodeType === 1 ? e.target as Element : null
       if ((e.target as Node | null)?.nodeType === 1 && (e.target as Element).closest('.peek')) return
       if (box && !box.contains(now.current?.card ?? near.current)) return
-      disarm(); if (now.current && !now.current.touch) close() }
+      if (now.current?.touch) return
+      parked = last; drop()
+    }
 
     document.addEventListener('pointerover', over); document.addEventListener('pointermove', seen, { passive: true }); document.addEventListener('pointerdown', down, true); document.addEventListener('contextmenu', menu)
     document.addEventListener('focusin', focus); window.addEventListener('keydown', key, true); window.addEventListener('scroll', moved, { capture: true, passive: true }); window.addEventListener('wheel', moved, { passive: true }); window.addEventListener('resize', moved)
@@ -144,7 +162,7 @@ export function Peek() {
       loud()
       for (const n of Object.values(T)) clearTimeout(n)
     }
-  }, [qc, close])
+  }, [qc, close, drop])
 
   if (!open) return null
   return createPortal(<>

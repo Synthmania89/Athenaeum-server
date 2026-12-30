@@ -70,7 +70,7 @@ public class EnhancedPlugin : IPlugin
         new("js", $"api/plugins/enhanced/enhanced.js?v={Asset.Version}"),
     ];
 
-    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddSingleton<IThemeSource, EnhancedThemes>();
+    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<EnhancedStore>().AddSingleton<Here>().AddSingleton<Follows>().AddSingleton<IThemeSource, EnhancedThemes>().AddSingleton<ILogoSource, EnhancedLogos>();
 
     public void MapEndpoints(IEndpointRouteBuilder routes)
     {

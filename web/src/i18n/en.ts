@@ -1816,5 +1816,6 @@ const en: Record<string, string> = {
   'Collections et studios': 'Collections and studios',
   'Dans leurs genres et mots-clés': 'In their genres and keywords',
   'Un titre, une personne, une collection, un genre…': 'A title, a person, a collection, a genre…',
+  'Couleurs': 'Colours',
 }
 export default en

@@ -1825,5 +1825,6 @@ const ar: Record<string, string> = {
   'Collections et studios': 'المجموعات والاستوديوهات',
   'Dans leurs genres et mots-clés': 'في أنواعها وكلماتها المفتاحية',
   'Un titre, une personne, une collection, un genre…': 'عنوان أو شخص أو مجموعة أو نوع…',
+  'Couleurs': 'الألوان',
 }
 export default ar

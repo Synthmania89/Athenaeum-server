@@ -1825,5 +1825,6 @@ const it: Record<string, string> = {
   'Collections et studios': 'Collezioni e studi',
   'Dans leurs genres et mots-clés': 'Nei loro generi e parole chiave',
   'Un titre, une personne, une collection, un genre…': 'Un titolo, una persona, una collezione, un genere…',
+  'Couleurs': 'Colori',
 }
 export default it

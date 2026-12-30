@@ -1825,5 +1825,6 @@ const de: Record<string, string> = {
   'Collections et studios': 'Sammlungen und Studios',
   'Dans leurs genres et mots-clés': 'In ihren Genres und Schlagwörtern',
   'Un titre, une personne, une collection, un genre…': 'Ein Titel, eine Person, eine Sammlung, ein Genre…',
+  'Couleurs': 'Farben',
 }
 export default de

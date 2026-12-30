@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { api, img, itemLabel, pageUrl, trackUrl, fileUrl, type ItemCard, type ItemDetail, type Me } from './api'
-import { savedLogo, logoUrl } from './components/Logo'
+import { logoFiles, savedLogo, type LogoStyle } from './components/Logo'
 import { isPhoto, parseOwl } from './owls'
 import { currentTheme } from './theme'
 
@@ -62,8 +62,8 @@ async function keepShell(me: Me) {
   if (!native || state.offline || state.items.length === 0) return
   const { version, files } = await api.get<{ version: string; files: { url: string; size: number }[] }>('api/offline/files')
   const [auth, libraries, scripts] = await Promise.all([api.get<{ version: string; ui: { css: string | null; logo?: string } }>('api/auth/state'), api.get('api/libraries'), api.get<{ type: string; url: string }[]>('api/plugins/client')])
-  const theme = currentTheme(), style = savedLogo() ?? (auth.ui.logo as 'rainbow' | undefined) ?? 'rainbow', owl = parseOwl(me.avatar)
-  const pictures = [...(['mark', 'word', 'small'] as const).map(p => logoUrl(theme, style, p)), ...['asleep', 'oops', 'searching', 'listening'].map(p => `logo/owl-${p}.webp`),
+  const theme = currentTheme(), style = savedLogo() ?? (auth.ui.logo as LogoStyle | undefined) ?? 'rainbow', owl = parseOwl(me.avatar)
+  const pictures = [...logoFiles(theme, style), ...['asleep', 'oops', 'searching', 'listening'].map(p => `logo/owl-${p}.webp`),
     ...(isPhoto(me.avatar) ? [img(me.avatar, 200)!] : [`avatars/${owl.look}-${owl.plumage}.webp`, `avatars/back-${owl.backdrop}.webp`]), 'avatars/back-violet.webp']
   const texts = { 'api/me': me, 'api/auth/state': auth, 'api/libraries': libraries, 'api/plugins/client': scripts }
   // A change of theme or of plugins makes a new copy too: the files that did not change are not downloaded again.

@@ -28,6 +28,11 @@ Who is here, a bell for what is new, 95 more themes, badges, shortcuts, bookmark
 
 <img src="../../docs/images/themes-picker.webp" alt="The themes in the profile: the soft ones, each with a sun and a moon to choose the light or the dark version">
 
+- **54 simple logos**, in *My profile › Logo*, and for the whole server in *Administration*: an owl of one line, an open book, the letter A, five books, facets and a feather, each in eight mixes of
+  colours or in that of your theme (server 3.0.3).
+
+<img src="../../docs/images/logos-simple.webp" width="760" alt="The logos in the profile: three in stained glass, and six simple drawings with the name in the same colours, from orange to violet">
+
 - **Badges on the covers**, each one on or off, in the corner that you want: format, new, read, unread volumes, language,
   status, rating, age, and genres whose name slides out when you point at the card.
 - **Keyboard shortcuts** that you can change: `/` search, `Shift+H` home, `R` something at random, `?` the panel. While
@@ -36,7 +41,7 @@ Who is here, a bell for what is new, 95 more themes, badges, shortcuts, bookmark
 - **Random**: a button that opens something you have not read.
 - **Bookmarks**: moments of an audiobook, pages of a comic, places in a book.
 - **Reviews**: stars and a comment, for the people of the server.
-- **Hidden content**: take a series out of your sight, or a book out of *Continue*.
+- **Hidden content**: take a series out of your sight, or a book out of *Continue*, at home and in the libraries. It stays out on all your devices until you read it further (server 3.0.3).
 - **On the pages**: size and format, reading time, when an audiobook will end at your speed, search links (Goodreads,
   Bédéthèque, AniList and others), and where to find the book in your country.
 - **Listening**: pause when the tab is hidden, skip the first seconds of podcast episodes.
