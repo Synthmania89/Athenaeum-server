@@ -23,7 +23,7 @@ public class EnhancedPlugin : IPlugin
 
     public Guid Id => PluginId;
     public string Name => "Athenaeum Enhanced";
-    public string Description => "Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 83 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.";
+    public string Description => "Qui est là et ce que chacun lit ou écoute, une cloche pour les nouveautés des séries suivies. 95 thèmes de plus (doux, clairs, sombres, vifs, de plusieurs couleurs), pastilles sur les affiches (format, genres, langue, note, nouveauté), raccourcis clavier, bouton Au hasard, contenu masqué, signets, avis, minuterie de sommeil et liens externes.";
     public Version Version => typeof(EnhancedPlugin).Assembly.GetName().Version!;
 
     // Defaults for everyone; each user changes them in their own Enhanced panel.
@@ -33,7 +33,7 @@ public class EnhancedPlugin : IPlugin
         new("themes.light", "Thèmes clairs (12)", SettingType.Bool, "true"),
         new("themes.dark", "Thèmes sombres (12)", SettingType.Bool, "true"),
         new("themes.vivid", "Thèmes vifs (15)", SettingType.Bool, "true"),
-        new("themes.mixed", "Thèmes de plusieurs couleurs (16)", SettingType.Bool, "true"),
+        new("themes.mixed", "Thèmes de plusieurs couleurs (28)", SettingType.Bool, "true"),
         new("tags.look", "Verre des pastilles", SettingType.Select, "glass", null, ["glass", "crystal", "enamel"]),
         new("tags.size", "Taille des pastilles (%)", SettingType.Number, "100"),
         new("tags.glint", "Reflet quand on pointe une affiche", SettingType.Bool, "true"),

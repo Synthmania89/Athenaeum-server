@@ -321,7 +321,7 @@ public void ConfigureServices(IServiceCollection services) => services.AddSingle
 ```
 
 They appear in *My profile › Theme*, on the shelf of their `Group`: `pastel`, `light`, `dark`, `vivid`, `mixed`, or a name of your own. Two themes with the same `Family`, a light one and a
-dark one, share a card. The id stays with the account of those who choose the theme, so do not change it. The 83 of Enhanced are in one file, a line for each:
+dark one, share a card. The id stays with the account of those who choose the theme, so do not change it. The 95 of Enhanced are in one file, a line for each:
 [themes.json](../plugins/Athenaeum.Enhanced/web/themes.json).
 
 ## A source of metadata

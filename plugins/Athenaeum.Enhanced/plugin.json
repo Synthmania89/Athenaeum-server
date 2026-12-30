@@ -1,11 +1,11 @@
 {
   "guid": "6f1d3c2a-8b47-4e5d-9a1c-2e7f4b8d0a91",
   "name": "Athenaeum Enhanced",
-  "overview": "Who is here, a bell for what is new, 83 more themes, badges, shortcuts, bookmarks, reviews and more.",
-  "description": "Who is here and what they read or listen to, a bell for the new volumes, chapters and episodes of what you follow, 83 more themes (soft in light and dark, light, dark, vivid, and of several colours), badges on posters (format, genres, language, rating, new), keyboard shortcuts, a Random button, hidden content, bookmarks, reviews, a sleep timer and links to stores.",
+  "overview": "Who is here, a bell for what is new, 95 more themes, badges, shortcuts, bookmarks, reviews and more.",
+  "description": "Who is here and what they read or listen to, a bell for the new volumes, chapters and episodes of what you follow, 95 more themes (soft in light and dark, light, dark, vivid, and of several colours), badges on posters (format, genres, language, rating, new), keyboard shortcuts, a Random button, hidden content, bookmarks, reviews, a sleep timer and links to stores.",
   "owner": "Synthmania",
   "category": "Interface",
   "targetAbi": "2.8.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "Who is here: the people who are connected and what each one reads or listens to, with 18+ kept personal. A bell: follow a series, a manga or a podcast and hear about what is new; administrators get their alerts there. Reviews are for those who may open the series."
+  "changelog": "Twelve new themes of several colours: midsummer night, lava, orchid and jade, cherry and mint, desert night, mermaid, cabinet of curiosities, black opal, macarons, hydrangea, watermelon and majolica. Checked with the shelves and the new pages of Athenaeum Server 3.0."
 }

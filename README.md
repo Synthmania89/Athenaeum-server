@@ -57,7 +57,7 @@
 | <img src="docs/images/icons/key-round.svg" width="22" align="absmiddle" alt=""> | **Passwords** | Salted PBKDF2-SHA256, **600,000 iterations**. Lockout after five failed attempts |
 | <img src="docs/images/icons/user-check.svg" width="22" align="absmiddle" alt=""> | **Accounts** | **90 days** of security history, sign-in with a code or a QR code, single sign-on |
 | <img src="docs/images/icons/network.svg" width="22" align="absmiddle" alt=""> | **Network** | Works behind a reverse proxy with HTTPS, and under its own path |
-| <img src="docs/images/icons/palette.svg" width="22" align="absmiddle" alt=""> | **Interface** | **98 themes** (15 built in, 83 with the Enhanced plugin), **9 languages**, right-to-left support |
+| <img src="docs/images/icons/palette.svg" width="22" align="absmiddle" alt=""> | **Interface** | **110 themes** (15 built in, 95 with the Enhanced plugin), **9 languages**, right-to-left support |
 | <img src="docs/images/icons/scale.svg" width="22" align="absmiddle" alt=""> | **Licence** | GPL-3.0 |
 
 <p align="center">
@@ -101,7 +101,7 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 | **Read and listen** | [Books and comics](#read), [manga, manhwa and manhua](#manga-manhwa-and-manhua), [audiobooks](#listen), [podcasts](#podcasts), [both at the same time](#read-and-listen-at-the-same-time), [without a connection](#without-a-connection), [in your favourite reader](#in-your-favourite-reader) |
 | **Find and arrange** | [Search and filters](#find), [shelves by author, series or collection](#shelves-by-author-series-or-collection), [folders that are understood](#your-folders-say-what-belongs-together), [wrong entries put right](#when-an-entry-is-wrong), [the page of a book](#every-book-has-its-page), [trilogies and sagas](#every-trilogy-in-its-place), [collections](#collections-whatever-belongs-together), [covers](#the-cover-you-want-from-where-you-want), [banners](#a-banner-for-everything) |
 | **Together** | [An account for each person](#share), [quick sign-in](#quick-sign-in-no-password-to-type), [who is here](#who-is-here), [a bell for what is new](#a-bell-for-what-is-new), [accounts that are looked after](#accounts-that-are-looked-after) |
-| **Yours** | [Nine languages](#in-your-language), [98 themes, fonts and badges](#make-it-yours), [plugins](#plugins) |
+| **Yours** | [Nine languages](#in-your-language), [110 themes, fonts and badges](#make-it-yours), [plugins](#plugins) |
 
 ### Read
 
@@ -427,7 +427,7 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 <img src="docs/images/themes.webp" alt="The same library in nine of the fifteen themes">
 
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
-- With Enhanced, **83 more themes**: soft ones in a light and a dark version, light, dark, vivid, and of several colours.
+- With Enhanced, **95 more themes**: soft ones in a light and a dark version, light, dark, vivid, and of several colours.
 - With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
 - Covers **as large or as small as you want**, with a slider in your profile.
 - A home page to arrange: what the banner shows, from which libraries, which rows, in which order.
@@ -448,7 +448,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 | | Plugin | What it brings |
 |---|---|---|
 | <img src="web/public/plugins/metadata.webp" width="84" alt=""> | **Metadata**<br>built in | The 46 sources of covers, summaries, genres, portraits and banners. |
-| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Who is here and what they read, a bell for what is new in the series that you follow, 83 more themes. Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
+| <img src="plugins/Athenaeum.Enhanced/logo.webp" width="84" alt=""> | **[Enhanced](plugins/Athenaeum.Enhanced)**<br>`Athenaeum.Enhanced-….zip` | Who is here and what they read, a bell for what is new in the series that you follow, 95 more themes. Badges in coloured glass on the covers: format, genres that open when you point at them, language, rating, new. Keyboard shortcuts, a Random button, bookmarks, reviews, hidden series, a sleep timer, links to stores. |
 | <img src="plugins/Athenaeum.Collections/logo.webp" width="84" alt=""> | **[Collections](plugins/Athenaeum.Collections)**<br>`Athenaeum.Collections-….zip` | Books, audiobooks, comics and manga of every library on one page, each saga in its section, with a cover, a banner and its years. It can fill itself. Podcasts have collections of their own. |
 | <img src="plugins/Athenaeum.Requests/logo.webp" width="84" alt=""> | **[Requests](plugins/Athenaeum.Requests)**<br>`Athenaeum.Requests-….zip` | Ask for a book, an audiobook, a comic or a manga that is missing: the library updates itself when it arrives, and the person who asked is told. Follow a catalogue or a web comic like a podcast. Works with [Shelfarr](https://github.com/Pedro-Revez-Silva/shelfarr), Readarr, Kapowarr, Mylar3, Suwayomi, Uchiyomi and KamiYomu. |
 | <img src="plugins/Athenaeum.Discord/logo.webp" width="84" alt=""> | **[Discord](plugins/Athenaeum.Discord)**<br>`Athenaeum.Discord-….zip` | What you read and listen to, on your Discord profile: cover, page, chapter, time. The server does it, so there is nothing to install, and it works from a phone, KOReader and Mihon too. Each person links their account and arranges their card. |
@@ -459,7 +459,7 @@ Plugins › Catalog**, or the `.zip` files of the [latest release](../../release
 
 <img src="docs/images/who-is-here.webp" alt="Two windows: the people who are connected with what they read or listen to, one of them kept private behind stained glass, and the alerts with a new episode, three new chapters and a new book">
 
-The one that adds the most: [who is here](#who-is-here), [the bell](#a-bell-for-what-is-new), 83 themes and [badges in stained glass](#make-it-yours),
+The one that adds the most: [who is here](#who-is-here), [the bell](#a-bell-for-what-is-new), 95 themes and [badges in stained glass](#make-it-yours),
 keyboard shortcuts, bookmarks, reviews, a Random button and a sleep timer. [Everything it does](plugins/Athenaeum.Enhanced).
 
 ### Collections

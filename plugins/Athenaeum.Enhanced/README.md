@@ -2,7 +2,7 @@
 
 # Athenaeum Enhanced
 
-Who is here, a bell for what is new, 83 more themes, badges, shortcuts, bookmarks, reviews and more, for books, comics, audiobooks and podcasts.
+Who is here, a bell for what is new, 95 more themes, badges, shortcuts, bookmarks, reviews and more, for books, comics, audiobooks and podcasts.
 
 <img src="../../docs/images/who-is-here.webp" alt="The people who are connected with what they read or listen to, and the alerts of the bell">
 
@@ -18,11 +18,12 @@ Who is here, a bell for what is new, 83 more themes, badges, shortcuts, bookmark
 
 <img src="../../docs/images/themes-more.webp" alt="Twenty-four of the themes, from soft pink to neon and to the northern lights">
 
-- **83 more themes**, next to the fifteen of the server, in *My profile › Theme*:
+- **95 more themes**, next to the fifteen of the server, in *My profile › Theme*:
   - **Soft**: 14 pastels, each in a light and a dark version. *Soft cinema* is *Dark Cinema* with the lights turned up a little.
   - **Light** (12) and **Dark** (12), down to a true black for OLED screens.
   - **Vivid** (15): lemon, flamingo, turquoise, electric blue, and four neons.
-  - **Mixed** (16): two or three colours at once, in the background, the buttons and the bars. Northern lights, stained glass, carnival, cotton candy.
+  - **Mixed** (28): two or three colours at once, in the background, the buttons and the bars. Northern lights, stained glass, carnival, cotton candy,
+    and since 1.5 midsummer night, black opal, mermaid, macarons, majolica and seven others.
   - The text stays easy to read on every one of them.
 
 <img src="../../docs/images/themes-picker.webp" alt="The themes in the profile: the soft ones, each with a sun and a moon to choose the light or the dark version">
