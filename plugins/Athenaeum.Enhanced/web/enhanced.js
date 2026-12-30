@@ -92,7 +92,7 @@
     'tags.format': true, 'tags.genre': true, 'tags.language': true, 'tags.rating': true, 'tags.age': true, 'tags.status': false, 'tags.count': true,
     'tags.new': true, 'tags.newDays': 14, 'tags.read': true, 'tags.genreMax': 3, 'tags.replaceBuiltIn': true, 'tags.look': 'glass', 'tags.size': 100, 'tags.glint': true,
     'pos.format': 'tl', 'pos.new': 'tl', 'pos.read': 'tl', 'pos.genre': 'tr', 'pos.count': 'tr', 'pos.language': 'bl', 'pos.status': 'bl', 'pos.rating': 'br', 'pos.age': 'br',
-    'here.button': true, 'bell.button': true, 'random.button': true, 'random.scope': 'current', 'random.unread': false,
+    'here.button': true, 'bell.button': true, 'random.button': true, 'random.scope': 'current', 'random.unread': false, 'random.ask': true,
     'details.fileInfo': true, 'details.endTime': true, 'details.links': true, 'details.elsewhere': true, 'details.region': 'CA', 'reviews.enabled': true,
     'links.custom': '', 'links.customAdminOnly': true, 'shortcuts.enabled': true, 'words.enabled': true, 'translate.enabled': true, 'tags.formatLook': 'text',
     'hidden.library': true, 'hidden.home': true, 'hidden.search': false,
@@ -294,7 +294,9 @@
 
   // ================================================================== random
 
-  async function random() {
+  async function random(jump) {
+    // Journal has a better way to ask it: how long there is, and why this one. The key still draws at once.
+    if (jump !== true && get('random.ask') && !window.dispatchEvent(new CustomEvent('ath:pick', { cancelable: true }))) return
     try {
       const libs = (await A.api.get('api/libraries')).filter(x => !x.hidden).map(x => x.library).filter(l => l.seriesCount > 0)
       let pool = libs
@@ -370,7 +372,7 @@
     { id: 'search', keys: '/', scope: 'browse', group: 'Navigation', label: 'Rechercher', run: () => window.dispatchEvent(new Event('ath:open-search')) },
     { id: 'home', keys: 'Shift+H', scope: 'browse', group: 'Navigation', label: 'Accueil', run: () => A.navigate('/') },
     { id: 'dashboard', keys: 'D', scope: 'browse', group: 'Navigation', label: 'Tableau de bord (admin)', run: () => { if (!A.me()?.isAdmin) return false; A.navigate('/admin') } },
-    { id: 'random', keys: 'R', scope: 'browse', group: 'Navigation', label: 'Au hasard', run: () => void random() },
+    { id: 'random', keys: 'R', scope: 'browse', group: 'Navigation', label: 'Au hasard', run: () => void random(true) },
     { id: 'panel', keys: '?', scope: 'any', group: 'Navigation', label: 'Panneau Enhanced', run: () => openPanel() },
     { id: 'play', keys: 'K', scope: 'player', group: 'Lecteur audio', label: 'Lecture / pause', run: () => A.player.toggle() },
     { id: 'back10', keys: 'ArrowLeft', scope: 'player', group: 'Lecteur audio', label: 'Reculer de 10 s', run: () => seekBy(-10) },
@@ -571,13 +573,19 @@
       if (!alive) return
       const mine = data.mine
       let pick = mine?.stars ?? 0
+      // What it is judged on: a book that is drawn has its drawing, one that is told has its voice.
+      const PARTS = { story: 'L\'histoire', people: 'Les personnages', writing: 'L\'écriture', world: 'L\'univers', ...(d.kind === 'comic' || d.kind === 'manga' ? { art: 'Le dessin' } : {}), ...(d.kind === 'audiobook' ? { voice: 'La voix' } : {}) }
+      const parts = { ...(mine?.parts ?? {}) }, shown = Object.entries(PARTS).filter(([k]) => data.parts?.[k])
       el.innerHTML = `
         <section class="ae-section">
           <h2 class="ae-h2">${esc(tr('Avis'))} ${data.count ? `<span class="ae-dim">${data.average.toFixed(1)} ★ · ${data.count}</span>` : ''}</h2>
+          ${shown.length ? `<div class="ae-parts">${shown.map(([k, n]) => `<div><span>${esc(tr(n))}</span><i><b style="width:${data.parts[k] * 20}%"></b></i><em>${data.parts[k].toLocaleString(locale(), { maximumFractionDigits: 1 })}</em></div>`).join('')}</div>` : ''}
           <div class="surface ae-review-form">
             <div class="ae-label">${esc(tr('Votre avis'))}</div>
             <div class="ae-stars-input" role="slider" aria-valuemin="0.5" aria-valuemax="5">${stars(pick, 26)}</div>
             <textarea class="input ae-review-text" maxlength="2000" placeholder="${esc(tr('Votre commentaire (facultatif)'))}">${esc(mine?.text ?? '')}</textarea>
+            <details class="ae-more" ${Object.keys(parts).length ? 'open' : ''}><summary>${esc(tr('Noter en détail'))}</summary>${Object.entries(PARTS).map(([k, n]) => `<div class="ae-part"><span>${esc(tr(n))}</span><div class="ae-part-stars" data-part="${k}">${stars(parts[k] ?? 0, 19)}</div></div>`).join('')}</details>
+            <label class="ae-tells"><input type="checkbox" ${mine?.tells ? 'checked' : ''}> ${esc(tr('Mon commentaire dévoile l\'histoire'))}</label>
             <div class="ae-row">
               <button class="btn btn-primary ae-save">${esc(tr('Publier'))}</button>
               ${mine ? `<button class="btn btn-ghost ae-remove">${esc(tr('Retirer mon avis'))}</button>` : ''}
@@ -589,7 +597,7 @@
                 <div class="ae-review-head"><img class="ae-avatar" src="api/users/${Number(r.userId)}/avatar" alt=""><b>${esc(r.userName)}</b>
                   <span class="ae-stars-small">${stars(r.stars, 13)}</span><span class="ae-dim ae-date">${new Date(time(r.updatedAt)).toLocaleDateString(locale())}</span>
                   ${A.me()?.isAdmin ? `<button class="ae-icon-btn ae-admin-del" data-uid="${r.userId}" title="${esc(tr('Supprimer cet avis'))}">${icon('trash')}</button>` : ''}</div>
-                ${r.text ? `<p>${esc(r.text)}</p>` : ''}
+                ${r.text ? r.tells ? `<details class="ae-spoiler"><summary>${esc(tr('Dévoile l\'histoire : montrer'))}</summary><p>${esc(r.text)}</p></details>` : `<p>${esc(r.text)}</p>` : ''}
               </div>`).join('')}
           </div>
         </section>`
@@ -599,9 +607,10 @@
       input.addEventListener('mousemove', e => show(valueAt(e)))
       input.addEventListener('mouseleave', () => show(pick))
       input.addEventListener('click', e => { pick = valueAt(e); show(pick) })
+      el.querySelectorAll('.ae-part-stars').forEach(row => { const k = row.dataset.part; row.addEventListener('click', e => { const r = row.getBoundingClientRect(), v = Math.min(5, Math.max(.5, Math.ceil((e.clientX - r.left) / r.width * 10) / 2)); if (parts[k] === v) delete parts[k]; else parts[k] = v; row.innerHTML = stars(parts[k] ?? 0, 19) }) })
       el.querySelector('.ae-save').addEventListener('click', async () => {
         if (!pick) { A.toast(tr('Choisissez une note.'), 'error'); return }
-        await A.api.put(`api/plugins/enhanced/reviews/${d.id}`, { stars: pick, text: el.querySelector('.ae-review-text').value })
+        await A.api.put(`api/plugins/enhanced/reviews/${d.id}`, { stars: pick, text: el.querySelector('.ae-review-text').value, parts, tells: el.querySelector('.ae-tells input').checked })
         A.toast(tr('Avis enregistré.')); void draw()
       })
       el.querySelector('.ae-remove')?.addEventListener('click', async () => { await A.api.del(`api/plugins/enhanced/reviews/${d.id}`); void draw() })
@@ -703,7 +712,8 @@
       ${toggle('bell.button', 'Cloche des nouveautés dans le menu du haut')}
       ${toggle('random.button', 'Bouton Au hasard dans le menu du haut')}
       <label class="ae-toggle"><input type="checkbox" class="ae-scope" ${get('random.scope') === 'current' ? 'checked' : ''}><span>${esc(tr('Au hasard : bibliothèque ouverte seulement'))}</span></label>
-      ${toggle('random.unread', 'Au hasard : seulement les séries non lues')}`
+      ${toggle('random.unread', 'Au hasard : seulement les séries non lues')}
+      ${toggle('random.ask', 'Le bouton ouvre « Quoi lire ? » quand le Journal est installé')}`
     wire(body)
     body.querySelectorAll('.ae-look').forEach(b => b.addEventListener('click', () => { set('tags.look', b.dataset.look); drawPanel() }))
     const size = body.querySelector('.ae-size')

@@ -59,6 +59,7 @@ public partial class RequestsPlugin : IPlugin
     public void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<RequestStore>();
+        services.AddSingleton<Discover>();
         services.AddSingleton<LinkStore>();
         services.AddSingleton<FeedClient>();
         services.AddSingleton<SubscriptionStore>();
@@ -102,6 +103,20 @@ public partial class RequestsPlugin : IPlugin
             if (desk.AdminsOnly && !admin) return Results.Forbid();
             if (q.Length is < 2 or > 200) return Results.Ok(Array.Empty<Result>());
             return await Try(async () => Results.Ok((await desk.SearchAsync(q, uid, admin, ct)).Select(r => r with { Cover = Art(r.Cover) })));
+        });
+
+        // Books that are not here and that this person may like, each with its reason.
+        api.MapGet("/discover", async (HttpContext ctx, RequestDesk desk, Discover discover, CancellationToken ct, bool again = false) =>
+        {
+            var (uid, admin) = Who(ctx);
+            if (desk.AdminsOnly && !admin) return Results.Forbid();
+            return Results.Ok((await discover.ForAsync(uid, again, ct)).Select(i => i with { Cover = Art(i.Cover) }));
+        });
+        api.MapPut("/discover/taste", (TasteInput input, HttpContext ctx, Discover discover) =>
+        {
+            static List<string> Put(List<string> l, string? v, bool on) => v is not { Length: > 0 and < 200 } ? l : on ? [.. l.Where(x => x != v), v] : [.. l.Where(x => x != v)];
+            discover.Say(Who(ctx).Item1, t => t with { No = Put(t.No, input.No, input.On), More = input.Less != null ? Put(t.More, input.Less, false) : Put(t.More, input.More, input.On), Less = input.More != null ? Put(t.Less, input.More, false) : Put(t.Less, input.Less, input.On) });
+            return Results.NoContent();
         });
 
         api.MapGet("/", (HttpContext ctx, RequestDesk desk, bool all = false) =>
@@ -363,6 +378,8 @@ public partial class RequestsPlugin : IPlugin
     }
 }
 
+/// <summary>Not this one; more of that author; none of that author. On false takes it back.</summary>
+public record TasteInput(string? No, string? More, string? Less, bool On = true);
 public record AskInput(string? Offer, string? Type);
 public record LinkInput(string? Url, string? Key, string? User, string? Password, string? Option);
 public record UseInput(string? Type, string? Service, bool? Free);
@@ -373,7 +390,7 @@ public record FeedInput(string? Url, string? Kind, string? Title, int LibraryId,
 /// <summary>The embedded browser files: icons.js, lang.js and requests.js as one script, requests.css.</summary>
 internal static class Asset
 {
-    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("requests.js") + "\n" + Text("feeds.js") + "\n})()\n");
+    public static readonly byte[] Script = Encoding.UTF8.GetBytes("(() => {\n" + Text("icons.js") + "\n" + Text("lang.js") + "\n" + Text("requests.js") + "\n" + Text("feeds.js") + "\n" + Text("discover.js") + "\n})()\n");
     public static readonly byte[] Style = Encoding.UTF8.GetBytes(Text("requests.css"));
     public static readonly string Version = Convert.ToHexStringLower(SHA256.HashData([.. Script, .. Style]))[..10];
 

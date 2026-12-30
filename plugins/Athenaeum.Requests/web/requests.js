@@ -179,8 +179,10 @@ A.search.registerSection('ask', (el, { q, found }) => {
 
 // ================================================================== the page
 
-function page(root) {
-  let on = true, tab = 'mine', timer
+function page(root, at) {
+  // /p/requests/list/discover, or /p/requests/list/ask/<words>
+  const [side, ...words] = (at?.rest ?? '').split('/')
+  let on = true, tab = ['discover', 'feeds', 'links', 'all'].includes(side) ? side : 'mine', timer
   const admin = !!A.me()?.isAdmin
   const alive = () => on
   const results = h('div', { class: 'rq-results' }), body = h('div', {}), tabs = h('div', { class: 'rq-tabs', role: 'tablist' })
@@ -197,7 +199,7 @@ function page(root) {
         !ready && admin && h('button', { class: 'btn btn-primary', svg: 'plug', onclick: () => { tab = 'links'; drawTabs(); void drawBody(true) } }, tr('Connexions'))))
   }
   const drawTabs = () => {
-    const list = admin ? [['mine', 'Mes demandes'], ['all', 'Toutes les demandes', state?.waiting], ['feeds', 'Abonnements'], ['links', 'Connexions']] : [['mine', 'Mes demandes']]
+    const list = admin ? [['mine', 'Mes demandes'], ['discover', 'Découvrir'], ['all', 'Toutes les demandes', state?.waiting], ['feeds', 'Abonnements'], ['links', 'Connexions']] : [['mine', 'Mes demandes'], ...(state?.canAsk ? [['discover', 'Découvrir']] : [])]
     tabs.replaceChildren(...list.map(([k, label, n]) => h('button', { class: `rq-tab ${tab === k ? 'on' : ''}`, role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; drawTabs(); void drawBody(true) } }, tr(label), n ? h('span', { class: 'rq-count' }, n) : null)))
   }
   let shown = ''
@@ -206,6 +208,7 @@ function page(root) {
     const now = tab
     if (wait) { shown = ''; body.replaceChildren(spinner('')) }
     try {
+      if (now === 'discover') { await discoverTab(body, () => on && tab === now, q => { input.value = q; void searchInto(results, q, alive); window.scrollTo({ top: 0, behavior: 'smooth' }) }); return }
       if (now === 'feeds') { const f = await A.api.get(`${API}/feeds`); if (on && tab === now) body.replaceChildren(feedsTab(f, alive, () => { if (on && tab === 'feeds') void drawBody() })); return }
       if (now === 'links') { const c = await A.api.get(`${API}/connect`); if (on && tab === now) body.replaceChildren(connections(c, async () => { await drawBody(true); await refreshState(); drawHead() })); return }
       const list = await A.api.get(`${API}/${now === 'all' ? '?all=true' : ''}`)
@@ -225,8 +228,9 @@ function page(root) {
   root.append(h('div', { class: 'rq-page' }, h('h1', { class: 'rq-h1' }, tr('Demandes')), head, tabs, body))
   const onChange = () => { if (tab === 'mine' || tab === 'all') void drawBody() }
   listeners.add(onChange)
+  if (side === 'ask' && words.length) input.value = decodeURIComponent(words.join('/'))
   drawHead(); drawTabs(); void drawBody(true)
-  void refreshState().then(() => { if (on) { if (!form.isConnected || !state?.types.length) drawHead(); drawTabs() } })
+  void refreshState().then(() => { if (on) { if (!form.isConnected || !state?.types.length) drawHead(); drawTabs(); if (side === 'ask' && input.value.trim().length > 1 && state?.canAsk) void searchInto(results, input.value.trim(), alive) } })
   return () => { on = false; clearTimeout(timer); listeners.delete(onChange) }
 }
 

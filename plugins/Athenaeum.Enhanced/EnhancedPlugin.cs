@@ -167,6 +167,7 @@ public class EnhancedPlugin : IPlugin
                 others = all.Where(r => r.UserId != uid).OrderByDescending(r => r.UpdatedAt),
                 average = all.Count > 0 ? Math.Round(all.Average(r => r.Stars), 1) : (double?)null,
                 count = all.Count,
+                parts = ReviewParts.Select(p => (p, of: all.Where(r => r.Parts?.ContainsKey(p) == true).Select(r => r.Parts![p]).ToList())).Where(x => x.of.Count > 0).ToDictionary(x => x.p, x => Math.Round(x.of.Average(), 1)),
             });
         });
         api.MapPut("/reviews/{seriesId:int}", async (int seriesId, ReviewInput input, HttpContext ctx, EnhancedStore store, IPluginSettings settings, IShelfHost shelf, CancellationToken ct) =>
@@ -176,7 +177,8 @@ public class EnhancedPlugin : IPlugin
             if (input.Stars is < 0.5 or > 5) return Results.BadRequest(new { error = "Note de 0,5 à 5 étoiles." });
             var text = (input.Text ?? "").Trim();
             if (text.Length > 2000) text = text[..2000];
-            await store.SaveReview(seriesId, new Review(Uid(ctx), ctx.User.FindFirstValue(ClaimTypes.Name) ?? "?", Math.Round(input.Stars * 2) / 2, text, DateTime.UtcNow));
+            var parts = input.Parts?.Where(p => ReviewParts.Contains(p.Key) && p.Value is >= .5 and <= 5).ToDictionary(p => p.Key, p => Math.Round(p.Value * 2) / 2);
+            await store.SaveReview(seriesId, new Review(Uid(ctx), ctx.User.FindFirstValue(ClaimTypes.Name) ?? "?", Math.Round(input.Stars * 2) / 2, text, DateTime.UtcNow, parts is { Count: > 0 } ? parts : null, input.Tells && text.Length > 0));
             return Results.NoContent();
         });
         api.MapDelete("/reviews/{seriesId:int}", async (int seriesId, HttpContext ctx, EnhancedStore store) =>
@@ -193,6 +195,8 @@ public class EnhancedPlugin : IPlugin
         });
     }
 
+    private static readonly string[] ReviewParts = ["story", "people", "writing", "world", "art", "voice"];
+
     /// <summary>What is said of a series is for those who may open it.</summary>
     private static async Task<bool> Opens(IShelfHost shelf, int series, HttpContext ctx, CancellationToken ct) => (await shelf.SeriesAsync([series], Uid(ctx), 0, ct)).Count > 0;
 
@@ -201,10 +205,11 @@ public class EnhancedPlugin : IPlugin
 
 public record BookmarkInput(int ItemId, int SeriesId, string Type, double? Time, int? Page, string? Cfi, double? Percent, string? Label, string? Title, string? SeriesName, string? Kind);
 public record LabelInput(string? Label);
-public record ReviewInput(double Stars, string? Text);
+public record ReviewInput(double Stars, string? Text, Dictionary<string, double>? Parts = null, bool Tells = false);
 public record Bookmark(string Id, int ItemId, int SeriesId, string Type, double? Time, int? Page, string? Cfi, double? Percent, string? Label,
     string? Title, string? SeriesName, string? Kind, DateTime CreatedAt);
-public record Review(int UserId, string UserName, double Stars, string Text, DateTime UpdatedAt);
+/// <summary>Parts: stars for the story, its people, the writing… of whoever wanted to say more. Tells: the words give away the story, and are covered until somebody asks.</summary>
+public record Review(int UserId, string UserName, double Stars, string Text, DateTime UpdatedAt, Dictionary<string, double>? Parts = null, bool Tells = false);
 
 /// <summary>JSON files in the plugin's own folder (data\plugin-data\&lt;id&gt;), written atomically.</summary>
 public class EnhancedStore(IPluginStorage storage)
