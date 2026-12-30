@@ -2,7 +2,7 @@
 
 # Athenaeum Enhanced
 
-Who is here, a bell for what is new, 95 more themes, badges, shortcuts, bookmarks, reviews and more, for books, comics, audiobooks and podcasts.
+Who is here, a bell for what is new, 95 more themes, badges, shortcuts, a dictionary, reviews and more, for books, comics, audiobooks and podcasts.
 
 <img src="../../docs/images/who-is-here.webp" alt="The people who are connected with what they read or listen to, and the alerts of the bell">
 
@@ -42,12 +42,14 @@ Who is here, a bell for what is new, 95 more themes, badges, shortcuts, bookmark
   listening: `K` play or pause, arrows for 10 seconds, `J` and `L` for 30, `+` and `-` speed, `N` next chapter, `M` mute, `B`
   bookmark, `T` sleep timer, `0` to `9` to jump.
 - **Random**: a button that opens something you have not read.
-- **Bookmarks**: moments of an audiobook, pages of a comic, places in a book.
-- **Reviews**: stars and a comment, for the people of the server.
+- **Words**: choose one in a book, and its meaning is there, or the translation of a whole passage. Dictionaries of your own (StarDict), Wiktionary, and a translator that you choose. A word can be kept, with the sentence it came from, and learnt: *My words*, in *My readings*.
+- **Reviews**: stars, a comment, and the story, the people or the writing one by one, for the people of the server. The stars and the note that you keep for yourself are offered, and published only if you say so.
 - **Hidden content**: take a series out of your sight, or a book out of *Continue*, at home and in the libraries. It stays out on all your devices until you read it further (server 3.0.3).
-- **On the pages**: size and format, reading time, when an audiobook will end at your speed, search links (Goodreads,
+- **On the pages**: what is left of a whole series, search links (Goodreads,
   Bédéthèque, AniList and others), and where to find the book in your country.
 - **Listening**: pause when the tab is hidden, skip the first seconds of podcast episodes.
+
+Bookmarks, the sleep timer and the time that is left of a book were here until version 1.7. They belong to the server since 4.1, for everybody, and yours went there by themselves; the keys `B` and `T` still work.
 
 An administrator can take a whole shelf of themes away, or make any of them the theme of new visitors and of the sign-in page (*Administration ›
 Settings*). The administrator also sets the defaults in **Administration › Plugins › Athenaeum Enhanced › Settings**. Each person then changes

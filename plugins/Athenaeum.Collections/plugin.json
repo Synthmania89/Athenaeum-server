@@ -5,7 +5,7 @@
   "description": "A collection gathers what belongs together, whatever its library: a universe, an author, a decade. Its page has a cover and a banner, your own or those of one of its books, its years from the first to the last, a section for each saga and one for the books that stand alone. A folder that is a collection for the server is one here too. It can also fill itself: choose words, authors, genres or years, and what is added to the libraries later comes in alone. Podcasts and audio shows have collections of their own, with the last episodes first. Nobody sees in a collection what their account may not open.",
   "owner": "Synthmania",
   "category": "Library",
-  "targetAbi": "3.0.1",
+  "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "The description of a collection stands on its large card, under its name, with the rest of it one press away. The small cards say more too, wherever they are: the first words of the description, that open on the card itself."
+  "changelog": "Any filter of a library or of Explore can be kept as a collection, and fills itself. Pin a collection in the side menu. Show one to the people that you choose. Several books chosen in a list go in together."
 }

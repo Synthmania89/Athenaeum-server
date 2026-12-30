@@ -5,7 +5,7 @@
   "description": "Ask for a book, an audiobook, a comic or a manga that is missing: free books arrive at once, and the application that you already use looks for the others (Shelfarr, Readarr, Kapowarr, Mylar3, Suwayomi, Uchiyomi, KamiYomu). Follow a catalogue or a web comic like a podcast: what comes out goes to the library by itself.",
   "owner": "Synthmania",
   "category": "Requests",
-  "targetAbi": "2.8.0",
+  "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "Security: a catalogue on the internet can no longer send the server on to a device of your home. Before that, in 2.0: subscriptions to catalogues and web comics, free books that arrive at once, manga requests, and connections to Kapowarr, Mylar3, Suwayomi, Uchiyomi and KamiYomu."
+  "changelog": "Discover what is not here: by an author, a series or a genre that you like. What is on its way shows on the home page. A missing volume is asked for from the page of its series. Who may ask is one of the rights of each account."
 }

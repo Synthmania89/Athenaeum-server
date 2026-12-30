@@ -7,5 +7,5 @@
   "category": "Social",
   "targetAbi": "2.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "Buttons that can be read on every theme, the bright ones too."
+  "changelog": "Only in your profile now, under Linked accounts: no longer in two menus."
 }

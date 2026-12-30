@@ -1,11 +1,11 @@
 {
   "guid": "6f1d3c2a-8b47-4e5d-9a1c-2e7f4b8d0a91",
   "name": "Athenaeum Enhanced",
-  "overview": "Who is here, a bell for what is new, 95 more themes, mascots and logos, badges, shortcuts, bookmarks, reviews and more.",
-  "description": "Who is here and what they read or listen to, a bell for the new volumes, chapters and episodes of what you follow, 95 more themes (soft in light and dark, light, dark, vivid, and of several colours), mascots and simple logos in many colours, badges on posters (format, genres, language, rating, new), keyboard shortcuts, a Random button, hidden content, bookmarks, reviews, a sleep timer and links to stores.",
+  "overview": "Who is here, a bell for what is new, 95 more themes, mascots and logos, badges, shortcuts, a dictionary in the books, reviews and more.",
+  "description": "Who is here and what they read or listen to, a bell for the new volumes, chapters and episodes of what you follow, 95 more themes (soft in light and dark, light, dark, vivid, and of several colours), mascots and simple logos in many colours, badges on posters (format, genres, language, rating, new), a dictionary and a translation for the words that you choose in a book, a list of words to learn, reviews for the people of the server, keyboard shortcuts, a Random button, hidden content and links to stores.",
   "owner": "Synthmania",
   "category": "Interface",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "Sixteen mascots for the logo: our owl in stained glass, from a nomad of the desert to a storm knight. The same worlds as simple drawings, and gold among the mixes of colours."
+  "changelog": "A dictionary and a translation in the books, your own dictionaries, and words to keep and to learn. Reviews in detail: the story, the people, the writing. Quieter badges, in four kinds of glass. Bookmarks, the sleep timer and the time that is left belong to the server since 4.1: yours went there by themselves."
 }
