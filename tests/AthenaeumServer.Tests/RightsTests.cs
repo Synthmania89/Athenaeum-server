@@ -28,7 +28,7 @@ public class RightsTests(Server s)
         Assert.Equal(["Day"], (await Get("api/libraries"))!.AsArray().Select(l => (string)(l!["library"] ?? l)["name"]!).Where(n => n is "Day" or "Night"));
         foreach (var by in new[] { "series", "author", "collection" }) await Hides($"api/libraries/{day}/shelves?by={by}");
         await Hides($"api/libraries/{day}/series?limit=100"); await Hides("api/home"); await Hides("api/search?q=Una Night"); await Hides("api/search?q=Secret");
-        foreach (var url in new[] { $"api/libraries/{night}/shelves", $"api/libraries/{night}/series", $"api/groups/{await Folder(night, "Moon Circle")}", $"api/groups/{await Folder(day, "Dark Collection")}", $"api/series/{await s.SeriesId(day, "Secret")}", $"api/series/{await s.SeriesId(night, "Late")}", $"api/items/{await s.ItemId("Day/Sun Collection/Secret/Secret 01.cbz")}" })
+        foreach (var url in new[] { $"api/libraries/{night}/shelves", $"api/libraries/{night}/series", $"api/groups/{await Folder(night, "Moon Circle")}", $"api/groups/{await Folder(day, "Dark Collection")}", $"api/series/{await s.SeriesId(day, "Secret")}", $"api/series/{await s.SeriesId(night, "Late")}", $"api/items/{await s.ItemId("Day/Sun Collection/Secret/Secret 01.cbz")}", $"api/peek/series/{await s.SeriesId(day, "Secret")}", $"api/peek/series/{await s.SeriesId(night, "Late")}", $"api/peek/item/{await s.ItemId("Day/Sun Collection/Secret/Secret 01.cbz")}" })
         { using var r = await ben.GetAsync(url); Assert.True((int)r.StatusCode is 403 or 404, $"{url} answers {(int)r.StatusCode}"); }
         // The collection that has both shows the one he may open, and counts only that one.
         var sun = await Folder(day, "Sun Collection"); var page = (await Get($"api/groups/{sun}"))!;
@@ -36,6 +36,8 @@ public class RightsTests(Server s)
         await Hides($"api/groups/{sun}");
         var una = int.Parse((await s.Rows("SELECT Id FROM People WHERE Name = 'Una Night'")).Single());
         await Hides($"api/people/{una}"); await Hides($"api/people/{una}/shelves");
+
+        Assert.NotNull(await Get($"api/peek/series/{await s.SeriesId(day, "Noon")}"));
 
         // With the right, all of it.
         await s.Put($"api/admin/accounts/{(await s.Rows("SELECT Id FROM Users WHERE Username = 'Ben'")).Single()}", new { allowAdult = true });

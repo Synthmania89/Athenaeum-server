@@ -32,6 +32,25 @@ Settings › Server folders**, with separate folders for the metadata and the ca
 Choosing a folder that already holds an Athenaeum database takes it back as it is, with its libraries, accounts, settings
 and plugins. Nothing is ever overwritten: a database that has to make room is put aside in `backup-…`.
 
+## Updating
+
+Install the new version over the old one. The installer stops the server, replaces the program and starts it again. Libraries, accounts, places and settings are in the data folder, which
+it does not touch.
+
+A new version often has something to change in the **database**. The server does it by itself, at its first start:
+
+1. **It makes a copy first**, in the folder `backups` of the data folder: `athenaeum-before-3.0.1-….db`. The last three are kept.
+2. It brings the database to the new version. One hundred thousand books take a few seconds. Any older version will do: nothing has to be installed in between.
+3. Whoever opens Athenaeum in the meantime sees a page that says what is going on, and the library opens by itself when it is ready. It is the same in the apps.
+
+<img src="images/updating.webp" width="560" alt="Athenaeum is being updated: a safe copy of the database, the database goes to the new version, the last touches">
+
+**If the update fails, the database is put back as it was** and the server stops, with the reason in `startup-error.txt`. Install the version from before to go on, and
+[tell us](https://github.com/Synthmania89/athenaeum-server/issues).
+
+**To go back to an older version** later on: stop the server, put the copy in the place of `athenaeum.db`, delete `athenaeum.db-wal` and `athenaeum.db-shm` if they are there, and install
+that version. What was read since then is not in the copy.
+
 ## Command line
 
 The installers call the program itself. So can you (`AthenaeumServer.exe` on Windows, `athenaeum` on Linux):
@@ -322,6 +341,9 @@ choice is their own, and is kept.
 - the blurred picture behind the page.
 
 The small button next to the name of an author, a studio or a collection gives them **shelves of their own**. *Like the others* takes that back.
+
+**A book comes out of its shelf** when the mouse stops at it, when the keyboard is on it, or when a finger stays on it: its cover, who wrote it, how it begins and where you are in it.
+Each account can turn this off in **My profile › Cards**, where the size of the covers is. The number of columns follows that size and the width of the screen.
 
 A library of manga can say what it holds, in **Edit**: *Manga*, read from right to left, *Manhwa*, read downwards, or *Hentai*, only for accounts that may see 18+ content.
 

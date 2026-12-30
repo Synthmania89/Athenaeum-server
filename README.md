@@ -108,13 +108,19 @@ complete, and frankly something we are proud of, so here it is: free, open, and 
 <img src="docs/images/comic.webp" alt="The comic reader, with two pages side by side">
 
 - **Comics, manga and manhwa** in CBZ, CBR, CB7, ZIP, PDF or plain folders of pictures. One page or two, or one long strip.
-- **Books** in EPUB, right in the browser: size of the text, fonts (one of them for dyslexia), day and night colours, chapters, one page or two.
+- **Books** in EPUB, right in the browser: size of the text, eight fonts (one of them for dyslexia), day and night colours, chapters, one page or two.
+- **Paper that is kind to the eyes**: twelve soft colours, each for the day, the evening and the night, or by the clock. See below.
 - **Your place is kept**, down to the line, and follows you from one device to the next.
 - **Quick, even from far away.** A book opens at your chapter without waiting for the rest of it, and a page comes at the size of
   your screen, the next ones ready behind it.
 - **Look closely**: zoom with two fingers, or with Ctrl and the wheel, then drag the page in any direction. It stays sharp.
 - **Right to left** for manga, and for books in Arabic and Hebrew.
 - Even the sound of a page being turned, if you like it. It is real paper.
+
+<img src="docs/images/papers.webp" alt="A book open on lavender paper with the settings of the page, and the same book on peach, mint, sky, linden, rose and lagoon, from pale to dark">
+
+**Black on white tires the eyes.** Choose a paper, from ivory to lavender or mint, and its ink comes with it, softer or crisper as you like. Another ink, your own two colours, or
+*Invert* for pale letters on a dark page: one tap each. It is measured, so that the text stays easy to read, and a PDF of a novel can be read on it too.
 
 ### Manga, manhwa and manhua
 
@@ -240,6 +246,7 @@ come by series, or by artist, studio or collection.
 - **It moves the way you do**: arrows, wheel, finger or keyboard. The page behind takes the colours of what you look at, out of focus.
 - **A series shows its volumes** behind the first one. **A book on its own opens at once**, with no page in between.
 - **Everybody chooses their own way** to look at a library, the grid included.
+- **Stop at a book, and it comes out of the shelf a little**, with who wrote it, how it begins and where you are in it. On a phone, keep a finger on it.
 - **Administrators set each library**: what comes first, one to three rows, which parts, in which order. An author can have shelves of their own. The preview shows it before it
   is kept.
 
@@ -247,6 +254,8 @@ come by series, or by artist, studio or collection.
 <td width="77%"><img src="docs/images/presentation.webp" alt="The window Layout: how the library opens, the rows on each shelf, and the parts to drag into order"><br><sub>How a library is shown, one choice at a time</sub></td>
 <td width="23%"><img src="docs/images/shelves-phone.webp" alt="The same shelves on a phone"><br><sub>And on a phone</sub></td>
 </tr></table>
+
+<img src="docs/images/preview.webp" alt="A trilogy taken a little out of its shelf: its cover, the first words of its summary, its three volumes and a button to read">
 
 ### Your folders say what belongs together
 
@@ -429,10 +438,12 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 - **15 themes, 13 fonts, 3 logos**, and your own CSS on top.
 - With Enhanced, **95 more themes**: soft ones in a light and a dark version, light, dark, vivid, and of several colours.
 - With Enhanced, **badges in stained glass**, smoked crystal or enamel, in the size and the corner that you want.
-- Covers **as large or as small as you want**, with a slider in your profile.
+- Covers **as large or as small as you want**, with a slider in your profile. The columns and the room between them follow.
 - A home page to arrange: what the banner shows, from which libraries, which rows, in which order.
 
 <img src="docs/images/themes-more.webp" alt="Twenty-four of the themes of Enhanced, from soft pink to neon and to the northern lights">
+
+<img src="docs/images/themes-mixed.webp" alt="The twelve newest themes of Enhanced, each of several colours: midsummer night, lava, orchid and jade, cherry and mint, desert night, mermaid, cabinet of curiosities, black opal, macarons, hydrangea, watermelon and majolica">
 
 <img src="docs/images/badges.webp" alt="Three covers, with their badges in stained glass, in smoked crystal and in enamel">
 
@@ -573,6 +584,8 @@ The image is for Intel, AMD and ARM 64-bit machines. More in [the install guide]
 
 **Updating** is the same: run the newer file. It finds the server that is there and keeps your libraries, accounts, settings
 and plugins.
+**The database is copied first**, brought to the new version by itself, and put back if anything goes wrong. Visitors see [a page that says so](docs/server.md#updating) in the
+meantime.
 
 When a newer version is out, the dashboard says so, with what is new and the right file.
 

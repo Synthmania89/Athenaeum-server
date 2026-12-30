@@ -494,7 +494,7 @@ input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 
 .atmosphere { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .atmosphere > div { position: absolute; inset: -12%; filter: blur(90px) saturate(1.6); opacity: .66; }
 .atmosphere img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.1s ease; }
-.atmosphere img[data-on=true] { opacity: 1; }
+.atmosphere img[data-on=true] { opacity: var(--s, 1); }
 .atmosphere::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 42%, transparent), color-mix(in srgb, var(--bg) 62%, transparent) 60%, color-mix(in srgb, var(--bg) 84%, transparent)); }
 :root[data-light] .atmosphere > div { opacity: .38; }
 

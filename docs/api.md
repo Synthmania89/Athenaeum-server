@@ -16,6 +16,7 @@ sent as `X-Api-Key` or `?api_key=`.
 | `GET /api/people/{id}/shelves` | the shelves of a person, in each library |
 | `GET /api/series/{id}`, `GET /api/items/{id}` | a series, a book. `alone`: the series is only the cover of one book, open that one. `form`: `series`, `saga` or `trilogy` |
 | `GET /api/series/{id}/episodes?q=&order=newest\|oldest&show=all\|new\|started\|done&offset=&limit=` | the episodes of a podcast, 100 at most at a time: `item`, the first words of its `summary`, `publishedAt`, `rating`, `people` |
+| `GET /api/peek/item/{id}`, `GET /api/peek/series/{id}` | a few words about a book or a series, for a preview: the beginning of the summary, the people, the year, the volumes, and `next`, the one to open (server 3.0.1) |
 | `GET /api/items/{id}/following?way=newer\|older` | the episode after this one |
 | `GET /api/search?q=` | search: series, books and people |
 | `GET /api/items/{id}/about`, `GET /api/series/{id}/about` | its people, its series of books, the same book in other forms, and the credits of its pictures and texts (server 2.2) |

@@ -11,8 +11,17 @@ A new way to look at a library, and a server that understands folders: authors, 
   studio or a collection can have shelves of their own.
 - **A book on its own opens at once**, with no page in between.
 - The page of a series, a saga or a trilogy begins with its books. An administrator can change its type.
+- **Stop at a book, and it comes out of its shelf a little**, with who wrote it, how it begins and where you are in it. On a phone, keep a finger on it. It can be turned off in
+  your profile.
 - The background of a library takes the colours of what you look at. It can be turned off.
+- Going back returns to the same place in the page, and on the same shelf.
 - A library of manga can be one of manga, manhwa or hentai, the last one only for accounts that may see 18+ content.
+
+**New, for the books of text**
+- **Twelve papers that are kind to the eyes**, from ivory to lavender or mint, each for the day, the evening and the night, or by the clock. The ink goes with the paper, or is one of
+  eleven others, softer or crisper.
+- **Invert** turns the page over: pale letters on a dark one. Two colours of your own work too.
+- Three more fonts. A novel in PDF can be read on another paper as well.
 
 **New, with your folders**
 - **Two folders above a book make an author or a collection, and a series. One makes a series. None, a book on its own.** Your library is arranged like this at the
@@ -33,13 +42,19 @@ A new way to look at a library, and a server that understands folders: authors, 
 - **On a phone, the open player shows the chapters**, with buttons for the one before and the one after.
 
 **New, elsewhere**
+- **Enhanced 1.5**: twelve more themes of several colours, which makes 95.
 - **Collections 1.1**: a folder that is a collection has its page there by itself. The page opens on a large card with its covers, its sagas right below.
 - **The Windows and Linux apps can go back and forward**: two buttons at the top, `Alt` and the arrows, or the side buttons of the mouse. The app does not need an update.
 - The dashboard shows which library is being scanned, how far it is, and which ones wait.
 - What is kept next to your books now has the type and the studios of a series, and the name, the text and the pictures of a collection.
 - For plugins: the folders that hold several series, `A.ui.shelf`, and the page of a collection. [The guide](docs/plugins.md#in-the-server).
 
+**Updates without a worry**
+- The first start after an update **makes a copy of the database first**, and puts it back if anything goes wrong.
+- Whoever comes in the meantime sees a page that says so, and the library opens by itself when it is ready.
+
 **Fixed**
+- With large covers, the books on the page of a series touched each other. The columns, and the room between them, now follow the size that you choose.
 - On a phone, the open player showed two waveforms.
 - A person taken out of a book could come back for a while, and names were slow to appear when a source did not answer.
 - Windows keep the keyboard inside them, close one at a time with `Esc`, and say their name to screen readers.
@@ -47,7 +62,7 @@ A new way to look at a library, and a server that understands folders: authors, 
 
 **Good to know**
 - The first start after the update reads the folders of each library again. It takes from a few seconds to a few minutes.
-- Update the **Collections** plugin too, in *Administration › Plugins*. The old one works, but does not know the folders.
+- Update the **Collections** and **Enhanced** plugins too, in *Administration › Plugins*. The old ones work, but Collections does not know the folders.
 
 ## 2.8.3
 
