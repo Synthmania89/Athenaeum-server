@@ -798,6 +798,29 @@ public record MailFile(string Name, string Mime, string Path);
 
 // ---------------------------------------------------------------- news (server 4.1)
 
+/// <summary>A stretch of a book as text: a chapter, or some pages. A line of <see cref="Text"/> is a paragraph.</summary>
+/// <param name="From">Where it begins in the book, 0 to 1.</param>
+public record HostTextPart(string? Title, string Text, double From);
+
+/// <summary>The words of a book, and where one person is in them (server 4.1).</summary>
+/// <param name="ItemId">The book that has the words: for an audiobook, the text that it is linked to.</param>
+/// <param name="Version">Changes with the file.</param>
+public record HostText(int ItemId, string Title, string? Authors, string? Language, string Version, IReadOnlyList<HostTextPart> Parts)
+{
+    /// <summary>The part that the person is in, and how many letters of it they have read. Nothing after that may be told to them.</summary>
+    public int Part { get; init; }
+    public int Letter { get; init; }
+    public double Percent { get; init; }
+    public bool Finished { get; init; }
+}
+
+/// <summary>The words of the books, for plugins that read them (server 4.1).</summary>
+public interface ITextHost
+{
+    /// <summary>Null when this account may not open the book, or when it has no words: a comic, a scan, an audiobook that is linked to no text.</summary>
+    Task<HostText?> TextAsync(int itemId, int userId, CancellationToken ct);
+}
+
 /// <summary>
 /// Something that a person, or the administrators, may want to be told outside of Athenaeum too. It says what happened, not in which words: whoever sends it on
 /// writes it in the language of the person.

@@ -1,0 +1,11 @@
+{
+  "guid": "7e40b9d2-5c1f-4b83-9a6e-d3f8126b0c95",
+  "name": "Athenaeum Companion",
+  "overview": "Where were we? The story up to your page, who is who, a few lines for each chapter, and answers that keep the ending safe.",
+  "description": "Somebody who read the book with you, up to your page and not a line further. Open a novel after two months and be told where you were; look up who that old man is, from what the book said of him so far; ask a question about a passage. The end is protected by the server: what comes after your page is never sent. Off until an administrator chooses where the thinking is done: a computer of the house with Ollama or LM Studio, free and private, or a service with a key of your own and a limit for the month that is never passed. Chapters are read once for the whole house, and no question is kept.",
+  "owner": "Synthmania",
+  "category": "Reading",
+  "targetAbi": "4.1.0",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version."
+}
