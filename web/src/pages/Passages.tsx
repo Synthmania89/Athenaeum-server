@@ -73,7 +73,7 @@ export function Passages({ item }: { item?: number }) {
 /** Where a passage leads: the page of the book that holds it, or the moment of an audiobook. */
 export function useOpenPassage() {
   const go = useNavigate(), player = usePlayer()
-  return (m: Passage) => { if (m.position != null) void playItem(player, m.itemId, m.position); else void go({ to: '/read/$id', params: { id: String(m.itemId) }, search: (m.cfi ? { cfi: m.cfi } : m.page != null ? { page: m.page + 1 } : {}) as never }) }
+  return (m: Passage) => { if (m.position != null) void playItem(player, m.itemId, m.position); else void go({ to: '/read/$id', params: { id: String(m.itemId) }, search: (m.cfi ? { cfi: m.cfi } : m.pointer ? { pointer: m.pointer } : m.page != null ? { page: m.page + 1 } : {}) as never }) }
 }
 
 export function PassageCard({ x, on, some, onTurn, named }: { x: Entry; on?: boolean; some?: boolean; onTurn?: () => void; named?: boolean }) {

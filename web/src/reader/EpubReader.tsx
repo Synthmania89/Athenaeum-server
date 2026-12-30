@@ -22,7 +22,7 @@ import { paint } from './papers'
 import { canPaint, draw, flag, isBookmark, onScreen, passageAt, usePassages, type Drawn, type Passage } from './passages'
 import { Peeking } from './Peeking'
 import { clipsOf, hushClip, narrated, playClip, type Clip } from './overlay'
-import { cfiFromPointer, pointerFromCfi } from './pointer'
+import { cfiFromPointer, pointerFromCfi, pointersOf } from './pointer'
 import { ListenButton, ReadAlong, type ReaderPort, type VoicePort } from './ReadAlong'
 import { typingOrDialog, useLeaveReader, ZoomPill } from './Reader'
 import { SelectionBar, type Picked } from './SelectionBar'
@@ -252,7 +252,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
 
     // "?cfi=..." (a bookmark) wins over the saved progress; the place where one is, over both, when the pages are made again.
     const kept = anchor.current && place.current.moved ? anchor.current : null
-    const askedCfi = kept ?? new URLSearchParams(location.search).get('cfi')
+    const asks = new URLSearchParams(location.search), askedCfi = kept ?? asks.get('cfi'), askedPointer = askedCfi ? null : asks.get('pointer')
     // The server counts a book as finished from 98.5 %: someone still in the last notes keeps their page.
     const p = item.card.progress
     const saved = p && (!p.finished || ((p.locator || p.pointer) && p.percent < 0.999)) ? p : null
@@ -274,7 +274,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       })
       .then(() => { const json = cuts.load(item); if (json) { try { b.locations.load(json) } catch { /* cut again below */ } } })
       // The last pages were read in KOReader: its place, in our own terms.
-      .then(async () => { if (!start && saved?.pointer) start = await cfiFromPointer(b, saved.pointer) })
+      .then(async () => { const p = askedPointer ?? (start ? null : saved?.pointer); if (p) start = await cfiFromPointer(b, p) ?? start })
       // A place that no longer exists (the file was replaced) opens the book at the same percentage.
       .then(() => {
         const near = () => {
@@ -294,7 +294,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
         await new Promise(f => setTimeout(f, 60))
         if (gone) return
         anchor.current = found ?? (r.currentLocation() as unknown as Location | undefined)?.start?.cfi ?? null
-        if (askedCfi) place.current = { percent: percentAt(askedCfi, r.location), moved: true }
+        if (askedCfi || askedPointer && start) place.current = { percent: percentAt((askedCfi ?? start)!, r.location), moved: true }
         live.current = true
         source.shown()
         // Opening a started book puts it first in "Continue"; its place does not change.
@@ -527,7 +527,8 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
     if (picked.passage) { await passages.change(picked.passage.id, { color, style, ...(note != null ? { note } : {}) }); if (note != null) drop(); else setPicked({ ...picked, passage: { ...picked.passage, color, style } }); return }
     if (!picked.cfi) return
     const b = book.current
-    const p = { cfi: picked.cfi, text: picked.text, color, style, chapter: inside.current || undefined, percent: b && b.locations.length() > 0 ? b.locations.percentageFromCfi(picked.cfi) : place.current.percent, pointer: rendition.current ? pointerFromCfi(rendition.current, picked.cfi) : undefined, ...(note ? { note } : {}) }
+    const ends = () => { try { return pointersOf(picked.contents.range(picked.cfi!) as unknown as Range, picked.contents.sectionIndex) ?? {} } catch { return {} } }
+    const p = { cfi: picked.cfi, text: picked.text, color, style, chapter: inside.current || undefined, percent: b && b.locations.length() > 0 ? b.locations.percentageFromCfi(picked.cfi) : place.current.percent, pointer: rendition.current ? pointerFromCfi(rendition.current, picked.cfi) : undefined, ...ends(), ...(note ? { note } : {}) }
     drop(); await passages.add(p)
   }
   /** The bookmark of the page that is on the screen. */
@@ -669,7 +670,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
 
       {tab && <ReaderPanel<Tab> tab={tab} onTab={setTab} onClose={() => setTab(null)} tabs={[
         { id: 'toc', name: 'Chapitres', icon: TAB_ICONS.list, body: <Chapters all={chapters} at={percent} current={current?.key ?? entries(toc).find(n => n.label.trim() === chapter)?.href ?? null} seconds={seconds} onPick={x => toChapter(x.key)} none={t('Ce livre n\'a pas de table des matières.')} /> },
-        { id: 'marks', name: 'Passages', icon: TAB_ICONS.marks, count: passages.all.length, body: <PassageList all={passages.all} onAdd={() => bookmark()} added={!!here} onPick={p => { if (p.cfi) void go(p.cfi); else seek(p.percent); setTab(null) }} onDelete={p => void passages.remove(p.id)} onNote={(p, note) => { if (p) void passages.change(p.id, { note }); else if (here) void passages.change(here.id, { note }); else bookmark(note) }}
+        { id: 'marks', name: 'Passages', icon: TAB_ICONS.marks, count: passages.all.length, body: <PassageList all={passages.all} onAdd={() => bookmark()} added={!!here} onPick={p => { if (p.cfi) void go(p.cfi); else if (p.pointer && book.current) void cfiFromPointer(book.current, p.pointer).then(c => { if (c) void go(c); else seek(p.percent) }); else seek(p.percent); setTab(null) }} onDelete={p => void passages.remove(p.id)} onNote={(p, note) => { if (p) void passages.change(p.id, { note }); else if (here) void passages.change(here.id, { note }); else bookmark(note) }}
           empty={canPaint() ? t('Choisissez des mots dans le texte pour les surligner ou écrire une note.') : t('Choisissez des mots dans le texte pour les garder ici, avec une note. Ce navigateur ne sait pas les colorer.')} /> },
         { id: 'find', name: 'Chercher', icon: TAB_ICONS.find, body: <FindTab run={find} start={asked} onStart={setAsked} onClear={forget} onPick={() => { if (window.innerWidth < 640) setTab(null) }} /> },
       ]} />}

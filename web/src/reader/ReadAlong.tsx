@@ -190,7 +190,7 @@ export function ReadAlong({ item, port, ready, bg, fg }: { item: ItemDetail; por
             {visualizer && <Visualizer analyser={analyser} playing={playing} className="pointer-events-none -mb-1 hidden h-7 w-full md:block" />}
             {slider}
           </div>
-          <span className="w-14 shrink-0 text-xs tabular-nums opacity-65">-{formatDuration(Math.max(0, total - position))}</span>
+          <span className="hidden w-14 shrink-0 text-xs tabular-nums opacity-65 sm:inline">-{formatDuration(Math.max(0, total - position))}</span>
           {jumps}
           {audio.chapters.length > 1 && <button className={`${icon} hidden md:inline-flex`} onClick={() => setChapters(v => !v)} title={t('Chapitres du livre audio')} aria-label={t('Chapitres du livre audio')}><List size={18} /></button>}
           <select className="h-8 shrink-0 rounded-md border border-current/20 bg-transparent px-1.5 text-xs" value={rate} onChange={e => setRate(parseFloat(e.target.value))} title={t('Vitesse')} aria-label={t('Vitesse')}>

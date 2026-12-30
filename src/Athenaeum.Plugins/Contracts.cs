@@ -675,3 +675,117 @@ public interface IJournalHost
     /// <summary>The number of an account that erased its journal, or that is gone: a plugin erases what it kept about it.</summary>
     event Action<int>? Erased;
 }
+
+// ---------------------------------------------------------------- devices that read (server 4.1)
+
+/// <summary>
+/// A book as a device needs it. <see cref="File"/> is a path on the disk of the server, for this plugin alone: it is read, never written in, and never
+/// told to anybody. For a Kindle book or a text it is the EPUB that was made from it.
+/// </summary>
+/// <param name="Format">"epub", "pdf", "archive" (comics) or "audio".</param>
+/// <param name="Version">Changes with the file.</param>
+public record DeviceBook(int Id, int SeriesId, int LibraryId, MediaKind Kind, string Title, string Format, string Version)
+{
+    public string File { get; init; } = "";
+    public string FileName { get; init; } = "";
+    public long Size { get; init; }
+    public string? Authors { get; init; }
+    public string? Publisher { get; init; }
+    public string? Language { get; init; }
+    public string? Isbn { get; init; }
+    public string? Summary { get; init; }
+    public string? Genres { get; init; }
+    /// <summary>Its saga, or the series it is a volume of; null for a book alone.</summary>
+    public string? Series { get; init; }
+    public double? Number { get; init; }
+    public int? Year { get; init; }
+    public string? Cover { get; init; }
+    public int Pages { get; init; }
+    /// <summary>Seconds, for audio.</summary>
+    public double Duration { get; init; }
+    public DateTime AddedAt { get; init; }
+    /// <summary>What sources call it: "hardcover" → "12345". For services that know books by their number.</summary>
+    public IReadOnlyDictionary<string, string> Ids { get; init; } = new Dictionary<string, string>();
+    /// <summary>What this person says of it, with its latest reading.</summary>
+    public DevicePlace? Place { get; init; }
+}
+
+/// <summary>Where a person is in a book. <see cref="Pointer"/>: a place in an EPUB as KOReader writes it, "/body/DocFragment[4]/body/p[12]/text().0".</summary>
+public record DevicePlace(double Percent, bool Finished, DateTime At)
+{
+    public string? Pointer { get; init; }
+    public int Page { get; init; }
+    public double Position { get; init; }
+    /// <summary>"want", "reading", "paused", "dropped", "finished", or null: never opened. Only read.</summary>
+    public string? State { get; init; }
+    public double? Rating { get; init; }
+    public DateTime? StartedAt { get; init; }
+    public DateTime? FinishedAt { get; init; }
+}
+
+/// <summary>A passage, a note or a bookmark as a device keeps it. <see cref="Key"/>: its name there; the same one again changes it.</summary>
+public record DeviceMark(string Key, double Percent, DateTime At)
+{
+    public string? Text { get; init; }
+    public string? Note { get; init; }
+    public string? Chapter { get; init; }
+    /// <summary>"yellow", "green", "blue", "pink" or "violet".</summary>
+    public string? Color { get; init; }
+    /// <summary>"fill", "line", "strike" or "wave".</summary>
+    public string? Style { get; init; }
+    public string? Pointer { get; init; }
+    public string? PointerEnd { get; init; }
+    public int? Page { get; init; }
+    public double? Position { get; init; }
+    /// <summary>Where it was made: "web", "koreader", "kobo", "file".</summary>
+    public string Via { get; init; } = "web";
+    public bool Gone { get; init; }
+}
+
+/// <summary>A time that somebody read a book, from the history of another program.</summary>
+/// <param name="State">"reading", "finished", "paused", "dropped" or "want".</param>
+public record DeviceReading(string State)
+{
+    public DateTime? StartedAt { get; init; }
+    public DateTime? EndedAt { get; init; }
+    public double? Rating { get; init; }
+    public string? Note { get; init; }
+}
+/// <summary>A moment spent in a book, counted by a device.</summary>
+public record DeviceSession(DateTime StartedAt, int Seconds, double From, double To, int Pages);
+
+/// <summary>
+/// For plugins that bring books to a device, and bring back what was read there (server 4.1). Everything is about one account and within what it may open:
+/// ask only for the person whose device it is.
+/// </summary>
+public interface IDeviceHost
+{
+    /// <summary>The books of a filter of the pages, written as in their address ("state=want", "genre=Fantasy&amp;format=epub"), the last ones that came first.</summary>
+    Task<IReadOnlyList<int>> FindAsync(string query, int userId, int most, CancellationToken ct);
+    Task<IReadOnlyList<DeviceBook>> BooksAsync(IReadOnlyCollection<int> ids, int userId, CancellationToken ct);
+    /// <summary>The books that this account read further, finished or chose since then.</summary>
+    Task<IReadOnlyList<int>> ChangedAsync(int userId, DateTime since, CancellationToken ct);
+    /// <summary>The place wins when it is newer than the one that is kept. False: it is not, or there is no such book for this account.</summary>
+    /// <param name="via">"kobo", "koreader", "file": it is told in the journal.</param>
+    /// <param name="seconds">The time that was read since the last place, when the device knows it.</param>
+    Task<bool> SavePlaceAsync(int userId, int itemId, DevicePlace place, string via, string? device, double? seconds, CancellationToken ct);
+    /// <summary>Those of the person, wherever they were made; with <paramref name="gone"/> those they took away too.</summary>
+    Task<IReadOnlyList<DeviceMark>> MarksAsync(int userId, int itemId, bool gone, CancellationToken ct);
+    /// <summary>Those that come from a device. The text of one that is known is not written over by an empty one.</summary>
+    Task<int> SaveMarksAsync(int userId, int itemId, IReadOnlyCollection<DeviceMark> marks, string via, CancellationToken ct);
+    /// <summary>Past readings: one that is there already (same book, same day of the end) is not written twice.</summary>
+    Task<int> SaveReadingsAsync(int userId, int itemId, IReadOnlyCollection<DeviceReading> readings, CancellationToken ct);
+    Task<int> SaveSessionsAsync(int userId, int itemId, IReadOnlyCollection<DeviceSession> sessions, string via, CancellationToken ct);
+    /// <summary>The cover as a JPEG that fits in this size: some devices read nothing else. Null: no cover, or not for this account.</summary>
+    Task<byte[]?> CoverAsync(int itemId, int userId, int width, int height, bool grey, CancellationToken ct);
+}
+
+/// <summary>The mail of the server, for a plugin that sends something (server 4.1). The address of the server that sends it is set by the administrator.</summary>
+public interface IMailHost
+{
+    bool Ready { get; }
+    /// <summary>Null when it left; else what went wrong, in words for the person.</summary>
+    Task<string?> SendAsync(string to, string subject, string text, IReadOnlyList<MailFile>? files, CancellationToken ct);
+}
+/// <param name="Name">As the person will see it.</param>
+public record MailFile(string Name, string Mime, string Path);

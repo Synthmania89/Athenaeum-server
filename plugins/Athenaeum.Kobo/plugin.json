@@ -1,0 +1,11 @@
+{
+  "guid": "b3f6a1d4-9c27-4e58-8a60-52d7c0e4f913",
+  "name": "Athenaeum Kobo",
+  "overview": "A Kobo e-reader takes its books from Athenaeum as from its own shop, and brings back the page, the reading time and the passages.",
+  "description": "Everybody connects their own Kobo: one line to change in a file of the device, and it takes its books from here at each sync. Shelves fill themselves (what you want to read, what you are reading, or any filter of your library), and single books are sent with one press. The page, the minutes and the highlights come back, and the place that you reached on the web or in the app goes to the device. The Kobo shop goes on working, or is left out altogether. Books only (EPUB, and the Kindle and text formats that Athenaeum turns into EPUB).",
+  "owner": "Synthmania",
+  "category": "Devices",
+  "targetAbi": "4.1.0",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version."
+}

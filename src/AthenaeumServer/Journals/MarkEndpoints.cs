@@ -12,7 +12,7 @@ public record MarkInput(string? Cfi = null, int? Page = null, string? Boxes = nu
 public record ManyMarks(List<int> Ids, string Do, string? Color = null, string? Style = null);
 public record MarkLine(string? Title, string? Author, string? Text, string? Note, string? Chapter, string? Color, string? Style, double? Percent, int? Page, DateTime? CreatedAt, int? ItemId = null);
 public record MarkDto(int Id, int ItemId, int SeriesId, string Book, string? Cfi, string? Pointer, int? Page, string? Boxes, double? Position, double Percent, string? Chapter, string? Text, string? Note,
-    string Color, string Style, string Via, DateTime CreatedAt, DateTime UpdatedAt, DateTime? DeletedAt);
+    string Color, string Style, string Via, DateTime CreatedAt, DateTime UpdatedAt, DateTime? DeletedAt, string? PointerEnd = null);
 
 /// <summary>What people mark in their books: <c>/api/items/{id}/marks</c> for a book, <c>/api/me/marks</c> for all of them. Each person sees their own.</summary>
 public static class MarkEndpoints
@@ -174,7 +174,7 @@ public static class MarkEndpoints
         return i != null && users.CanOpen(uid, i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult) ? i : null;
     }
 
-    internal static MarkDto Dto(Mark m) => new(m.Id, m.ItemId, m.SeriesId, m.Book, m.Cfi, m.Pointer, m.Page, m.Boxes, m.Position, m.Percent, m.Chapter, m.Text, m.Note, m.Color, m.Style, m.Via, m.CreatedAt, m.UpdatedAt, m.DeletedAt);
+    internal static MarkDto Dto(Mark m) => new(m.Id, m.ItemId, m.SeriesId, m.Book, m.Cfi, m.Pointer, m.Page, m.Boxes, m.Position, m.Percent, m.Chapter, m.Text, m.Note, m.Color, m.Style, m.Via, m.CreatedAt, m.UpdatedAt, m.DeletedAt, m.PointerEnd);
 
     private static string Markdown(List<Mark> all, Func<Mark, string?> maker)
     {

@@ -158,6 +158,17 @@ public class ImageService(AppOptions options, SettingsService settings, ILogger<
         return data == null ? null : (data.ToArray(), clear ? "image/webp" : "image/jpeg");
     }
 
+    /// <summary>A picture that fits in a frame, as a JPEG: for devices that read nothing else. In greys for paper screens.</summary>
+    public static byte[]? Jpeg(byte[] source, int width, int height, bool grey)
+    {
+        using var whole = SKBitmap.Decode(source); if (whole == null) return null;
+        var k = Math.Min(1.0, Math.Min(width / (double)whole.Width, height / (double)whole.Height)); var box = new SKImageInfo(Math.Max(1, (int)(whole.Width * k)), Math.Max(1, (int)(whole.Height * k)));
+        using var surface = SKSurface.Create(box); using var paint = new SKPaint(); surface.Canvas.Clear(SKColors.White);
+        if (grey) paint.ColorFilter = SKColorFilter.CreateColorMatrix([.21f, .72f, .07f, 0, 0, .21f, .72f, .07f, 0, 0, .21f, .72f, .07f, 0, 0, 0, 0, 0, 1, 0]);
+        using var image = SKImage.FromBitmap(whole); surface.Canvas.DrawImage(image, new SKRect(0, 0, box.Width, box.Height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), paint);
+        using var made = surface.Snapshot(); using var data = made.Encode(SKEncodedImageFormat.Jpeg, 86); return data?.ToArray();
+    }
+
     private static bool SeeThrough(SKBitmap bmp)
     {
         if (bmp.BytesPerPixel != 4) return false;

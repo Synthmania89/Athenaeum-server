@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 import type { Contents } from 'epubjs'
 import { api } from '../api'
+import { partOf, rangeOf } from './pointer'
 
 export const COLORS = ['yellow', 'green', 'blue', 'pink', 'violet'] as const
 export type Color = (typeof COLORS)[number]
@@ -13,10 +14,10 @@ export const STYLE_NAMES: Record<Style, string> = { fill: 'Surligné', line: 'So
 
 /** What somebody marked: words, a page, a moment. With neither words nor a note, it is a bookmark. */
 export interface Passage {
-  id: number; itemId: number; seriesId: number; book: string; cfi: string | null; pointer: string | null; page: number | null; boxes: string | null; position: number | null; percent: number
+  id: number; itemId: number; seriesId: number; book: string; cfi: string | null; pointer: string | null; pointerEnd?: string | null; page: number | null; boxes: string | null; position: number | null; percent: number
   chapter: string | null; text: string | null; note: string | null; color: Color; style: Style; via: string; createdAt: string; updatedAt: string; deletedAt: string | null
 }
-export type NewPassage = Partial<Pick<Passage, 'cfi' | 'page' | 'boxes' | 'position' | 'percent' | 'chapter' | 'text' | 'note' | 'color' | 'style' | 'pointer'>>
+export type NewPassage = Partial<Pick<Passage, 'cfi' | 'page' | 'boxes' | 'position' | 'percent' | 'chapter' | 'text' | 'note' | 'color' | 'style' | 'pointer' | 'pointerEnd'>>
 
 export const isBookmark = (p: Passage) => !p.text && !p.boxes
 
@@ -57,6 +58,8 @@ export interface Drawn { passage: Passage; range: Range }
 export function draw(c: Contents, all: Passage[]): Drawn[] {
   const doc = c.document, w = painter(doc), base = (c as unknown as { cfiBase: string }).cfiBase, out: Drawn[] = []
   for (const p of all) {
+    // Marked on an e-reader: its own way of saying where.
+    if (!p.cfi && p.pointer && partOf(p.pointer) === c.sectionIndex) { const range = rangeOf(doc, p.pointer, p.pointerEnd); if (range) out.push({ passage: p, range }); continue }
     if (!p.cfi?.startsWith(`epubcfi(${base}!`)) continue
     try { const range = c.range(p.cfi) as unknown as Range | null; if (range && !range.collapsed) out.push({ passage: p, range }) } catch { /* the file changed: it stays in the list */ }
   }
