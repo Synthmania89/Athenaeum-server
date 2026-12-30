@@ -10,11 +10,13 @@ export type NumberKind = 'none' | 'volume' | 'chapter' | 'issue' | 'episode'
 export interface Progress { page: number; locator: string | null; position: number; percent: number; finished: boolean; updatedAt: string; pointer?: string | null }
 export interface Library { id: number; name: string; kind: LibraryKind; sortOrder: number; adult: boolean; cover: string | null; blurhash: string | null; seriesCount: number; itemCount: number; lastScanAt: string | null; category?: Category | null; /** The name of its own drawing (LIBRARY_ICONS). */ icon?: string | null }
 /** A library of what is drawn in Japan and around it says which one it is. */
-export type Category = 'manga' | 'manhwa' | 'hentai'
+export type Category = 'manga' | 'manhwa' | 'hentai' | 'magazine'
 /** Where a drawn series comes from: Japan, Korea or China. */
 export type DrawnType = 'manga' | 'manhwa' | 'manhua'
 export type ReadingWay = 'rtl' | 'ltr' | 'vertical'
 export interface SeriesCard {
+  /** One card for a book in all its forms: which ones are here (server 4.1). */
+  also?: LibraryKind[] | null;
   id: number; libraryId: number; name: string; cover: string | null; blurhash: string | null; aspect: number; itemCount: number; year: number | null; authors: string | null; addedAt: string; updatedAt: string; readPercent: number
   kind?: LibraryKind | null; genres?: string | null; language?: string | null; status?: string | null; ageRating?: string | null; rating?: number | null
   totalPages?: number; totalDuration?: number; finished?: number; formats?: string[] | null; origin?: DrawnType | null
@@ -47,7 +49,9 @@ export interface GroupPage {
   hand: string[]; within: GroupLink | null; series: number; books: number; from: number | null; to: number | null; duration: number; pages: number; finished: number; nextItemId: number | null; rows: number; blocks: ShelfBlock[]; shelf: ShelfBlock | null; category: Category | null; people: Credited[]
   folder: string | null; lockedFields: string | null
 }
-export interface ItemCard { id: number; seriesId: number; format: ItemFormat; saga?: string | null; sagaNumber?: number | null; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
+export interface ItemCard {
+  /** Magazines: "2024-06" or "2024-06-15" (server 4.1). */
+  issued?: string | null; id: number; seriesId: number; format: ItemFormat; saga?: string | null; sagaNumber?: number | null; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
 /** An episode in the list of its show. */
 export interface Episode { item: ItemCard; summary: string | null; publishedAt: string | null; rating: number | null; people: { id: number | null; name: string; role: Role; portrait: string | null; blurhash: string | null }[] }
 export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: number; kind: LibraryKind; publishedAt?: string | null; seriesCover?: string | null; alone?: boolean; authors?: string | null
@@ -83,6 +87,8 @@ export interface SeriesDetail {
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
 export interface ItemDetail {
+  /** The fields of the house (server 4.1). */
+  own?: Record<string, string>;
   card: ItemCard; libraryId: number; kind: LibraryKind; seriesName: string; seriesCover: string | null; seriesBackdrop: string | null; tags: string | null; ageRating: string | null; rating: number | null; summary: string | null
   authors: string | null; narrators: string | null; genres: string | null; publisher: string | null; language: string | null; isbn: string | null
   size: number; path: string; tracks: Track[]; chapters: Chapter[]; prevId: number | null; nextId: number | null; version: string
@@ -225,7 +231,7 @@ export { itemLabel } from './titles'
 const KIND_LABELS: Record<LibraryKind, string> = {
   comic: 'BD / Comics', manga: 'Mangas', book: 'Livres', audiobook: 'Livres audio', podcast: 'Podcasts',
 }
-const CATEGORY_LABELS: Record<Category, string> = { manga: 'Mangas', manhwa: 'Manhwas', hentai: 'Hentai' }
+const CATEGORY_LABELS: Record<Category, string> = { manga: 'Mangas', manhwa: 'Manhwas', hentai: 'Hentai', magazine: 'Magazines' }
 export const kindLabel = (k: LibraryKind, category?: Category | null) => t(category ? CATEGORY_LABELS[category] : KIND_LABELS[k])
 
 /** What a correction would touch, or has. Kept: entries that somebody wrote and that are left alone. */

@@ -49,7 +49,8 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
     metadataProviders: o.kind === k ? o.metadataProviders : null,
     imageFolders: k === 'audiobook' || k === 'podcast' ? false : o.imageFolders,
   }))
-  const pickCategory = (c: Category) => {
+  const pickCategory = (c: Category | null) => {
+    if (v.kind === 'comic') { setV(o => ({ ...o, category: c, name: named ? o.name : defaultName('comic', c), fetchMetadata: c === 'magazine' ? false : o.fetchMetadata })); return }
     setV(o => ({ ...o, category: c, name: named ? o.name : defaultName('manga', c), adult: c === 'hentai' ? true : adultChosen ? o.adult : false }))
     if (c === 'hentai') setAdultChosen(true)
   }
@@ -84,6 +85,12 @@ export function LibraryDialog({ lib, onClose, onSaved }: { lib: LibraryDraft; on
             <div className="mt-3 flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t('Sorte de mangas')}>
               {(['manga', 'manhwa', 'hentai'] as Category[]).map(c => <button key={c} type="button" role="radio" aria-checked={v.category === c} className={`chip h-9 px-4 text-[.88rem] ${v.category === c ? 'chip-accent' : ''}`} onClick={() => pickCategory(c)}>{kindLabel('manga', c)}</button>)}
               <span className="text-xs text-dim">{t(v.category === 'manhwa' ? 'Se lit vers le bas.' : v.category === 'hentai' ? 'Réservé aux comptes qui ont le droit au 18+.' : 'Se lit de droite à gauche.')}</span>
+            </div>
+          )}
+          {v.kind === 'comic' && (
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t('Sorte de publications')}>
+              {([null, 'magazine'] as const).map(c => <button key={c ?? 'comic'} type="button" role="radio" aria-checked={(v.category ?? null) === c} className={`chip h-9 px-4 text-[.88rem] ${(v.category ?? null) === c ? 'chip-accent' : ''}`} onClick={() => pickCategory(c)}>{kindLabel('comic', c)}</button>)}
+              {v.category === 'magazine' && <span className="text-xs text-dim">{t('Rangés par date de parution, le plus récent d\'abord. La date se lit dans le nom : « Science 2024-06 », « juin 2024 ».')}</span>}
             </div>
           )}
           <p className="mt-2 text-xs leading-relaxed text-dim">{t(KIND_HELP[v.kind])}</p>

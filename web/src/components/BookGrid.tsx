@@ -5,11 +5,12 @@ import { useLook } from '../cardSize'
 import { t } from '../i18n'
 import { fitCards } from './CardGrid'
 import { SeriesPoster } from './Cards'
+import { catchPick, usePicks } from '../picks'
 import { Owl } from './Logo'
 
 /** Covers side by side, as many as there are: only those that are on the screen exist. */
 export function BookGrid({ items, square, kind }: { items: PagedSeries['items']; square: boolean; kind?: LibraryKind }) {
-  const box = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null), p = usePicks()
   const [width, setWidth] = useState(1200)
   const [offset, setOffset] = useState(0)
   useLayoutEffect(() => {
@@ -31,11 +32,11 @@ export function BookGrid({ items, square, kind }: { items: PagedSeries['items'];
 
   if (items.length === 0) return <div className="py-14 text-center text-dim"><Owl pose={square ? 'listening' : 'searching'} size={220} className="mb-3" />{t('Aucune série.')}</div>
   return (
-    <div ref={box} className="relative pb-10" style={{ height: v.getTotalSize() }}>
+    <div ref={box} className="relative pb-10" data-picking={p.on()} onClickCapture={catchPick(items)} style={{ height: v.getTotalSize() }}>
       {v.getVirtualItems().map(r => (
         <div key={r.key} className="absolute inset-x-0 grid" style={{ transform: `translateY(${r.start - offset}px)`, gridTemplateColumns: `repeat(${cols}, minmax(0, ${real}px))`, columnGap: gap }}>
           {items.slice(r.index * cols, r.index * cols + cols).map(s => (
-            <div key={s.id} className="ath-cell"><SeriesPoster s={s} square={square} kind={kind} /></div>
+            <div key={s.id} className="ath-cell" data-pick={s.id} data-picked={p.has(s.id)}><SeriesPoster s={s} square={square} kind={kind} /></div>
           ))}
         </div>
       ))}

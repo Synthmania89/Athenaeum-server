@@ -1,13 +1,16 @@
 import { Owl } from '../components/Logo'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { ArrowDownAZ, ArrowUpZA, Brush, Building2, Feather, LayoutGrid, Layers, Library as Shelves3, ListFilter, Rows3, SlidersHorizontal, SquareLibrary, type LucideIcon } from 'lucide-react'
+import { ArrowDownAZ, ArrowUpZA, Brush, Building2, Feather, LayoutGrid, Layers, Library as Shelves3, ListFilter, Rows3, SlidersHorizontal, SquareLibrary, Table2, type LucideIcon } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'react'
 import { api, isSquare, kindLabel, type DrawnType, type Library, type LibraryKind, type PagedSeries, type ShelfBlock, type ShelfPart, type Shelves, type Way } from '../api'
 import { useMe } from '../auth'
 import { SHELF_SORTS, SORTS } from '../sorts'
 import { BookGrid } from '../components/BookGrid'
 import { BookList } from '../components/BookList'
+import { BookTable } from '../components/BookTable'
+import { ListMenu } from '../components/ListMenu'
+import { PickBar } from '../components/PickBar'
 import { FilterButton, FilterChips } from '../components/Filters'
 import { clean, isEmpty, toParams, type Filter } from '../find'
 import { Atmosphere } from '../components/Atmosphere'
@@ -22,7 +25,7 @@ import { SubscribeButton, WaitingShows } from '../podcasts/Podcasts'
 import { savePref } from '../userPrefs'
 import { t, tn } from '../i18n'
 
-type View = 'grid' | 'list' | 'shelves'
+type View = 'grid' | 'list' | 'table' | 'shelves'
 const TYPE_NAMES: Record<DrawnType, string> = { manga: 'Mangas', manhwa: 'Manhwas', manhua: 'Manhuas' }
 const LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 const WAYS: Record<Way, [string, LucideIcon]> = { author: ['Auteurs', Feather], artist: ['Artistes', Brush], studio: ['Studios', Building2], series: ['Séries', Layers], collection: ['Collections', SquareLibrary] }
@@ -66,6 +69,7 @@ function LibraryView({ id, lib }: { id: string; lib?: Library }) {
   const turn = (m: View) => { setMode(m); savePref(`ath.view.${id}`, m); setLetter(null) }
   const order = (w: Way) => { setBy(w); savePref(`ath.by.${id}`, w); setLetter(null); if (now !== 'shelves') turn('shelves') }
 
+  const asks = toParams({ ...f, lib: id }); if (q) asks.set('q', q)
   const Icon = lib ? kindIcon(lib.kind, lib.category, lib.icon) : null
   const total = lib ? lib.itemCount : null
   return (
@@ -85,6 +89,7 @@ function LibraryView({ id, lib }: { id: string; lib?: Library }) {
             {(first.data?.ways.length ?? 0) === 0 && <button role="tab" aria-selected={now === 'shelves'} onClick={() => turn('shelves')}><Shelves3 size={16} />{t('Étagères')}</button>}
             <button role="tab" aria-selected={now === 'grid'} onClick={() => turn('grid')}><LayoutGrid size={16} />{t('Grille')}</button>
             <button role="tab" aria-selected={now === 'list'} onClick={() => turn('list')}><Rows3 size={16} />{t('Liste')}</button>
+            {lib?.kind !== 'podcast' && <button role="tab" aria-selected={now === 'table'} onClick={() => turn('table')}><Table2 size={16} />{t('Tableau')}</button>}
           </div>
         )}
         <div className="lib-tools">
@@ -106,10 +111,12 @@ function LibraryView({ id, lib }: { id: string; lib?: Library }) {
             </select>
             <button className="btn btn-ghost btn-icon shrink-0" onClick={() => setTurned(x => !x)} title={t('Ordre')} aria-label={t('Ordre')}>{dir === 'asc' ? <ArrowDownAZ size={18} /> : <ArrowUpZA size={18} />}</button>
           </>}
+          {now !== 'shelves' && now && <ListMenu params={asks} canPick={now !== 'table'} />}
         </div>
       </header>
       {filtered && <div className="lib-body"><FilterChips f={f} set={setF}><ExtFilterButtons filter={{ ...f, lib: id }} title={null} total={found ?? 0} /></FilterChips></div>}
       {(now === 'grid' || now === 'list') && <Grid id={id} lib={lib} f={f} then={then} onFound={setFound} sort={sort} dir={dir} q={q} letter={letter} setLetter={setLetter} list={now === 'list'} onSort={k => (k === sort ? setTurned(x => !x) : pick('grid', k))} />}
+      {now === 'table' && <div className="lib-body"><BookTable params={asks} /></div>}
       {now === 'shelves' && way && <ByShelf key={way} id={id} lib={lib} by={way} sort={shelfSort} q={q} letter={letter} setLetter={setLetter} onSeen={setSeen} />}
       {!now && (first.isError ? <p className="py-20 text-center text-dim">{t('Page introuvable.')}</p> : <Spinner />)}
       {arrange && <ViewDialog id={Number(id)} onClose={() => setArrange(false)} />}
@@ -209,6 +216,7 @@ function Grid({ id, lib, f, then, onFound, sort, dir, q, letter, setLetter, list
       )}
       {lib?.kind === 'podcast' && <WaitingShows library={lib.id} />}
       {isLoading && !data ? <Spinner /> : list && items.length > 0 ? <BookList items={items} square={square} kind={lib?.kind} sort={sort} dir={dir} onSort={onSort} /> : <BookGrid items={items} square={square} kind={lib?.kind} />}
+      <PickBar items={items} />
     </div>
   )
 }

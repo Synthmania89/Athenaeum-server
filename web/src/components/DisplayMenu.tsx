@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Captions as CaptionsIcon, Grid2x2, Palette, Rows3, SlidersHorizontal, Square } from 'lucide-react'
+import { ArrowRight, BookOpen, Captions as CaptionsIcon, Grid2x2, Palette, Rows3, SlidersHorizontal, Square } from 'lucide-react'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { CARD_MAX, CARD_MIN, saveCaptions, saveCardSize, saveDensity, tryCardSize, useLook, type Captions, type Density } from '../cardSize'
 import { t } from '../i18n'
 import { getTheme, PATTERNS, themeName, touch, touched, useCurrentTheme, type Corners, type Pattern } from '../theme'
 import { savePref, saveTheme } from '../userPrefs'
+import { useBookWay, type BookWay } from './BookParts'
 import { peekOn, setPeek as keepPeek } from './Peek'
 import { ThemeSwatches } from './ThemePicker'
 import { Fold } from './Fold'
@@ -20,7 +21,7 @@ export function Pick<T extends string>({ label, value, options, onPick }: { labe
 
 /** How the pages look, in one place: how much they hold, the size of the covers, what is under them, and the colours. The page behind follows at once. */
 export function DisplayPanel({ onPick }: { onPick?: () => void }) {
-  const look = useLook(), theme = useCurrentTheme(), [peek, setPeek] = useState(peekOn)
+  const [way, setWay] = useBookWay(), look = useLook(), theme = useCurrentTheme(), [peek, setPeek] = useState(peekOn)
   const percent = Math.round(look.size * 100)
   const part = (Icon: typeof Palette, name: string, value: string | null, body: ReactNode) => (
     <div><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Icon size={15} className="text-accent" />{name}{value && <span className="ms-auto truncate font-normal text-dim">{value}</span>}</div>{body}</div>
@@ -35,6 +36,7 @@ export function DisplayPanel({ onPick }: { onPick?: () => void }) {
           onChange={e => tryCardSize(Number(e.target.value) / 100)} onPointerUp={() => saveCardSize(look.size)} onKeyUp={() => saveCardSize(look.size)} onBlur={() => saveCardSize(look.size)} />
       ))}
       {part(CaptionsIcon, t('Sous les couvertures'), null, <Pick<Captions> label={t('Sous les couvertures')} value={look.captions} onPick={saveCaptions} options={[['full', t('Titre et détails')], ['title', t('Titre')], ['none', t('Rien')]]} />)}
+      {part(BookOpen, t('Page d’un livre'), null, <Pick<BookWay> label={t('Page d’un livre')} value={way} onPick={setWay} options={[['long', t('De haut en bas')], ['tabs', t('En onglets')]]} />)}
       <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold"><input type="checkbox" className="h-[1.15rem] w-[1.15rem] accent-[var(--accent)]" checked={peek} onChange={e => { setPeek(e.target.checked); keepPeek(e.target.checked) }} />
         <span title={t('Une petite fiche à côté de la couverture, avec le début du résumé, quand la souris y reste une seconde ou que le doigt la garde pressée.')}>{t('Aperçu des livres')}</span></label>
       {part(Palette, t('Thème'), themeName(getTheme(theme)), <>

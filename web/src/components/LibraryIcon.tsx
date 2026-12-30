@@ -7,4 +7,4 @@ export const LIBRARY_ICONS: Record<string, LucideIcon> = {
   rocket: Rocket, atom: Atom, wand: Wand2, castle: Castle, swords: Swords, crown: Crown, sparkles: Sparkles, star: Star, moon: Moon, compass: Compass, anchor: Anchor, search: Search, ghost: Ghost, skull: Skull, flame: Flame, love: Heart,
   brain: Brain, school: GraduationCap, history: Landmark, feather: Feather, child: Baby, leaf: Leaf, forest: TreePine, kitchen: Utensils,
 }
-export const kindIcon = (k: LibraryKind, category?: Category | null, own?: string | null) => (own && LIBRARY_ICONS[own]) || (category === 'manhwa' ? ScrollText : ({ comic: Layers, manga: BookOpen, book: BookText, audiobook: Headphones, podcast: Mic }[k] ?? LibIcon))
+export const kindIcon = (k: LibraryKind, category?: Category | null, own?: string | null) => (own && LIBRARY_ICONS[own]) || (category === 'manhwa' ? ScrollText : category === 'magazine' ? Newspaper : ({ comic: Layers, manga: BookOpen, book: BookText, audiobook: Headphones, podcast: Mic }[k] ?? LibIcon))

@@ -3,7 +3,8 @@ import { Funnel, Minus, Plus, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { t } from '../i18n'
-import { clean, DAYS, HOURS, isEmpty, MISSING_NAMES, ORIGIN_NAMES, PAGES, STATE_NAMES, told, words, write, type Choice, type Choices, type Filter, type FilterKey } from '../find'
+import type { OwnField } from '../admin/Care'
+import { clean, DAYS, HOURS, isEmpty, learnOwn, MISSING_NAMES, ORIGIN_NAMES, PAGES, STATE_NAMES, told, words, write, type Choice, type Choices, type Filter, type FilterKey } from '../find'
 import { SORTS } from '../sorts'
 import { languageName } from './About'
 import { Fold } from './Fold'
@@ -53,7 +54,7 @@ function Between({ a, b, ready, f, set, unit }: { a: FilterKey; b: FilterKey; re
 export interface TwoSorts { sort: string; then: string; setThen: (k: string) => void }
 
 export function FilterPanel({ lib, f, set, two, admin }: { lib?: string; f: Filter; set: Set; two?: TwoSorts; admin?: boolean }) {
-  const { data: c } = useChoices(lib)
+  const { data: c } = useChoices(lib), own = useQuery({ queryKey: ['fields'], queryFn: () => api.get<OwnField[]>('api/fields'), staleTime: 60_000 }).data ?? []; learnOwn(own)
   if (!c) return <div className="p-10"><Spinner /></div>
   const say = (...keys: FilterKey[]) => { const mine = told(Object.fromEntries(keys.map(k => [k, f[k]]).filter(([, v]) => v))); return mine.length ? <span className="text-accent">{mine[0].not ? `${t('sauf')} ` : ''}{mine.map(x => x.text).join(', ')}</span> : null }
   const line = (id: string, title: string, keys: FilterKey[], body: ReactNode, start = false) => <Fold key={id} id={`find-${id}`} inside title={title} value={say(...keys)} start={start}>{body}</Fold>
@@ -74,6 +75,7 @@ export function FilterPanel({ lib, f, set, two, admin }: { lib?: string; f: Filt
       {c.tags.length > 0 && line('tag', t('Étiquettes'), ['tag'], <Words k="tag" of={c.tags} f={f} set={set} />)}
       {c.statuses.length > 0 && line('status', t('Statut'), ['status'], <Words k="status" of={c.statuses} f={f} set={set} />)}
       {c.ages.length > 0 && line('age', t('Âge conseillé'), ['age'], <Words k="age" of={c.ages} f={f} set={set} />)}
+      {own.length > 0 && line('own', t('Mes champs'), ['own'], <div className="space-y-3">{own.map(o => { const mine = f.own?.startsWith(`${o.key}:`) ? f.own.slice(o.key.length + 1) : null; return <div key={o.key} className="flex flex-wrap items-center gap-1.5"><span className="me-1 text-sm font-semibold">{o.name}</span>{(o.type === 'choice' ? o.choices ?? [] : []).map(v => <button key={v} className={`chip fopt ${mine === v ? 'chip-accent' : ''}`} aria-pressed={mine === v} onClick={() => set({ ...f, own: mine === v ? undefined : `${o.key}:${v}` })}>{v}</button>)}<button className={`chip fopt ${mine === '*' ? 'chip-accent' : ''}`} aria-pressed={mine === '*'} onClick={() => set({ ...f, own: mine === '*' ? undefined : `${o.key}:*` })}>{o.type === 'yes' ? t('Oui') : t('Rempli')}</button></div> })}</div>)}
       {line('holes', t('Ce qui manque'), ['holes', 'missing'], <div className="space-y-3">
         <button className={`chip fopt ${f.holes ? 'chip-accent' : ''}`} aria-pressed={!!f.holes} onClick={() => set({ ...f, holes: f.holes ? undefined : 'true' })}>{t('Il manque des tomes')}</button>
         {admin && <Words k="missing" of={fixed(MISSING_NAMES)} f={f} set={set} name={x => t('Sans {x}', { x: t(MISSING_NAMES[x] ?? x).toLowerCase() })} />}</div>)}

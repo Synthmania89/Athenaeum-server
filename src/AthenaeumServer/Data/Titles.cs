@@ -29,6 +29,7 @@ public static partial class Titles
     {
         var alone = s.ItemCount == 1;
         if (kind == LibraryKind.Podcast) return new(s.Name, null, NumberKind.None, i.Title ?? Path.GetFileNameWithoutExtension(i.FileName));
+        if (Scanning.Issues.Said(i.PublishedAt) is { } day && i.Format != ItemFormat.Audio) return new(s.Name, i.Number is { } issue ? Digits(issue) : null, NumberKind.Issue, Said(i.Title) is { } name ? $"{day} · {name}" : day);
         var saga = Said(i.Saga);
         var number = saga != null && i.SagaNumber is { } n ? Digits(n) : i.NumberLabel ?? (i.Number is { } m ? Digits(m) : null);
         var type = saga != null && i.SagaNumber != null ? NumberKind.Volume : i.NumberKind;

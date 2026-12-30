@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Library, BookImage, Combine, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles, BellOff, ListPlus, Rss, Settings2 } from 'lucide-react'
+import { AudioLines, Library, BookImage, Combine, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles, BellOff, ListPlus, Rss, Settings2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMay, useMe } from '../auth'
 import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
 import { FeedDialogs, useShowFeed } from '../podcasts/Podcasts'
 import { FromBooks, type ArtKind } from './BookPictures'
@@ -59,6 +60,8 @@ export function AdminMenu({ target }: { target: Target }) {
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const refreshQueries = useRefresh(target)
   const extra = useExtMenu({ ...target.data, type: target.type })
+  // Somebody who was given the right to correct entries, or to delete them, sees that and no more.
+  const admin = useMe().isAdmin, may = useMay()
   const navigate = useNavigate()
   // Under its button when there is room; otherwise it moves up, so that its last line is on the screen too.
   const menu = useRef<HTMLDivElement>(null)
@@ -82,6 +85,7 @@ export function AdminMenu({ target }: { target: Target }) {
 
   // A podcast has a subscription, or could have one.
   const cast = target.type === 'series' && target.data.kind === 'podcast' ? target.data : null
+  const recording = target.data.kind !== 'audiobook' ? null : target.type === 'item' ? target.data.card.id : target.data.items.length === 1 ? target.data.items[0].id : null
   const feed = useShowFeed(cast?.id ?? 0, cast != null && open)
   const [about, setAbout] = useState<Parameters<typeof FeedDialogs>[0]['open']>(null)
 
@@ -112,15 +116,17 @@ export function AdminMenu({ target }: { target: Target }) {
           {/* On a phone, from edge to edge at the foot of the screen; elsewhere under its button. */}
           <div ref={menu} style={up ? { marginTop: -up } : undefined} className="glass fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+.75rem)] z-50 max-h-[75svh] overflow-y-auto rounded-xl border border-line-dark p-2 text-start shadow-2xl fade-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-12 sm:max-h-[calc(100svh-6rem)] sm:w-72">
             {extra.length > 0 && <><ExtMenuLines list={extra} onPick={() => setOpen(false)} /><div className="my-1 border-t border-line-dark" /></>}
+            {may('edit') && <>
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
-            {(target.data.kind === 'book' || target.data.kind === 'audiobook' || (target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1)) && entry(<Library size={17} />, t('Saga ou trilogie'), () => { setOpen(false); setDialog('sagas') })}
-            {target.type === 'series' && (target.data.kind === 'book' || target.data.kind === 'audiobook') && target.data.items.length > 1 && entry(<Combine size={17} />, t('Réunir avec une autre page'), () => { setOpen(false); setDialog('merge') })}
+            {admin && (target.data.kind === 'book' || target.data.kind === 'audiobook' || (target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1)) && entry(<Library size={17} />, t('Saga ou trilogie'), () => { setOpen(false); setDialog('sagas') })}
+            {admin && target.type === 'series' && (target.data.kind === 'book' || target.data.kind === 'audiobook') && target.data.items.length > 1 && entry(<Combine size={17} />, t('Réunir avec une autre page'), () => { setOpen(false); setDialog('merge') })}
             {entry(<Wand2 size={17} />, t('Identifier et comparer'), () => { setOpen(false); setDialog('identify') })}
             {entry(<Users size={17} />, target.data.kind === 'podcast' ? t('Animateurs et invités') : target.data.kind === 'audiobook' ? t('Auteurs et narrateurs') : t('Auteurs et artistes'), () => { setOpen(false); setDialog('people') })}
             {entry(<ImageIcon size={17} />, t('Images'), () => { setOpen(false); setDialog('images') })}
-            {entry(<Music4 size={17} />, target.data.theme ? t('Thème musical') : t('Ajouter un thème musical'), () => { setOpen(false); setDialog('theme') })}
+            {recording && entry(<AudioLines size={17} />, t('Corriger les chapitres'), () => { setOpen(false); void navigate({ to: '/chapters/$id', params: { id: String(recording) } }) })}
+            {admin && entry(<Music4 size={17} />, target.data.theme ? t('Thème musical') : t('Ajouter un thème musical'), () => { setOpen(false); setDialog('theme') })}
             {entry(<Tag size={17} />, t('Identifiants externes'), () => { setOpen(false); setDialog('ids') })}
-            {cast && (feed.data || feed.error) && <>
+            {admin && cast && (feed.data || feed.error) && <>
               <div className="my-1 border-t border-line-dark" />
               <div className="label px-3 pt-1">{t('Abonnement')}</div>
               {feed.data ? <>
@@ -134,9 +140,10 @@ export function AdminMenu({ target }: { target: Target }) {
             {entry(<RefreshCw size={17} />, t('Chercher les manquantes'), () => void refresh('missing', false))}
             {entry(<RefreshCw size={17} />, t('Tout remplacer'), () => void refresh('replaceAll', false))}
             {entry(<RefreshCw size={17} />, t('Tout remplacer + images'), () => void refresh('replaceAll', true))}
-            <div className="my-1 border-t border-line-dark" />
-            {entry(<RotateCcw size={17} />, t('Remettre à zéro…'), reset)}
-            {entry(<Trash2 size={17} />, target.type === 'series' ? t(target.data.alone ? 'Supprimer' : 'Supprimer la série') : t('Supprimer'), () => { setOpen(false); setDialog('delete') }, true)}
+            </>}
+            {may('edit') && may('delete') && <div className="my-1 border-t border-line-dark" />}
+            {admin && entry(<RotateCcw size={17} />, t('Remettre à zéro…'), reset)}
+            {may('delete') && entry(<Trash2 size={17} />, target.type === 'series' ? t(target.data.alone ? 'Supprimer' : 'Supprimer la série') : t('Supprimer'), () => { setOpen(false); setDialog('delete') }, true)}
           </div>
         </>
       )}

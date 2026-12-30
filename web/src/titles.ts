@@ -1,5 +1,5 @@
 import type { ItemCard, LibraryKind, SeriesCard } from './api'
-import { t } from './i18n'
+import { locale, t } from './i18n'
 
 // How a book is called: "The Farseer Trilogy Volume.1 Assassin's Apprentice". The series of books it belongs to, its place there and its own
 // title, in the order an administrator chose. The server does the same thing for other apps (Data/Titles.cs).
@@ -14,7 +14,9 @@ export function setTitleOrder(parts: string[] | undefined) {
 }
 export const titleOrder = () => order
 
-export type Titled = Pick<ItemCard, 'number' | 'numberKind' | 'numberLabel' | 'title' | 'fileName' | 'isSpecial'> & { saga?: string | null; sagaNumber?: number | null }
+export type Titled = Pick<ItemCard, 'number' | 'numberKind' | 'numberLabel' | 'title' | 'fileName' | 'isSpecial'> & { saga?: string | null; sagaNumber?: number | null; issued?: string | null }
+/** "2024-06" is June 2024, "2024-06-15" the fifteenth. */
+export const issueDate = (d: string) => new Date(`${d.length === 7 ? `${d}-01` : d}T12:00:00`).toLocaleDateString(locale(), d.length === 7 ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' })
 export interface Around {
   /** The name of its series on the shelves; `alone`: there is no other book in it. */
   series?: string | null; alone?: boolean; kind?: LibraryKind
@@ -82,6 +84,8 @@ export function titleParts(i: Titled, a: Around = {}): Part[] {
     const told = i.title && label && new RegExp(`(^|\\D)0*${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\D|$)`).test(i.title)
     return [{ part: 'title', text: label && !told ? [t('Épisode {n}', { n: label }), i.title].filter(Boolean).join(' · ') : i.title ?? i.fileName, before: '' }]
   }
+  // An issue of a magazine is called by its date.
+  if (i.issued) return [...(a.here || !a.series ? [] : [{ part: 'saga' as const, text: a.series, before: '' }]), { part: 'volume' as const, text: [label && t('N° {n}', { n: label }), issueDate(i.issued)].filter(Boolean).join(', '), before: a.here || !a.series ? '' : ' ' }, ...(i.title ? [{ part: 'title' as const, text: i.title, before: ' · ' }] : [])]
   const drawn = a.kind === 'comic' || a.kind === 'manga'
   let saga = i.saga?.trim() || null
   const placed = saga != null && i.sagaNumber != null

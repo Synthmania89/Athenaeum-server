@@ -93,6 +93,7 @@ export function SeriesPoster({ s, square, kind, context = 'library', hand, note 
         <Img k={s.cover} hash={s.blurhash} width={px} alt={name} title={s.only?.title ?? s.name} className="h-full w-full" />
         <CardBadges info={info} />
         <CardActions info={info} />
+        {(s.also?.length ?? 0) > 1 && <span className="card-also" title={t('Ici en plusieurs formes')}>{s.also!.includes('audiobook') && <Headphones size={14} />}{s.also!.some(k => k !== 'audiobook') && <BookOpen size={14} />}</span>}
         {builtIn && s.itemCount > 1 && (
           <span className="ath-badge !absolute end-2 top-2 z-[2]">{s.itemCount}</span>
         )}

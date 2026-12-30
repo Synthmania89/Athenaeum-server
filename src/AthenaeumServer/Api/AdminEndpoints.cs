@@ -53,7 +53,7 @@ public static class AdminEndpoints
             var missing = input.Paths.Where(p => !SafePath.FolderExists(p)).ToList();
             if (missing.Count > 0) return Results.BadRequest(new { error = $"Dossier introuvable : {string.Join(", ", missing)}" });
             var kindChanged = lib.Kind != input.Kind;
-            var beside = lib.KeepBeside; var sagas = lib.SagaPages; var files = Rules.Of(lib);
+            var magazines = lib.Category == Scanning.Issues.Category; var beside = lib.KeepBeside; var sagas = lib.SagaPages; var files = Rules.Of(lib);
             var pathsChanged = !lib.PathList.OrderBy(x => x).SequenceEqual(input.Paths.OrderBy(x => x));
             lib.Name = input.Name.Trim();
             lib.Kind = input.Kind;
@@ -67,7 +67,9 @@ public static class AdminEndpoints
                 await DropOrphanProgress(db, ct);
             }
             users.Invalidate();
-            if (kindChanged || pathsChanged || Rules.Of(lib) is var now && !(now.Formats.SequenceEqual(files.Formats) && now.Ignore.SequenceEqual(files.Ignore))) queue.Enqueue(lib.Id, kindChanged);
+            // Names of files are read another way for magazines.
+            if (!kindChanged && magazines != (lib.Category == Scanning.Issues.Category)) queue.Enqueue(lib.Id, true);
+            else if (kindChanged || pathsChanged || Rules.Of(lib) is var now && !(now.Formats.SequenceEqual(files.Formats) && now.Ignore.SequenceEqual(files.Ignore))) queue.Enqueue(lib.Id, kindChanged);
             if (!kindChanged && lib.SagaPages != sagas) await meta.ShelveAsync(id, null, CancellationToken.None);
             if (lib.KeepBeside && !beside) Beside.RingAll();
             return Results.NoContent();

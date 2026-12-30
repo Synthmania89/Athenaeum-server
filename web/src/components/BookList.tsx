@@ -6,6 +6,7 @@ import type { LibraryKind, SeriesCard } from '../api'
 import { useLook } from '../cardSize'
 import { getLang, t, tn } from '../i18n'
 import { seriesLabel } from '../titles'
+import { catchPick, usePicks } from '../picks'
 import { Img } from './Img'
 
 /** What a column is called, and which order of the library it stands for. */
@@ -13,7 +14,7 @@ const COLUMNS = [['name', 'Titre', 'bl-name'], ['author', 'Auteur', 'bl-by'], ['
 
 /** A library as lines: one for each series or book, twenty of them on a screen. Its columns put it in order. */
 export function BookList({ items, square, sort, dir, onSort }: { items: SeriesCard[]; square: boolean; kind?: LibraryKind; sort: string; dir: 'asc' | 'desc'; onSort: (key: string) => void }) {
-  const box = useRef<HTMLDivElement>(null), [offset, setOffset] = useState(0)
+  const p = usePicks(), box = useRef<HTMLDivElement>(null), [offset, setOffset] = useState(0)
   const { density } = useLook(), height = density === 'compact' ? 38 : 54
   useLayoutEffect(() => {
     const el = box.current
@@ -35,12 +36,12 @@ export function BookList({ items, square, sort, dir, onSort }: { items: SeriesCa
           </span>
         })}
       </div>
-      <div ref={box} className="relative" style={{ height: v.getTotalSize() }}>
+      <div ref={box} className="relative" data-picking={p.on()} onClickCapture={catchPick(items)} style={{ height: v.getTotalSize() }}>
         {v.getVirtualItems().map(r => {
           const s = items[r.index], pct = Math.round(s.readPercent * 100), name = seriesLabel(s)
           const to = s.itemId ? { to: '/item/$id', params: { id: String(s.itemId) } } as const : { to: '/series/$id', params: { id: String(s.id) } } as const
           return (
-            <Link key={s.id} {...to} role="row" className="bl-line" style={{ height, transform: `translateY(${r.start - offset}px)` }}>
+            <Link key={s.id} {...to} role="row" className="bl-line" data-pick={s.id} data-picked={p.has(s.id)} style={{ height, transform: `translateY(${r.start - offset}px)` }}>
               <span className="bl-cover"><Img k={s.cover} hash={s.blurhash} width={200} alt="" title={name} className="h-full w-full" /></span>
               <span role="cell" className="bl-name"><b title={name}>{name}</b><small>{s.authors?.split(',').slice(0, 2).join(', ')}</small></span>
               <span role="cell" className="bl-by" title={s.authors ?? undefined}>{s.authors?.split(',').slice(0, 2).join(', ')}</span>

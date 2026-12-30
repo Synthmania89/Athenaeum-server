@@ -2,7 +2,7 @@ import { languageName } from './components/About'
 import { t } from './i18n'
 
 /** What somebody looks for. The server does the finding (Finder.cs): "a|b" is one or the other, "-a|b" none of them. */
-export const FILTER_KEYS = ['lib', 'kind', 'genre', 'tag', 'author', 'artist', 'narrator', 'publisher', 'language', 'origin', 'status', 'age', 'format', 'state', 'missing', 'from', 'to', 'minPages', 'maxPages', 'minHours', 'maxHours', 'rating', 'days', 'holes'] as const
+export const FILTER_KEYS = ['lib', 'kind', 'genre', 'tag', 'author', 'artist', 'narrator', 'publisher', 'language', 'origin', 'status', 'age', 'format', 'state', 'missing', 'from', 'to', 'minPages', 'maxPages', 'minHours', 'maxHours', 'rating', 'days', 'holes', 'own'] as const
 export type FilterKey = (typeof FILTER_KEYS)[number]
 export type Filter = Partial<Record<FilterKey, string>>
 
@@ -25,6 +25,9 @@ export const clean = (f: Filter): Filter => Object.fromEntries(Object.entries(f)
 export const isEmpty = (f: Filter) => Object.keys(clean(f)).length === 0
 export const toParams = (f: Filter) => new URLSearchParams(clean(f) as Record<string, string>)
 
+/** The fields of the house are called what the administrator called them; Filters.tsx learns them. */
+const owned = new Map<string, string>(); export const learnOwn = (all: { key: string; name: string }[]) => all.forEach(o => owned.set(o.key, o.name)); const ownName = (k: string) => owned.get(k) ?? k
+
 const one = (key: FilterKey, v: string) =>
   key === 'state' ? t(STATE_NAMES[v] ?? v) : key === 'language' ? languageName(v) ?? v : key === 'origin' ? t(ORIGIN_NAMES[v] ?? v) : key === 'missing' ? t('Sans {x}', { x: t(MISSING_NAMES[v] ?? v).toLowerCase() }) : key === 'format' ? v.toUpperCase() : v
 
@@ -40,6 +43,7 @@ export function told(f: Filter): { key: string; text: string; not: boolean; with
   between('from', 'to', x => x); between('minPages', 'maxPages', x => t('{n} pages', { n: x })); between('minHours', 'maxHours', x => `${x} h`)
   if (c.rating) out.push({ key: 'rating', text: t('Note de {n} et plus', { n: c.rating }), not: false, without: drop('rating') })
   if (c.days) out.push({ key: 'days', text: t('Ajouté depuis {n} jours', { n: c.days }), not: false, without: drop('days') })
+  if (c.own) { const [k, v] = [c.own.slice(0, c.own.indexOf(':')), c.own.slice(c.own.indexOf(':') + 1)]; out.push({ key: 'own', text: v === '*' ? ownName(k) : `${ownName(k)} : ${v === 'yes' ? t('Oui') : v}`, not: false, without: drop('own') }) }
   if (c.holes) out.push({ key: 'holes', text: t('Il manque des tomes'), not: false, without: drop('holes') })
   return out
 }

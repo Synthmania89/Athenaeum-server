@@ -114,6 +114,8 @@ public record ItemDetailDto(ItemCardDto Card, int LibraryId, LibraryKind Kind, s
     public string? Reading { get; init; }
     public string? Artists { get; init; }
     public string? Guests { get; init; }
+    /// <summary>The fields of the house: "lent" → "Marie".</summary>
+    public Dictionary<string, string> Own { get; init; } = [];
     /// <summary>The address of the music of the page: its own, or that of its series.</summary>
     public string? Theme { get; init; }
     /// <summary>The summary is that of the series: this one has none of its own.</summary>

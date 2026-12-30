@@ -106,6 +106,9 @@ export interface Beside { where: 'reader' | 'player'; itemId: number; seriesId: 
 /** Something beside a book that is open or listened to (server 4.1): a map, a list of who is who. The interface gives it its place; `render` fills it. */
 export interface AsideTool { label: string; icon: string; render: (el: HTMLElement, at: Beside, close: () => void) => void | (() => void) }
 
+/** What was chosen in a list (server 4.1): series, and the books among them that are alone. `close`: puts it all down. */
+export interface Chosen { series: number[]; items: number[]; close: () => void }
+
 type Fn<A, R> = (a: A) => R
 const registry = {
   badges: new Map<string, Fn<CardInfo, Badge[] | null | undefined>>(),
@@ -131,6 +134,7 @@ const registry = {
   passages: new Map<string, Fn<PassageInfo, ExtAction[] | null | undefined>>(),
   missing: new Map<string, Fn<Missing, ExtAction[] | null | undefined>>(),
   finds: new Map<string, Fn<Found, ExtAction[] | null | undefined>>(),
+  chosen: new Map<string, Fn<Chosen, ExtAction[] | null | undefined>>(),
   library: new Map<string, Fn<{ id: number; kind: LibraryKind; name: string; collections?: boolean }, ExtAction[] | null | undefined>>(),
 }
 let hideBuiltInBadges = false
@@ -173,6 +177,7 @@ export const ext = {
   markers: (itemId: number) => collect(registry.markers, itemId, 'markers'),
   menus: (d: DetailInfo) => collect(registry.menus, d, 'menu'),
   library: (l: { id: number; kind: LibraryKind; name: string; collections?: boolean }) => collect(registry.library, l, 'library'),
+  chosen: (c: Chosen) => collect(registry.chosen, c, 'chosen'),
   commands: () => [...registry.commands.values()],
   tools: (at: Beside) => [...registry.tools.entries()].flatMap(([id, f]): [string, AsideTool][] => { const x = safe(`beside ${id}`, () => f(at)); return x ? [[id, x]] : [] }),
   side: () => [...registry.side.entries()].flatMap(([id, f]) => safe(`side ${id}`, f) ?? []),
@@ -305,6 +310,8 @@ function makePublic(ns: string) {
     side: { register: reg(registry.side) },
     /** Buttons beside a filter that is on, in a library or in Explore (server 4.1): to keep it, to do something with what it finds. */
     filters: { registerActions: reg(registry.finds) },
+    /** Buttons for what was chosen in a list (server 4.1): put in a collection, send somewhere. */
+    chosen: { registerActions: reg(registry.chosen) },
     /** The page of a collection that a folder makes (IGroupHost), when the plugin has its own (server 3.0.1): the path for this number, or null. */
     groups: { registerPage: reg(registry.groups) },
     shortcuts: {

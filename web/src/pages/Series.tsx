@@ -3,7 +3,8 @@ import { useNavigate, useParams } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, CircleDashed, ExternalLink, GalleryHorizontalEnd, Grid3x3, Headphones, LayoutGrid, Play, RotateCcw, PencilLine, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
-import { useMe } from '../auth'
+import { useMay, useMe } from '../auth'
+import { Similar } from '../components/Similar'
 import { useInLibrary } from '../here'
 import { Cells, gapOf, ranges } from '../components/Cells'
 import { CardGrid } from '../components/CardGrid'
@@ -40,7 +41,7 @@ const ids = (json: string) => { try { return JSON.parse(json) as Record<string, 
 
 export function SeriesPage() {
   const { id } = useParams({ strict: false }) as { id: string }
-  const me = useMe()
+  const me = useMe(), may = useMay()
   const qc = useQueryClient()
   const navigate = useNavigate()
   const player = useNow()
@@ -72,9 +73,9 @@ export function SeriesPage() {
   const paired = cont ? s.companions[cont.id] ?? [] : []
   const started = s.items.some(i => (i.progress?.percent ?? 0) > 0)
   const read = s.items.reduce((n, i) => n + (i.progress?.finished ? 1 : i.progress?.percent ?? 0), 0)
-  const unit = t(s.kind === 'podcast' ? 'épisodes' : audio || s.kind === 'book' ? 'livres' : main.some(i => i.numberKind === 'chapter') ? 'chapitres' : 'tomes')
+  const unit = t(s.kind === 'podcast' ? 'épisodes' : audio || s.kind === 'book' ? 'livres' : main.some(i => i.numberKind === 'chapter') ? 'chapitres' : main.some(i => i.issued) ? 'numéros' : 'tomes')
 
-  const unitOne = t(s.kind === 'podcast' ? 'épisode' : audio || s.kind === 'book' ? 'livre' : main.some(i => i.numberKind === 'chapter') ? 'chapitre' : 'tome')
+  const unitOne = t(s.kind === 'podcast' ? 'épisode' : audio || s.kind === 'book' ? 'livre' : main.some(i => i.numberKind === 'chapter') ? 'chapitre' : main.some(i => i.issued) ? 'numéro' : 'tome')
 
   const open = (i: ItemCard) => {
     if (i.format === 'audio') void playItem(player, i.id)
@@ -95,7 +96,7 @@ export function SeriesPage() {
             {lead ? null : s.summary ? <Summary key={s.id} text={s.summary} /> : <p className="text-dim">{t('Aucun résumé.')}</p>}
             {/* What people think of it, then who made it, then the rest. */}
             <ExtSections detail={detail} />
-            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} onOut={me.isAdmin ? setOut : undefined} />
+            <PeopleRow people={about?.people} names={makers} onAdd={may('edit') ? () => setPeople(true) : undefined} onOut={may('edit') ? setOut : undefined} />
             {/* A single book: link it from here. In a series each book has its own page for it. */}
             {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
             {s.items.length === 1 && s.kind !== 'podcast' && <>
@@ -103,6 +104,7 @@ export function SeriesPage() {
               <SameSection about={about} linked={(s.companions[s.items[0].id] ?? []).map(c => c.card.id)} />
               <EditionsSection itemId={s.items[0].id} workId={about?.workId} />
             </>}
+            {s.kind !== 'podcast' && <Similar of="series" id={s.id} />}
           </div>
           <Details detail={detail} rows={[
             ...peopleRows(about?.people, makers),
@@ -159,7 +161,7 @@ export function SeriesPage() {
               </button>
               <ThemeSong url={s.theme} />
               <ExtActions detail={detail} />
-              {me.isAdmin ? <AdminMenu target={{ type: 'series', data: s }} /> : <ExtMenu detail={detail} />}
+              {may('edit') || may('delete') ? <AdminMenu target={{ type: 'series', data: s }} /> : <ExtMenu detail={detail} />}
             </div>
             {s.items.length > 1 && started && (
               <div className="mx-auto mt-5 max-w-sm md:mx-0">
@@ -255,7 +257,7 @@ const VOLUME_WAYS: [VolumesWay, string, LucideIcon][] = [['lane', 'Sur une étag
 
 function Volumes({ title, main, specials, s, at, onOpen }: { title: string; main: ItemCard[]; specials: ItemCard[]; s: SeriesDetail; at?: number; onOpen: (i: ItemCard) => void }) {
   const [way, setWay] = useState<VolumesWay>(() => { try { const w = localStorage.getItem('ath.volumes'); return w === 'grid' || w === 'cells' ? w : 'lane' } catch { return 'lane' } })
-  const spread = way !== 'lane', gap = useMemo(() => (s.kind === 'podcast' ? null : gapOf(main)), [main, s.kind])
+  const spread = way !== 'lane', gap = useMemo(() => (s.kind === 'podcast' || main.some(i => i.issued) ? null : gapOf(main)), [main, s.kind])
   useExt()
   const square = isSquare(s.kind), only = s.items.length === 1
   const box = useRef<HTMLElement>(null)
@@ -265,7 +267,9 @@ function Volumes({ title, main, specials, s, at, onOpen }: { title: string; main
     if (run && cell) run.scrollBy({ left: cell.getBoundingClientRect().left - run.getBoundingClientRect().left - (cell.offsetWidth + 18) })
   }, [at, way])
   if (main.length + specials.length === 0) return null
-  const parts = [{ key: title, list: main }, { key: t('Hors-série'), list: specials }].filter(p => p.list.length > 0)
+  // Magazines: a part for each year, the last one first. Their special issues have their place in the year.
+  const years = [...new Set([...main, ...specials].map(i => i.issued?.slice(0, 4)).filter(Boolean))].sort().reverse()
+  const parts = (years.length > 1 ? [...years.map(y => ({ key: y!, list: s.items.filter(i => i.issued?.startsWith(y!)) })), { key: t('Sans date'), list: s.items.filter(i => !i.issued) }] : [{ key: title, list: main }, { key: t('Hors-série'), list: specials }]).filter(p => p.list.length > 0)
   const rows = main.length > 72 ? 3 : main.length > 28 ? 2 : 1
   const card = (i: ItemCard) => <ItemPoster i={i} square={square} kind={s.kind} seriesName={s.name} seriesCover={s.cover} here alone={only} even={!spread} />
   const turn = (w: VolumesWay) => { setWay(w); savePref('ath.volumes', w) }

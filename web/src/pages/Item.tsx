@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { BookOpen, BookOpenText, ChevronLeft, ChevronRight, Download, Headphones, Play, PencilLine } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { api, fileUrl, formatHours, isSquare, type Role, type SeriesDetail, type ItemDetail } from '../api'
-import { useMe } from '../auth'
+import { useMay, useMe } from '../auth'
 import { Img } from '../components/Img'
 import { AdminMenu } from '../components/MetaDialogs'
 import { Spinner } from '../components/Modal'
@@ -26,6 +26,9 @@ import type { DetailInfo } from '../ext'
 import { shelfName, titleParts } from '../titles'
 import { Title } from '../components/Title'
 import { useInLibrary } from '../here'
+import { BookParts } from '../components/BookParts'
+import { OwnFields } from '../components/OwnFields'
+import { Similar } from '../components/Similar'
 import { Path } from '../components/Path'
 import { useLibraries } from '../components/Layout'
 import { binding } from '../components/Cards'
@@ -36,7 +39,7 @@ import { MyReadings, StateButton } from '../components/ReadState'
 
 export function ItemPage() {
   const { id } = useParams({ strict: false }) as { id: string }
-  const me = useMe()
+  const me = useMe(), may = useMay()
   const qc = useQueryClient()
   const navigate = useNavigate()
   const player = useNow()
@@ -104,13 +107,13 @@ export function ItemPage() {
               {readable && d.companions.length > 0 && <button className="btn btn-ghost" onClick={() => void together(d.companions[0].card.id, i.id)}><Headphones size={18} />{t('Lire et écouter')}</button>}
               {audio && <QueueButton item={d} />}
               <KeepButton item={d} />
-              <a className="btn btn-ghost btn-icon" href={fileUrl(i.id)} download title={t('Télécharger')}><Download size={18} /></a>
+              {may('download') && <a className="btn btn-ghost btn-icon" href={fileUrl(i.id)} download title={t('Télécharger')}><Download size={18} /></a>}
               <StateButton id={i.id} finished={!!i.progress?.finished} onFinished={mark} />
               {d.prevId && <Link to="/item/$id" params={{ id: String(d.prevId) }} className="btn btn-ghost btn-icon" title={t('Précédent')}><ChevronLeft size={18} className="flip" /></Link>}
               {d.nextId && <Link to="/item/$id" params={{ id: String(d.nextId) }} className="btn btn-ghost btn-icon" title={t('Suivant')}><ChevronRight size={18} className="flip" /></Link>}
               <ThemeSong url={d.theme} />
               {all && <><ExtActions detail={all} />
-              {me.isAdmin ? <AdminMenu target={whole && d.standalone ? { type: 'series', data: whole } : { type: 'item', data: d }} /> : <ExtMenu detail={all} />}</>}
+              {may('edit') || may('delete') ? <AdminMenu target={whole && d.standalone ? { type: 'series', data: whole } : { type: 'item', data: d }} /> : <ExtMenu detail={all} />}</>}
             </div>
           </div>
         </div>
@@ -119,27 +122,24 @@ export function ItemPage() {
         {people && <PeopleDialog target={{ type: 'item', data: d }} onClose={() => setPeople(false)} onSaved={() => { for (const k of [['item', i.id], ['series', i.seriesId], ['person'], ['people'], ['home']]) void qc.invalidateQueries({ queryKey: k }) }} />}
 
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div>
+          <BookParts key={i.id} parts={[
+            { id: 'about', name: 'À propos', body: <><div>
             <GenreChips genres={d.genres} />
             {d.summary && !(d.seriesSummary && d.kind === 'podcast') ? <Summary key={i.id} text={d.summary} /> : <p className="text-dim">{d.kind === 'podcast' ? t('Cet épisode n\'a pas encore de fiche.') : t('Aucun résumé.')}{d.kind === 'podcast' && me.isAdmin && <> {t('« Identifier », dans le menu, la cherche sur le net.')}</>}</p>}
-
-            <PeopleRow people={about?.people} names={makers} onAdd={me.isAdmin ? () => setPeople(true) : undefined} onOut={me.isAdmin ? setOut : undefined} />
-            {d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}
-            <SagaSection about={about} itemId={i.id} />
-            <SameSection about={about} linked={d.companions.map(c => c.card.id)} />
-            <EditionsSection itemId={i.id} workId={about?.workId} />
-
-            {audio && d.chapters.length > 1 && <ItemChapters d={d} />}
-            <MyReadings id={i.id} />
-            <BookPassages id={i.id} />
-            {all && <ExtSections detail={all} />}
-          </div>
+            <PeopleRow people={about?.people} names={makers} onAdd={may('edit') ? () => setPeople(true) : undefined} onOut={may('edit') ? setOut : undefined} />
+            </div></> },
+            { id: 'chapters', name: 'Chapitres', body: <div>{audio && d.chapters.length > 1 && <ItemChapters d={d} />}</div> },
+            { id: 'mine', name: 'Ma lecture', body: <div><MyReadings id={i.id} /><BookPassages id={i.id} /></div> },
+            { id: 'story', name: 'Éditions et saga', body: <div>{d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}<SagaSection about={about} itemId={i.id} /><SameSection about={about} linked={d.companions.map(c => c.card.id)} /><EditionsSection itemId={i.id} workId={about?.workId} /></div> },
+            { id: 'more', name: 'Avis et notes', body: <div>{all && <ExtSections detail={all} />}</div> },
+            { id: 'like', name: 'Semblables', body: <div>{d.kind !== 'podcast' && <Similar of="item" id={i.id} />}</div> },
+          ]} />
           <Details detail={detail} rows={[
             ...peopleRows(about?.people, makers),
             [t('Éditeur'), d.publisher], [t('Langue'), languageName(d.language)], [t('Étiquettes'), d.tags], ['ISBN', d.isbn],
             [t('Publié'), d.publishedAt ? new Date(d.publishedAt).toLocaleDateString(locale(), d.publishedAt.includes('T00:00:00') ? { timeZone: 'UTC' } : undefined) : null],
             [t('Fichier'), me.isAdmin ? d.path : null],
-          ]} links={d.links} foot={<CreditsButton about={about} />} />
+          ]} links={d.links} foot={<><OwnFields d={d} /><CreditsButton about={about} /></>} />
         </div>
       </div>
     </div>
