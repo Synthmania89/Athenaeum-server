@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { api, type ContinueEntry, type Episode, type ItemCard, type LibraryKind, type Me, type SeriesCard, type ShelfPart } from './api'
+import * as charts from './charts'
 import { getLang, locale } from './i18n'
 import { savePref } from './userPrefs'
 
@@ -47,8 +48,8 @@ export interface Marker { time: number; label?: string }
 /** A section of a detail page drawn by the plugin itself into `el`; may return a cleanup function. */
 export type SectionRenderer = (el: HTMLElement, detail: DetailInfo) => void | (() => void)
 
-/** A row of the home page (server 2.8). The administrator orders it with the others, or turns it off. `place`: where it stands until then. */
-export interface HomeSection { title: string; place?: 'first' | 'middle' | 'last'; render: (el: HTMLElement) => void | (() => void) }
+/** A row of the home page (server 2.8). The administrator orders it with the others, or turns it off. `place`: where it stands until then; `next` is right after what was begun (server 4.1). */
+export interface HomeSection { title: string; place?: 'first' | 'next' | 'middle' | 'last'; render: (el: HTMLElement) => void | (() => void) }
 
 /**
  * What the covers of the interface are drawn from (server 2.8): a series, or a book or an episode, as `api/...` and IShelfHost give them. `under`: a
@@ -186,7 +187,7 @@ export function homeOrder(saved: string[]) {
   if (!saved.includes('wanted') && !saved.includes('-wanted')) order.splice(Math.max(order.indexOf('continue'), order.indexOf('upNext')) + 1, 0, 'wanted')
   for (const s of ext.home()) {
     if (saved.includes(s.id) || saved.includes(`-${s.id}`)) continue
-    const at = s.place === 'first' ? 0 : s.place === 'last' ? order.length : Math.max(order.indexOf('continue'), order.indexOf('upNext')) + 1
+    const at = s.place === 'first' ? 0 : s.place === 'next' ? order.indexOf('continue') + 1 : s.place === 'last' ? order.length : Math.max(order.indexOf('continue'), order.indexOf('upNext')) + 1
     order.splice(at, 0, s.id)
   }
   return order
@@ -285,6 +286,8 @@ function makePublic(ns: string) {
     details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections), registerMenu: reg(registry.menus), /** What can be done about missing volumes: a small button beside them (server 4.1). */ registerMissing: reg(registry.missing) },
     home: { register: reg(registry.home) },
     library: { registerActions: reg(registry.library) },
+    /** The charts of the interface (server 4.1): columns, lines, squares, a list with bars, a line without axes, a ring. They follow the theme and can be read as a table. */
+    charts,
     /** Something to do, found by its name in the search field (server 4.1). `title`: other words for it. */
     commands: { register: reg(registry.commands) },
     /** Lines of the side menu, under the libraries (server 4.1). */

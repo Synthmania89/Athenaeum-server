@@ -597,3 +597,69 @@ public interface IGroupHost
     /// <summary>After a scan, or when an administrator changed one. Do the work elsewhere: the server waits for this to return.</summary>
     event Action? Changed;
 }
+
+// ---------------------------------------------------------------- the journal (server 4.1)
+
+/// <summary>One time that a person reads a book; the second time is another one. The title stays when the book has left the library.</summary>
+/// <param name="State">"reading", "finished", "paused" or "dropped".</param>
+public record HostReading(int Id, int ItemId, int SeriesId, int LibraryId, MediaKind Kind, string Title, string State)
+{
+    public string? Maker { get; init; }
+    /// <summary>Null when nobody knows: read before the server kept count, or marked with a whole series.</summary>
+    public DateTime? StartedAt { get; init; }
+    public DateTime? EndedAt { get; init; }
+    public double Percent { get; init; }
+    public DateTime At { get; init; }
+    /// <summary>Stars, 0.5 to 5.</summary>
+    public double? Rating { get; init; }
+    public bool ByHand { get; init; }
+}
+
+/// <summary>A moment spent in a book. <see cref="From"/> and <see cref="To"/>: where in it, from 0 to 1. <see cref="Seconds"/> is without the pauses.</summary>
+public record HostSession(int Id, int ItemId, int ReadingId, DateTime StartedAt, DateTime EndedAt, int Seconds, double From, double To, int Pages, string Via);
+
+/// <summary>A passage, a note or a bookmark of a person.</summary>
+public record HostMark(int Id, int ItemId, string Book, DateTime At, double Percent)
+{
+    public string? Text { get; init; }
+    public string? Note { get; init; }
+    public string? Chapter { get; init; }
+    public string Color { get; init; } = "yellow";
+    public int? Page { get; init; }
+    public double? Position { get; init; }
+}
+
+/// <summary>What the numbers are about: a book that is still in a library this person may open.</summary>
+public record HostReadBook(int Id, int SeriesId, int LibraryId, MediaKind Kind, string Title, string SeriesName)
+{
+    public string? Authors { get; init; }
+    public string? Narrators { get; init; }
+    public string? Genres { get; init; }
+    public string? Language { get; init; }
+    public int? Year { get; init; }
+    public int Pages { get; init; }
+    /// <summary>Seconds, for audio.</summary>
+    public double Duration { get; init; }
+    public string? Cover { get; init; }
+    public string? Blurhash { get; init; }
+    /// <summary>How many books its series has here.</summary>
+    public int InSeries { get; init; }
+}
+
+/// <summary>
+/// The reading journal, for a plugin that tells people about their own reading (server 4.1). It belongs to each person alone: ask only for the account that
+/// is signed in, and never show the answer to anybody else, administrators included. For who has stopped the journal, there is nothing new in it.
+/// </summary>
+public interface IJournalHost
+{
+    /// <summary>False: this person does not want what they read to be kept. A plugin keeps nothing either.</summary>
+    Task<bool> OnAsync(int userId, CancellationToken ct);
+    Task<IReadOnlyList<HostReading>> ReadingsAsync(int userId, CancellationToken ct);
+    Task<IReadOnlyList<HostSession>> SessionsAsync(int userId, DateTime? since, CancellationToken ct);
+    Task<IReadOnlyList<HostMark>> MarksAsync(int userId, DateTime? since, CancellationToken ct);
+    Task<IReadOnlyList<HostReadBook>> BooksAsync(IReadOnlyCollection<int> ids, int userId, CancellationToken ct);
+    /// <summary>The number of an account whose journal has just changed, was stopped or was erased. Do the work elsewhere: the reader waits for this to return.</summary>
+    event Action<int>? Changed;
+    /// <summary>The number of an account that erased its journal, or that is gone: a plugin erases what it kept about it.</summary>
+    event Action<int>? Erased;
+}

@@ -8,7 +8,7 @@ namespace AthenaeumServer.Journals;
 /// Keeps what each person reads, for that person alone: the moments spent in a book (<see cref="ReadingSession"/>) and each time it was read
 /// (<see cref="BookRead"/>). Nothing has to be started or stopped: it follows the places that the readers, the player and the other apps save.
 /// </summary>
-public class Journal(Hosting.Traffic traffic, ILogger<Journal> log)
+public class Journal(Hosting.Traffic traffic, Plugins.JournalHost host, ILogger<Journal> log)
 {
     /// <summary>Left alone for longer than this, the next page is another moment.</summary>
     private static readonly TimeSpan Pause = TimeSpan.FromMinutes(20);
@@ -49,6 +49,7 @@ public class Journal(Hosting.Traffic traffic, ILogger<Journal> log)
             await db.SaveChangesAsync(ct);
         }
         finally { gate.Release(); }
+        host.Say(p.UserId);
     }
 
     private static void Drop(AppDb db)
@@ -135,6 +136,6 @@ public class Journal(Hosting.Traffic traffic, ILogger<Journal> log)
         await db.ReadingSessions.Where(x => x.UserId == user).ExecuteDeleteAsync(ct);
         await db.BookReads.Where(x => x.UserId == user).ExecuteDeleteAsync(ct);
         if (all) await db.WantedBooks.Where(x => x.UserId == user).ExecuteDeleteAsync(ct);
-        Forget(user);
+        Forget(user); host.SayErased(user);
     }
 }

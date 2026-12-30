@@ -146,7 +146,7 @@ public static class LocalAccountEndpoints
             if (id == ctx.User.UserId()) SignIn(ctx, tokens, user);
             return Results.NoContent();
         });
-        admin.MapDelete("/{id:int}", async (int id, HttpContext ctx, AppDb db, UserService users, AccountCheck accounts, ApiKeyService keys, SettingsService settings, CancellationToken ct) =>
+        admin.MapDelete("/{id:int}", async (int id, HttpContext ctx, AppDb db, UserService users, AccountCheck accounts, ApiKeyService keys, SettingsService settings, Plugins.JournalHost journal, CancellationToken ct) =>
         {
             if (id == ctx.User.UserId()) return Results.BadRequest(new { error = "Impossible de supprimer son propre compte." });
             var user = await db.Users.FindAsync([id], ct);
@@ -164,7 +164,7 @@ public static class LocalAccountEndpoints
             db.Users.Remove(user);
             await db.SaveChangesAsync(ct);
             if (id > settings.GetInt(LastId)) settings.Save(new Dictionary<string, string> { [LastId] = id.ToString() });
-            users.Invalidate(); accounts.Forget(); keys.Invalidate();
+            users.Invalidate(); accounts.Forget(); keys.Invalidate(); journal.SayErased(id);
             return Results.NoContent();
         });
     }

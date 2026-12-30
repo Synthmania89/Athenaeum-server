@@ -1,0 +1,11 @@
+{
+  "guid": "6f0d8a52-2f6b-4d0e-9d57-0b7c1e9a43f1",
+  "name": "Athenaeum Journal",
+  "overview": "What each person reads, told to them alone: days, statistics, goals, badges, a notebook for each book, and the story of their year.",
+  "description": "Everybody gets their own reading journal, and nobody else can open it. A calendar with a square for each day, the streak of days (with a day of rest), a goal for the year and a challenge for the month. Statistics that lead back to the books: genres, authors, hours of the day, speed, where books are given up, and seven lines that say how you read. More than a hundred and thirty badges with their levels, some of them secret. Each book has a private notebook and the curve of its reading. At the end of the year, or any day before, the year is told like a story, with a picture to share; a passage or a finished book makes one too. On the home page, small cards that each person chooses and orders. And when you do not know what to read: say how long you have, and three books come with the reason for each.",
+  "owner": "Synthmania",
+  "category": "Reading",
+  "targetAbi": "4.1.0",
+  "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
+  "changelog": "First version: calendar, streak, goals, monthly challenge, statistics, badges, notebook, day by day, the story of the year, pictures to share, home cards, and what to read next."
+}

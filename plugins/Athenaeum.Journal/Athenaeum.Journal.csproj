@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Journal: what somebody reads, told to them: their days, their goals, their badges and their year. Build: dotnet build -c Release,
+    then zip the DLL (plugins/build.ps1 does both) and install it from Administration > Plugins. Needs Athenaeum Server 4.1.0.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+    <RootNamespace>Athenaeum.Journal</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contracts come from the server: not copied next to the plugin. -->
+    <ProjectReference Include="../../src/Athenaeum.Plugins/Athenaeum.Plugins.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="web/lang.js" LogicalName="lang.js" />
+    <EmbeddedResource Include="web/icons.js" LogicalName="icons.js" />
+    <EmbeddedResource Include="web/base.js" LogicalName="base.js" />
+    <EmbeddedResource Include="web/share.js" LogicalName="share.js" />
+    <EmbeddedResource Include="web/year.js" LogicalName="year.js" />
+    <EmbeddedResource Include="web/cards.js" LogicalName="cards.js" />
+    <EmbeddedResource Include="web/pick.js" LogicalName="pick.js" />
+    <EmbeddedResource Include="web/page.js" LogicalName="page.js" />
+    <EmbeddedResource Include="web/book.js" LogicalName="book.js" />
+    <EmbeddedResource Include="web/journal.js" LogicalName="journal.js" />
+    <EmbeddedResource Include="web/journal.css" LogicalName="journal.css" />
+  </ItemGroup>
+</Project>
