@@ -38,6 +38,7 @@ public static class LogText
 {
     /// <summary>One line, for the log: a title with a line break in it would write a line of its own, which looks like one of the server.</summary>
     public static string OneLine(this string? text) => (text ?? "").Replace("\r", " ").Replace("\n", " ");
+    public static string OneLine(this string? text, int most) => text.OneLine() is var t && t.Length > most ? t[..most] + "…" : t;
 }
 
 /// <summary>The same for everything that is logged, by the plugins too.</summary>

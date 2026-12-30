@@ -121,6 +121,14 @@ public static partial class Upgrades
             db.Settings.Add(new Setting { Key = "upgrade.paperCovers", Value = "2.5.0" });
         }
         // 3.0: a book that is alone opens on its own page. The scan that follows reads the folders and says it of the comics and the manga too.
+        // 4.1: for whom each series is, in years.
+        if (await db.Settings.FindAsync("upgrade.ages") == null)
+        {
+            foreach (var g in (await db.Series.AsNoTracking().Where(s => s.AgeRating != null || s.Genres != null || s.Adult == true).Select(s => new { s.Id, s.AgeRating, s.Genres, s.Adult }).ToListAsync())
+                .Select(s => (s.Id, Age: AdultContent.AgeOf(s.AgeRating, s.Genres, s.Adult == true))).Where(x => x.Age != null).GroupBy(x => x.Age))
+                foreach (var ids in g.Select(x => x.Id).Chunk(500)) await db.Series.Where(s => ids.Contains(s.Id)).ExecuteUpdateAsync(u => u.SetProperty(s => s.Age, g.Key));
+            db.Settings.Add(new Setting { Key = "upgrade.ages", Value = "true" });
+        }
         if (await db.Settings.FindAsync("upgrade.alone") == null)
         {
             await db.Series.Where(s => s.ItemCount == 1 && s.Form == null && (s.Library!.Kind == LibraryKind.Book || s.Library.Kind == LibraryKind.Audiobook)).ExecuteUpdateAsync(u => u.SetProperty(s => s.Alone, true));

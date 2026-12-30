@@ -55,7 +55,7 @@ public static class LocalAccountEndpoints
     public static void MapLocalAccounts(this IEndpointRouteBuilder app)
     {
         // What the web interface needs before anything else: setup to do? who am I?
-        app.MapGet("/api/auth/state", async (HttpContext ctx, AppDb db, SettingsService settings, CancellationToken ct) =>
+        app.MapGet("/api/auth/state", async (HttpContext ctx, AppDb db, SettingsService settings, Doors doors, Hosting.Mailer mail, CancellationToken ct) =>
         {
             var result = await ctx.AuthenticateAsync(TokenAuthHandler.SchemeName);
             var setup = !await db.Users.AnyAsync(u => u.PasswordHash != null || u.Role == "admin", ct);
@@ -68,6 +68,8 @@ public static class LocalAccountEndpoints
                 ui = new { font = settings.Get("ui.font"), theme = settings.Get("ui.theme"), logo = settings.Get("ui.logo"), css = CssVersion(settings.Get("ui.customCss")), titles = Titles.Order(settings.Get(Titles.Setting)) },
                 portal = settings.Get("auth.portalUrl") is { Length: > 0 } purl ? new { url = purl, name = settings.Get("auth.portalName") } : null,
                 quick = settings.GetBool("login.quick"),
+                single = doors.SingleOn ? new { name = settings.Get("oidc.name") } : null,
+                forgot = mail.Ready && doors.Site != null,
                 version = SystemEndpoints.Version,
             });
         }).AllowAnonymous();
@@ -118,15 +120,10 @@ public static class LocalAccountEndpoints
             if (error != null) return Results.BadRequest(new { error });
             var name = input.Username.Trim();
             if (await db.Users.AnyAsync(u => u.PasswordHash != null && u.Username.ToLower() == name.ToLower(), ct)) return Results.Conflict(new { error = "Ce nom existe déjà." });
-            // The number of an account that was deleted is not given again: what plugins and devices kept of it would go to somebody else.
-            var last = Math.Max(settings.GetInt(LastId), await db.Users.Where(u => u.Id >= FirstLocalId).MaxAsync(u => (int?)u.Id, ct) ?? FirstLocalId - 1);
-            last = Math.Max(last, await db.Progress.Where(p => p.UserId >= FirstLocalId).MaxAsync(p => (int?)p.UserId, ct) ?? 0);
-            var next = last + 1;
-            var user = new User { Id = next, Username = name, Role = input.Role == "admin" ? "admin" : "user", PasswordHash = Passwords.Hash(input.Password), SessionsFrom = DateTime.UtcNow };
+            var user = await NewAsync(db, settings, name, ct); user.Role = input.Role == "admin" ? "admin" : "user"; user.PasswordHash = Passwords.Hash(input.Password); user.SessionsFrom = DateTime.UtcNow;
             AccountCheck.Remember(user, input.Password);
             db.Users.Add(user);
             await db.SaveChangesAsync(ct);
-            settings.Save(new Dictionary<string, string> { [LastId] = next.ToString() });
             users.Invalidate();
             return Results.Ok(new { user.Id });
         });
@@ -150,7 +147,7 @@ public static class LocalAccountEndpoints
         {
             if (id == ctx.User.UserId()) return Results.BadRequest(new { error = "Impossible de supprimer son propre compte." });
             var user = await db.Users.FindAsync([id], ct);
-            if (user?.PasswordHash == null) return Results.NotFound();
+            if (user == null || user.PasswordHash == null && user.Subject == null) return Results.NotFound();
             await db.Progress.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
             await db.UserLibraryAccess.Where(a => a.UserId == id).ExecuteDeleteAsync(ct);
             await db.KoreaderPlaces.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
@@ -159,6 +156,7 @@ public static class LocalAccountEndpoints
             await db.Marks.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
             await db.WantedBooks.Where(p => p.UserId == id).ExecuteDeleteAsync(ct);
             await db.ApiKeys.Where(k => k.UserId == id).ExecuteDeleteAsync(ct);
+            await db.Devices.Where(d => d.UserId == id).ExecuteDeleteAsync(ct);
             await db.SecurityEvents.Where(e => e.UserId == id).ExecuteDeleteAsync(ct);
             accounts.Unlock(user);
             db.Users.Remove(user);
@@ -169,7 +167,16 @@ public static class LocalAccountEndpoints
         });
     }
 
-    private static string? Validate(string? username, string? password)
+    /// <summary>A new account, not yet saved. The number of one that was deleted is not given again: what plugins and devices kept of it would go to somebody else.</summary>
+    internal static async Task<User> NewAsync(AppDb db, SettingsService settings, string name, CancellationToken ct)
+    {
+        var last = Math.Max(settings.GetInt(LastId), await db.Users.Where(u => u.Id >= FirstLocalId).MaxAsync(u => (int?)u.Id, ct) ?? FirstLocalId - 1);
+        last = Math.Max(last, await db.Progress.Where(p => p.UserId >= FirstLocalId).MaxAsync(p => (int?)p.UserId, ct) ?? 0);
+        settings.Save(new Dictionary<string, string> { [LastId] = (last + 1).ToString() });
+        return new User { Id = last + 1, Username = name };
+    }
+
+    internal static string? Validate(string? username, string? password)
     {
         if (string.IsNullOrWhiteSpace(username) || username.Trim().Length < 2) return "Nom d'utilisateur trop court.";
         if (string.IsNullOrEmpty(password) || password.Length < 6) return "Mot de passe : 6 caractères minimum.";

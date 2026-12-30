@@ -25,7 +25,7 @@ public static class BrowseEndpoints
         api.MapGet("/me", (HttpContext ctx, UserService users) =>
         {
             var id = ctx.User.UserId();
-            return Results.Ok(new { id, name = ctx.User.Identity!.Name, role = ctx.User.IsAdmin() ? "admin" : "user", isAdmin = ctx.User.IsAdmin(),
+            return Results.Ok(new { id, name = ctx.User.Identity!.Name, role = ctx.User.IsAdmin() ? "admin" : "user", isAdmin = ctx.User.IsAdmin(), rights = users.RightsOf(ctx.User),
                 avatar = Media.Owls.Of(users.State(id).Avatar, ctx.User.Identity!.Name ?? ""), local = id >= 1_000_001, preferences = users.Preferences(id) });
         });
 
@@ -372,7 +372,7 @@ public static class BrowseEndpoints
 
     /// <summary>Wider than this, a cover is not a poster: those of audiobooks are square.</summary>
     /// <summary>The volumes before and after a book in its trilogy: a text after a text, a recording after a recording, by the same author.</summary>
-    private static async Task<(int? Prev, int? Next)> InSagaAsync(AppDb db, Item i, IReadOnlyCollection<int> libs, bool adult, CancellationToken ct)
+    private static async Task<(int? Prev, int? Next)> InSagaAsync(AppDb db, Item i, IReadOnlyCollection<int> libs, Sight adult, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(i.Saga) || i.SagaNumber is not { } place) return default;
         var audio = i.Format == ItemFormat.Audio;

@@ -72,6 +72,7 @@ public static partial class MediaEndpoints
         {
             var item = await Lookup(id, db, cache, ct);
             if (item == null || !users.CanOpen(ctx.User.UserId(), item.LibraryId, item.Adult) || !File.Exists(item.Path)) return Results.NotFound();
+            if (download && !users.May(ctx.User, Rights.Download)) return Results.Json(new { error = "Ce compte ne peut pas télécharger de fichiers." }, statusCode: 403);
             var mime = item.Format == ItemFormat.Pdf ? "application/pdf" : Path.GetExtension(item.Path).ToLowerInvariant() switch
             {
                 ".epub" => "application/epub+zip",

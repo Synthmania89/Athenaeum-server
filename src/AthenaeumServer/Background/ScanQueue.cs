@@ -71,9 +71,10 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
         await FoldersOnceAsync(ct);
         await foreach (var (id, force) in queue.ReadAllAsync(ct))
         {
+            await Desk.TurnAsync(Desk.Scan, ct);
             try
             {
-                await scanner.ScanAsync(id, force, ct);
+                await scanner.ScanAsync(id, force, ct); Desk.Did(Desk.Scan);
                 _ran[id] = DateTime.UtcNow;
                 users.Invalidate();
                 // Authors have their shelves as soon as their books are there.
@@ -85,7 +86,7 @@ public class ScanWorker(ScanQueue queue, LibraryScanner scanner, IDbContextFacto
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
-            catch (Exception ex) { log.LogError(ex, "Scan of library {Id} failed", id); }
+            catch (Exception ex) { log.LogError(ex, "Scan of library {Id} failed", id); Desk.Fail(Desk.Scan, users.Libraries().Find(l => l.Id == id)?.Name ?? $"#{id}", ex.Message, id); }
             finally { queue.Finished(id); }
         }
     }

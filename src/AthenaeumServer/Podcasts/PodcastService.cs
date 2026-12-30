@@ -34,7 +34,7 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
         _ = Task.Run(() => DrawLoopAsync(ct), ct);
         while (!ct.IsCancellationRequested)
         {
-            var busy = false; var soon = false;
+            var busy = false; var soon = false; await Background.Desk.TurnAsync(Background.Desk.Podcasts, ct);
             try
             {
                 await CheckDueAsync(ct);
@@ -43,7 +43,7 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
                 if (!busy) soon = await TieAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-            catch (Exception ex) { log.LogWarning(ex, "Podcast pass failed"); }
+            catch (Exception ex) { log.LogWarning(ex, "Podcast pass failed"); Background.Desk.Fail(Background.Desk.Podcasts, "", ex.Message); }
             try { if (!busy) await _wake.WaitAsync(TimeSpan.FromSeconds(soon ? 4 : 60), ct); } catch (OperationCanceledException) { return; }
         }
     }
@@ -306,7 +306,7 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
             var last = 0L;
             var progress = new Meter(p => { if (p.Done - last > 65536 || p.Done == p.Total) { last = p.Done; _now = new(e.Id, p.Done, p.Total > 0 ? p.Total : e.Size); } });
             var done = await reader.DownloadAsync(e.AudioUrl, feed.Url, path, progress, stop.Token);
-            e.Path = done; e.Size = new FileInfo(done).Length; e.State = EpisodeState.Downloaded; e.Mine = true; e.Error = null; e.ItemId = null; e.DownloadedAt = DateTime.UtcNow;
+            Background.Desk.Did(Background.Desk.Podcasts); e.Path = done; e.Size = new FileInfo(done).Length; e.State = EpisodeState.Downloaded; e.Mine = true; e.Error = null; e.ItemId = null; e.DownloadedAt = DateTime.UtcNow;
             log.LogInformation("Podcast episode {Title} ({Feed}) downloaded", e.Title, feed.Title);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { e.State = EpisodeState.Listed; e.Error = null; }
@@ -315,7 +315,7 @@ public class PodcastService(IDbContextFactory<AppDb> dbf, FeedReader reader, Sca
             log.LogInformation("Podcast episode {Title} ({Feed}): {Message}", e.Title, feed.Title, ex.Message);
             e.Error = ex.Message;
             // Three goes, each after the others that wait.
-            if (++e.Tries >= 3) e.State = EpisodeState.Failed;
+            if (++e.Tries >= 3) { e.State = EpisodeState.Failed; Background.Desk.Fail(Background.Desk.Podcasts, $"{feed.Title} · {e.Title}", ex.Message); }
         }
         finally { _now = null; _stops.TryRemove(e.Id, out _); stop.Dispose(); }
         await db.SaveChangesAsync(CancellationToken.None);

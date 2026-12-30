@@ -84,6 +84,8 @@ public class Series
     public int? Year { get; set; }
     public string? Status { get; set; }
     public string? AgeRating { get; set; }
+    /// <summary>The same as a number of years, worked out at each save; null when nobody says.</summary>
+    public int? Age { get; set; }
     /// <summary>For adults, from the age rating, genres and tags; kept up to date by <see cref="AppDb"/>. Null: not worked out yet.</summary>
     public bool? Adult { get; set; }
     public string? CoverKey { get; set; }
@@ -244,6 +246,8 @@ public class Item
     /// <summary>The same book in all its forms: text, recordings, translations. Books and audiobooks only.</summary>
     public int? WorkId { get; set; }
     public string Sources { get; set; } = "{}";
+    /// <summary>What an administrator adds of their own, as JSON: who it is lent to, its shelf (<see cref="Care.OwnFields"/>). Null: nothing.</summary>
+    public string? Extra { get; set; }
     public bool Indexed { get; set; }
     public List<AudioTrack> Tracks { get; set; } = [];
     public List<AudioChapter> Chapters { get; set; } = [];
@@ -405,6 +409,18 @@ public class User
     public bool AdultInBanner { get; set; }
     /// <summary>The person does not want what they read to be kept (<see cref="BookRead"/>, <see cref="ReadingSession"/>).</summary>
     public bool NoJournal { get; set; }
+    /// <summary>What a person who is not an administrator may do (<see cref="Auth.Rights"/>).</summary>
+    public int Rights { get; set; } = (int)Auth.Rights.Usual;
+    /// <summary>Books for older people than this are not shown. Null: no limit.</summary>
+    public int? MaxAge { get; set; }
+    /// <summary>With <see cref="MaxAge"/>: what says no age is shown all the same.</summary>
+    public bool Unrated { get; set; } = true;
+    /// <summary>Genres that are not shown to this person, with commas.</summary>
+    public string? HiddenGenres { get; set; }
+    /// <summary>To write to them: a forgotten password, a book sent to their reader.</summary>
+    public string? Email { get; set; }
+    /// <summary>Who they are at the identity provider: its address, a space, and the number it gives them.</summary>
+    public string? Subject { get; set; }
     public bool IsLocal => PasswordHash != null;
     public bool IsAdmin => Role.Equals("admin", StringComparison.OrdinalIgnoreCase);
 }
@@ -688,6 +704,61 @@ public class ApiKey
     public int UserId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastUsedAt { get; set; }
+    /// <summary>It may look and not touch.</summary>
+    public bool ReadOnly { get; set; }
+    /// <summary>The only libraries it opens, by number, with commas. Null: those of its owner.</summary>
+    public string? Libraries { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+}
+
+/// <summary>A link that lets somebody make their own account, with the rights that were chosen beforehand.</summary>
+public class Invite
+{
+    public int Id { get; set; }
+    /// <summary>SHA-256 of what is in the link; the link itself is shown once.</summary>
+    public string Hash { get; set; } = "";
+    public string? Note { get; set; }
+    public int Rights { get; set; }
+    /// <summary>Libraries that are opened or closed on purpose, as JSON {"3":true}. Null: the usual ones.</summary>
+    public string? Access { get; set; }
+    public int? MaxAge { get; set; }
+    public int Uses { get; set; }
+    public int MaxUses { get; set; } = 1;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
+    public string By { get; set; } = "";
+}
+
+/// <summary>A browser or an app where somebody is signed in (Auth/Devices.cs). Its number is a digest of its token.</summary>
+public class Device
+{
+    public string Id { get; set; } = "";
+    public int UserId { get; set; }
+    /// <summary>"Firefox, Windows".</summary>
+    public string Name { get; set; } = "";
+    public string? Country { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime SeenAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Signed out from elsewhere then: its token opens nothing any more.</summary>
+    public DateTime? OutAt { get; set; }
+}
+
+/// <summary>What an administrator, or whoever has the right, changed: who, when, what. The values themselves are not written here: some are secrets.</summary>
+public class Change
+{
+    public int Id { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+    public int UserId { get; set; }
+    public string By { get; set; } = "";
+    /// <summary>"item", "series", "library", "account", "settings", "plugin", "key", "file"…</summary>
+    public string What { get; set; } = "";
+    public string? Target { get; set; }
+    /// <summary>The name it had then.</summary>
+    public string? Name { get; set; }
+    /// <summary>"edit", "add", "delete", or the last word of the address.</summary>
+    public string Action { get; set; } = "";
+    /// <summary>The fields that were sent, with commas.</summary>
+    public string? Detail { get; set; }
 }
 
 /// <summary>One line of what happened to the accounts (Auth/SecurityLog.cs).</summary>
@@ -707,4 +778,57 @@ public class SecurityEvent
     public string? By { get; set; }
     public int Count { get; set; }
     public bool Seen { get; set; }
+}
+
+/// <summary>A file on the quay: it came in, nobody has put it on a shelf yet (Care/Quay.cs).</summary>
+public class Arrival
+{
+    public int Id { get; set; }
+    /// <summary>Its name on the quay, from the folder of the quay.</summary>
+    public string File { get; set; } = "";
+    public long Size { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+    /// <summary>Who brought it. Null: it was found in the folder.</summary>
+    public int? UserId { get; set; }
+    public string? By { get; set; }
+    /// <summary>What was read in it, or chosen since, as JSON (Care/Quay.cs).</summary>
+    public string About { get; set; } = "{}";
+    /// <summary>"waiting", "placed" or "refused".</summary>
+    public string State { get; set; } = "waiting";
+    /// <summary>Where it went.</summary>
+    public string? Went { get; set; }
+    public string? Error { get; set; }
+}
+
+/// <summary>What the tools for files did to one file, and how to undo it (Care/FileTools.cs).</summary>
+public class FileStep
+{
+    public int Id { get; set; }
+    /// <summary>What was done in one go has the same one.</summary>
+    public string Batch { get; set; } = "";
+    public DateTime At { get; set; } = DateTime.UtcNow;
+    public string By { get; set; } = "";
+    public int? ItemId { get; set; }
+    /// <summary>"move" or "write".</summary>
+    public string Kind { get; set; } = "";
+    public string From { get; set; } = "";
+    /// <summary>Moved: its new place. Written: the part of the file as it was, kept in the data folder.</summary>
+    public string To { get; set; } = "";
+    public bool Undone { get; set; }
+    public string? Error { get; set; }
+}
+
+/// <summary>"This sentence is said at this second": what ties the text of a book to its recording. Put by the ears of whoever reads (Api/SpokenEndpoints.cs).</summary>
+public class SpokenAnchor
+{
+    public int Id { get; set; }
+    public int BookId { get; set; }
+    public int AudioId { get; set; }
+    /// <summary>Which file of the book, in the order of reading.</summary>
+    public int Part { get; set; }
+    /// <summary>Letters from the start of that file.</summary>
+    public int Letter { get; set; }
+    public double Second { get; set; }
+    public int UserId { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
 }

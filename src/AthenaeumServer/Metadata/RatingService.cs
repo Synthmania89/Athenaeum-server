@@ -45,7 +45,7 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
         await Task.Delay(TimeSpan.FromSeconds(int.TryParse(Environment.GetEnvironmentVariable("ATHENAEUM_RATINGS_DELAY"), out var s) ? s : 50), ct);
         while (!ct.IsCancellationRequested)
         {
-            var worked = false;
+            var worked = false; await Background.Desk.TurnAsync(Background.Desk.Ratings, ct);
             try
             {
                 await NewKeyAsync(ct);
@@ -55,9 +55,9 @@ public partial class RatingService(IDbContextFactory<AppDb> dbf, SettingsService
                 if (On && DateTime.UtcNow >= _rest && await NextAsync(ct) is { } next) { await SeriesAsync(next, 5, ct); worked = true; await Background.Courtesy.GiveWayAsync(ct); }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-            catch (Exception ex) { log.LogWarning(ex, "Ratings"); await Task.Delay(TimeSpan.FromMinutes(1), ct); }
+            catch (Exception ex) { log.LogWarning(ex, "Ratings"); Background.Desk.Fail(Background.Desk.Ratings, Current ?? "", ex.Message); await Task.Delay(TimeSpan.FromMinutes(1), ct); }
             Current = null;
-            if (worked) continue;
+            if (worked) { Background.Desk.Did(Background.Desk.Ratings); continue; }
             using var rest = CancellationTokenSource.CreateLinkedTokenSource(ct);
             rest.CancelAfter(TimeSpan.FromMinutes(1));
             try { await _first.Reader.WaitToReadAsync(rest.Token); } catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }

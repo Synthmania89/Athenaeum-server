@@ -70,9 +70,10 @@ public class CatalogService(IDbContextFactory<AppDb> dbf, SettingsService settin
         while (!ct.IsCancellationRequested)
         {
             var worked = false;
-            try { worked = await work(ct); failed = 0; }
+            await Background.Desk.TurnAsync(Background.Desk.People, ct);
+            try { worked = await work(ct); failed = 0; if (worked) Background.Desk.Did(Background.Desk.People); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-            catch (Exception ex) { log.LogWarning(ex, "Catalogue pass failed"); await Task.Delay(TimeSpan.FromSeconds(Math.Min(60, 3 << Math.Min(failed++, 5))), ct); }
+            catch (Exception ex) { log.LogWarning(ex, "Catalogue pass failed"); Background.Desk.Fail(Background.Desk.People, Current ?? "", ex.Message); await Task.Delay(TimeSpan.FromSeconds(Math.Min(60, 3 << Math.Min(failed++, 5))), ct); }
             if (worked) continue;
             done();
             await bell.WaitAsync(TimeSpan.FromSeconds(45), ct);

@@ -60,7 +60,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         if (offline.Count == roots.Count)
         {
             var msg = $"Aucun dossier accessible ({string.Join(", ", roots)}). Rien n'a été supprimé.";
-            status.Error($"{lib.Name}: {msg}");
+            status.Error($"{lib.Name}: {msg}"); Background.Desk.Fail(Background.Desk.Scan, lib.Name, msg, lib.Id);
             var fail = new ScanResult(lib.Id, lib.Name, started, sw.Elapsed.TotalSeconds, 0, 0, 0, 0, 0, 1, msg);
             status.Finish(fail);
             await KeepAsync(fail);
@@ -103,7 +103,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                     catch (Exception ex)
                     {
                         Interlocked.Increment(ref errors);
-                        status.Error($"{Path.GetFileName(c.Path)}: {ex.Message}");
+                        status.Error($"{Path.GetFileName(c.Path)}: {ex.Message}"); Background.Desk.Fail(Background.Desk.Scan, Path.GetFileName(c.Path), ex.Message, lib.Id);
                         log.LogWarning(ex, "Failed to read {Path}", c.Path);
                     }
                     status.Tick(c.Path);

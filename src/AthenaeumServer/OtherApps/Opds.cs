@@ -94,6 +94,7 @@ public static class Opds
         // The name at the end is for the apps that take the name of the file from the address.
         opds.MapGet("/file/{id:int}/{name?}", async (int id, HttpContext ctx, Shelf shelf, KoreaderIndex index, CancellationToken ct) =>
         {
+            if (!shelf.Users.May(ctx.User, Rights.Download)) return Results.StatusCode(403);
             var i = await shelf.Item(ctx.User.UserId(), id, ct);
             if (i == null) return Results.NotFound();
             if (i.Format == ItemFormat.ImageFolder) return Results.Stream(s => Zip(i, s, ct), "application/vnd.comicbook+zip", FileName(i));

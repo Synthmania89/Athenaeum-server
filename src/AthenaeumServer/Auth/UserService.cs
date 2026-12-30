@@ -41,13 +41,23 @@ public class UserService(IDbContextFactory<AppDb> dbf)
     }
 
     /// <summary>May this account see 18+ content?</summary>
-    public bool SeesAdult(int userId) => State(userId).Adult;
+    public Sight SeesAdult(int userId) => State(userId).Eyes;
+    /// <summary>May this account do that? Administrators may do everything.</summary>
+    public bool May(System.Security.Claims.ClaimsPrincipal who, Rights right) => who.IsAdmin() || (State(who.UserId()).Rights & right) == right;
 
+    /// <summary>For the interface: what buttons to show.</summary>
+    public string[] RightsOf(System.Security.Claims.ClaimsPrincipal who) => [.. new[] { Rights.Download, Rights.Ask, Rights.Add, Rights.Shelve, Rights.Edit, Rights.Delete }.Where(r => May(who, r)).Select(r => r.ToString().ToLowerInvariant())];
     /// <summary>May this account open this book (or series) of this library?</summary>
     public bool CanOpen(int userId, int libraryId, bool adult) => AllowedLibraryIds(userId).Contains(libraryId) && (!adult || SeesAdult(userId));
 
     /// <summary>Libraries this user may open: the rule set for that person, else every visible one, adult libraries only for those who may see 18+ content.</summary>
     public HashSet<int> AllowedLibraryIds(int userId)
+    {
+        if (KeyScope.Now is { Libraries: { } only }) { var all = Whole(userId); return [.. all.Where(only.Contains)]; }
+        return Whole(userId);
+    }
+
+    private HashSet<int> Whole(int userId)
     {
         if (_access.TryGetValue(userId, out var cached)) return cached;
         using var db = dbf.CreateDbContext();
@@ -107,6 +117,7 @@ public class UserService(IDbContextFactory<AppDb> dbf)
         _libraries = null;
         _access.Clear();
         _states.Clear();
+        SightGuard.Forget();
     }
 
     private readonly ConcurrentDictionary<int, UserState> _states = new();
@@ -119,7 +130,8 @@ public class UserService(IDbContextFactory<AppDb> dbf)
         // An account of this server that is not there any more: a session or a key of it opens nothing.
         if (u == null && id >= LocalAccountEndpoints.FirstLocalId) return new UserState(true, "user", null, null);
         return new UserState(u?.Disabled ?? false, u != null && (u.PasswordHash != null || u.RoleSetHere) ? u.Role : null, u?.Username, u?.AvatarUrl, u?.SeesAdult ?? false, u is { SeesAdult: true, AdultInBanner: true },
-            u is { PasswordHash: not null, SessionsFrom: { } from } ? new DateTimeOffset(DateTime.SpecifyKind(from, DateTimeKind.Utc)).ToUnixTimeSeconds() : null, u?.Role);
+            u is { PasswordHash: not null, SessionsFrom: { } from } ? new DateTimeOffset(DateTime.SpecifyKind(from, DateTimeKind.Utc)).ToUnixTimeSeconds() : null, u?.Role)
+        { Eyes = new(u?.SeesAdult ?? false, u is { IsAdmin: false } ? u.MaxAge : null, u?.Unrated ?? true, u is { IsAdmin: false } ? u.HiddenGenres : null), Rights = u == null ? Rights.Usual : (Rights)u.Rights };
     });
 
     public static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -146,4 +158,9 @@ public class PreferenceChanges
     public Dictionary<string, JsonElement>? Reader { get; set; }
 }
 
-public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false, long? SessionsFrom = null, string? Role = null);
+public record UserState(bool Disabled, string? LocalRole, string? Name, string? Avatar, bool Adult = false, bool AdultInBanner = false, long? SessionsFrom = null, string? Role = null)
+{
+    /// <summary>What they may see.</summary>
+    public Sight Eyes { get; init; }
+    public Rights Rights { get; init; } = Rights.Usual;
+}

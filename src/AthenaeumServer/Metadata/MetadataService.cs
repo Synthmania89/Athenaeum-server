@@ -631,6 +631,8 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
         _queue.Writer.TryWrite((libraryId, mode, replaceImages));
     }
 
+    /// <summary>What it does now, and the libraries that wait.</summary>
+    public (string? Now, int? Done, int? Total, int[] Queued) Work() { lock (_lock) return _status.Running ? ($"{_status.LibraryName} · {_status.Current}", _status.Done, _status.Total, [.. _pending.Keys]) : (null, null, null, [.. _pending.Keys]); }
     public object Status()
     {
         lock (_lock) return new { current = _status.Running ? _status : null, pending = _pending.Keys.ToArray(), history = _history.ToList() };
@@ -642,6 +644,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
     {
         await foreach (var (id, mode, imgs) in _queue.Reader.ReadAllAsync(ct))
         {
+            await Background.Desk.TurnAsync(Background.Desk.Metadata, ct);
             _pending.TryRemove(id, out _);
             try { await RunLibraryAsync(id, mode, imgs, ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
@@ -687,7 +690,7 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
 
         foreach (var id in ids)
         {
-            ct.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested(); await Background.Desk.TurnAsync(Background.Desk.Metadata, ct);
             try
             {
                 bool matched; string name;
@@ -715,10 +718,10 @@ public partial class MetadataService(IDbContextFactory<AppDb> dbf, IEnumerable<I
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                status.Errors++;
+                status.Errors++; Background.Desk.Fail(Background.Desk.Metadata, status.Current ?? $"#{id}", ex.Message, lib.Id);
                 log.LogWarning(ex, "Metadata lookup failed for #{Id}", id);
             }
-            status.Done++;
+            status.Done++; Background.Desk.Did(Background.Desk.Metadata);
         }
 
         // Now that their sagas are known, some have a page together.

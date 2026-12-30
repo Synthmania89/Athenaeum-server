@@ -8,9 +8,12 @@ using Microsoft.EntityFrameworkCore;
 namespace AthenaeumServer.Auth;
 
 /// <summary>Named API keys. Only a hash is stored.</summary>
+/// <summary>Whose key it is, and what it may not do.</summary>
+public record KeyOwner(int Id, int UserId, bool ReadOnly, string? Libraries, DateTime? Until) { public bool Limited => ReadOnly || !string.IsNullOrEmpty(Libraries); }
+
 public class ApiKeyService(IDbContextFactory<AppDb> dbf)
 {
-    private readonly ConcurrentDictionary<string, (int Id, int UserId)?> _cache = new();
+    private readonly ConcurrentDictionary<string, KeyOwner?> _cache = new();
     private readonly ConcurrentDictionary<int, DateTime> _used = new();
 
     public static string Hash(string key) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key.Trim())));
@@ -18,7 +21,7 @@ public class ApiKeyService(IDbContextFactory<AppDb> dbf)
     public static string NewKey() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
 
     /// <summary>The owner's user id for a valid key.</summary>
-    public async Task<int?> ValidateAsync(string key)
+    public async Task<KeyOwner?> ValidateAsync(string key)
     {
         if (key.Length < 16 || key.Length > 128) return null;
         var hash = Hash(key);
@@ -26,25 +29,26 @@ public class ApiKeyService(IDbContextFactory<AppDb> dbf)
         {
             await using var db = await dbf.CreateDbContextAsync();
             var row = await db.ApiKeys.AsNoTracking().FirstOrDefaultAsync(k => k.KeyHash == hash);
-            hit = row == null ? null : (row.Id, row.UserId);
+            hit = row == null ? null : new(row.Id, row.UserId, row.ReadOnly, row.Libraries, row.ExpiresAt);
             // Keys that were made up are not kept without end.
             if (hit != null || _cache.Count < 2000) _cache[hash] = hit;
         }
-        if (hit is not { } h) return null;
+        if (hit is not { } h || h.Until < DateTime.UtcNow) return null;
         if (!_used.TryGetValue(h.Id, out var last) || DateTime.UtcNow - last > TimeSpan.FromMinutes(5))
         {
             _used[h.Id] = DateTime.UtcNow;
             await using var db = await dbf.CreateDbContextAsync();
             await db.ApiKeys.Where(k => k.Id == h.Id).ExecuteUpdateAsync(u => u.SetProperty(k => k.LastUsedAt, DateTime.UtcNow));
         }
-        return h.UserId;
+        return h;
     }
 
     public void Invalidate() => _cache.Clear();
 }
 
-public record ApiKeyInput(string Name);
-public record AccountUpdateInput(string? Role, bool? Disabled, bool? HiddenOnLogin = null, bool? AllowAdult = null, bool? AdultInBanner = null);
+public record ApiKeyInput(string Name, bool ReadOnly = false, List<int>? Libraries = null, int? Days = null);
+public record AccountUpdateInput(string? Role, bool? Disabled, bool? HiddenOnLogin = null, bool? AllowAdult = null, bool? AdultInBanner = null,
+    int? Rights = null, int? MaxAge = null, bool? Unrated = null, string? HiddenGenres = null, string? Email = null);
 public record OwnPasswordInput(string? Current, string Password);
 
 public static class AccountEndpoints
@@ -55,7 +59,7 @@ public static class AccountEndpoints
 
         admin.MapGet("/apikeys", async (AppDb db, CancellationToken ct) =>
             await db.ApiKeys.AsNoTracking().OrderBy(k => k.Name)
-                .Select(k => new { k.Id, k.Name, k.Prefix, k.CreatedAt, k.LastUsedAt, owner = db.Users.Where(u => u.Id == k.UserId).Select(u => u.Username).FirstOrDefault() })
+                .Select(k => new { k.Id, k.Name, k.Prefix, k.CreatedAt, k.LastUsedAt, k.ReadOnly, k.Libraries, k.ExpiresAt, owner = db.Users.Where(u => u.Id == k.UserId).Select(u => u.Username).FirstOrDefault() })
                 .ToListAsync(ct));
 
         // The key is returned once; only its hash is kept.
@@ -63,7 +67,7 @@ public static class AccountEndpoints
         {
             if (string.IsNullOrWhiteSpace(input.Name)) return Results.BadRequest(new { error = "Nom requis." });
             var key = ApiKeyService.NewKey();
-            var row = new ApiKey { Name = input.Name.Trim(), KeyHash = ApiKeyService.Hash(key), Prefix = key[..8], UserId = ctx.User.UserId() };
+            var row = new ApiKey { Name = input.Name.Trim(), KeyHash = ApiKeyService.Hash(key), Prefix = key[..8], UserId = ctx.User.UserId(), ReadOnly = input.ReadOnly, Libraries = input.Libraries is { Count: > 0 } l ? string.Join(',', l.Distinct()) : null, ExpiresAt = input.Days is > 0 and <= 3650 ? DateTime.UtcNow.AddDays(input.Days.Value) : null };
             db.ApiKeys.Add(row);
             await db.SaveChangesAsync(ct);
             await security.NoteAsync(SecurityLog.Key, row.UserId, ctx.User.Identity?.Name ?? "", ctx.User.Identity?.Name);
@@ -94,6 +98,16 @@ public static class AccountEndpoints
             if (input.HiddenOnLogin != null) user.HiddenOnLogin = input.HiddenOnLogin.Value;
             if (input.AllowAdult != null) user.AllowAdult = input.AllowAdult.Value;
             if (input.AdultInBanner != null) user.AdultInBanner = input.AdultInBanner.Value;
+            if (input.Rights is { } rights) user.Rights = rights & 63;
+            // Below zero: no limit any more.
+            if (input.MaxAge is { } age) user.MaxAge = age is >= 0 and <= 21 ? age : null;
+            if (input.Unrated != null) user.Unrated = input.Unrated.Value;
+            if (input.HiddenGenres is { } hidden) user.HiddenGenres = string.Join(", ", hidden.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).Take(40)) is { Length: > 0 } h ? h : null;
+            if (input.Email is { } mail)
+            {
+                if (mail.Trim().Length > 0 && !Hosting.Mailer.IsAddress(mail.Trim())) return Results.BadRequest(new { error = "Cette adresse n'est pas valable." });
+                user.Email = mail.Trim() is { Length: > 0 } m ? m : null;
+            }
             await db.SaveChangesAsync(ct);
             users.Invalidate();
             var by = ctx.User.Identity?.Name;

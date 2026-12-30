@@ -74,6 +74,16 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         // OPDS readers, KOReader and Mihon may connect, with the name and password of an account.
         ["apps.others"] = "true",
         ["scan.intervalHours"] = "6",
+        // Names that are always written so, or never taken (Care.NameRules); the fields an administrator made; and who is asked first for each thing.
+        ["names.rules"] = "[]", ["fields.custom"] = "[]", ["metadata.fields"] = "{}",
+        // The tools that write in the folders of the books: off, and nothing on the disk is ever renamed or written.
+        ["tools.files"] = "false",
+        // The address people type, for the links that are sent; the mail server; one account for the whole house (OpenID Connect).
+        ["site.url"] = "",
+        // Work in the background that was stopped for a while (Background.Desk).
+        ["tasks.paused"] = "",
+        ["mail.host"] = "", ["mail.port"] = "587", ["mail.tls"] = "auto", ["mail.user"] = "", ["mail.password"] = "", ["mail.from"] = "", ["mail.maxMb"] = "25",
+        ["oidc.on"] = "false", ["oidc.issuer"] = "", ["oidc.client"] = "", ["oidc.secret"] = "", ["oidc.name"] = "", ["oidc.create"] = "true", ["oidc.byName"] = "false", ["oidc.adminGroup"] = "",
         ["scan.watchFolders"] = "true",
         ["scan.threads"] = "2",
         ["cache.pagesMaxGb"] = "5",
@@ -157,6 +167,11 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         }
     }
 
+    /// <summary>What is never sent to a browser, not even an administrator's: it only says that something is there.</summary>
+    public static readonly HashSet<string> Secrets = ["mail.password", "oidc.secret"];
+    public const string Hidden = "••••••••";
+    public Dictionary<string, string> Shown() { var all = All(); foreach (var k in Secrets) if (all.TryGetValue(k, out var v) && v.Length > 0) all[k] = Hidden; return all; }
+
     public string Get(string key) => All().TryGetValue(key, out var v) ? v : Defaults.GetValueOrDefault(key, "");
     public int GetInt(string key) => int.TryParse(Get(key), out var v) ? v : int.Parse(Defaults[key]);
     public bool GetBool(string key) => bool.TryParse(Get(key), out var v) && v;
@@ -169,7 +184,7 @@ public class SettingsService(IDbContextFactory<AppDb> dbf)
         using var db = dbf.CreateDbContext();
         foreach (var (k, v) in values)
         {
-            if (!Defaults.ContainsKey(k)) continue;
+            if (!Defaults.ContainsKey(k) || v == Hidden && Secrets.Contains(k)) continue;
             var row = db.Settings.Find(k);
             if (row == null) db.Settings.Add(new Setting { Key = k, Value = v });
             else row.Value = v;

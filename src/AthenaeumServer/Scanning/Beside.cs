@@ -283,6 +283,7 @@ public class BesideService(IDbContextFactory<AppDb> dbf, ImageService images, Sc
                     // Until it is quiet: a search for metadata writes the same series several times.
                     for (var n = 0; n < 12 && await Beside.Bell.WaitAsync(TimeSpan.FromSeconds(3), ct); n++) { }
                     while (scan.LibraryId != null) await Task.Delay(TimeSpan.FromSeconds(3), ct);
+                    await Background.Desk.TurnAsync(Background.Desk.Beside, ct);
                     if (Beside.Whole) { Beside.Whole = false; Beside.Folders = true; Beside.Changed.Clear(); await AllAsync(ct); }
                     else if (!Beside.Changed.IsEmpty)
                     {
@@ -292,7 +293,7 @@ public class BesideService(IDbContextFactory<AppDb> dbf, ImageService images, Sc
                     }
                     if (Beside.Folders) { Beside.Folders = false; await FoldersAsync(ct); }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "Writing next to the books failed"); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "Writing next to the books failed"); Background.Desk.Fail(Background.Desk.Beside, "", ex.Message); }
                 if (!Beside.Whole && !Beside.Folders && Beside.Changed.IsEmpty && !await Beside.Bell.WaitAsync(TimeSpan.FromHours(24), ct)) Beside.Whole = true;
             }
         }

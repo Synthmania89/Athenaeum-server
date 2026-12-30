@@ -25,7 +25,7 @@ public class TokenService(AppOptions options)
 
     public string Issue(int uid, string name, string role, TimeSpan ttl)
     {
-        var payload = B64(JsonSerializer.SerializeToUtf8Bytes(new { uid, name, role, exp = DateTimeOffset.UtcNow.Add(ttl).ToUnixTimeSeconds(), iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds() }, Json));
+        var payload = B64(JsonSerializer.SerializeToUtf8Bytes(new { uid, name, role, exp = DateTimeOffset.UtcNow.Add(ttl).ToUnixTimeSeconds(), iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), n = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(6)) }, Json));
         return payload + "." + B64(HMACSHA256.HashData(Key, Encoding.ASCII.GetBytes(payload)));
     }
 
@@ -56,7 +56,7 @@ public class TokenService(AppOptions options)
     }
 }
 
-public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, ILoggerFactory l, UrlEncoder e, TokenService tokens, UserService users, ApiKeyService apiKeys, AccountCheck accounts, SettingsService settings)
+public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, ILoggerFactory l, UrlEncoder e, TokenService tokens, UserService users, ApiKeyService apiKeys, AccountCheck accounts, DeviceBook devices, SettingsService settings)
     : AuthenticationHandler<AuthenticationSchemeOptions>(o, l, e)
 {
     public const string SchemeName = "AthToken";
@@ -70,10 +70,11 @@ public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, IL
         {
             var owner = await apiKeys.ValidateAsync(key);
             if (owner == null) return AuthenticateResult.Fail("invalid api key");
-            var st = users.State(owner.Value);
+            var st = users.State(owner.UserId);
             if (st.Disabled) return AuthenticateResult.Fail("disabled");
             // With the rights that its owner has today, not those of the day it was made.
-            return Success(owner.Value, st.Name ?? "api", st.LocalRole ?? st.Role ?? "user");
+            // One with limits is never an administrator, even an administrator's.
+            return owner.Limited ? Success(owner.UserId, st.Name ?? "api", "user", $"{(owner.ReadOnly ? "r" : "w")}|{owner.Libraries}") : Success(owner.UserId, st.Name ?? "api", st.LocalRole ?? st.Role ?? "user");
         }
 
         string? raw = null;
@@ -99,6 +100,7 @@ public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, IL
         // The tokens of this server live thirty days: that tells when an old one was given.
         if (state.SessionsFrom is { } from && (p.Iat ?? p.Exp - (long)TokenService.Life.TotalSeconds) < from) return AuthenticateResult.Fail("password changed");
         await users.TouchAsync(p);
+        if (!await devices.SeenAsync(p.Uid, raw, Context)) return AuthenticateResult.Fail("signed out");
         return Success(p.Uid, p.Name, state.LocalRole ?? p.Role);
     }
 
@@ -109,10 +111,11 @@ public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, IL
         return base.HandleChallengeAsync(properties);
     }
 
-    private static AuthenticateResult Success(int uid, string name, string role)
+    private static AuthenticateResult Success(int uid, string name, string role, string? limits = null)
     {
         var identity = new ClaimsIdentity(
         [
+            .. limits == null ? Array.Empty<Claim>() : [new Claim(KeyScope.Claim, limits)],
             new Claim(ClaimTypes.NameIdentifier, uid.ToString()),
             new Claim(ClaimTypes.Name, name),
             new Claim(ClaimTypes.Role, role),

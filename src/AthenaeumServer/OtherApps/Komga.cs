@@ -83,7 +83,7 @@ public static class Komga
             return Results.File(p.Data, p.Mime);
         });
         v1.MapGet("/books/{id:int}/file", async (int id, HttpContext ctx, Shelf shelf, CancellationToken ct) =>
-            await shelf.Item(ctx.User.UserId(), id, ct) is { } i && File.Exists(i.Path) ? Results.File(i.Path, "application/octet-stream", Path.GetFileName(i.Path), enableRangeProcessing: true) : Results.NotFound());
+            !shelf.Users.May(ctx.User, Rights.Download) ? Results.StatusCode(403) : await shelf.Item(ctx.User.UserId(), id, ct) is { } i && File.Exists(i.Path) ? Results.File(i.Path, "application/octet-stream", Path.GetFileName(i.Path), enableRangeProcessing: true) : Results.NotFound());
         v1.MapPatch("/books/{id:int}/read-progress", async (int id, ReadInput input, HttpContext ctx, Shelf shelf, CancellationToken ct) =>
         {
             var i = await shelf.Item(ctx.User.UserId(), id, ct);

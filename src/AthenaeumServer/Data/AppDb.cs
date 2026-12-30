@@ -27,6 +27,12 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Mark> Marks => Set<Mark>();
     public DbSet<HourTotal> HourTotals => Set<HourTotal>();
     public DbSet<ScanRun> ScanRuns => Set<ScanRun>();
+    public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<Device> Devices => Set<Device>();
+    public DbSet<Change> Changes => Set<Change>();
+    public DbSet<Arrival> Arrivals => Set<Arrival>();
+    public DbSet<FileStep> FileSteps => Set<FileStep>();
+    public DbSet<SpokenAnchor> SpokenAnchors => Set<SpokenAnchor>();
     public DbSet<PodcastFeed> PodcastFeeds => Set<PodcastFeed>();
     public DbSet<PodcastEpisode> PodcastEpisodes => Set<PodcastEpisode>();
     public DbSet<KoreaderPlace> KoreaderPlaces => Set<KoreaderPlace>();
@@ -40,8 +46,8 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     /// Every write of a series, whoever makes it (scan, provider, administrator), settles whether it is for adults; and new names, on a series or
     /// on a book, send it back to the index of people and works.
     /// </summary>
-    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) { KeepByHand(); MarkAdult(); var said = Said(); var n = await base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); Beside.Ring(said()); return n; }
-    public override int SaveChanges(bool acceptAllChangesOnSuccess) { KeepByHand(); MarkAdult(); var said = Said(); var n = base.SaveChanges(acceptAllChangesOnSuccess); Beside.Ring(said()); return n; }
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) { Care.NameRules.OnSave(this); KeepByHand(); MarkAdult(); var said = Said(); var n = await base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); Beside.Ring(said()); return n; }
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) { Care.NameRules.OnSave(this); KeepByHand(); MarkAdult(); var said = Said(); var n = base.SaveChanges(acceptAllChangesOnSuccess); Beside.Ring(said()); return n; }
 
     /// <summary>The series where what is written next to the books is not true any more.</summary>
     private Func<List<int>> Said()
@@ -158,7 +164,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         foreach (var e in ChangeTracker.Entries<Series>())
             if (e.State is EntityState.Added or EntityState.Modified)
             {
-                e.Entity.Adult = AdultContent.Is(e.Entity.AgeRating, e.Entity.Genres, e.Entity.Tags);
+                e.Entity.Adult = AdultContent.Is(e.Entity.AgeRating, e.Entity.Genres, e.Entity.Tags); e.Entity.Age = AdultContent.AgeOf(e.Entity.AgeRating, e.Entity.Genres, e.Entity.Adult == true);
                 if (e.State == EntityState.Modified && !e.Property(x => x.Indexed).IsModified && (e.Property(x => x.Authors).IsModified || e.Property(x => x.Artists).IsModified || e.Property(x => x.Narrators).IsModified || e.Property(x => x.Studios).IsModified)) Again(e.Property(x => x.Indexed));
             }
         foreach (var e in ChangeTracker.Entries<Item>())
@@ -268,6 +274,8 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         b.Entity<ReadingSession>(e => { e.HasIndex(x => new { x.UserId, x.StartedAt }); e.HasIndex(x => x.ReadId); });
         b.Entity<WantedBook>(e => e.HasKey(x => new { x.UserId, x.ItemId }));
         b.Entity<Mark>(e => { e.HasIndex(x => new { x.UserId, x.ItemId }); e.HasIndex(x => new { x.UserId, x.UpdatedAt }); });
+        b.Entity<Arrival>(e => e.HasIndex(x => x.State)); b.Entity<FileStep>(e => e.HasIndex(x => x.Batch)); b.Entity<SpokenAnchor>(e => e.HasIndex(x => new { x.BookId, x.AudioId, x.Part, x.Letter }));
+        b.Entity<Invite>(e => e.HasIndex(x => x.Hash).IsUnique()); b.Entity<Device>(e => e.HasIndex(x => x.UserId)); b.Entity<Change>(e => e.HasIndex(x => x.At)); b.Entity<User>(e => e.HasIndex(x => x.Subject));
         b.Entity<ScanRun>(e => { e.HasIndex(x => new { x.LibraryId, x.At }); e.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade); });
         b.Entity<HourTotal>(e => e.HasKey(x => new { x.Hour, x.Name }));
 

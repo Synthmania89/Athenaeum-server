@@ -27,10 +27,10 @@ public class BannerService(IDbContextFactory<AppDb> dbf, SettingsService setting
         await Task.Delay(TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("ATHENAEUM_BANNERS_DELAY") is { } d && int.TryParse(d, out var s) ? s : 40), ct);
         while (!ct.IsCancellationRequested)
         {
-            var worked = false;
-            try { worked = await DrawAsync(ct) | await SearchAsync(ct); }
+            var worked = false; await Background.Desk.TurnAsync(Background.Desk.Pictures, ct);
+            try { worked = await DrawAsync(ct) | await SearchAsync(ct); if (worked) Background.Desk.Did(Background.Desk.Pictures); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-            catch (Exception ex) { log.LogWarning(ex, "Banner pass failed"); }
+            catch (Exception ex) { log.LogWarning(ex, "Banner pass failed"); Background.Desk.Fail(Background.Desk.Pictures, Current ?? "", ex.Message); }
             Current = null;
             if (!worked) await _bell.WaitAsync(TimeSpan.FromMinutes(1), ct);
         }

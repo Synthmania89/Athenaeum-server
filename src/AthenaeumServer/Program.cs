@@ -97,7 +97,7 @@ try
     s.AddSingleton<TokenService>();
     s.AddSingleton<UserService>();
     s.AddSingleton<ThemeFiles>();
-    s.AddSingleton<ApiKeyService>();
+    s.AddSingleton<ApiKeyService>(); s.AddSingleton<DeviceBook>(); s.AddSingleton<Doors>(); s.AddSingleton<Mailer>(); s.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, MayHandler>();
     s.AddSingleton<ImageService>();
     s.AddSingleton<Owls>();
     s.AddSingleton<ArchiveService>();
@@ -146,7 +146,7 @@ try
     plugins.ConfigureServices(s);
 
     s.AddAuthentication(TokenAuthHandler.SchemeName).AddScheme<AuthenticationSchemeOptions, TokenAuthHandler>(TokenAuthHandler.SchemeName, null);
-    s.AddAuthorizationBuilder().AddPolicy("admin", p => p.RequireRole("admin"));
+    s.AddAuthorizationBuilder().AddPolicy("admin", p => p.RequireAuthenticatedUser().AddRequirements(new MayRequirement()));
     s.ConfigureHttpJsonOptions(o =>
     {
         o.SerializerOptions.Converters.Add(new UtcDates());
@@ -190,6 +190,8 @@ try
         }
     }
 
+    Desk.Load(app.Services.GetRequiredService<SettingsService>().Get("tasks.paused"));
+    AthenaeumServer.Care.NameRules.Load(app.Services.GetRequiredService<SettingsService>().Get("names.rules"));
     // Before the first question to a source: what they answered last time is there.
     app.Services.GetRequiredService<ResponseCache>();
 
@@ -209,7 +211,10 @@ try
     });
     app.Use((ctx, next) => ctx.RequestServices.GetRequiredService<Traffic>().Follow(ctx, next));
     app.UseAuthentication();
+    app.Use(KeyScope.Follow);
     app.UseAuthorization();
+    app.UseMiddleware<SightGuard>();
+    app.Use(ChangeLog.Follow);
     // Who writes: a request of an administrator about one book, or anything else. The database keeps the two apart.
     app.Use(async (ctx, next) => { AthenaeumServer.Data.ByHand.Now = AthenaeumServer.Data.ByHand.Of(ctx.Request.Method, ctx.Request.Path); await next(); });
 
@@ -218,11 +223,11 @@ try
     app.MapLocalAccounts();
     app.MapSecurity();
     app.MapQuickSignIn();
-    app.MapAccounts();
+    app.MapAccounts(); app.MapDevices(); app.MapDoors(); app.MapChanges();
     app.MapBrowse(); app.MapFind(); app.MapShelves(); app.MapPeek();
     app.MapMedia(); app.MapBookText(); app.MapCast(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
     app.MapLinks();
-    app.MapAdmin(); app.MapObservatory(); app.MapSagas(); app.MapArrange();
+    app.MapAdmin(); app.MapObservatory(); app.MapTasks(); AthenaeumServer.Care.CareEndpoints.MapCare(app); app.MapSagas(); app.MapArrange();
     app.MapMetadata();
     app.MapCatalog();
     app.MapThemes();

@@ -163,7 +163,7 @@ public static class AdminEndpoints
         });
 
         // ---------------- settings
-        admin.MapGet("/settings", (SettingsService s) => Results.Ok(s.All()));
+        admin.MapGet("/settings", (SettingsService s) => Results.Ok(s.Shown()));
         admin.MapPut("/settings", async (Dictionary<string, string> values, SettingsService s, AppDb db) =>
         {
             var before = s.Get(Titles.Setting);
