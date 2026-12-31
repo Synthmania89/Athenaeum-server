@@ -7,5 +7,5 @@
   "category": "Library",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "Any filter of a library or of Explore can be kept as a collection, and fills itself. Pin a collection in the side menu. Show one to the people that you choose. Several books chosen in a list go in together."
+  "changelog": "With Athenaeum Server 4.2 and Atlas 2, the page of a collection shows the maps of its world and the pictures in its folder Arts."
 }

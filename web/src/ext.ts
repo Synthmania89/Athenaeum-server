@@ -24,7 +24,8 @@ export type CardContext = 'library' | 'home' | 'continue' | 'upNext' | 'series' 
 export type CardInfo =
   | ({ type: 'series'; context: CardContext } & SeriesCard)
   | ({ type: 'item'; context: CardContext; kind?: LibraryKind; seriesName?: string } & ItemCard)
-export interface DetailInfo { type: 'series' | 'item'; [k: string]: unknown }
+/** `group`, a collection (server 4.2): `{ id, name, series, items }`, the numbers of what is in it; only for the sections that are as wide as the page. */
+export interface DetailInfo { type: 'series' | 'item' | 'group'; [k: string]: unknown }
 export interface ExtLink { label: string; url: string; icon?: string; group?: string; title?: string }
 export interface InfoRow { label: string; value: string; icon?: string; title?: string }
 export interface ExtAction { label: string; icon?: string; run: () => void; title?: string; active?: boolean }
@@ -301,7 +302,9 @@ function makePublic(ns: string) {
   return {
     badges: { register: reg(registry.badges), hideBuiltIn: (on = true) => { hideBuiltInBadges = on; refresh() } },
     cards: { registerFilter: reg(registry.filters), registerActions: reg(registry.cardActions) },
-    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: (id: string, render: SectionRenderer, o?: { place?: SectionPlace }) => reg(registry.sections)(id, { render, place: o?.place === 'page' ? 'page' : 'about' }), registerMenu: reg(registry.menus), /** What can be done about missing volumes: a small button beside them (server 4.1). */ registerMissing: reg(registry.missing) },
+    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: (id: string, render: SectionRenderer, o?: { place?: SectionPlace }) => reg(registry.sections)(id, { render, place: o?.place === 'page' ? 'page' : 'about' }),
+      /** For a plugin that draws the page of a collection itself (server 4.2): the wide sections of the others, in `el`. Gives back what takes them away. */
+      drawSections: (el: HTMLElement, detail: DetailInfo) => { const ends = ext.sections('page').map(([id, render]) => { const one = document.createElement('div'); el.append(one); try { return render(one, detail) } catch (e) { console.warn('[Athenaeum plugin] section', id, e) } }); return () => { for (const f of ends) if (typeof f === 'function') f() } }, registerMenu: reg(registry.menus), /** What can be done about missing volumes: a small button beside them (server 4.1). */ registerMissing: reg(registry.missing) },
     home: { register: reg(registry.home) },
     library: { registerActions: reg(registry.library) },
     /** The charts of the interface (server 4.1): columns, lines, squares, a list with bars, a line without axes, a ring. They follow the theme and can be read as a table. */

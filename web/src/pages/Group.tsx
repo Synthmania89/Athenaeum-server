@@ -14,6 +14,7 @@ import { PeopleRow, type Maker } from '../components/People'
 import { Cases, countBooks, ShelfParts, years } from '../components/Shelf'
 import { MakerDialog, PersonOut } from '../components/later'
 import { Lead } from '../components/Summary'
+import { ExtSections } from '../components/ExtSlots'
 import { ext, useExt } from '../ext'
 import { useInLibrary } from '../here'
 import { locale, t, tn } from '../i18n'
@@ -69,6 +70,7 @@ export function GroupPage() {
         {!few && g.shelf && <article className="case case-wide"><ShelfParts parts={g.shelf.parts} kind={g.kind} rows={g.shelf.rows || g.rows} label={g.name} /></article>}
         {cases.length > 0 && <Cases items={cases} kind={g.kind} rows={g.rows} onSeen={look} />}
       </div>
+      <div className="px-4 sm:px-8"><ExtSections detail={{ type: 'group', id: g.id, name: g.name, kind: g.kind, series: [...new Set([...g.blocks, ...(g.shelf ? [g.shelf] : [])].flatMap(b => [...(b.type === 'series' && b.id ? [b.id] : []), ...b.parts.flatMap(p => p.cards.flatMap(c => (c.book ? [c.book.item.seriesId] : [])))]))], items: [] }} place="page" /></div>
       {g.people.length > 0 && <div className="mt-2 px-4 sm:px-8"><PeopleRow people={g.people} names={[]} onOut={me.isAdmin ? setOut : undefined} /></div>}
       {out && <PersonOut name={out.name} roles={out.roles} scopes={scopesOf({ type: 'group', id: g.id, name: g.name, books: g.books, kind: g.kind })} onClose={() => setOut(null)} onDone={() => { for (const k of ['series', 'item', 'person', 'people', 'home', 'shelves', 'group']) void qc.invalidateQueries({ queryKey: [k] }) }} />}
       {below.length > 0 && <div className="mt-8"><Cases items={below} kind={g.kind} rows={g.rows} onSeen={look} /></div>}

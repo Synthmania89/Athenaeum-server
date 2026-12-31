@@ -231,6 +231,8 @@ function onePage(el, where) {
     if (brief) undo.push(A.ui.shelf(glance, { label: c.name, kind: sagas[0].kind, rows: sagas.length > 12 ? 2 : 1, parts: atGlance(x) }))
     if (listen) undo.push(...drawShows(body, x))
     else undo.push(...drawBooks(body, x, by, v => { by = v; void draw() }))
+    // What other plugins say of all of it: the map of its world, its pictures.
+    if (!listen && A.details.drawSections) { const wide = h('div.co-others'); body.after(wide); undo.push(A.details.drawSections(wide, { type: 'group', id: c.id, name: c.name, kind: c.kind, series: [...new Set(x.sections.flatMap(s => [s.series, ...(s.cards ?? []).map(k => k.item?.seriesId ?? k.id)]).filter(Number))], items: [...new Set(x.sections.flatMap(s => (s.cards ?? []).map(k => k.item?.id)).filter(Number))] })) }
     if (c.total === 0) body.replaceChildren(h('div.co-none', h('img', { src: 'logo/owl-searching.webp', alt: '', width: 210 }), h('p.co-lead', tr('Rien ici pour l\'instant.')), h('p', tr('Ajoutez des séries et des livres, ou dites ce qui doit y entrer tout seul.')),
       h('div.co-row', button(tr('Ajouter'), 'plus', () => openEdit(c.id, 'contents'), 'btn-primary'), button(tr('Remplissage automatique'), 'sparkles', () => openEdit(c.id, 'rules')))))
     if (first) { first = false; const ask = takeAsk(id); if (ask) openEdit(id, ask) }
