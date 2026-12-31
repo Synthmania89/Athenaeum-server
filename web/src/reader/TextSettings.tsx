@@ -21,7 +21,8 @@ export function TapChoice({ taps, setTaps }: { taps: Taps; setTaps: (t: Taps) =>
 
 /** How a text is read: the paper first, then the letters, then how they are set. What is seldom changed stays folded. */
 export function TextSettings({ paper, size, setSize, face, setFace, owns, leading, setLeading, spread, setSpread, set, change, taps, setTaps, file }: {
-  paper: Look; size: number; setSize: (n: number) => void; face: string; setFace: (f: string) => void; owns: OwnFont[]; leading: string; setLeading: (v: string) => void
+  /** Null: what is drawn has no other colours than its own. */
+  paper: Look | null; size: number; setSize: (n: number) => void; face: string; setFace: (f: string) => void; owns: OwnFont[]; leading: string; setLeading: (v: string) => void
   spread: Spread; setSpread: (s: Spread) => void; set: Typeset; change: (x: Partial<Typeset>) => void; taps: Taps; setTaps: (t: Taps) => void; file: string
 }) {
   const steps = (k: 'letter' | 'word' | 'para' | 'indent', label: string, of: string[]) => <Few label={label} value={set[k]} options={[['', t('Du livre')], ...of.map((v, n) => [v, n === 0 && v === '0' ? t('Aucun') : ['S', 'M', 'L', 'XL'][v === '0' ? 0 : of[0] === '0' ? n - 1 : n]] as [string, string])]} onPick={v => change({ [k]: v })} />
@@ -29,7 +30,7 @@ export function TextSettings({ paper, size, setSize, face, setFace, owns, leadin
   return (
     <div className="space-y-5 p-2 text-sm">
       <style>{FONT_FILES}</style>
-      <PaperPanel look={paper} />
+      {paper && <PaperPanel look={paper} />}
       <div className="grid grid-cols-2 gap-3">
         <div><div className="label">{t('Taille du texte')}</div><div className="flex items-center gap-1 rounded-xl bg-white/8 p-1">
           <button className="btn btn-icon h-8 w-8" onClick={() => setSize(Math.max(60, size - 10))} aria-label={t('Plus petit')}><Minus size={15} /></button><div className="flex-1 text-center tabular-nums">{size} %</div><button className="btn btn-icon h-8 w-8" onClick={() => setSize(Math.min(260, size + 10))} aria-label={t('Plus grand')}><Plus size={15} /></button></div></div>

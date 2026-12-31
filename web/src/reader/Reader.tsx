@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowRight, Bookmark, BookOpen, ChevronLeft, ChevronRight, Focus, ImagePlus, KeyRound, LayoutGrid, List, Maximize, Minus, MonitorSmartphone, MoveHorizontal, Plus, RectangleVertical, Search, Settings2, X } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { api, ApiError, itemLabel, pageUrl, type ItemDetail } from '../api'
+import { api, ApiError, itemLabel, pageUrl, type ItemDetail, isDrawn } from '../api'
 import { AsideButtons, AsideHost } from '../components/Aside'
 import { ExtOutlet } from '../components/ExtUi'
 import { useBookJournal } from '../components/ReadState'
@@ -153,8 +153,8 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
   const [asked, setAsked] = useState(''), [found, setFound] = useState<Map<number, Box[]>>(() => new Map()), [hit, setHit] = useState<{ page: number; boxes: Box[] } | null>(null)
   const { data: outline } = useQuery({ queryKey: ['outline', item.card.id, item.version], queryFn: () => api.get<{ title: string; page: number; depth: number }[]>(`api/items/${item.card.id}/outline`), staleTime: Infinity, enabled: pdf || item.card.format === 'archive' })
   const { data: diary } = useBookJournal(item.card.id)
-  // A book of text in a PDF can be read on another paper too.
-  const paper = useLook('ath.reader.pdf', 'none'), tint = item.card.format === 'pdf' && !paper.plain ? paper.page : null
+  // A book of text in a PDF can be read on another paper too. Never what is drawn: another paper would change the colours of the strips.
+  const drawn = isDrawn(item.kind), paper = useLook('ath.reader.pdf', 'none', drawn), tint = item.card.format === 'pdf' && !paper.plain ? paper.page : null
   useEffect(() => { zoom.look.moved = () => setUi(false); return () => { zoom.look.moved = () => {} } }, [zoom.look])
   // An administrator can make a cover or a backdrop of the page on screen.
   const me = useMe()
@@ -441,7 +441,7 @@ function ImageReader({ item, itemId }: { item: ItemDetail; itemId: number }) {
           )}
           {mode === 'paged' && !framed && <Choice label={t('Ajuster')} value={fit} onChange={change<Fit>('fit', setFit)} options={[['height', t('Hauteur')], ['width', t('Largeur')], ['original', t('Original')]]} />}
           {!framed && <ZoomChoice zoom={zoom} />}
-          {item.card.format === 'pdf' && <PaperPanel look={paper} printed />}
+          {item.card.format === 'pdf' && !drawn && <PaperPanel look={paper} printed />}
           {mode === 'paged' && <TapChoice taps={taps} setTaps={setTaps} />}
           {mode === 'paged' && <SoundToggle />}
           {me.isAdmin && (mode === 'paged' ? shown : [page]).map((n, _, all) => (

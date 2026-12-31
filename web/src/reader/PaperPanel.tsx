@@ -10,7 +10,7 @@ const TONES: [ToneChoice, string, typeof Sun][] = [['light', 'Jour', Sun], ['sof
 export interface Look { page: Page; tone: Tone; paper: string; choice: ToneChoice; ink: string; crisp: number; own: string; set: (k: 'theme' | 'tone' | 'ink' | 'crisp' | 'own', v: string) => void; invert: () => void; plain: boolean }
 
 /** The paper, the ink and the tone that somebody reads on, kept with their account. "theme" is one of the first four, a paper, "own", or "none": the page as it was printed. */
-export function useLook(K = 'ath.reader.epub', first = 'dark'): Look {
+export function useLook(K = 'ath.reader.epub', first = 'dark', /** What is drawn: black around it, and no other colour, whatever was chosen for texts. */ drawn = false): Look {
   const [v, setV] = useState(() => ({ theme: read(`${K}.theme`, first), tone: read(`${K}.tone`, 'light'), ink: read(`${K}.ink`, ''), crisp: read(`${K}.crisp`, '50'), own: read(`${K}.own`, '#f1e9f7,#4a3a63') }))
   const [now, setNow] = useState(toneNow)
   useEffect(() => {
@@ -20,7 +20,7 @@ export function useLook(K = 'ath.reader.epub', first = 'dark'): Look {
     return () => clearInterval(n)
   }, [v.tone])
   const choice = (TONES.some(x => x[0] === v.tone) ? v.tone : 'light') as ToneChoice, tone = choice === 'clock' ? now : choice, crisp = Number(v.crisp) || 0
-  const page = useMemo(() => (v.theme === 'own' ? ownPage(v.own) : CLASSIC[v.theme] ?? pageOf(v.theme, tone, v.ink || null, crisp)), [v.theme, v.own, tone, v.ink, crisp])
+  const page = useMemo(() => (drawn ? CLASSIC.black : v.theme === 'own' ? ownPage(v.own) : CLASSIC[v.theme] ?? pageOf(v.theme, tone, v.ink || null, crisp)), [drawn, v.theme, v.own, tone, v.ink, crisp])
   const set: Look['set'] = (k, x) => { setV(o => ({ ...o, [k]: x })); savePref(`${K}.${k}`, x) }
   const invert = () => {
     if (v.theme === 'none') set('theme', 'dark')
@@ -28,7 +28,7 @@ export function useLook(K = 'ath.reader.epub', first = 'dark'): Look {
     else if (CLASSIC[v.theme]) set('theme', v.theme === 'light' || v.theme === 'sepia' ? 'dark' : 'light')
     else set('tone', turned(tone))
   }
-  return { page, tone, paper: v.theme, choice, ink: v.ink, crisp, own: v.own, set, invert, plain: v.theme === 'none' }
+  return { page, tone, paper: v.theme, choice, ink: v.ink, crisp, own: v.own, set, invert, plain: drawn || v.theme === 'none' }
 }
 
 /** `printed`: the book has a look of its own, to go back to. */

@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import type { Book, Contents, Location, NavItem, Rendition } from 'epubjs'
 import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Download, List, Maximize, Search, Settings2, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fileUrl, itemLabel, type ItemDetail } from '../api'
+import { fileUrl, itemLabel, type ItemDetail, isDrawn } from '../api'
 import { useBookJournal } from '../components/ReadState'
 import { setReader, type SelectionInfo } from '../ext'
 import { useOwnFonts } from '../fonts'
@@ -81,7 +81,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
   const [lang, setLang] = useState<string | null>(item.language)
   const [foot, setFoot] = useState<Foot>(() => pref<Foot>(`${K}.foot`, 'chapter'))
 
-  const paper = useLook()
+  const strips = isDrawn(item.kind), paper = useLook(undefined, undefined, strips)
   const c = paper.page, painted = useRef(c)
   const [face, setFace] = useState(() => pref<string>(`${K}.face`, 'publisher'))
   const worn = useRef(face), owns = useOwnFonts()
@@ -677,7 +677,7 @@ export default function EpubReader({ item }: { item: ItemDetail }) {
       ]} />}
 
       {settings && <ReaderPanel<'set'> tab="set" onTab={() => {}} onClose={() => setSettings(false)} title={t('Réglages')} tabs={[{ id: 'set', name: 'Réglages', icon: Settings2, body: (
-        <TextSettings paper={paper} size={size} setSize={v => { setSize(v); savePref(`${K}.size`, String(v)) }} face={face} setFace={v => { setFace(v); savePref(`${K}.face`, v) }} owns={owns} leading={leading} setLeading={v => { setLeading(v); savePref(`${K}.leading`, v) }}
+        <TextSettings paper={strips ? null : paper} size={size} setSize={v => { setSize(v); savePref(`${K}.size`, String(v)) }} face={face} setFace={v => { setFace(v); savePref(`${K}.face`, v) }} owns={owns} leading={leading} setLeading={v => { setLeading(v); savePref(`${K}.leading`, v) }}
           spread={spread} setSpread={v => { setSpread(v); savePref(`${K}.spread`, v) }} set={set} change={changeSet} taps={taps} setTaps={setTaps} file={fileUrl(id)} />
       ) }]} />}
 
