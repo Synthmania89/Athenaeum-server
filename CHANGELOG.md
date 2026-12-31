@@ -72,7 +72,8 @@ the people you choose), Requests 2.1 (discover, on its way, missing volumes), Di
 **Corrected**
 - The limit of age and the libraries of an account hold in the carousel, among the authors, in OPDS, Mihon and KOReader. The file of a comic needs the right to download, as the others.
 - A plugin that was made for another version of the server no longer keeps it from starting.
-- Each browser receives the words of its own language only: the pages open faster.
+- The site opens faster. The administration, the reader and the windows of correction only come when somebody goes there, each browser receives the words of its own language only, and what the server sends is packed
+  tighter: a quarter less script to fetch than in 3.0.4, with six more plugins.
 
 ## 3.0.4
 

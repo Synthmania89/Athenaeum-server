@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api'
 import { t } from '../i18n'
 import { leaveThemeSong, playThemeSong, setThemeSong, stopThemeSong, themeSongOn, themeSongPlaying } from '../themeSong'
-import { base, type Target } from './MetaDialogs'
+import { base, type Target } from './target'
 import { Modal, Spinner } from './Modal'
 
 function useThemeState(url: string | null) {

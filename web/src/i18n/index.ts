@@ -1,6 +1,5 @@
 // Interface languages. French is the source text: t('Accueil') returns the French string, or its
 // translation from the active table. Adding a language = one file next to this one + two lines below.
-import en from './en'
 import fr from './fr'
 
 export type Lang = 'fr' | 'en' | 'es' | 'it' | 'pt' | 'de' | 'ru' | 'ja' | 'ar'
@@ -17,10 +16,10 @@ export const LANGUAGES: { id: Lang; name: string; locale: string; dir?: 'rtl' }[
   { id: 'ar', name: 'العربية', locale: 'ar-u-nu-latn', dir: 'rtl' },
 ]
 type Table = Record<string, string>
-const tables: Partial<Record<Lang, Table>> = { fr, en }
+const tables: Partial<Record<Lang, Table>> = { fr }
 /** The others are only downloaded by the people who read them. */
 const files: Partial<Record<Lang, () => Promise<{ default: Table }>>> = {
-  es: () => import('./es'), it: () => import('./it'), pt: () => import('./pt'), de: () => import('./de'), ru: () => import('./ru'), ja: () => import('./ja'), ar: () => import('./ar'),
+  en: () => import('./en'), es: () => import('./es'), it: () => import('./it'), pt: () => import('./pt'), de: () => import('./de'), ru: () => import('./ru'), ja: () => import('./ja'), ar: () => import('./ar'),
 }
 const KEY = 'ath.lang'
 const known = (id: string | null | undefined): Lang | null => LANGUAGES.find(l => l.id === id)?.id ?? null
@@ -33,18 +32,18 @@ function detect(): Lang {
 
 let current: Lang = detect()
 let wanted: Lang = current
-let table: Table = tables[current] ?? en
+let table: Table = tables[current] ?? fr
 
 function wear(lang: Lang) {
   current = lang
-  table = tables[lang] ?? en
+  table = tables[lang] ?? fr
   document.documentElement.lang = lang
   document.documentElement.dir = LANGUAGES.find(l => l.id === lang)?.dir ?? 'ltr'
 }
 async function load(lang: Lang) { if (!tables[lang]) tables[lang] = (await files[lang]!()).default }
 
 /** Before the first page is drawn. */
-export const ready = load(current).then(() => wear(current), () => wear('en'))
+export const ready = load(current).then(() => wear(current), () => load('en').then(() => wear('en'), () => wear('fr')))
 
 export const getLang = () => current
 export const isRtl = () => document.documentElement.dir === 'rtl'

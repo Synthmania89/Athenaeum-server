@@ -1,32 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Lock, RotateCcw, UserMinus, UserRoundPen } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, ApiError, img, type Candidate, type Compared, type LibraryKind, type Role, type Touched } from '../api'
+import { api, ApiError, img, type Candidate, type Compared, type Role, type Touched } from '../api'
 import { Toggle } from '../admin/ui'
 import { locale, t, tn } from '../i18n'
 import { FIELD_NAMES, FIELDS_OF } from '../fields'
-import { base, type Target } from './MetaDialogs'
+import { base, type Scope, type Target } from './target'
 import { Modal, Spinner } from './Modal'
 import { roleName } from './People'
 import { PeopleFound } from './PeopleEditor'
-import { countBooks } from './Shelf'
 
 // Putting a wrong entry right: somebody who is not of this book, fields that are not its own, another entry of a source.
 
 const FIELD: Record<Role, string> = { author: 'authors', host: 'authors', artist: 'artists', narrator: 'narrators', guest: 'guests', studio: 'studios' }
-
-/** Where somebody is taken out of. `books`: how many it goes to, when it is not only the page. */
-export interface Scope { key: string; label: string; help?: string; url: string; body?: object; books?: number }
-/** The page of a series: it alone, or with all of its books. A book: it alone, or its whole series. A collection: all that is in it. */
-export function scopesOf(of: Target | { type: 'group'; id: number; name: string; books: number; kind: LibraryKind }): Scope[] {
-  if (of.type === 'group') return [{ key: 'all', label: t('Toute la collection et ses {books}', { books: countBooks(of.books, of.kind) }), url: `api/admin/groups/${of.id}`, books: of.books }]
-  if (of.type === 'item') return [{ key: 'one', label: of.data.kind === 'podcast' ? t('Cet épisode seulement') : t('Ce livre seulement'), url: base(of) },
-    ...(of.data.standalone ? [] : [{ key: 'all', label: t('Toute la série « {name} » et ses livres', { name: of.data.seriesName }), url: `api/admin/series/${of.data.card.seriesId}`, body: { books: true }, books: 2 }])]
-  const n = of.data.items.length
-  return n < 2 ? [{ key: 'one', label: t('Ce livre'), url: base(of) }] : [
-    { key: 'page', label: t('Cette page seulement'), help: t('Ses livres gardent ce nom.'), url: base(of), body: { books: false } },
-    { key: 'all', label: t('Cette page et ses {books}', { books: countBooks(n, of.data.kind) }), help: t('Le nom est retiré de chaque livre de la série, en une seule fois.'), url: base(of), body: { books: true }, books: n }]
-}
 
 /** The X on somebody: from here only, or from all of the books. Nothing is done before it is confirmed; the other collections and the person are not touched. */
 export function PersonOut({ name, roles, scopes, onClose, onDone }: { name: string; roles: Role[]; scopes: Scope[]; onClose: () => void; onDone: (scope: Scope, by: string | null, done: Touched) => void }) {

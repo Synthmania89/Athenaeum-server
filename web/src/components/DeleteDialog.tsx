@@ -6,7 +6,7 @@ import { api, ApiError } from '../api'
 import { Toggle } from '../admin/ui'
 import { locale, t, tn } from '../i18n'
 import { usePlayer } from '../player/Player'
-import { base, type Target } from './MetaDialogs'
+import { base, type Target } from './target'
 import { Modal, Spinner } from './Modal'
 
 interface Files { files: number; media: number; books: number; bytes: number; problem: string | null; sample: string[]; others: number; otherNames: string[]; folders: number; feed: { id: number; title: string } | null }

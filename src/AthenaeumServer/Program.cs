@@ -161,7 +161,7 @@ try
         o.Providers.Add<GzipCompressionProvider>();
         o.MimeTypes = ["application/json", "text/plain", "text/html", "application/javascript", "text/javascript", "text/css", "image/svg+xml", "application/manifest+json", "application/xhtml+xml", "application/xml", "application/x-dtbncx+xml", "application/oebps-package+xml"];
     });
-    s.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+    s.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Optimal);
     s.Configure<ForwardedHeadersOptions>(o => Guards.Trust(o, options.TrustedProxies));
 
     OtherBooks.Folder = Path.Combine(options.CacheRoot, "books");

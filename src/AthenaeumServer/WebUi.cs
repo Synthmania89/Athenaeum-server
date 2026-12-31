@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Net.Http.Headers;
 
@@ -16,12 +17,25 @@ public static class WebUi
     {
         var root = Path.Combine(AppContext.BaseDirectory, "wwwroot");
         if (!Directory.Exists(root)) return;
+        // Scripts and styles were packed when the interface was made ("x.js.br"): they are sent as they are to a browser that takes them, and nothing is packed again.
+        var packed = Directory.Exists(Path.Combine(root, "assets")) ? Directory.GetFiles(Path.Combine(root, "assets"), "*.br").Select(f => "/assets/" + Path.GetFileNameWithoutExtension(f)).ToHashSet(StringComparer.Ordinal) : [];
+        app.Use((ctx, next) =>
+        {
+            if (packed.Count > 0 && ctx.Request.Path.Value is { } p && packed.Contains(p) && !ctx.Request.Headers.ContainsKey(HeaderNames.Range) && ctx.Request.GetTypedHeaders().AcceptEncoding.Any(e => e.Value == "br" && e.Quality != 0)) ctx.Request.Path = p + ".br";
+            return next(ctx);
+        });
+        var types = new FileExtensionContentTypeProvider(); types.Mappings[".br"] = "application/octet-stream";
         app.UseStaticFiles(new StaticFileOptions
         {
-            FileProvider = new PhysicalFileProvider(root),
+            FileProvider = new PhysicalFileProvider(root), ContentTypeProvider = types,
             OnPrepareResponse = ctx =>
             {
                 var path = ctx.File.Name;
+                if (path.EndsWith(".br", StringComparison.Ordinal))
+                {
+                    ctx.Context.Response.Headers.ContentEncoding = "br"; ctx.Context.Response.ContentType = path.EndsWith(".css.br", StringComparison.Ordinal) ? "text/css" : "text/javascript";
+                }
+                if (ctx.Context.Request.Path.StartsWithSegments("/assets")) ctx.Context.Response.Headers.Append(HeaderNames.Vary, HeaderNames.AcceptEncoding);
                 ctx.Context.Response.Headers[HeaderNames.CacheControl] =
                     ctx.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable"
                     : path is "index.html" or "sw.js" ? "no-cache" : "public, max-age=86400";

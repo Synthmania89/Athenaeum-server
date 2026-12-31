@@ -6,7 +6,8 @@ import { useMay, useMe } from '../auth'
 import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
 import { FeedDialogs, useShowFeed } from '../podcasts/Podcasts'
 import { FromBooks, type ArtKind } from './BookPictures'
-import { Compare, ForgetDialog, PersonOut, scopesOf } from './Corrections'
+import { Compare, ForgetDialog, PersonOut } from './Corrections'
+import { base, scopesOf, type Target } from './target'
 import { DeleteDialog } from './DeleteDialog'
 import { MergeDialog } from './MergeDialog'
 import { ExtMenuLines, useExtMenu } from './ExtSlots'
@@ -22,15 +23,12 @@ import { titleParts } from '../titles'
 import { Toggle } from '../admin/ui'
 import { LANGUAGES, t } from '../i18n'
 
-export type Target = { type: 'series'; data: SeriesDetail } | { type: 'item'; data: ItemDetail }
-
 interface ProvidersInfo {
   providers: { key: string; name: string; idLabel: string; supports: LibraryKind[]; configured: boolean; sagas: boolean }[]
   order: Record<string, string[]>
   extraIds: { key: string; label: string }[]
 }
 
-export const base = (t: Target) => `api/admin/${t.type === 'series' ? 'series' : 'items'}/${t.type === 'series' ? t.data.id : t.data.card.id}`
 const kindOf = (t: Target) => (t.type === 'series' ? t.data.kind : t.data.kind)
 const parseIds = (json: string): Record<string, string> => { try { return JSON.parse(json) ?? {} } catch { return {} } }
 
