@@ -1,5 +1,26 @@
 # Changes
 
+## 4.2.1
+
+Maps and pictures can be taken away as easily as they are added, and plugins speak your language, down to the names on their maps.
+
+**Take away a map or pictures, with Atlas 2.2**
+- **From the page of the series**: *⋮* removes a map, one of its sheets, or the pictures that you choose. You are told what leaves, for whom, and which file.
+- **One press brings it back**, and a bin keeps everything for 30 days, in the same folder as the books.
+- **Hide a map from a page**, for yourself alone: nobody else loses it.
+
+**In your language**
+- **The page of the plugins** shows the descriptions, the settings, the catalogue and what is new in the language of whoever reads.
+- **The 31 ready maps**, their 600 places and their notes are in the nine languages, whoever added them.
+- **Characters, ties and what one learns of them** follow the language too, when the map has it.
+
+**Fixed**
+- A map kept beside the books could not be saved a second time in the same visit: it said that it had been changed elsewhere.
+- A sheet of *who is who* showed the names in the language of its author.
+
+**For those who make plugins**
+- A plugin's description and settings are translated by its own words, and `texts` in the manifest holds the other languages of the catalogue. [How it works](docs/plugins.md#languages)
+
 ## 4.2.0
 
 One page for a series in all its languages, and the worlds of your books on their own page. The database is copied before it is brought to this version; your libraries, places and settings stay as they are.

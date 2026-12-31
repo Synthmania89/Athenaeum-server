@@ -272,6 +272,8 @@ planets. It shows where you are in the story, and who is on the way.
 - **Make your own**: a continent, an archipelago, a corner of the real Earth, a dungeon, a galaxy. Draw a mountain with your finger, and see it stand up.
 - **On the page of a collection too**, when a world has more than one series.
 - **Your maps and your pictures live with your books**, in two folders, [`Maps` and `Arts`](docs/folders.md#maps-and-pictures-of-a-world). Drop a file there, and it is on the page.
+- **In your language**: the ready maps, their places and their notes, in the nine languages, whoever added them.
+- **Taken away as easily**: a map, one of its sheets, some pictures, with a bin that keeps them for 30 days.
 
 A map also opens **next to the text, or next to the voice**. Put a map of your own, take the Earth, or let it draw an island. Places and
 journeys appear as you read, and **what you have not reached yet stays in the mist**. For science fiction, the real stars around the Sun, in three dimensions, and yours among them.
