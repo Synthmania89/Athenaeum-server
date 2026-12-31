@@ -223,7 +223,7 @@ Podcasts are at home here, with a type of library of their own, not squeezed in 
 
 ### Read and listen at the same time
 
-<img src="docs/images/readlisten.webp" alt="Alice's Adventures in Wonderland, open as a book while its audiobook plays">
+<img src="docs/images/readlisten.webp" alt="Alice's Adventures in Wonderland, open as a book while its audiobook plays: the sentence that is being said is lit">
 
 Link an audiobook to its book, once. **Resume with the book** then opens the text with the voice underneath. *Go to the
 voice* brings the page to what is being read; *Listen from here* does the opposite. *Follow the voice* lights up the text and turns the page by itself: it is an
@@ -238,7 +238,7 @@ the metro or at the cabin, the app opens on what you kept. The page where you st
 
 ### In your favourite reader
 
-<img src="docs/images/other-apps.webp" alt="The page Other apps, with the addresses for Mihon, OPDS readers and KOReader">
+<img src="docs/images/other-apps.webp" alt="Other apps, in the profile, with the addresses for Mihon, for the readers that speak OPDS and for KOReader">
 
 You are used to another app? Athenaeum opens its shelves to it, with your own name and password:
 
@@ -271,7 +271,7 @@ And your whole library is a galaxy: a star for each book, that shines once it is
 
 ### Find
 
-<img src="docs/images/library.webp" alt="A library of books as a grid, with badges on the covers">
+<img src="docs/images/library.webp" alt="A library of books as a grid, with badges on the covers, and above them the choice between authors, series, grid, list and table">
 
 - **46 sources of covers, summaries and banners.** The open ones that people write together come first: Open Library, Wikidata,
   AudioSilo, BookBrainz, Inventaire, MusicBrainz, LibriVox, Project Gutenberg. Then Google Books, Hardcover, ComicVine, Metron,
@@ -290,7 +290,7 @@ And your whole library is a galaxy: a star for each book, that shines once it is
 
 ### Shelves, by author, series or collection
 
-<img src="docs/images/shelves.webp" alt="A library of books by author: the portrait of E. Nesbit, then her trilogy, her series and her books on their own, and two other authors below">
+<img src="docs/images/shelves.webp" alt="A library of books by author: the portrait of Jane Austen beside her books, with how many of them were read, and Lewis Carroll below">
 
 A library is not only a grid of covers. **Each author has a shelf, with their face**: trilogies, sagas, series and the books that stand alone, each in its part. Comics and manga
 come by series, or by artist, studio or collection.
@@ -315,6 +315,8 @@ come by series, or by artist, studio or collection.
 
 Shelves, a grid, **a list** with one line for each book, or **a table** whose columns you choose and whose cells you correct. One button at the top of each page changes the size of
 the covers, what is written under them, and how close everything stands. **A series can be small squares**, one for each volume: read, begun, not read, or missing.
+
+<p align="center"><img src="docs/images/card-size.webp" width="620" alt="The button for the display, open: how close things stand, the size of the covers, what is written under them, the page of a book, and the theme"></p>
 
 Tick several books, and mark, download, edit or delete them together. **Magazines** have a kind of their own, by year. **Fields of your own**, *lent to*, *shelf*, *signed*, follow each book
 into the table, the filters and the export.
@@ -363,7 +365,7 @@ at home send books, and keep the last word.
 
 ### Every book has its page
 
-<img src="docs/images/book.webp" alt="The page of a book, with its author and the other books of its series, in their order">
+<img src="docs/images/book.webp" alt="The page of a book: its author, the readings and the sittings of the person, and the passages that they kept">
 
 The kind of page that films have, for books and audiobooks:
 
@@ -551,8 +553,6 @@ A sentence sounds odd in yours? [Tell us, or fix it](CONTRIBUTING.md): we do not
 <img src="docs/images/themes-mixed.webp" alt="The twelve newest themes of Enhanced, each of several colours: midsummer night, lava, orchid and jade, cherry and mint, desert night, mermaid, cabinet of curiosities, black opal, macarons, hydrangea, watermelon and majolica">
 
 <img src="docs/images/badges.webp" alt="Three covers, with their badges in stained glass, in smoked crystal and in enamel">
-
-<p align="center"><img src="docs/images/card-size.webp" width="560" alt="The slider for the size of the cards"></p>
 
 ## Plugins
 

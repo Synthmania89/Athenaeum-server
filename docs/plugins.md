@@ -201,7 +201,7 @@ the plugin's card, with its changelog and an **Update** button. The new version 
 at the next start, and keeps the settings and the data, since both belong to the id. A plugin only takes updates from the
 repository it comes from, so that nobody else can publish one under its id.
 
-<img src="images/admin-plugins.webp" alt="The Plugins page: each plugin with its logo, version and description, and an update that is ready">
+<img src="images/admin-plugins.webp" alt="The Plugins page: each plugin with its logo, version and description">
 
 ## In the server
 
