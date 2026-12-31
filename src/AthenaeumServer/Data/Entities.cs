@@ -248,6 +248,8 @@ public class Item
     /// <summary>The series of books it belongs to when a source says so ("Dune", 2): not the folder it is in, which is <see cref="Series"/>.</summary>
     public string? Saga { get; set; }
     public double? SagaNumber { get; set; }
+    /// <summary>What says the language: "name", a mark on the file or its folders, "text", its own words, or "file", what it says of itself. Null: not looked at yet.</summary>
+    public string? LanguageFrom { get; set; }
     /// <summary>The same book in all its forms: text, recordings, translations. Books and audiobooks only.</summary>
     public int? WorkId { get; set; }
     public string Sources { get; set; } = "{}";

@@ -16,6 +16,12 @@ namespace AthenaeumServer.Data.Migrations
                 type: "INTEGER",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "LanguageFrom",
+                table: "Items",
+                type: "TEXT",
+                nullable: true);
+
             migrationBuilder.CreateIndex(
                 name: "IX_Series_FamilyId",
                 table: "Series",
@@ -32,6 +38,10 @@ namespace AthenaeumServer.Data.Migrations
             migrationBuilder.DropColumn(
                 name: "FamilyId",
                 table: "Series");
+
+            migrationBuilder.DropColumn(
+                name: "LanguageFrom",
+                table: "Items");
         }
     }
 }

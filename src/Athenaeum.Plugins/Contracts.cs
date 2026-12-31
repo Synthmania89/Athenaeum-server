@@ -369,7 +369,10 @@ public record HostBookDetails(HostBook Book)
     /// <summary>Ids at the metadata sources ("isbn", "audible", "anilist"...): of this book, then of its series.</summary>
     public IReadOnlyDictionary<string, string> Ids { get; init; } = new Dictionary<string, string>();
     public IReadOnlyDictionary<string, string> SeriesIds { get; init; } = new Dictionary<string, string>();
+    /// <summary>Of a recording: where its chapters begin and end, in seconds (server 4.2).</summary>
+    public IReadOnlyList<HostChapter> Chapters { get; init; } = [];
 }
+public record HostChapter(string Title, double Start, double End);
 
 /// <summary>An account, for a list of names (server 4.1).</summary>
 public record HostPerson(int Id, string Name, bool Admin = false);
@@ -507,6 +510,11 @@ public record ShelfItem(int Id, int SeriesId, int LibraryId, MediaKind Kind, str
     public bool Adult { get; init; }
     /// <summary>The only book of its series.</summary>
     public bool Alone { get; init; }
+    /// <summary>Its number in its series, and whether it is a special beside the others (server 4.2).</summary>
+    public double? Number { get; init; }
+    public bool Special { get; init; }
+    /// <summary>"fr", "en"… when it is known (server 4.2).</summary>
+    public string? Language { get; init; }
     public DateTime? PublishedAt { get; init; }
     public DateTime AddedAt { get; init; }
     /// <summary>How far the person is in it, from 0 to 1, and when they last opened it.</summary>
@@ -531,6 +539,9 @@ public record ShelfSeries(int Id, int LibraryId, MediaKind Kind, string Name)
     public string? Backdrop { get; init; }
     public string? Banner { get; init; }
     public string? Poster { get; init; }
+    /// <summary>The same series in its other languages, to read or to listen to, that this person may open: one page leads to all of them (server 4.2).</summary>
+    public IReadOnlyList<int> Kin { get; init; } = [];
+    public string? Language { get; init; }
     /// <summary>All its books or episodes; <see cref="Items"/> may have fewer.</summary>
     public int Count { get; init; }
     public DateTime AddedAt { get; init; }
@@ -895,7 +906,12 @@ public interface IFolderHost
     /// Writes a file in that folder of a series, and makes the folder. Null: this series has no folder of its own, its disk is not there, or its library does
     /// not keep anything in its folders (an option that administrators turn on or off). A file that was there is replaced only once the new one is whole.
     /// </summary>
+    /// <param name="folder">Its name, or that of one inside it: "Arts/Characters".</param>
     Task<string?> KeepAsync(int seriesId, string folder, string file, ReadOnlyMemory<byte> content, CancellationToken ct);
+    /// <summary>The same for the own folder of one book, when it has one; else in that of its series.</summary>
+    Task<string?> KeepForAsync(int itemId, string folder, string file, ReadOnlyMemory<byte> content, CancellationToken ct);
+    /// <summary>A picture made this wide at most (JPEG or WebP), to be shown small: some are as heavy as a book. Null: it is not a picture, or it is too large to be opened.</summary>
+    byte[]? Smaller(byte[] picture, int width);
     /// <summary>A scan has just ended: files may have come or gone.</summary>
     event Action? Changed;
 }

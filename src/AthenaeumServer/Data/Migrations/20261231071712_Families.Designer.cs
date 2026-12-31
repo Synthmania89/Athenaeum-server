@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AthenaeumServer.Data.Migrations
 {
     [DbContext(typeof(AppDb))]
-    [Migration("20261231070025_Families")]
+    [Migration("20261231071712_Families")]
     partial class Families
     {
         /// <inheritdoc />
@@ -749,6 +749,9 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Language")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LanguageFrom")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("LibraryId")

@@ -149,12 +149,35 @@ internal static partial class Families
 /// <summary>The families are looked at after each scan. What the sources find in between, titles in the original language, numbers of works, is taken in from time to time.</summary>
 public sealed class FamilyKeeper(IDbContextFactory<AppDb> dbf, ILogger<FamilyKeeper> log) : BackgroundService
 {
+    /// <summary>The books that were there before the server listened to their words: a few at a time, when nobody is waiting for the disk.</summary>
+    private async Task HearAsync(CancellationToken stop)
+    {
+        var told = 0;
+        while (true)
+        {
+            await using var db = await dbf.CreateDbContextAsync(stop);
+            var some = await db.Items.Include(i => i.Series).ThenInclude(s => s!.Library).Where(i => i.LanguageFrom == null && i.Format == ItemFormat.Epub).OrderBy(i => i.Id).Take(40).ToListAsync(stop); if (some.Count == 0) break;
+            foreach (var i in some)
+            {
+                await Background.Courtesy.GiveWayAsync(stop);
+                var was = i.Language; if (!File.Exists(i.Path)) { i.LanguageFrom = "file"; continue; }
+                LibraryScanner.Hear(i, i.Series!.Library!);
+                // What somebody wrote themselves stays.
+                if (i.Custom || ByHand.Locks(i.LockedFields).Contains("language")) i.Language = was;
+                if (Languages.Two(was) == Languages.Two(i.Language)) { i.Language = was ?? i.Language; continue; }
+                told++; var s = i.Series; if (!s.Custom && !ByHand.Locks(s.LockedFields).Contains("language") && (s.ItemCount == 1 || s.Language == null)) s.Language = i.Language;
+            }
+            await db.SaveChangesAsync(stop);
+        }
+        if (told > 0) log.LogInformation("{Count} books said themselves which language they are in", told);
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         await Task.Delay(TimeSpan.FromSeconds(25), stop);
         while (!stop.IsCancellationRequested)
         {
-            try { await using var db = await dbf.CreateDbContextAsync(stop); if (await Families.RefreshAsync(db, stop) is > 0 and var n) log.LogInformation("{Count} series found their other languages", n); }
+            try { await using var db = await dbf.CreateDbContextAsync(stop); await HearAsync(stop); if (await Families.RefreshAsync(db, stop) is > 0 and var n) log.LogInformation("{Count} series found their other languages", n); }
             catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "The languages of the series were not looked at"); }
             await Task.Delay(TimeSpan.FromHours(2), stop);
         }

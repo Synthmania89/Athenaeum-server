@@ -30,10 +30,12 @@ public class ShelfHost(IDbContextFactory<AppDb> dbf, UserService users) : IShelf
         var wanted = items.Values.SelectMany(l => l).Select(i => i.Id).ToList();
         var progress = await Progress(db, userId, wanted, ct);
         var cards = (await BrowseEndpoints.Cards(db, userId, list, ct)).ToDictionary(c => c.Id);
+        var families = list.Where(s => s.FamilyId != null).Select(s => s.FamilyId!.Value).Distinct().ToList();
+        var kin = (families.Count == 0 ? [] : await db.Series.AsNoTracking().Where(s => s.FamilyId != null && families.Contains(s.FamilyId.Value) && allowed.Contains(s.LibraryId)).For(users.SeesAdult(userId)).Select(s => new { s.Id, F = s.FamilyId!.Value }).ToListAsync(ct)).ToLookup(x => x.F, x => x.Id);
         return list.Select(s => new ShelfSeries(s.Id, s.LibraryId, (MediaKind)(int)s.Library!.Kind, s.Name)
         {
             Authors = s.Authors ?? s.Artists, Summary = s.Summary, Genres = s.Genres, Year = s.Year, Rating = s.Rating, Adult = s.Adult == true || s.Library.Adult, Cover = s.CoverKey,
-            Backdrop = s.BackdropSource?.StartsWith("glass") == true ? null : s.BackdropKey, Banner = s.BannerKey, Poster = s.PosterKey, Count = s.ItemCount, AddedAt = s.AddedAt, Card = cards[s.Id],
+            Backdrop = s.BackdropSource?.StartsWith("glass") == true ? null : s.BackdropKey, Banner = s.BannerKey, Poster = s.PosterKey, Count = s.ItemCount, AddedAt = s.AddedAt, Card = cards[s.Id], Language = Metadata.Languages.Two(s.Language), Kin = s.FamilyId is { } f ? [.. kin[f].Where(x => x != s.Id)] : [],
             Items = items.GetValueOrDefault(s.Id, []).Select(i => Shelf(i, s, progress.GetValueOrDefault(i.Id))).ToList(),
         }).ToList();
     }
@@ -150,7 +152,7 @@ public class ShelfHost(IDbContextFactory<AppDb> dbf, UserService users) : IShelf
         return new ShelfItem(i.Id, s.Id, i.LibraryId, (MediaKind)(int)kind, s.Name, i.Title ?? (s.ItemCount == 1 ? s.Name : i.NumberLabel != null || i.Number != null ? $"{s.Name} {i.NumberLabel ?? i.Number!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : Path.GetFileNameWithoutExtension(i.FileName)))
         {
             Authors = i.Authors ?? s.Authors ?? i.Artists ?? s.Artists, Year = i.Year ?? i.PublishedAt?.Year ?? s.Year, Saga = i.Saga, SagaNumber = i.SagaNumber, Cover = i.CoverKey ?? s.CoverKey, SeriesCover = s.CoverKey,
-            Pages = i.PageCount, Duration = i.Duration, Adult = s.Adult == true || s.Library.Adult, Alone = s.ItemCount == 1, PublishedAt = i.PublishedAt, AddedAt = i.AddedAt,
+            Pages = i.PageCount, Duration = i.Duration, Adult = s.Adult == true || s.Library.Adult, Alone = s.ItemCount == 1, Number = i.Number, Special = i.IsSpecial, Language = Metadata.Languages.Two(i.Language), PublishedAt = i.PublishedAt, AddedAt = i.AddedAt,
             Percent = p == null ? 0 : p.Finished ? 1 : p.Percent, Finished = p?.Finished == true, OpenedAt = p?.UpdatedAt,
             Card = kind == LibraryKind.Podcast
                 ? new { episode = new EpisodeDto(Map.Card(i, p), BrowseEndpoints.Beginning(i.Summary, 420), i.PublishedAt, i.Rating, Speakers(i, s)), show = new { s.Id, s.Name, kind, cover = s.CoverKey, blurhash = s.CoverBlurhash, s.Rating } }

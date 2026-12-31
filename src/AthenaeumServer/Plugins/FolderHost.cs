@@ -8,8 +8,8 @@ namespace AthenaeumServer.Plugins;
 /// <summary>The folders of plugins beside the books (<see cref="IFolderHost"/>).</summary>
 public class FolderHost : IFolderHost
 {
-    private readonly IDbContextFactory<AppDb> dbf; private readonly ILogger<FolderHost> log;
-    public FolderHost(IDbContextFactory<AppDb> dbf, LibraryScanner scanner, ILogger<FolderHost> log) { (this.dbf, this.log) = (dbf, log); scanner.Settled += Tell; }
+    private readonly IDbContextFactory<AppDb> dbf; private readonly ILogger<FolderHost> log; private readonly Media.ImageService images;
+    public FolderHost(IDbContextFactory<AppDb> dbf, LibraryScanner scanner, Media.ImageService images, ILogger<FolderHost> log) { (this.dbf, this.images, this.log) = (dbf, images, log); scanner.Settled += Tell; }
 
     public event Action? Changed;
     private void Tell()
@@ -39,7 +39,7 @@ public class FolderHost : IFolderHost
             foreach (var i in await db.Items.AsNoTracking().Where(i => i.LibraryId == lib.Id).Select(i => new { i.Id, i.SeriesId, i.Path, i.Format }).ToListAsync(ct))
             {
                 if (!homes.TryGetValue(i.SeriesId, out var home)) continue;
-                var at = i.Format == ItemFormat.ImageFolder || i.Format == ItemFormat.Audio && !Media.AudioProbe.AudioExtensions.Contains(Path.GetExtension(i.Path)) ? Slim(i.Path) : Path.GetDirectoryName(i.Path);
+                var at = OwnFolder(i.Path, i.Format);
                 if (at == null || !Under(at, home) || places.ContainsKey(at)) continue;
                 if (!folders.TryGetValue(at, out var f)) folders[at] = f = (i.SeriesId, []); f.Items.Add(i.Id);
             }
@@ -58,16 +58,31 @@ public class FolderHost : IFolderHost
         return answer;
     }
 
-    public async Task<string?> KeepAsync(int seriesId, string folder, string file, ReadOnlyMemory<byte> content, CancellationToken ct)
+    public byte[]? Smaller(byte[] picture, int width) { try { return images.Resize(picture, Math.Clamp(width, 40, 4000), 84)?.Data; } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; } }
+
+    public Task<string?> KeepAsync(int seriesId, string folder, string file, ReadOnlyMemory<byte> content, CancellationToken ct) => WriteAsync(seriesId, null, folder, file, content, ct);
+    public async Task<string?> KeepForAsync(int itemId, string folder, string file, ReadOnlyMemory<byte> content, CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        if (await db.Items.AsNoTracking().Include(i => i.Series).FirstOrDefaultAsync(i => i.Id == itemId, ct) is not { } i) return null;
+        var at = OwnFolder(i.Path, i.Format);
+        // A folder that other books are in too is not that of this one.
+        var alone = at != null && i.Series!.FolderPath.Length > 0 && Under(at, i.Series.FolderPath) && !(await db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId && x.Id != i.Id).Select(x => new { x.Path, x.Format }).ToListAsync(ct)).Any(x => OwnFolder(x.Path, x.Format) is { } o && (o.Equals(at, StringComparison.OrdinalIgnoreCase) || Under(o, at)));
+        return await WriteAsync(i.SeriesId, alone ? at : null, folder, file, content, ct);
+    }
+    private static string? OwnFolder(string path, ItemFormat format) => format == ItemFormat.ImageFolder || format == ItemFormat.Audio && !Media.AudioProbe.AudioExtensions.Contains(Path.GetExtension(path)) ? Slim(path) : Path.GetDirectoryName(path);
+
+    private async Task<string?> WriteAsync(int seriesId, string? own, string folder, string file, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         // Never a book, nor what the server itself writes there.
-        if (!Good(folder) || !Good(file) || folder.StartsWith('.') || file.StartsWith('.') || Path.GetExtension(file) is not { Length: > 1 } ext || LibraryScanner.BookExtensions.Contains(ext) || Media.AudioProbe.AudioExtensions.Contains(ext) || Beside.Is(file)) return null;
+        var parts = folder.Split('/'); if (parts.Length > 2 || parts.Any(p => !Good(p) || p.StartsWith('.'))) return null;
+        if (!Good(file) || file.StartsWith('.') || Path.GetExtension(file) is not { Length: > 1 } ext || LibraryScanner.BookExtensions.Contains(ext) || Media.AudioProbe.AudioExtensions.Contains(ext) || Beside.Is(file)) return null;
         await using var db = await dbf.CreateDbContextAsync(ct);
         if (await db.Series.AsNoTracking().Include(s => s.Library).FirstOrDefaultAsync(s => s.Id == seriesId, ct) is not { FolderPath.Length: > 0, Library: { KeepBeside: true } lib } s) return null;
-        var home = Slim(s.FolderPath); if (!lib.PathList.Any(r => Under(home, r)) || !Directory.Exists(home)) return null;
+        var home = own ?? Slim(s.FolderPath); if (!lib.PathList.Any(r => Under(home, r)) || !Directory.Exists(home)) return null;
         try
         {
-            var into = Path.Combine(home, folder); Directory.CreateDirectory(into); var path = Path.Combine(into, file); var part = path + ".part";
+            var into = Path.Combine([home, .. parts]); Directory.CreateDirectory(into); var path = Path.Combine(into, file); var part = path + ".part";
             await File.WriteAllBytesAsync(part, content, ct); File.Move(part, path, true);
             return path;
         }

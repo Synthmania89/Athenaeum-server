@@ -83,6 +83,7 @@ public class LibraryHost(IDbContextFactory<AppDb> dbf, UserService users, ScanQu
             Genres = (i.Genres ?? s.Genres ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             AgeRating = i.AgeRating ?? s.AgeRating, Rating = i.Rating ?? s.Rating, NumberLabel = i.NumberLabel, Pages = i.PageCount, Duration = i.Duration,
             BooksInSeries = s.ItemCount, PublishedAt = i.PublishedAt, Ids = Ids(i.ProviderIds), SeriesIds = Ids(s.ProviderIds),
+            Chapters = i.Format != ItemFormat.Audio ? [] : [.. (await db.AudioChapters.AsNoTracking().Where(c => c.ItemId == i.Id).OrderBy(c => c.Index).ToListAsync(ct)).Select(c => new HostChapter(c.Title, c.Start, c.End))],
         };
     }
 

@@ -511,6 +511,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
                     }
                     if (e.CoverEntry != null) cover = EpubService.ReadEntry(c.Path, e.CoverEntry);
                 }
+                Hear(it, lib);
                 break;
             }
             case ItemFormat.Audio:
@@ -881,6 +882,14 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         src.CoverLocked = target.CoverLocked;
         src.MetadataFetchedAt = target.MetadataFetchedAt;
         src.MetadataCheckedAt = target.MetadataCheckedAt;
+    }
+
+    /// <summary>The language of a book of text: what its folders say, else what its own words say, else what the file says of itself, which is often wrong.</summary>
+    internal static void Hear(Item i, Library lib)
+    {
+        if (NameParser.LanguageOf(i.Path, lib.PathList) is { } marked) { i.Language = marked; i.LanguageFrom = "name"; return; }
+        if (i.Format == ItemFormat.Epub && Metadata.Tongue.Of(Metadata.Tongue.Passage(i.Path), Metadata.Languages.Two(i.Language)) is { } heard) { i.Language = heard; i.LanguageFrom = "text"; return; }
+        i.LanguageFrom = "file";
     }
 
     private static string? FindFolderImage(string folder, bool anyImage)
