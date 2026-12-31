@@ -17,7 +17,8 @@
 | [Docnet](https://github.com/GowenGit/docnet) and PDFium | MIT, BSD 3-Clause and Apache 2.0 |
 | [OfficeIMO](https://github.com/EvotecIT/OfficeIMO) (Mobi, DjVu, EPUB), for MOBI, AZW3 and DjVu files | MIT |
 | [Tesseract.js](https://github.com/naptha/tesseract.js) and [Tesseract](https://github.com/tesseract-ocr/tesseract), which read the photo of a page in the browser; its [language files](https://github.com/tesseract-ocr/tessdata_fast) are downloaded when they are first used | Apache 2.0 |
-| [Natural Earth](https://www.naturalearthdata.com), the map of the world in the Atlas plugin | public domain |
+| [Natural Earth](https://www.naturalearthdata.com), the coasts, rivers and mountains of the Earth in the Atlas plugin | public domain |
+| [three.js](https://threejs.org) r128, what draws in three dimensions in the Atlas plugin | MIT |
 | [Serilog](https://serilog.net) | Apache 2.0 |
 
 Fonts, all under the SIL Open Font License: Outfit, Plus Jakarta Sans, Inter, Noto Sans, Manrope, Figtree, Lexend, Lora, Literata, Baloo 2, Atkinson Hyperlegible, OpenDyslexic,

@@ -38,7 +38,17 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.t
 const pref = (k, or) => { try { return JSON.parse(A.prefs.get(k)) ?? or } catch { return or } }
 /** The same numbers for the same name: what is drawn by chance is drawn alike on every device. */
 const dice = seed => { let a = 2166136261; for (const c of String(seed)) a = Math.imul(a ^ c.charCodeAt(0), 16777619); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+/** What a thing is called in the language of the page, when its map says it: "Port-Réal" for "King's Landing". */
+const called = x => x?.names?.[A.lang()] || x?.name || ''
+/** What is said of a thing, in the language of the reader when it was written in it. */
+const noted = x => x?.notes?.[A.lang()] || x?.note || null
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+/** The engines that draw in three dimensions: they come the first time that something needs them. */
+let engine = null; const engines = () => (engine ??= import(new URL(`${API}/engines.js?v=${known?.engines ?? ''}`, document.baseURI).href).catch(e => { engine = null; throw e }))
+const solid = (() => { let ok = null; return () => { if (pref('flat', false)) return false; if (ok == null) try { const c = document.createElement('canvas').getContext('webgl2'); ok = !!c && c.getParameter(c.MAX_TEXTURE_SIZE) >= 4096 && !!c.getExtension('EXT_color_buffer_float') | !!c?.getExtension('EXT_color_buffer_half_float'); c?.getExtension('WEBGL_lose_context')?.loseContext() } catch { ok = false } return !!ok } })()
+const weak = () => Math.min(innerWidth, innerHeight) < 620 || (navigator.deviceMemory ?? 8) < 4 || (navigator.hardwareConcurrency ?? 8) < 4
+/** Something is only drawn while it can be seen: a page may have several maps. */
+const whenSeen = (el, on, off) => { const o = new IntersectionObserver(e => { e.at(-1).isIntersecting ? on() : off?.() }, { rootMargin: '160px' }); o.observe(el); return () => o.disconnect() }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ------------------------------------------------------------------ the worlds
@@ -50,21 +60,40 @@ const pictureUrl = (world, name) => new URL(`${API}/${world}/picture/${name}`, d
 
 // ------------------------------------------------------------------ a place in the story
 
+/** What is a moment in a sheet, wherever it is written. */
+const moments = sheet => [...(sheet.places ?? []).flatMap(p => [p.when, ...(p.told ?? []).map(f => f.when)]), ...(sheet.lines ?? []).flatMap(l => [l.when, l.until, ...(l.stages ?? []).map(g => g.when)]), ...(sheet.people ?? []).flatMap(p => [p.when, ...p.facts.map(f => f.when)]), ...(sheet.ties ?? []).map(v => v.when)].filter(Boolean)
+
 /**
  * Where a reader is in a world of several books: 2.4 is four tenths into the third. The books come in the order of the story, and the same one read
- * and listened to is one step. What is learned at a moment is known when the reader has come to it.
+ * and listened to is one step. What is learned at a moment is known when the reader has come to it. A map that counts in chapters says "13 of 73": the place in a book
+ * is then counted in its chapters too, once the server has said where they end in that very one.
  */
 function storyOf(x) {
-  const steps = x.steps, of = new Map(); steps.forEach((st, i) => st.books.forEach(b => of.set(b.id, i)))
-  const at = m => (!m ? -1 : m.book < 0 ? -m.book - 1 + m.at : of.has(m.book) ? of.get(m.book) + m.at : 0)
-  let mine = 0; steps.forEach((st, i) => { for (const b of st.books) mine = Math.max(mine, b.finished ? i + 1 : b.percent > 0 ? i + b.percent : 0) })
-  return {
-    steps, count: Math.max(1, steps.length), at, mine, of,
-    /** A few words about a moment: "Livre 2, 34 %". */
-    say: v => (v <= 0 ? tr('Dès le début') : v >= steps.length ? tr('À la fin') : steps.length > 1 ? tr('{book}, {n} %', { book: steps[Math.floor(v)]?.title ?? tr('Livre {n}', { n: Math.floor(v) + 1 }), n: Math.round(v % 1 * 100) }) : tr('{n} %', { n: Math.round(v % 1 * 100) })),
+  const steps = x.steps, of = new Map(), ends = new Map(); steps.forEach((st, i) => st.books.forEach(b => of.set(b.id, i)))
+  const at = m => (!m ? -1 : Array.isArray(m) ? m[0] - 1 + (m.length > 2 ? m[1] / m[2] : m[1]) : m.book < 0 ? -m.book - 1 + m.at : of.has(m.book) ? of.get(m.book) + m.at : 0)
+  const scaled = (id, p) => { const e = ends.get(id); if (!e || p <= 0 || p >= 1) return clamp(p, 0, 1); let k = 0; while (k < e.length && e[k] <= p) k++; const a = k ? e[k - 1] : 0, b = e[k] ?? 1; return clamp((k + (b > a ? (p - a) / (b - a) : 0)) / e.length, 0, .9999) }
+  const count = () => { let m = 0; steps.forEach((st, i) => { for (const b of st.books) m = Math.max(m, b.finished ? i + 1 : b.percent > 0 ? i + scaled(b.id, b.percent) : 0) }); return m }
+  const need = new Map(), chapters = m => { if (Array.isArray(m) ? m.length > 2 : m?.of) { const r = Array.isArray(m) ? m[0] : m.book < 0 ? -m.book : (of.get(m.book) ?? -1) + 1; if (r > 0) need.set(r, Array.isArray(m) ? m[2] : m.of) } }
+  for (const v of x.world.sheets) { moments(v).forEach(chapters); for (const y of v.sky?.years ?? []) chapters(y[0]) }
+  const story = {
+    // None of its books is in the library: nobody can be told too much, and all of it is shown.
+    steps, count: Math.max(1, steps.length), at, mine: steps.some(st => st.books.length) ? count() : steps.length, of, need,
+    /** "Livre 2, chapitre 14", or "Livre 2, 34 %" when nobody counted. */
+    say: v => {
+      if (v <= 0) return tr('Dès le début'); if (v >= steps.length) return tr('À la fin')
+      const i = Math.floor(v), n = need.get(i + 1), book = steps[i]?.title || tr('Livre {n}', { n: i + 1 }), part = n ? tr('chapitre {n}', { n: Math.min(n, Math.max(1, Math.ceil(v % 1 * n - 1e-6))) }) : tr('{n} %', { n: Math.round(v % 1 * 100) })
+      return steps.length > 1 ? tr('{book}, {part}', { book, part }) : part[0].toUpperCase() + part.slice(1)
+    },
     /** From a number to what is kept: the first form of the book at that step. */
-    moment: v => { if (v <= 0) return null; const i = Math.min(Math.floor(v), steps.length - 1), b = steps[i]?.books[0]; return { book: b ? b.id : -i - 1, at: +(v - i).toFixed(4) } },
+    moment: v => { if (v <= 0) return null; const i = Math.min(Math.floor(v), steps.length - 1), b = steps[i]?.books[0], n = need.get(i + 1), m = { book: b ? b.id : -i - 1, at: +(v - i).toFixed(4) }; return n && Math.abs((v - i) * n - Math.round((v - i) * n)) < .01 ? { ...m, chapter: Math.round((v - i) * n), of: n } : m },
     /** Further on, as the person reads on: the reader and the player say so. */
-    move(id, percent) { if (of.has(id)) { const v = of.get(id) + percent; this.here = v; if (v > this.mine) this.mine = v } },
+    move(id, percent) { if (of.has(id)) { const v = of.get(id) + scaled(id, percent); this.here = v; if (v > this.mine) this.mine = v } },
+    /** Asks where the chapters end; `then` is called when that changed the place of the reader. */
+    async count2(then) {
+      if (!need.size || !steps.some(st => st.books.length)) return
+      let r; try { r = await A.api.get(`${API}/${x.world.id}/chapters?need=${[...need].map(([a, b]) => `${a}:${b}`).join(',')}`) } catch { return }
+      for (const [id, e] of Object.entries(r)) ends.set(+id, e); const m = count(); if (ends.size && Math.abs(m - this.mine) > 1e-4) { this.mine = m; then?.() }
+    },
   }
+  return story
 }

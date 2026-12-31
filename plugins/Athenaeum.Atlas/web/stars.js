@@ -15,7 +15,8 @@ function starsView(box, x, sheet, story, line, edit) {
   const canvas = h('canvas.at-sky'), c = canvas.getContext('2d'); box.append(canvas)
   let yaw = .6, pitch = .42, zoom = 1, cx = 0, cy = 0, cz = 0, W = 0, H = 0, raf = 0, picked = null, second = null, drift = !calm() && !edit, last = 0, shown = [], speed = pref('speed', .1)
   const bg = Array.from({ length: 260 }, (() => { const r = dice('sky'); return () => [r() * 2 * Math.PI, Math.acos(2 * r() - 1), r()] })())
-  const stars = () => [...(sheet.back === 'real' ? KNOWN_STARS : []), ...sheet.places.filter(p => edit || !line || story.at(p.when) <= line.get() + 1e-6)]
+  const around = sheet.back === 'solar' ? SOLAR.filter(p => p.n).map((p, i) => ({ id: `sun${i}`, name: tr(p.n), kind: p.r > 3 ? 'K' : 'M', x: Math.cos(i * 2.4) * p.au, y: Math.sin(i * 2.4) * p.au, z: 0, real: true })) : []
+  const stars = () => [...(sheet.back === 'real' ? KNOWN_STARS : sheet.back === 'solar' ? [KNOWN_STARS[0], ...around] : []), ...sheet.places.filter(p => edit || !line || story.at(p.when) <= line.get() + 1e-6)]
   const radius = () => { const d = stars().map(p => Math.hypot(p.x - cx, p.y - cy, p.z - cz)).sort((a, b) => a - b); return Math.max(4, d[Math.floor(d.length * .72)] ?? 12) }
   let R = radius()
   const spin = (px, py, pz) => { const a = Math.cos(yaw), b = Math.sin(yaw), e = Math.cos(pitch), f = Math.sin(pitch), X = px * a - py * b, Y = px * b + py * a; return [X, pz * e - Y * f, Y * e + pz * f] }
@@ -28,7 +29,7 @@ function starsView(box, x, sheet, story, line, edit) {
     c.fillStyle = '#fff'; for (const [a, b, m] of bg) { const [X, Y, D] = spin(Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)); if (D < 0) continue; c.globalAlpha = .1 + m * .35; c.fillRect(W / 2 + X * W * .8, H / 2 - Y * W * .8, m > .85 ? 1.6 : 1, m > .85 ? 1.6 : 1) } c.globalAlpha = 1
     // The plane of the middle, with a ring every so many light-years: it says what is up and what is down.
     const step = [1, 2, 5, 10, 20, 50, 100].find(v => R / zoom / v < 4.5) ?? 200; c.lineWidth = 1; c.font = '11px system-ui, sans-serif'
-    for (let r = step; r <= R * 1.5 / Math.sqrt(zoom); r += step) { c.strokeStyle = 'rgba(140,170,230,.17)'; c.beginPath(); for (let i = 0; i <= 72; i++) { const p = project({ x: cx + r * Math.cos(i * Math.PI / 36), y: cy + r * Math.sin(i * Math.PI / 36), z: cz }); if (p) i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]) } c.stroke(); const p = project({ x: cx + r, y: cy, z: cz }); if (p) { c.fillStyle = 'rgba(160,185,235,.5)'; c.fillText(tr('{n} al', { n: num(r) }), p[0] + 4, p[1] - 3) } }
+    for (let r = step; r <= R * 1.5 / Math.sqrt(zoom); r += step) { c.strokeStyle = 'rgba(140,170,230,.17)'; c.beginPath(); for (let i = 0; i <= 72; i++) { const p = project({ x: cx + r * Math.cos(i * Math.PI / 36), y: cy + r * Math.sin(i * Math.PI / 36), z: cz }); if (p) i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]) } c.stroke(); const p = project({ x: cx + r, y: cy, z: cz }); if (p) { c.fillStyle = 'rgba(160,185,235,.5)'; c.fillText(tr(sheet.back === 'solar' ? '{n} ua' : '{n} al', { n: num(r) }), p[0] + 4, p[1] - 3) } }
     const all = stars(), by = new Map(all.map(p => [p.id, p])), now = line?.get() ?? story.count; shown = all.map(p => ({ p, at: project(p) })).filter(v => v.at).sort((a, b) => a.at[2] - b.at[2])
     for (const l of sheet.lines) {
       const part = edit ? 1 : gone(l, story, now); if (part < 0) continue
@@ -56,7 +57,7 @@ function starsView(box, x, sheet, story, line, edit) {
     if (!picked) { box.querySelector('.at-note')?.remove(); return }
     const sun = KNOWN_STARS[0], d = far(picked, sun), k = STAR_KINDS[picked.kind] ?? ({ B: 'Bleue', F: 'Blanche', L: 'Naine brune' })[picked.kind]
     const years = second ? far(picked, second) / speed : 0
-    note(box, { name: picked.name === 'Soleil' ? tr('Soleil') : picked.name, icon: 'star', color: starInk(picked), under: [k && tr(k), sheet.back === 'real' && picked.id !== sun.id ? tr('à {n} années-lumière du Soleil', { n: num(d, 1) }) : null].filter(Boolean).join(', '), text: picked.note,
+    note(box, { name: picked.name === 'Soleil' ? tr('Soleil') : picked.name, icon: 'star', color: starInk(picked), under: [k && tr(k), sheet.back === 'real' && picked.id !== sun.id ? tr('à {n} années-lumière du Soleil', { n: num(d, 1) }) : null].filter(Boolean).join(', '), text: noted(picked),
       more: second ? h('div.at-trip', h('p', tr('Jusqu\'à {name} : {n} années-lumière.', { name: second.name === 'Soleil' ? tr('Soleil') : second.name, n: num(far(picked, second), 1) })), h('p', h('b', years < 1 ? many(Math.max(1, Math.round(years * 12)), '{n} mois', '{n} mois') : many(Math.round(years), '{n} an', '{n} ans')), ' ', tr('de voyage')), h('label', tr('Vitesse'), h('input', { type: 'range', min: 1, max: 100, value: speed * 100, oninput: e => { speed = e.target.value / 100; A.prefs.set('speed', JSON.stringify(speed)); const y = far(picked, second) / speed; e.target.closest('.at-trip').querySelector('b').textContent = y < 1 ? many(Math.max(1, Math.round(y * 12)), '{n} mois', '{n} mois') : many(Math.round(y), '{n} an', '{n} ans'); e.target.nextSibling.textContent = tr('{n} % de la lumière', { n: e.target.value }) } }), h('output', tr('{n} % de la lumière', { n: Math.round(speed * 100) })))) : h('p.at-dim', tr('Touchez une autre étoile pour la distance.')) }, () => { picked = second = null; go() })
   }
   const fingers = new Map(); let moved = 0, pinch = 0

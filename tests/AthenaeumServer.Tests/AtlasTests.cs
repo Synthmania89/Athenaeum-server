@@ -1,0 +1,89 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace AthenaeumServer.Tests;
+
+/// <summary>The maps and the pictures that live beside the books: put in a folder, they are on the page, for those who may open the books and for nobody else.</summary>
+[Collection("server")]
+public class AtlasTests(Server s)
+{
+    // One black point.
+    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==");
+    private static byte[] Map(string world, string entry = "map.json")
+    {
+        using var file = new MemoryStream();
+        using (var zip = new ZipArchive(file, ZipArchiveMode.Create, true)) { using var w = zip.CreateEntry(entry).Open(); w.Write(Encoding.UTF8.GetBytes($$"""{ "athenaeum": "atlas", "version": 2, "world": {{world}} }""")); }
+        return file.ToArray();
+    }
+    private const string Tide = """
+        { "id": "tide", "name": "The Tide", "category": "fantasy", "about": { "authors": ["Robin Salt"], "sagas": ["Salt Tide"], "books": [{ "title": "Ebb" }, { "title": { "en": "Flood", "fr": "Marée" } }] },
+          "sheets": [{ "id": "one", "type": "map", "back": "drawn", "ratio": 1.5, "shapes": [{ "kind": "land", "points": [0.1, 0.1, 0.9, 0.1, 0.9, 0.9, 0.1, 0.9] }],
+                       "places": [{ "id": "a", "name": "Quay", "x": 0.2, "y": 0.3, "kind": "port" }, { "id": "b", "name": "Far light", "x": 0.8, "y": 0.6, "kind": "tower", "when": { "book": -2, "at": 0.5, "chapter": 3, "of": 6 } }] }] }
+        """;
+    private async Task<JsonNode?> World(string name) { for (var n = 0; n < 40; n++) { if ((await s.Get("api/plugins/atlas/"))!["worlds"]!.AsArray().FirstOrDefault(w => (string)w!["name"]! == name) is { } w) return w; await Task.Delay(150); } return null; }
+
+    [Fact]
+    public async Task What_is_put_beside_the_books_is_on_their_page_and_only_for_those_who_may_open_them()
+    {
+        s.Epub("Salted/Robin Salt/Salt Tide/01 - Ebb.epub", "Ebb", "Robin Salt", "Salt Tide", 1); s.Epub("Salted/Robin Salt/Salt Tide/02 - Flood.epub", "Flood", "Robin Salt", "Salt Tide", 2);
+        Directory.CreateDirectory(s.At("Salted/Robin Salt/Salt Tide/Maps")); Directory.CreateDirectory(s.At("Salted/Robin Salt/Salt Tide/Arts/Portraits"));
+        await File.WriteAllBytesAsync(s.At("Salted/Robin Salt/Salt Tide/Maps/The Tide.atlas"), Map(Tide)); await File.WriteAllBytesAsync(s.At("Salted/Robin Salt/Salt Tide/Arts/Portraits/Mara Quill - Ada Brook.png"), Png);
+        var library = await s.Library("Salted", "book", new { adult = true, keepBeside = true });
+        // Neither folder is a book, nor the series of one.
+        Assert.Equal(["Salt Tide (2) in Robin Salt"], await s.Shelves(library));
+
+        var world = await World("The Tide"); Assert.NotNull(world); Assert.Equal(2, (int)world["books"]!); Assert.Equal("Salt Tide", (string)world["kept"]!); Assert.Null(world["file"]);
+        var id = (string)world["id"]!; var whole = (await s.Get($"api/plugins/atlas/{id}"))!; Assert.Equal(["Ebb", "Flood"], whole["steps"]!.AsArray().Select(x => (string)x!["title"]!)); Assert.DoesNotContain(s.Books.Replace("\\", "\\\\"), whole.ToJsonString());
+        var series = await s.SeriesId(library, "Salt Tide"); var arts = (await s.Get($"api/plugins/atlas/arts?series={series}"))!["arts"]!.AsArray(); var art = Assert.Single(arts)!;
+        Assert.Equal(("Mara Quill", "Ada Brook", "Portraits"), ((string)art["name"]!, (string)art["by"]!, (string)art["shelf"]!)); Assert.Equal(HttpStatusCode.OK, (await s.Http.GetAsync($"api/plugins/atlas/arts/{art["id"]}?width=480")).StatusCode);
+
+        using var other = await s.Reader("atlas-other");
+        Assert.DoesNotContain("The Tide", await other.GetStringAsync("api/plugins/atlas/"));
+        foreach (var url in new[] { id, $"{id}/chapters?need=1:6", $"{id}/export", $"arts?series={series}", $"arts/{art["id"]}", $"arts/{art["id"]}?width=480" }) Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"api/plugins/atlas/{url}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsync($"api/plugins/atlas/arts?series={series}&name=x.png", new ByteArrayContent(Png))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"api/plugins/atlas/{id}")).StatusCode); Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsync("api/plugins/atlas/look", null)).StatusCode);
+
+        // A picture that is sent goes to that folder and to no other, whatever its name says; one that is there is not replaced.
+        foreach (var name in new[] { "../../../evil.png", "Mara Quill - Ada Brook.png", "a:b*?.png" }) (await s.Http.PostAsync($"api/plugins/atlas/arts?series={series}&shelf=..%2F..%2FPortraits&name={Uri.EscapeDataString(name)}", new ByteArrayContent(Png))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await s.Http.PostAsync($"api/plugins/atlas/arts?series={series}&name=x.png", new ByteArrayContent("<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>"u8.ToArray()))).StatusCode);
+        var written = Directory.EnumerateFiles(s.Books, "*.png", SearchOption.AllDirectories).Where(p => p.Contains("Salted")).ToList(); Assert.Equal(4, written.Count); Assert.All(written, p => Assert.StartsWith(s.At("Salted/Robin Salt/Salt Tide/Arts/Portraits"), p));
+
+        // What is changed here is written there.
+        whole["world"]!["sheets"]![0]!["places"]!.AsArray().Add(new JsonObject { ["id"] = "c", ["name"] = "New pier", ["x"] = .5, ["y"] = .5, ["kind"] = "port" });
+        await s.Put($"api/plugins/atlas/{id}", new { sheets = whole["world"]!["sheets"], rev = (int)whole["world"]!["rev"]! });
+        string Inside() { try { using var zip = ZipFile.OpenRead(s.At("Salted/Robin Salt/Salt Tide/Maps/The Tide.atlas")); using var r = new StreamReader(zip.GetEntry("map.json")!.Open()); return r.ReadToEnd(); } catch (IOException) { return ""; } }
+        for (var n = 0; n < 200 && !Inside().Contains("New pier"); n++) await Task.Delay(150); Assert.Contains("New pier", Inside());
+        // The moments are ranks in the story there, never the numbers of this server.
+        Assert.Contains("\"book\":-2", Inside().Replace(" ", "")); Assert.DoesNotContain("owner\":1", Inside());
+    }
+
+    [Fact]
+    public async Task What_is_not_a_map_is_refused_and_a_map_is_cut_to_a_size()
+    {
+        foreach (var bytes in new[] { "nothing"u8.ToArray(), Map("{}", "other.json"), Map("null"), "{ \"type\": \"FeatureCollection\", \"features\": [] }"u8.ToArray(), "PK\u0003\u0004 broken"u8.ToArray() })
+            Assert.Equal(HttpStatusCode.BadRequest, (await s.Http.PostAsync("api/plugins/atlas/import?name=x", new ByteArrayContent(bytes))).StatusCode);
+        var odd = """{ "id": "../../x", "name": "Odd", "file": "/etc/passwd", "outside": { "a.png": "/etc/passwd" }, "thumb": "../../athenaeum.db", "owner": 99, "sheets": [{ "type": "map", "back": "picture", "picture": "../../athenaeum.db", "ratio": 1e99, "credit": { "by": "x", "licence": "y", "home": "javascript:alert(1)" }, "places": [{ "name": "p", "x": 1e300, "y": -5, "kind": "city" }] }] }""";
+        using var r = await s.Http.PostAsync("api/plugins/atlas/import?name=odd&shared=true", new ByteArrayContent(Map(odd))); r.EnsureSuccessStatusCode(); var id = (string)JsonNode.Parse(await r.Content.ReadAsStringAsync())!["id"]!;
+        var text = (await s.Get($"api/plugins/atlas/{id}"))!.ToJsonString(); Assert.DoesNotContain("passwd", text); Assert.DoesNotContain("athenaeum.db", text); Assert.DoesNotContain("javascript", text); Assert.DoesNotContain("\"owner\":99", text);
+        foreach (var name in new[] { "world.json", "..%2Fworld.json", "a.png" }) Assert.Equal(HttpStatusCode.NotFound, (await s.Http.GetAsync($"api/plugins/atlas/{id}/picture/{name}")).StatusCode);
+        await s.Delete($"api/plugins/atlas/{id}");
+    }
+
+    [Fact]
+    public async Task Every_ready_map_opens()
+    {
+        var all = (await s.Get("api/plugins/atlas/catalogue?lang=en"))!.AsArray().Where(e => (bool)e!["ready"]!).ToList(); Assert.True(all.Count >= 31);
+        foreach (var e in all)
+        {
+            var key = (string)e!["id"]!; Assert.True((bool)e["thumb"]!, key); Assert.NotEqual("", (string)e["text"]!);
+            var id = (string)(await s.Post($"api/plugins/atlas/catalogue/{key}", new { personal = true, lang = "en" }))!["id"]!; var sheets = (await s.Get($"api/plugins/atlas/{id}"))!["world"]!["sheets"]!.AsArray();
+            Assert.All(sheets, x => Assert.True(x!["places"]!.AsArray().Count > 0 || (string)x["back"]! == "solar", key));
+            Assert.All(sheets.SelectMany(x => x!["places"]!.AsArray()).Where(_ => (string)sheets[0]!["type"]! == "map"), p => Assert.InRange((double)p!["x"]!, -.02, 1.02));
+            await s.Delete($"api/plugins/atlas/{id}");
+        }
+    }
+}

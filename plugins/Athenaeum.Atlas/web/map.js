@@ -5,6 +5,7 @@ const KINDS = {
   city: ['Ville', 'landmark', '#8a4b2a', 'towns'], village: ['Village', 'house', '#8a5a2a', 'towns'], castle: ['Château', 'castle', '#6b3a5a', 'towns'], port: ['Port', 'anchor', '#2c5f7a', 'towns'], camp: ['Camp', 'tent', '#6f6a2c', 'towns'],
   mountain: ['Montagne', 'mountain', '#5c5348', 'nature'], forest: ['Forêt', 'trees', '#4a6a34', 'nature'], cave: ['Grotte', 'cave', '#4d4238', 'nature'], water: ['Eau', 'waves', '#2f6b80', 'nature'],
   temple: ['Lieu sacré', 'church', '#7a6320', 'places'], ruin: ['Ruine', 'ruin', '#6d6152', 'places'], tower: ['Tour', 'tower', '#54506e', 'places'], treasure: ['Trésor', 'gem', '#1f7a66', 'places'], place: ['Lieu', 'pin', '#a03a2c', 'places'],
+  region: ['Région', 'area', '#6a5636', 'areas'],
   battle: ['Bataille', 'swords', '#a02a2a', 'events'], death: ['Mort', 'skull', '#3a3634', 'events'], event: ['Événement', 'flag', '#b06a18', 'events'],
 }
 const LAYERS = { towns: 'Villes', nature: 'Nature', places: 'Lieux', events: 'Événements', journeys: 'Voyages', areas: 'Régions' }
@@ -55,14 +56,15 @@ function mapView(box, x, sheet, story, line, edit) {
       for (const a of areas) for (let i = 0; i + 1 < a.points.length; i += 2) hole(a.points[i] * W, a.points[i + 1] * H, 90)
       overlay.append(s('rect', { width: W, height: H, filter: `url(#${fogId}f)`, mask: `url(#${fogId})`, class: 'at-mist' }))
     }
+    if (edit?.over) overlay.append(...edit.over(W, H))
     marks.replaceChildren(...known.filter(p => !off.has(KINDS[p.kind]?.[3] ?? 'places')).map(p => { const k = KINDS[p.kind] ?? KINDS.place
-      const el = h('button.at-mark', { type: 'button', 'data-tap': '', 'data-kind': p.kind, 'data-new': !edit && line && p.when && now - story.at(p.when) < .06, 'aria-pressed': String(chosen === p.id), style: { left: `${p.x * 100}%`, top: `${p.y * 100}%`, '--ink': p.color ?? k[2] }, onclick: () => pick(p) }, h('i', ic(k[1])), h('span', p.name)); if (edit) edit.drag?.(el, p, () => view); return el }),
+      const el = h('button.at-mark', { type: 'button', 'data-tap': '', 'data-kind': p.kind, 'data-new': !edit && line && p.when && now - story.at(p.when) < .06, 'aria-pressed': String(chosen === p.id), style: { left: `${p.x * 100}%`, top: `${p.y * 100}%`, '--ink': p.color ?? k[2] }, onclick: () => pick(p) }, h('i', ic(k[1])), h('span', called(p))); if (edit) edit.drag?.(el, p, () => view); return el }),
       ...heads.map(([hx, hy, c]) => h('i.at-head', { style: { left: `${hx * 100}%`, top: `${hy * 100}%`, '--ink': c } })), ...(edit?.handles?.() ?? []))
   }
   function pick(p) {
     if (edit) { edit.pick(p); return }
     chosen = p.id; draw(); const isLine = !!p.points, k = isLine ? LINES[p.kind] ?? LINES.journey : KINDS[p.kind] ?? KINDS.place, t = story.at(p.when)
-    note(box, { name: p.name, icon: k[1], color: p.color ?? k[2], under: [tr(k[0]), t > 0 ? story.say(t) : null].filter(Boolean).join(', '), text: p.note }, () => { chosen = null; draw() })
+    const told = (p.told ?? []).filter(f => !hidden(f.when)); note(box, { name: called(p), icon: k[1], color: p.color ?? k[2], under: [tr(k[0]), t > 0 ? story.say(t) : null].filter(Boolean).join(', '), text: noted(p), more: told.length > 0 && h('div.at-facts', told.map(f => h('p', f.text, f.when && h('small', story.say(story.at(f.when)))))) }, () => { chosen = null; draw() })
   }
   const layers = () => { const used = Object.keys(LAYERS).filter(l => sheet.places.some(p => (KINDS[p.kind]?.[3] ?? 'places') === l) || l === 'areas' && sheet.lines.some(v => v.kind === 'area') || l === 'journeys' && sheet.lines.some(v => v.kind !== 'area')); if (used.length < 2) return null
     const list = h('div.at-layers', { hidden: true }, used.map(l => h('label', h('input', { type: 'checkbox', checked: !off.has(l), onchange: e => { e.target.checked ? off.delete(l) : off.add(l); A.prefs.set(`off.${sheet.id}`, JSON.stringify([...off])); draw() } }), tr(LAYERS[l]))), line && anyMoment() && h('label', h('input', { type: 'checkbox', checked: pref('mist', true), onchange: e => { A.prefs.set('mist', JSON.stringify(e.target.checked)); draw() } }), tr('La brume')))
@@ -70,5 +72,5 @@ function mapView(box, x, sheet, story, line, edit) {
   view = surface(box, world, () => [W, H], { on: rel => { box.dataset.near = rel > 2.4 ? 'close' : rel > 1.35 ? 'mid' : 'far' }, tap: edit ? (p, e) => edit.tap(p, e) : () => { if (chosen) { chosen = null; box.querySelector('.at-note')?.remove(); draw() } } })
   box.append(zoomButtons(() => view)); const tools = !edit && layers(); if (tools) box.append(tools)
   draw()
-  return { draw, view: () => view, pick, look: p => view.look(p.x ?? p.points[0], p.y ?? p.points[1]), end: () => view.end() }
+  return { draw, view: () => view, pick, /** The ground was drawn otherwise. */ repaint: () => { const g = ground(sheet); world.replaceChild(g, world.firstChild) }, look: p => view.look(p.x ?? p.points[0], p.y ?? p.points[1]), end: () => view.end() }
 }
