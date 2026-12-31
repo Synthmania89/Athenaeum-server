@@ -20,9 +20,10 @@ public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost li
 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
-        folders.Changed += Ring; await Task.Delay(TimeSpan.FromSeconds(8), stop);
+        folders.Changed += Ring;
         try
         {
+            await Task.Delay(TimeSpan.FromSeconds(8), stop);
             while (!stop.IsCancellationRequested)
             {
                 try
@@ -34,6 +35,7 @@ public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost li
                 await Task.Delay(TimeSpan.FromSeconds(4), stop);
             }
         }
+        catch (OperationCanceledException) { /* the server stops */ }
         finally { folders.Changed -= Ring; }
     }
     private void Ring() => _look = true;
