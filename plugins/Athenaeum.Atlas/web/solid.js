@@ -36,7 +36,7 @@ function solidView(box, x, sheet, story, line, { quiet = false, quality } = {}) 
   /** Names stand where there is room for them, the great ones first; those who travel are never hidden. */
   function place(c) {
     const f = c.far / v.limit * 118, max = f > 74 ? 1 : f > 36 ? 2 : f > 15 ? 3 : 5, bw = box.clientWidth, bh = box.clientHeight, taken = quiet ? [[0, bh - 170, Math.min(420, bw * .7), 170]] : []
-    for (const [id, e] of chips) { const p = v.whereIs(id, now); if (!p) { e.style.display = 'none'; continue } const [X, Y, z] = v.screen(p[0], p[1], .1); if (z > 1 || X < -40 || Y < -40 || X > bw + 40 || Y > bh + 40) { e.style.display = 'none'; continue } let a = X; const b = Y - 28; while (taken.some(t => Math.abs(t[0] + t[2] / 2 - a) < 27 && Math.abs(t[1] + t[3] / 2 - b) < 27)) a += 29; taken.push([a - 14, b - 14, 28, 28]); e.style.display = ''; e.style.transform = `translate(${a.toFixed(1)}px,${b.toFixed(1)}px) translate(-50%,-50%)` }
+    for (const [id, e] of chips) { const p = over(id) ? null : v.whereIs(id, now); if (!p) { e.style.display = 'none'; continue } const [X, Y, z] = v.screen(p[0], p[1], .1); if (z > 1 || X < -40 || Y < -40 || X > bw + 40 || Y > bh + 40) { e.style.display = 'none'; continue } let a = X; const b = Y - 28; while (taken.some(t => Math.abs(t[0] + t[2] / 2 - a) < 27 && Math.abs(t[1] + t[3] / 2 - b) < 27)) a += 29; taken.push([a - 14, b - 14, 28, 28]); e.style.display = ''; e.style.transform = `translate(${a.toFixed(1)}px,${b.toFixed(1)}px) translate(-50%,-50%)` }
     for (const o of labels) {
       const on = chosen && o.own === chosen, hide = !on && (o.cls === 'realm' ? f < 14 || o.rank > max : o.rank > max || o.cls === 'land' && f < 5); if (hide) { o.e.style.opacity = 0; o.e.style.pointerEvents = 'none'; continue }
       const [X, Y, z] = v.screen(o.x, o.y, o.up * Math.min(2, Math.max(.8, f / 15))); if (z > 1 || X < -90 || Y < -20 || X > bw + 90 || Y > bh + 30) { o.e.style.opacity = 0; o.e.style.pointerEvents = 'none'; continue }
@@ -44,20 +44,25 @@ function solidView(box, x, sheet, story, line, { quiet = false, quality } = {}) 
       if (!on && taken.some(t => a < t[0] + t[2] + 3 && t[0] < a + o.w + 3 && b < t[1] + t[3] && t[1] < b + o.t)) { o.e.style.opacity = 0; o.e.style.pointerEvents = 'none'; continue } taken.push([a, b, o.w, o.t]); o.e.style.opacity = 1; o.e.style.pointerEvents = ''; o.e.style.transform = `translate(${a.toFixed(1)}px,${b.toFixed(1)}px)`
     }
   }
+  /** In a long story, a road walked more than a book ago fades away, and so does who has not been heard of since. The one that is chosen shows all of hers. */
+  const spans = new Map(sheet.lines.filter(l => l.kind === 'journey' || l.kind === 'sea').map(l => { const t = [l.when, l.until, ...(l.stages ?? []).map(g => g.when)].filter(Boolean).map(story.at); return [l.id, { l, from: Math.min(...t, Infinity), to: Math.max(...t, 0) }] })), last = Math.max(0, ...[...spans.values()].map(q => q.to)), long = last > 2
+  const fade = () => { for (const [id, w] of Object.entries(v.ways)) { w.u.last.value = last; w.u.keep.value = long && chosen?.id !== id ? 1 : 1e6 } }
+  /** The same person further on, or somebody whose part is over. */
+  const over = id => { const q = spans.get(id), t = Math.min(now, last); return long && q && (t > q.to + 1 || [...spans.values()].some(o => o !== q && called(o.l) === called(q.l) && o.from > q.from && o.from <= now + 1e-6)) }
   function pick(p) {
-    chosen = p; const isLine = !!p.points, k = isLine ? LINES[p.kind] ?? LINES.journey : KINDS[p.kind] ?? KINDS.place, t = story.at(p.when), known2 = (p.told ?? []).filter(seen)
-    note(box, { name: called(p), icon: k[1], color: p.color ?? k[2], under: [tr(k[0]), t > 0 ? story.say(t) : null].filter(Boolean).join(', '), text: noted(p), more: known2.length > 0 && h('div.at-facts', known2.map(f => h('p', f.text, f.when && h('small', story.say(story.at(f.when)))))) }, () => { chosen = null; v?.wake() })
+    chosen = p; fade(); const isLine = !!p.points, k = isLine ? LINES[p.kind] ?? LINES.journey : KINDS[p.kind] ?? KINDS.place, t = story.at(p.when), known2 = (p.told ?? []).filter(seen)
+    note(box, { name: called(p), icon: k[1], color: p.color ?? k[2], under: [tr(k[0]), t > 0 ? story.say(t) : null].filter(Boolean).join(', '), text: noted(p), more: known2.length > 0 && h('div.at-facts', known2.map(f => h('p', f.text, f.when && h('small', story.say(story.at(f.when)))))) }, () => { chosen = null; if (v) fade(); v?.wake() })
     if (!isLine) fly(p.x * W, p.y * H, Math.min(v.eye.far, v.limit * .1)); else { const q = v.whereIs(p.id, now); if (q) fly(q[0], q[1], Math.min(v.eye.far, v.limit * .16)) } v.wake()
   }
   const fly = (X, Y, far) => { v.eye.x = clamp(X, 0, W); v.eye.y = clamp(Y, 0, H); v.eye.far = clamp(far, 1.7, v.limit); v.wake() }
   /** All of it, in the shape of this window; or where the travellers are now, and what surrounds them. */
   const whole = () => { const a = box.clientWidth / Math.max(1, box.clientHeight), k = quiet ? Math.min(H * 1.62, Math.max(W * 1.9 / a, H * .62)) : Math.max(H * 1.62, W * 1.72 / a); return [W / 2, H / 2 + H * .02, Math.min(v.limit, k)] }
-  const here = () => { const ps = sheet.lines.filter(l => l.kind === 'journey' && l.when).map(l => v.whereIs(l.id, now)).filter(Boolean); if (!ps.length || now <= 0 || now >= story.count) return whole(); const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), k = box.clientWidth / Math.max(1, box.clientHeight); return [(a + b) / 2, (c + d) / 2 + 1, clamp(Math.max((d - c) * 1.9, (b - a) * 1.9 / k, v.limit * .2), 6, whole()[2])] }
+  const here = () => { const ps = sheet.lines.filter(l => l.kind === 'journey' && l.when && !over(l.id)).map(l => v.whereIs(l.id, now)).filter(Boolean); if (!ps.length || now <= 0 || now >= story.count) return whole(); const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), k = box.clientWidth / Math.max(1, box.clientHeight); return [(a + b) / 2, (c + d) / 2 + 1, clamp(Math.max((d - c) * 1.9, (b - a) * 1.9 / k, v.limit * .2), 6, whole()[2])] }
   function draw() {
     now = line?.get() ?? story.mine; if (!v) return
     // Another town has come in the story: the land is painted again with it, once the hand has stopped.
     const known2 = sheet.places.filter(p => BUILT[p.kind] && seen(p)).map(p => p.id).join(); clearTimeout(queued); if (known2 !== built) queued = setTimeout(() => { if (!dead) start(true) }, 500)
-    for (const [id, w] of Object.entries(v.ways)) { w.u.now.value = now; w.m.visible = !off.has('journeys') } v.mist(now / story.count, mist && timed && line && now < story.count - 1e-6 ? 1 : 0); name(); v.wake()
+    for (const [id, w] of Object.entries(v.ways)) { w.u.now.value = now; w.m.visible = !off.has('journeys') } fade(); v.mist(now / story.count, mist && timed && line && now < story.count - 1e-6 ? 1 : 0); name(); v.wake()
   }
   let E = null
   function start(again) {

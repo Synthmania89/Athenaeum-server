@@ -189,20 +189,29 @@ public class Catalogue(IOutsideHost outside, ILogger<Catalogue> log)
     }
     private static readonly char[] Ends = [':', '(', '[', ',', ';', '–', '—'];
 
-    /// <summary>Which book of the story this one is, 1 for the first. 0: none.</summary>
-    public static int PartOf(About e, ShelfItem i)
+    /// <summary>Which book of the story this one is, 1 for the first: for a volume that holds several, the first of them. 0: none.</summary>
+    public static int PartOf(About e, ShelfItem i) => Match(e, i).Part;
+    /// <summary>The volume of several books, or of half of one, that this one is.</summary>
+    public static Volume? VolumeOf(About? e, ShelfItem i) => e?.Volumes is { Count: > 0 } ? Match(e, i).Volume : null;
+    private static (int Part, Volume? Volume) Match(About e, ShelfItem i)
     {
-        if (i.Kind is not (MediaKind.Book or MediaKind.Audiobook)) return 0;
-        var by = " " + Bare(i.Authors) + " "; if (by.Length > 2 && e.Authors.Length > 0 && !e.Authors.Any(a => by.Contains(" " + Bare(a).Split(' ')[^1] + " "))) return 0;
+        if (i.Kind is not (MediaKind.Book or MediaKind.Audiobook)) return (0, null);
+        var by = " " + Bare(i.Authors) + " "; if (by.Length > 2 && e.Authors.Length > 0 && !e.Authors.Any(a => by.Contains(" " + Bare(a).Split(' ')[^1] + " "))) return (0, null);
         // The whole title; the longest name that is in it; its beginning, before a subtitle; else its number in the saga.
-        int best = 0, score = 0;
+        int best = 0, score = 0; Volume? of = null; var named = new HashSet<int>();
         var bare = Bare(i.Title); var cut = i.Title.IndexOfAny(Ends); var head = cut > 0 ? Bare(i.Title[..cut]) : bare;
+        int Worth(string name) => bare == name ? 1000 : name.Contains(' ') && $" {bare} ".Contains($" {name} ") ? 100 + name.Length : head == name ? 90 : 0;
+        var volumes = (e.Volumes ?? []).Where(v => v.Holds(e.Books.Count)).Select(v => (v, names: (v.Names ?? []).Select(Bare).Where(x => x.Length > 1).ToArray())).ToList(); var theirs = volumes.SelectMany(v => v.names).ToHashSet();
         for (var n = 0; n < e.Books.Count; n++)
-            foreach (var name in Every(e.Books[n].Title).Concat(e.Books[n].Names ?? []).Select(Bare).Where(x => x.Length > 1))
-                if ((bare == name ? 1000 : name.Contains(' ') && $" {bare} ".Contains($" {name} ") ? 100 + name.Length : head == name ? 90 : 0) is var s && s > score) (best, score) = (n + 1, s);
-        if (score > 0) return best;
-        if (i is { Saga: { Length: > 0 } saga, SagaNumber: { } at } && e.Sagas.Any(x => Bare(saga) == Bare(x))) { var n = e.Books.FindIndex(b => (b.Number ?? e.Books.IndexOf(b) + 1) == at && at > 0); return n + 1; }
-        return 0;
+            foreach (var name in Every(e.Books[n].Title).Select(Bare).Concat((e.Books[n].Names ?? []).Select(Bare).Where(x => !theirs.Contains(x))).Where(x => x.Length > 1))
+                if (Worth(name) is var s && s > 0) { named.Add(n); if (s > score) (best, score) = (n + 1, s); }
+        // "Royal Assassin (The Farseer Trilogy, 2)" is one book, although the name of its trilogy is there.
+        foreach (var (v, names) in volumes)
+            foreach (var name in names)
+                if (Worth(name) is var s && s > 0 && (s > 999 ? score <= 999 || of == null && v.From == v.To : (v.From == v.To ? named.All(n => n == v.From - 1) : named.Count != 1) && score <= 999 && (of == null || s > score))) (best, score, of) = (v.From, s, v);
+        if (score > 0) return (best, of);
+        if (i is { Saga: { Length: > 0 } saga, SagaNumber: { } at } && e.Sagas.Any(x => Bare(saga) == Bare(x))) { var n = e.Books.FindIndex(b => (b.Number ?? e.Books.IndexOf(b) + 1) == at && at > 0); return (n + 1, null); }
+        return (0, null);
     }
     /// <summary>All that this person may open and that was written by one of these.</summary>
     public static async Task<List<ShelfItem>> ByAsync(IShelfHost host, IReadOnlyList<string> authors, int uid, CancellationToken ct)

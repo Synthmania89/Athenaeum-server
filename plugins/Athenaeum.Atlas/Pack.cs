@@ -95,7 +95,7 @@ internal static class Pack
         {
             Id = w.Id, Name = Cut(w.Name, 160) is { Length: > 0 } n ? n : "Atlas", Text = Cut(w.Text, 6000) is { Length: > 0 } t ? t : null, Names = Store.Other(w.Names), Source = w.Source is { Length: > 0 and < 60 } ? w.Source : null, Category = w.Category is "fantasy" or "scifi" or "comics" or "adventure" or "real" ? w.Category : null,
             Thumb = w.Thumb != null ? names.GetValueOrDefault(w.Thumb) : null, Parts = w.Parts is { Count: > 0 } known ? [.. known.Take(200).Select(p => new Part(Cut(p?.Title, 200)))] : w.About?.Books is { Count: > 0 } told ? [.. told.Take(200).Select(b => new Part(Cut(Catalogue.Say(b?.Title, "en"), 200)))] : null,
-            About = w.About is { } a ? new() { Authors = Few(a.Authors), Sagas = Few(a.Sagas), Books = [.. (a.Books ?? []).Take(200).Where(b => b != null)] } : null,
+            About = w.About is { } a ? new() { Authors = Few(a.Authors), Sagas = Few(a.Sagas), Books = [.. (a.Books ?? []).Take(200).Where(b => b != null)], Volumes = a.Volumes is { Count: > 0 } all ? [.. all.Take(100).Where(v => v != null && v.Holds(200)).Select(v => new Volume(Few(v.Names), v.From, v.To, v.Ends is { } ends && ends.Length == v.To - v.From + 1 && ends.All(x => x is > 0 and <= 1) && ends.Zip(ends.Skip(1)).All(x => x.First < x.Second) ? ends : null, v.Start is > 0 and < 1 ? v.Start : null, v.End is > 0 and < 1 ? v.End : null))] : null } : null,
             Sheets = [.. (w.Sheets ?? []).Take(40).Where(s => s != null).Select(s => Store.Clean(s) with { Picture = s.Picture != null ? names.GetValueOrDefault(s.Picture) : null })],
         };
     }

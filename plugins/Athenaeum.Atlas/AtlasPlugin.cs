@@ -67,7 +67,7 @@ public class AtlasPlugin : IPlugin
             foreach (var w in mine)
             {
                 var told = books.Of(w); if (!Sees(ctx, w, told)) continue; var steps = told.Steps;
-                var place = steps.FindLastIndex(s => s.Books.Any(b => b.Finished || b.Percent > 0));
+                var place = steps.Select((s, i) => s.Books.Where(b => b.Finished || b.Percent > 0).Select(b => Catalogue.VolumeOf(w.About, b) is { } v ? b.Finished ? v.To - 1 : Math.Min(v.To - 1, i + (v.Ends?.Count(x => x <= b.Percent) ?? (int)(b.Percent * (v.To - v.From + 1)))) : i).DefaultIfEmpty(-1).Max()).DefaultIfEmpty(-1).Max();
                 list.Add(new { w.Id, w.Name, w.Names, w.Text, w.Personal, w.Source, w.Category, w.Thumb, w.Rev, kept = MapFolders.Home(w), edits = Edits(ctx, w), books = steps.Count(s => s.Books.Count > 0), items = told.Items, series = told.Series, covers = steps.Where(s => s.Books.Count > 0).Select(s => s.Books[0].Cover ?? s.Books[0].SeriesCover).Where(c => c != null).Take(4), reached = place + 1,
                     sheets = w.Sheets.Select(s => new { s.Id, s.Name, s.Names, s.Type, s.Back, s.Seed, s.Ratio, picture = s.Picture, count = s.Places.Count + s.People.Count }) });
             }
@@ -79,7 +79,7 @@ public class AtlasPlugin : IPlugin
             if (store.Find(id) is not { } w || w.Personal && w.Owner != Uid(ctx)) return Results.NotFound();
             if ((w.About != null || w.Source != null) && Edits(ctx, w)) w = await GrownAsync(w, store, maps, host, Uid(ctx), ct);
             var told = await ToldAsync(w, host, Uid(ctx), ct); if (!Sees(ctx, w, told)) return Results.NotFound();
-            return Results.Ok(new { world = w.Shown(), kept = MapFolders.Home(w), edits = Edits(ctx, w), online = Online((await maps.FindAsync(w.Source, ct))?.Online), steps = told.Steps.Select(s => new { s.Title, cover = s.Books.Count > 0 ? s.Books[0].Cover ?? s.Books[0].SeriesCover : null, books = s.Books.Select(b => new { b.Id, b.SeriesId, kind = b.Kind.ToString().ToLowerInvariant(), b.Percent, b.Finished, b.Language }) }) });
+            return Results.Ok(new { world = w.Shown(), kept = MapFolders.Home(w), edits = Edits(ctx, w), online = Online((await maps.FindAsync(w.Source, ct))?.Online), steps = told.Steps.Select((s, i) => new { s.Title, names = i < w.About?.Books.Count ? Catalogue.All(w.About.Books[i].Title) : null, cover = s.Books.Count > 0 ? s.Books[0].Cover ?? s.Books[0].SeriesCover : null, books = s.Books.Select(b => { var v = Catalogue.VolumeOf(w.About, b); return new { b.Id, b.SeriesId, kind = b.Kind.ToString().ToLowerInvariant(), b.Percent, b.Finished, b.Language, last = v?.To, ends = v?.Ends, from = v?.Start, until = v?.End }; }) }) });
         });
         // Where the chapters of its books end, for a map that counts in chapters: asked for after it is shown, because the words of a book take a moment to be read.
         api.MapGet("/{id}/chapters", async (string id, string? need, HttpContext ctx, Store store, IShelfHost host, ITextHost texts, ILibraryHost library, CancellationToken ct) =>
@@ -224,7 +224,7 @@ public class AtlasPlugin : IPlugin
                     try { if (r.Reader == "ready") { var (world, pictures) = Pack.Read(Catalogue.Ready(r.From), e.Id); sheets.AddRange((await Pack.TakeAsync(world, pictures, store.Folder(id), ct)).Sheets); } else if (!Finds(ctx, settings)) continue; else if (r.Reader == "picture") sheets.Add(Readers.Picture(await maps.OneAsync(r.From, ct) is { } f ? r with { Ratio = (double)f.Width / f.Height, Credit = new(f.By, f.Licence, f.Terms, f.Home) } : r, lang) with { Picture = await KeepAsync(store, id, await maps.PictureAsync(r.From, Math.Clamp(r.Width, 200, 3840), ct), ct) }); else sheets.AddRange(Readers.Read(r, await maps.FilesAsync(r, ct), lang)); }
                     catch (AtlasException x) { wrong = x.Message; }
                 if (sheets.Count == 0) return Results.BadRequest(new { error = wrong ?? "Cette carte n'est plus là où elle était." });
-                var made = store.Save(new World { Id = id, Owner = Uid(ctx), Personal = !Admin(ctx) || take.Personal, Name = Catalogue.Say(e.Name, lang), Names = Catalogue.All(e.Name), Text = Catalogue.Say(e.Text, lang) is { Length: > 0 } text ? text : null, Category = e.Category, About = new() { Authors = e.Authors, Sagas = e.Sagas, Books = e.Books }, Thumb = await ThumbAsync(store, id, e.Id, ct), Source = e.Id, Parts = [.. e.Books.Select(b => new Part(Catalogue.Say(b.Title, lang)))], Links = links, Sheets = sheets }, null); files.Changed(made!);
+                var made = store.Save(new World { Id = id, Owner = Uid(ctx), Personal = !Admin(ctx) || take.Personal, Name = Catalogue.Say(e.Name, lang), Names = Catalogue.All(e.Name), Text = Catalogue.Say(e.Text, lang) is { Length: > 0 } text ? text : null, Category = e.Category, About = new() { Authors = e.Authors, Sagas = e.Sagas, Books = e.Books, Volumes = e.Volumes }, Thumb = await ThumbAsync(store, id, e.Id, ct), Source = e.Id, Parts = [.. e.Books.Select(b => new Part(Catalogue.Say(b.Title, lang)))], Links = links, Sheets = sheets }, null); files.Changed(made!);
                 return Results.Ok(new { made!.Id, books = links.Select(l => l.Part).Distinct().Count(), missed = wrong != null });
             }
             finally { if (store.Find(id) == null) Directory.Delete(store.Folder(id), true); }

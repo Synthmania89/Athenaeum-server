@@ -69,10 +69,11 @@ const moments = sheet => [...(sheet.places ?? []).flatMap(p => [p.when, ...(p.to
  * is then counted in its chapters too, once the server has said where they end in that very one.
  */
 function storyOf(x) {
-  const steps = x.steps, of = new Map(), ends = new Map(); steps.forEach((st, i) => st.books.forEach(b => of.set(b.id, i)))
+  // `vol`: a volume that holds several books of the story, or a part of one: where each of them ends in it, where it begins in the first and where it stops in the last.
+  const steps = x.steps, of = new Map(), ends = new Map(), vol = new Map(); steps.forEach((st, i) => { st.name = st.title; st.books.forEach(b => { of.set(b.id, i); if (b.last) { const n = b.last - i; vol.set(b.id, { ends: b.ends?.length === n ? b.ends : Array.from({ length: n }, (_, k) => (k + 1) / n), from: b.from ?? 0, until: b.until ?? 1 }) } }) })
   const at = m => (!m ? -1 : Array.isArray(m) ? m[0] - 1 + (m.length > 2 ? m[1] / m[2] : m[1]) : m.book < 0 ? -m.book - 1 + m.at : of.has(m.book) ? of.get(m.book) + m.at : 0)
-  const scaled = (id, p) => { const e = ends.get(id); if (!e || p <= 0 || p >= 1) return clamp(p, 0, 1); let k = 0; while (k < e.length && e[k] <= p) k++; const a = k ? e[k - 1] : 0, b = e[k] ?? 1; return clamp((k + (b > a ? (p - a) / (b - a) : 0)) / e.length, 0, .9999) }
-  const count = () => { let m = 0; steps.forEach((st, i) => { for (const b of st.books) m = Math.max(m, b.finished ? i + 1 : b.percent > 0 ? i + scaled(b.id, b.percent) : 0) }); return m }
+  const scaled = (id, p) => { const o = vol.get(id); if (o) { const n = o.ends.length; if (p >= 1) return n - 1 + o.until; if (p <= 0) return o.from; const k = Math.max(0, o.ends.findIndex(v => p < v)), a = k ? o.ends[k - 1] : 0, lo = k ? 0 : o.from, hi = k === n - 1 ? o.until : 1; return k + lo + (p - a) / (o.ends[k] - a) * (hi - lo) } const e = ends.get(id); if (!e || p <= 0 || p >= 1) return clamp(p, 0, 1); let k = 0; while (k < e.length && e[k] <= p) k++; const a = k ? e[k - 1] : 0, b = e[k] ?? 1; return clamp((k + (b > a ? (p - a) / (b - a) : 0)) / e.length, 0, .9999) }
+  const count = () => { let m = 0; steps.forEach((st, i) => { for (const b of st.books) m = Math.max(m, b.finished ? i + (vol.has(b.id) ? scaled(b.id, 1) : 1) : b.percent > 0 ? i + scaled(b.id, b.percent) : 0) }); return m }
   const need = new Map(), chapters = m => { if (Array.isArray(m) ? m.length > 2 : m?.of) { const r = Array.isArray(m) ? m[0] : m.book < 0 ? -m.book : (of.get(m.book) ?? -1) + 1; if (r > 0) need.set(r, Array.isArray(m) ? m[2] : m.of) } }
   for (const v of x.world.sheets) { moments(v).forEach(chapters); for (const y of v.sky?.years ?? []) chapters(y[0]) }
   const story = {
@@ -81,11 +82,11 @@ function storyOf(x) {
     /** "Livre 2, chapitre 14", or "Livre 2, 34 %" when nobody counted. */
     say: v => {
       if (v <= 0) return tr('Dès le début'); if (v >= steps.length) return tr('À la fin')
-      const i = Math.floor(v), n = need.get(i + 1), book = steps[i]?.title || tr('Livre {n}', { n: i + 1 }), part = n ? tr('chapitre {n}', { n: Math.min(n, Math.max(1, Math.ceil(v % 1 * n - 1e-6))) }) : tr('{n} %', { n: Math.round(v % 1 * 100) })
+      const i = Math.floor(v), n = need.get(i + 1), book = called(steps[i]) || tr('Livre {n}', { n: i + 1 }), part = n ? tr('chapitre {n}', { n: Math.min(n, Math.max(1, Math.ceil(v % 1 * n - 1e-6))) }) : tr('{n} %', { n: Math.round(v % 1 * 100) })
       return steps.length > 1 ? tr('{book}, {part}', { book, part }) : part[0].toUpperCase() + part.slice(1)
     },
     /** From a number to what is kept: the first form of the book at that step. */
-    moment: v => { if (v <= 0) return null; const i = Math.min(Math.floor(v), steps.length - 1), b = steps[i]?.books[0], n = need.get(i + 1), m = { book: b ? b.id : -i - 1, at: +(v - i).toFixed(4) }; return n && Math.abs((v - i) * n - Math.round((v - i) * n)) < .01 ? { ...m, chapter: Math.round((v - i) * n), of: n } : m },
+    moment: v => { if (v <= 0) return null; const i = Math.min(Math.floor(v), steps.length - 1), b = steps[i]?.books.find(v => !vol.has(v.id)), n = need.get(i + 1), m = { book: b ? b.id : -i - 1, at: +(v - i).toFixed(4) }; return n && Math.abs((v - i) * n - Math.round((v - i) * n)) < .01 ? { ...m, chapter: Math.round((v - i) * n), of: n } : m },
     /** Further on, as the person reads on: the reader and the player say so. */
     move(id, percent) { if (of.has(id)) { const v = of.get(id) + scaled(id, percent); this.here = v; if (v > this.mine) this.mine = v } },
     /** Asks where the chapters end; `then` is called when that changed the place of the reader. */

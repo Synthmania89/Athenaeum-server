@@ -21,7 +21,7 @@ internal static partial class Chapters
         foreach (var one in (need ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Take(30))
         {
             if (one.Split(':') is not [var a, var b] || !int.TryParse(a, out var rank) || !int.TryParse(b, out var of) || rank < 1 || rank > steps.Count || of is < 2 or > 2000) continue;
-            foreach (var book in steps[rank - 1].Books.Take(8))
+            foreach (var book in steps[rank - 1].Books.Where(b => Catalogue.VolumeOf(w.About, b) == null).Take(8))
             {
                 if (!Known.TryGetValue((book.Id, of), out var ends))
                 {

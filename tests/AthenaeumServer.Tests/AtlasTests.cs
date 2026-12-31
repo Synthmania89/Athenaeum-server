@@ -110,4 +110,14 @@ public class AtlasTests(Server s)
         var none = new Busy(0, 0); foreach (var a in new[] { "https://example.org/a.png", "http://upload.wikimedia.org/a.png", "https://wikimedia.org.example.org/a.png", "file:///etc/passwd" }) await Assert.ThrowsAnyAsync<Exception>(() => From(none).GetAsync(a, 1000, 5, default));
         Assert.Equal(0, none.Asked);
     }
+
+    [Fact]
+    public void A_volume_of_several_books_is_known_and_one_book_that_names_its_trilogy_is_not_taken_for_it()
+    {
+        JsonNode Title(string en, string fr) => new JsonObject { ["en"] = en, ["fr"] = fr };
+        var tide = new Athenaeum.Atlas.About { Authors = ["Robin Salt"], Books = [new(Title("Low Ebb", "Reflux")), new(Title("High Water", "Haute mer"), ["Le large", "Salt Tide Trilogy"]), new(Title("Slack", "Étale"))], Volumes = [new(["Salt Tide Trilogy"], 1, 3, [.25, .5, 1]), new(["Marée de sel - Intégrale 1"], 1, 2), new(["Haute mer"], 2, 2, null, null, .5), new(["Le large"], 2, 2, null, .5)] };
+        (int, int?) Of(string title) { var i = new Athenaeum.Plugins.ShelfItem(1, 1, 1, Athenaeum.Plugins.MediaKind.Book, "", title) { Authors = "Robin Salt", Card = null! }; return (Athenaeum.Atlas.Catalogue.PartOf(tide, i), Athenaeum.Atlas.Catalogue.VolumeOf(tide, i)?.To); }
+        Assert.Equal((1, 3), Of("The complete Salt Tide Trilogy")); Assert.Equal((1, 3), Of("The Salt Tide Trilogy: Low Ebb, High Water, Slack")); Assert.Equal((1, 2), Of("Marée de sel – intégrale 1"));
+        Assert.Equal((2, 2), Of("Haute mer")); Assert.Equal((2, 2), Of("Marée de sel, tome 2 : Haute mer")); Assert.Equal((2, 2), Of("Le large (Marée de sel, 3)")); Assert.Equal((2, null), Of("High Water (The Salt Tide Trilogy, 2)")); Assert.Equal((3, null), Of("Étale")); Assert.Equal((0, null), Of("Another tide"));
+    }
 }

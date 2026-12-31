@@ -66,6 +66,7 @@ public record Person
 {
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
+    public Names? Names { get; init; }
     public string? Color { get; init; }
     public double? X { get; init; }
     public double? Y { get; init; }
@@ -165,6 +166,16 @@ public record About
     /// <summary>The names of its series, whose numbers are those of <see cref="Books"/>. A comic or a manga of that name is of this universe too.</summary>
     public string[] Sagas { get; init; } = [];
     public List<BookOf> Books { get; init; } = [];
+    /// <summary>The volumes that hold several of its books, or a part of one.</summary>
+    public List<Volume>? Volumes { get; init; }
+}
+/// <summary>
+/// One volume with the books from one number to another. <paramref name="Ends"/>: where each of them ends in it, 0 to 1; as long as each other when nobody said.
+/// A translation often cuts a novel in two: it begins at <paramref name="Start"/> of the first book, and stops at <paramref name="End"/> of the last one.
+/// </summary>
+public record Volume(string[] Names, int From, int To, double[]? Ends = null, double? Start = null, double? End = null)
+{
+    public bool Holds(int books) => From > 0 && To >= From && To <= books && (To > From || Start > 0 || End < 1);
 }
 
 /// <summary>One file for each world, with its pictures beside it, in the folder of the plugin.</summary>
@@ -267,7 +278,7 @@ public class Store(IPluginStorage storage)
         Picture = s.Picture is { Length: < 60 } p && p.All(c => char.IsAsciiLetterOrDigit(c) || c == '.') && !p.Contains("..") && p != "world.json" ? p : null, Ratio = Math.Clamp(N(s.Ratio) is var r && r > 0 ? r : 1.5, .2, 6),
         Places = [.. (s.Places ?? []).Take(3000).Select(x => x with { Id = Key(x.Id), Name = Cut(x.Name, 160), Kind = Cut(x.Kind, 20), Note = Cut(x.Note, 6000) is { Length: > 0 } n ? n : null, Color = Colour(x.Color), X = N(x.X), Y = N(x.Y), Z = N(x.Z), When = When(x.When), Rank = x.Rank is >= 1 and <= 3 ? x.Rank : null, Look = Tag(x.Look), Names = Other(x.Names), Notes = Other(x.Notes, 6000), Told = Facts(x.Told) is { Count: > 0 } t ? t : null })],
         Lines = [.. (s.Lines ?? []).Take(1000).Select(x => x with { Id = Key(x.Id), Name = Cut(x.Name, 160), Kind = Cut(x.Kind, 20), Note = Cut(x.Note, 6000) is { Length: > 0 } n ? n : null, Color = Colour(x.Color), Points = [.. (x.Points ?? []).Take(4000).Select(v => Math.Round(N(v), 5))], Stops = [.. (x.Stops ?? []).Take(400).Where(v => v is { Length: < 24 })], When = When(x.When), Until = When(x.Until), Names = Other(x.Names), Notes = Other(x.Notes, 6000), Years = x.Years is { Length: 2 } y && y.All(double.IsFinite) ? y : null, Stages = x.Stages is { Count: > 0 } g ? [.. g.Take(400).Where(v => v?.When != null && v.Point >= 0 && v.Point <= 4000 && When(v.When) != null).Select(v => new Stage(v.Point, When(v.When)!))] : null })],
-        People = [.. (s.People ?? []).Take(1000).Select(x => x with { Id = Key(x.Id), Name = Cut(x.Name, 160), Color = Colour(x.Color), X = x.X is { } a ? N(a) : null, Y = x.Y is { } b ? N(b) : null, When = When(x.When), Facts = Facts(x.Facts) })],
+        People = [.. (s.People ?? []).Take(1000).Select(x => x with { Id = Key(x.Id), Name = Cut(x.Name, 160), Names = Other(x.Names), Color = Colour(x.Color), X = x.X is { } a ? N(a) : null, Y = x.Y is { } b ? N(b) : null, When = When(x.When), Facts = Facts(x.Facts) })],
         Ties = [.. (s.Ties ?? []).Take(4000).Where(x => x.A is { Length: < 24 } && x.B is { Length: < 24 }).Select(x => x with { Name = Cut(x.Name, 120), When = When(x.When) })],
         Shapes = s.Shapes is { Count: > 0 } drawn ? [.. drawn.Take(6000).Where(x => x.Points is { Length: >= 4 }).Select(x => new Shape(Cut(x.Kind, 12), [.. x.Points.Take(12000).Select(v => Math.Round(N(v, 50), 5))], Cut(x.Name, 120) is { Length: > 0 } n ? n : null, x.Size is >= 1 and <= 5 ? x.Size : null, Colour(x.Color), Other(x.Names)))] : null,
         Cold = s.Cold is { Length: 2 } cold && cold.All(double.IsFinite) ? [Math.Clamp(cold[0], -2, 3), Math.Clamp(cold[1], -2, 3)] : null, Tone = Tag(s.Tone), Wide = s.Wide is { } wide && double.IsFinite(wide) ? Math.Clamp(Math.Round(wide, 1), 18, 90) : null, Sky = s.Type == "stars" ? Plain(s.Sky) : null, Names = Other(s.Names),

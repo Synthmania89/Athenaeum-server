@@ -9,6 +9,7 @@ The world of a series, on its page, and beside the text that you read or the voi
 ## On the page of the series
 
 - **A window on its world**, alive, where you are in the story: the last places and people that you met, and the travellers on their way. A click opens it on the whole screen.
+- **Your edition counts as it is**: an omnibus tells its novels one after the other, and a novel that a translation cut in two or three tells its part. In a long saga, old roads fade; choose a traveller to see the whole of theirs.
 - **The pictures about it**, in a gallery: portraits, covers, places, with their title and the name of their artist.
 - The same on the page of each book, on that of a **collection**, and **beside the text**, on a computer or a phone, and beside the player.
 

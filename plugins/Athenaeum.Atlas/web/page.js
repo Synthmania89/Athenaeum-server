@@ -63,7 +63,7 @@ async function galaxyPage(el) {
   return galaxyView(box, libs).end
 }
 
-const bookStrip = x => h('div.at-books', x.steps.slice(0, 24).map((st, i) => { const b = st.books[0]; if (!b) return h('span.at-lacks', { title: tr('{name}, qui n\'est pas dans la bibliothèque', { name: st.title }) }, String(i + 1)); const p = Math.max(...st.books.map(v => (v.finished ? 1 : v.percent))); return h('button', { type: 'button', title: st.title, 'data-read': p >= 1, onclick: () => A.navigate(`/item/${b.id}`) }, st.cover ? h('img', { src: `img/${st.cover}/200`, alt: st.title }) : h('span', String(i + 1)), p > 0 && p < 1 && h('i', { style: { width: `${p * 100}%` } })) }))
+const bookStrip = x => h('div.at-books', x.steps.slice(0, 24).map((st, i) => { const b = st.books[0]; if (!b) return h('span.at-lacks', { title: tr('{name}, qui n\'est pas dans la bibliothèque', { name: called(st) }) }, String(i + 1)); const p = Math.max(...st.books.map(v => (v.finished ? 1 : v.percent))); return h('button', { type: 'button', title: called(st), 'data-read': p >= 1, onclick: () => A.navigate(`/item/${b.id}`) }, st.cover ? h('img', { src: `img/${st.cover}/200`, alt: called(st) }) : h('span', String(i + 1)), p > 0 && p < 1 && h('i', { style: { width: `${p * 100}%` } })) }))
 
 async function worldPage(el, id, sheetId, mode) {
   let x; try { await all(); x = await A.api.get(`${API}/${id}`) } catch { el.replaceChildren(h('p.at-dim', tr('Ce monde n\'est pas là.')), h('button.btn.btn-ghost', { type: 'button', onclick: () => go() }, tr('Atlas'))); return }
