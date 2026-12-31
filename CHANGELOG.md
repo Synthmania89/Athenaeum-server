@@ -1,5 +1,28 @@
 # Changes
 
+## 4.2.0
+
+One page for a series in all its languages, and the worlds of your books on their own page. The database is copied before it is brought to this version; your libraries, places and settings stay as they are.
+
+**A book in several languages is one page**
+- **One card, one page** for a series that you have in English and in French, to read or to listen to. Choose the language to read in and the one to listen to: it is remembered, for each person.
+- **The next volume is in your language**, and so are the volumes listed. Change on the way: the other edition opens at the same place.
+- `(FR)`, `[EN]`, `VF`, `(English)` and the like are understood on folders and on files, for books, comics and manga.
+- **A book without a mark is read by the server**, which knows nearly thirty languages by their words or their letters.
+- *⋮ › Other languages* puts two series together, or sets them apart.
+
+**Maps and pictures of the worlds**
+- A series can have a folder **`Maps`** and a folder **`Arts`**. They are not taken for books any more.
+- With **Atlas 2**, the page of a series, of a book or of a collection shows its world: maps in relief that you fly over, skies with their real stars and planets, 31 ready maps by kind and 7 to fetch, and a gallery of the pictures in `Arts`.
+
+**Better**
+- **Specials that have a number** stand in their order.
+- **A folder for each volume**, `03 - Title/Title.epub`, gives its number to the book.
+- **Comics and manga keep their own colours.** The page themes of the reader are for text: they are no longer offered for drawings.
+
+**For those who make plugins**
+- `IFolderHost`: a folder of your own beside the books. `registerSection` with `place: 'page'`: a section as wide as the page, on collections too. [How it works](docs/plugins.md#in-the-server)
+
 ## 4.1.0
 
 The largest version so far. Reading, listening, looking for a book, taking care of a library and running the server: each of them has been gone over, and six plugins are new. Your libraries, places and settings

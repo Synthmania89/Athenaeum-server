@@ -263,9 +263,17 @@ the books that you read before, and read one again: each time has its own line.
 
 ### Maps of the worlds you read
 
-<img src="docs/images/atlas.webp" alt="Four worlds of the Atlas: a journey around the Earth as far as the page, an island with its mountains, the real stars near the Sun with an invented road, and the whole library as a galaxy">
+<img src="docs/images/atlas.webp" alt="Four views of the Atlas: a painted land whose mountains stand, with two travellers on their way; the real stars that science fiction has chosen; Treasure Island on its parchment; and the ready maps by kind">
 
-With the [Atlas](plugins/Athenaeum.Atlas), a map opens **next to the text, or next to the voice**. Put a map of your own, take the Earth, or let it draw an island. Places and
+With the [Atlas](plugins/Athenaeum.Atlas), the world of a series is **on its page**: a map in relief, painted, that you turn and fly over, down to the roofs; or a sky with its nebulae, its real stars and their
+planets. It shows where you are in the story, and who is on the way.
+
+- **38 maps wait for your books**: Oz, Camelot, Treasure Island, Arrakis among the stars, Roman Gaul, the Japan of the samurai, the Far West… The Atlas offers the one that goes with your books.
+- **Make your own**: a continent, an archipelago, a corner of the real Earth, a dungeon, a galaxy. Draw a mountain with your finger, and see it stand up.
+- **On the page of a collection too**, when a world has more than one series.
+- **Your maps and your pictures live with your books**, in two folders, [`Maps` and `Arts`](docs/folders.md#maps-and-pictures-of-a-world). Drop a file there, and it is on the page.
+
+A map also opens **next to the text, or next to the voice**. Put a map of your own, take the Earth, or let it draw an island. Places and
 journeys appear as you read, and **what you have not reached yet stays in the mist**. For science fiction, the real stars around the Sun, in three dimensions, and yours among them.
 And your whole library is a galaxy: a star for each book, that shines once it is read.
 
@@ -375,6 +383,7 @@ The kind of page that films have, for books and audiobooks:
 - **Its series**, every volume in its place, even when they are in different folders.
 - **A saga or a trilogy has a page too**, with its own summary and poster, its books in their order, and the list of those you do not have yet.
 - **The same book, another way**: the text, the recording and the translation find each other.
+- **One page for all its languages.** A series that you have in English and in French is one card and one page. Choose the language to read in, and the one to listen to: the next volume is in it too.
 - **Its other editions**, in print, as an ebook or read aloud, with publisher, year, language and ISBN.
 - **Where everything comes from**: each picture keeps its author and its licence, one click away.
 

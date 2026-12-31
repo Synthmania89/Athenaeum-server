@@ -134,6 +134,28 @@ Books/
 └── Frankenstein.epub                                   a book on its own
 ```
 
+### The same series in several languages
+
+Give each language its folder, with its mark at the end of the name. The two are **one page**, and one card in the library:
+
+```text
+Books/
+└── Iris Vale/
+    ├── The Salt Kingdoms (EN)/                         the series, in English
+    │   ├── 01 - The Long Road.epub
+    │   └── 02 - The Glass Sea.epub
+    └── The Salt Kingdoms (FR)/                         the same one, in French
+        ├── 01 - La longue route.epub
+        └── 02 - La mer de verre.epub
+```
+
+- On its page, choose the language to **read** in and the one to **listen** to: an audiobook of the same name, in another library, joins them. The choice is kept, for each person.
+- *Next* stays in your language, and so do the volumes that are listed.
+- **Marks that are understood**: `(FR)`, `[EN]`, `VF`, `(English)`, `(Español)`, `(Deutsch)` and the like, on a folder or on a file, for comics and manga as well. Volumes of two languages in one folder
+  are told apart by the mark in their names.
+- **No mark?** The server reads a few pages: it knows nearly thirty languages by their words or by their letters.
+- Two series that should be together, or apart: **⋮ › Other languages** on their page.
+
 ## Magazines and newspapers
 
 A library of **Magazines** (*Administration › Libraries › Edit*, below the kind) reads the date of an issue in its name, in nine languages, puts the newest first, and has a shelf for each year.
@@ -219,8 +241,9 @@ show are left out.
 | `01 - Title`, `Name - 01 - Title`, `Name 01` | number 1: a chapter in manga, a volume elsewhere |
 | `12.5` | between 12 and 13 |
 | `(2019)` | the year |
+| `(FR)`, `[EN]`, `VF`, `(English)`… | [the language](#the-same-series-in-several-languages) |
 | `[Group]`, `(Digital)`, `(HD)` | nothing: left out |
-| `Special`, `Extra`, `Bonus`, `Artbook`, `One-shot`, `HS` | a special, listed after the rest |
+| `Special`, `Extra`, `Bonus`, `Artbook`, `One-shot`, `HS` | a special, listed after the rest. With a number, `Special 2`, they stand in their order |
 
 Capital letters do not matter. Folders whose name starts with a dot are left out.
 
@@ -235,6 +258,26 @@ Capital letters do not matter. Folders whose name starts with a dot are left out
 - **Chapters**: those inside the M4B or the podcast's MP3. Otherwise each file is a chapter.
 - **Chapters that are wrong** are put right in *Administration › Care › Chapters*, on the wave of the sound. They stay on the server: the file is not changed.
 - Whatever is missing is looked for online, if you let it. What you correct by hand is never replaced.
+
+### Maps and pictures of a world
+
+With the [Atlas](../plugins/Athenaeum.Atlas) plugin, a series, an author or a collection can have two more folders. They are never taken for books:
+
+```text
+Books/
+└── The Salt Kingdoms/
+    ├── Maps/                                           its maps, on its page and next to the text
+    │   ├── The Salt Kingdoms.atlas                     a map of the Atlas
+    │   └── The harbour.jpg                             or any picture of a map
+    ├── Arts/                                           pictures about it: a gallery on its page
+    │   ├── The old lighthouse - Ada Brook.jpg          its title, and who made it
+    │   └── Characters/                                 a category
+    │       └── Mara Quill - Ada Brook.png
+    ├── 01 - The Long Road.epub
+    └── 02 - The Glass Sea.epub
+```
+
+Drop a file there, and it is on the page. What you make in the Atlas is written there too, so that it goes wherever the books go.
 
 ## What Athenaeum writes there
 

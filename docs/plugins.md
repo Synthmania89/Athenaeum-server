@@ -221,6 +221,7 @@ Ask for these in the constructor of your services, or as parameters of your endp
 | `INoticeHost` | since 4.1: what happens, for a plugin that tells it elsewhere: new volumes, requests, a scan with errors |
 | `IMailHost` | since 4.1: the mail of the server, when the administrator set one up |
 | `IOutsideHost` | since 4.1: two `HttpClient`. `Guarded` refuses the devices of the home network: use it for every address that an ordinary account may type |
+| `IFolderHost` | since 4.2: a folder of yours beside the books of a series, by its name: find them all, write a file in one, be told when a scan has ended. The scanner leaves the folders `Maps` and `Arts` alone. It writes only where the library keeps its information in its folders |
 | `IThemeSource`, `ILogoSource` | not asked for, but given: [your themes](#themes) and [your logos](#logos) |
 | `IHttpClientFactory`, `ILogger<T>` | the usual tools of ASP.NET Core |
 
@@ -252,7 +253,8 @@ return in its own style, so everything follows the theme.
 | `A.cards.registerFilter(id, card => bool)` | hide some cards |
 | `A.cards.registerActions(id, card => [...])` | small buttons on the cards |
 | `A.details.registerInfo`, `registerLinks`, `registerActions` | rows, links and buttons on the pages of series and books |
-| `A.details.registerSection(id, (el, detail) => …)` | a section of your own on those pages |
+| `A.details.registerSection(id, (el, detail) => …, { place })` | a section of your own on those pages. `place: 'page'`, since 4.2: as wide as the page, under the volumes of a series and above the details of a book. Give back a function: it is called when the page is left. Such a section is on the page of a collection too, with `detail.type` = `'group'` and the numbers of its `series` |
+| `A.details.drawSections(el, detail)` | since 4.2, for a plugin that draws the page of a collection itself: the wide sections of the other plugins |
 | `A.details.registerMenu(id, detail => [...])` | lines in the **⋮** menu of those pages: `{ label, icon, run }` |
 | `A.library.registerActions(id, library => [...])` | buttons at the top of the page of a library. `library.collections` is `true` when the page has a button for its collections already |
 | `A.groups.registerPage(id, groupId => path)` | since 3.0.1: the page of a collection that a folder makes is yours, at the address you give. `null`: the server shows its own |
