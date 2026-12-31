@@ -58,5 +58,5 @@ i.at-head { position: absolute; width: 1rem; height: 1rem; margin: 0; border-rad
 @media (prefers-reduced-motion: reduce) { .at-wait i { animation-duration: 3s; } .at-art img, .at-thumb { transition: none; } }
 .at-choices > div > .at-choice { width: 100%; height: 100%; }
 .at-band :is(.at-tools, .at-zoom) { display: none; }
-@media (max-width: 700px) { .at-band-tabs span { display: none; } }
+@media (max-width: 700px) { .at-band-tabs span:not(.at-i) { display: none; } .at-sect > h2 { flex: 1 0 100%; } .at-sect > .at-grow { display: none; } .at-sect > .btn { margin-inline-start: auto; } .at-full > header { gap: .3rem; padding-inline: .8rem .5rem; } .at-full > header > div:first-child { flex: 1; min-width: 0; } .at-full > header small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .at-full > header .segments { flex: none; max-width: 46%; } .at-full > header .segments button { padding-inline: .7rem; } .at-full > header > .at-grow { display: none; } }
 .at-space .at-note { max-height: 46%; }

@@ -118,7 +118,17 @@ public class Catalogue(IOutsideHost outside, ILogger<Catalogue> log)
         using var end = CancellationTokenSource.CreateLinkedTokenSource(ct); end.CancelAfter(TimeSpan.FromSeconds(seconds));
         try
         {
-            using var r = await outside.Guarded.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, end.Token);
+            // A busy place says how long to wait: a few seconds are waited, twice at most.
+            async Task<HttpResponseMessage> AskPolitely()
+            {
+                for (var go = 0; ; go++)
+                {
+                    var one = await outside.Guarded.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, end.Token);
+                    if ((int)one.StatusCode != 429 || go == 2 || one.Headers.RetryAfter?.Delta is not { TotalSeconds: <= 5 } wait) return one;
+                    one.Dispose(); await Task.Delay(wait + TimeSpan.FromSeconds(1 + go), end.Token);
+                }
+            }
+            using var r = await AskPolitely();
             if (!Known(r.RequestMessage?.RequestUri)) throw new AtlasException("Cette adresse n'est pas une de celles où l'Atlas va chercher.");
             if ((int)r.StatusCode == 429) throw new AtlasException("Il y a trop de demandes en ce moment : réessayez dans quelques minutes.");
             if (!r.IsSuccessStatusCode) throw new AtlasException("Cette carte n'est plus là où elle était.");

@@ -86,4 +86,28 @@ public class AtlasTests(Server s)
             await s.Delete($"api/plugins/atlas/{id}");
         }
     }
+
+    /// <summary>A site of maps, busy so many times before it answers.</summary>
+    private sealed class Busy(int times, int seconds) : HttpMessageHandler, Athenaeum.Plugins.IOutsideHost
+    {
+        public int Asked;
+        public HttpClient Guarded => new(this, false);
+        public HttpClient Open => throw new InvalidOperationException("The maps never go out by this door.");
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
+        {
+            var a = new HttpResponseMessage(++Asked <= times ? HttpStatusCode.TooManyRequests : HttpStatusCode.OK) { RequestMessage = r, Content = new ByteArrayContent(Png) };
+            if (Asked <= times) a.Headers.RetryAfter = new(TimeSpan.FromSeconds(seconds)); return Task.FromResult(a);
+        }
+    }
+
+    [Fact]
+    public async Task A_busy_site_is_waited_for_a_moment_and_an_address_from_elsewhere_is_never_asked()
+    {
+        static Athenaeum.Atlas.Catalogue From(Busy b) => new(b, Microsoft.Extensions.Logging.Abstractions.NullLogger<Athenaeum.Atlas.Catalogue>.Instance);
+        var brief = new Busy(1, 0); Assert.Equal(Png, await From(brief).PictureAsync("A map.png", 1920, default)); Assert.Equal(2, brief.Asked);
+        var closed = new Busy(9, 0); await Assert.ThrowsAnyAsync<Exception>(() => From(closed).PictureAsync("A map.png", 1920, default)); Assert.Equal(3, closed.Asked);
+        var later = new Busy(9, 600); await Assert.ThrowsAnyAsync<Exception>(() => From(later).PictureAsync("A map.png", 1920, default)); Assert.Equal(1, later.Asked);
+        var none = new Busy(0, 0); foreach (var a in new[] { "https://example.org/a.png", "http://upload.wikimedia.org/a.png", "https://wikimedia.org.example.org/a.png", "file:///etc/passwd" }) await Assert.ThrowsAnyAsync<Exception>(() => From(none).GetAsync(a, 1000, 5, default));
+        Assert.Equal(0, none.Asked);
+    }
 }
