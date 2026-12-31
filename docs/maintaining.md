@@ -442,7 +442,7 @@ recommend it:
 
 Every plugin has the same frame: glass, an owl, gold, and a small sign that says what it does. That is how people know that it is one of the family.
 
-![The logos of our six plugins, side by side](images/guide-logos.webp)
+![The logos of our twelve plugins, side by side](images/guide-logos.webp)
 
 ### The logo maker
 

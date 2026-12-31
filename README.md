@@ -690,7 +690,7 @@ dotnet run --file make.cs check https://github.com/you/moon-phase   # is it well
 
 People paste the address of your project in *Add by link*, and they get your updates.
 
-<img src="docs/images/guide-logos.webp" alt="The logos of six plugins: an owl in stained glass, a gold frame and a small sign">
+<img src="docs/images/guide-logos.webp" alt="The logos of our twelve plugins: an owl in stained glass, a gold frame and a small sign">
 
 **Its logo**: open [`artwork/logo-maker.html`](artwork/logo-maker.html) in a browser, and choose the owl, the glass and the sign. Or [draw a mascot of your own](docs/maintaining.md#logos-and-mascots).
 
@@ -868,7 +868,7 @@ Is your server for a business? Say so under **Rights and pictures**: it then ask
 
 ### 4. Invite people
 
-<img src="docs/images/admin-users.webp" alt="The accounts: security alerts at the top, then each person with their libraries and the 18+ switch">
+<img src="docs/images/admin-users.webp" alt="The accounts: the state of security at the top, then each person, and one of them open: what they can do, their libraries, and what they can see">
 
 **Administration › Users › Invite**, and send the person the link. Or make the account yourself. Then choose the libraries that each person may open, and what they may do. The same page shows the
 [security alerts](#accounts-that-are-looked-after), unlocks an account, and gives a new password to somebody who lost theirs.
