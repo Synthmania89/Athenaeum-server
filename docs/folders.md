@@ -279,6 +279,9 @@ Books/
 
 Drop a file there, and it is on the page. What you make in the Atlas is written there too, so that it goes wherever the books go.
 
+**What you remove from a page** (*⋮* on the map or on the pictures) is moved to a folder `.removed` inside `Maps` or `Arts`, and stays there 30 days: *Atlas › Bin* puts it back where it was. After that it is deleted.
+A file that you delete yourself, on the disk, does not go through the bin.
+
 ## What Athenaeum writes there
 
 What was found, chosen or corrected is kept in the folders too, next to the books, and not only in the database of the server:

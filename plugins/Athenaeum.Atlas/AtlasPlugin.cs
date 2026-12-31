@@ -35,7 +35,7 @@ public class AtlasPlugin : IPlugin
         new("find", "Trouver des cartes en ligne", SettingType.Bool, "true", "L'Atlas lit une liste de cartes libres, et va chercher celles qu'on lui demande sur GitHub et Wikimedia Commons. Rien de votre bibliothèque ne leur est envoyé, sauf les mots d'une recherche."),
     ];
     public IReadOnlyList<ClientAsset> ClientAssets => [new("css", $"{Prefix}/atlas.css?v={Asset.Version}"), new("js", $"{Prefix}/atlas.js?v={Asset.Version}")];
-    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<Store>().AddSingleton<Catalogue>().AddSingleton<Gallery>().AddSingleton<MapFolders>().AddHostedService(s => s.GetRequiredService<MapFolders>());
+    public void ConfigureServices(IServiceCollection services) => services.AddSingleton<Store>().AddSingleton<Catalogue>().AddSingleton<Bin>().AddSingleton<Gallery>().AddSingleton<MapFolders>().AddHostedService(s => s.GetRequiredService<MapFolders>());
 
     internal static int Uid(HttpContext ctx) => int.TryParse(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
     internal static bool Admin(HttpContext ctx) => ctx.User.FindFirstValue(ClaimTypes.Role) == "admin";
@@ -46,6 +46,7 @@ public class AtlasPlugin : IPlugin
     public record Input(string? Name = null, string? Text = null, bool? Personal = null, List<Link>? Links = null, List<Sheet>? Sheets = null, int? Rev = null, string? Category = null);
     public record Take(bool Personal = true, string? Lang = null, string? File = null, string? World = null, string? Name = null, List<Link>? Links = null);
 
+    internal static async Task<string> WhoAsync(ILibraryHost library, HttpContext ctx, CancellationToken ct) => (await library.PeopleAsync(ct)).FirstOrDefault(p => p.Id == Uid(ctx))?.Name ?? "";
     private static async Task<Told> ToldAsync(World w, IShelfHost host, int uid, CancellationToken ct) => (await Books.OfAsync([w], host, uid, ct)).Of(w);
     /// <summary>A shared world is for whoever may open one of its books. One that is about no book yet is for the administrators.</summary>
     private static bool Sees(HttpContext ctx, World w, Told told) => w.Personal ? w.Owner == Uid(ctx) : told.Items.Count > 0 || told.Series.Count > 0 || Admin(ctx);
@@ -61,17 +62,17 @@ public class AtlasPlugin : IPlugin
         routes.MapGet($"/{Prefix}/earth.json", (HttpContext ctx) => Asset.Serve(ctx, Asset.Earth, "application/json")).RequireAuthorization();
 
         // All the worlds this person sees, with the numbers of their books: the interface knows at once which book has one.
-        api.MapGet("/", async (HttpContext ctx, Store store, IShelfHost host, IPluginSettings settings, CancellationToken ct) =>
+        api.MapGet("/", async (HttpContext ctx, Store store, IShelfHost host, IPluginSettings settings, Bin bin, CancellationToken ct) =>
         {
             var mine = store.All.Where(w => !w.Personal || w.Owner == Uid(ctx)).ToList(); var books = await Books.OfAsync(mine, host, Uid(ctx), ct); var list = new List<object>();
-            foreach (var w in mine)
+            foreach (var kept in mine)
             {
-                var told = books.Of(w); if (!Sees(ctx, w, told)) continue; var steps = told.Steps;
+                var w = Spoken.Head(kept); var told = books.Of(kept); if (!Sees(ctx, w, told)) continue; var steps = told.Steps;
                 var place = steps.Select((s, i) => s.Books.Where(b => b.Finished || b.Percent > 0).Select(b => Catalogue.VolumeOf(w.About, b) is { } v ? b.Finished ? v.To - 1 : Math.Min(v.To - 1, i + (v.Ends?.Count(x => x <= b.Percent) ?? (int)(b.Percent * (v.To - v.From + 1)))) : i).DefaultIfEmpty(-1).Max()).DefaultIfEmpty(-1).Max();
-                list.Add(new { w.Id, w.Name, w.Names, w.Text, w.Personal, w.Source, w.Category, w.Thumb, w.Rev, kept = MapFolders.Home(w), edits = Edits(ctx, w), books = steps.Count(s => s.Books.Count > 0), items = told.Items, series = told.Series, covers = steps.Where(s => s.Books.Count > 0).Select(s => s.Books[0].Cover ?? s.Books[0].SeriesCover).Where(c => c != null).Take(4), reached = place + 1,
+                list.Add(new { w.Id, w.Name, w.Names, w.Text, w.Texts, w.Personal, w.Source, w.Category, w.Thumb, w.Rev, kept = MapFolders.Home(w), edits = Edits(ctx, w), books = steps.Count(s => s.Books.Count > 0), items = told.Items, series = told.Series, covers = steps.Where(s => s.Books.Count > 0).Select(s => s.Books[0].Cover ?? s.Books[0].SeriesCover).Where(c => c != null).Take(4), reached = place + 1,
                     sheets = w.Sheets.Select(s => new { s.Id, s.Name, s.Names, s.Type, s.Back, s.Seed, s.Ratio, picture = s.Picture, count = s.Places.Count + s.People.Count }) });
             }
-            return new { worlds = list, make = Makes(ctx, settings), find = Finds(ctx, settings), share = Admin(ctx), galaxy = settings.Get(PluginId, "galaxy") != "false", engines = Asset.EnginesVersion };
+            return new { worlds = list, make = Makes(ctx, settings), find = Finds(ctx, settings), share = Admin(ctx), bin = bin.Count(ctx), galaxy = settings.Get(PluginId, "galaxy") != "false", engines = Asset.EnginesVersion };
         });
 
         api.MapGet("/{id}", async (string id, HttpContext ctx, Store store, IShelfHost host, Catalogue maps, CancellationToken ct) =>
@@ -79,7 +80,7 @@ public class AtlasPlugin : IPlugin
             if (store.Find(id) is not { } w || w.Personal && w.Owner != Uid(ctx)) return Results.NotFound();
             if ((w.About != null || w.Source != null) && Edits(ctx, w)) w = await GrownAsync(w, store, maps, host, Uid(ctx), ct);
             var told = await ToldAsync(w, host, Uid(ctx), ct); if (!Sees(ctx, w, told)) return Results.NotFound();
-            return Results.Ok(new { world = w.Shown(), kept = MapFolders.Home(w), edits = Edits(ctx, w), online = Online((await maps.FindAsync(w.Source, ct))?.Online), steps = told.Steps.Select((s, i) => new { s.Title, names = i < w.About?.Books.Count ? Catalogue.All(w.About.Books[i].Title) : null, cover = s.Books.Count > 0 ? s.Books[0].Cover ?? s.Books[0].SeriesCover : null, books = s.Books.Select(b => { var v = Catalogue.VolumeOf(w.About, b); return new { b.Id, b.SeriesId, kind = b.Kind.ToString().ToLowerInvariant(), b.Percent, b.Finished, b.Language, last = v?.To, ends = v?.Ends, from = v?.Start, until = v?.End }; }) }) });
+            return Results.Ok(new { world = Spoken.Whole(w).Shown(), kept = MapFolders.Home(w), edits = Edits(ctx, w), file = w.File != null && Edits(ctx, w) ? new { name = w.Outside == null ? Path.GetFileName(w.File) : null, w.Ours, pictures = w.Outside?.Count } : null, pages = told.Series.Count, online = Online((await maps.FindAsync(w.Source, ct))?.Online), steps = told.Steps.Select((s, i) => new { s.Title, names = i < w.About?.Books.Count ? Catalogue.All(w.About.Books[i].Title) : null, cover = s.Books.Count > 0 ? s.Books[0].Cover ?? s.Books[0].SeriesCover : null, books = s.Books.Select(b => { var v = Catalogue.VolumeOf(w.About, b); return new { b.Id, b.SeriesId, kind = b.Kind.ToString().ToLowerInvariant(), b.Percent, b.Finished, b.Language, last = v?.To, ends = v?.Ends, from = v?.Start, until = v?.End }; }) }) });
         });
         // Where the chapters of its books end, for a map that counts in chapters: asked for after it is shown, because the words of a book take a moment to be read.
         api.MapGet("/{id}/chapters", async (string id, string? need, HttpContext ctx, Store store, IShelfHost host, ITextHost texts, ILibraryHost library, CancellationToken ct) =>
@@ -102,7 +103,17 @@ public class AtlasPlugin : IPlugin
             if (store.Find(id) is not { } w || !Edits(ctx, w)) return Results.NotFound();
             if (store.Save(Merge(w, input, ctx), input.Rev) is { } done) files.Changed(done); else done = null; return done is { } saved ? Results.Ok(new { saved.Rev, saved.Personal }) : Results.Conflict(new { error = "Ce monde a été changé ailleurs entre-temps : rechargez la page." });
         });
-        api.MapDelete("/{id}", (string id, HttpContext ctx, Store store, MapFolders files) => { if (store.Find(id) is not { } w || !Edits(ctx, w)) return Results.NotFound(); files.Drop(w); store.Delete(id); return Results.NoContent(); });
+        // Taken away, and not lost: it waits in the bin.
+        api.MapDelete("/{id}", async (string id, bool? leave, HttpContext ctx, Store store, MapFolders files, ILibraryHost library, CancellationToken ct) =>
+        {
+            if (store.Find(id) is not { } w || !Edits(ctx, w)) return Results.NotFound();
+            try { var gone = await files.RemoveAsync(id, leave == true, Uid(ctx), await WhoAsync(library, ctx, ct), ct); return Results.Ok(new { bin = gone.Id }); } catch (AtlasException e) { return Results.BadRequest(new { error = e.Message }); }
+        });
+        api.MapDelete("/{id}/sheets/{sheet}", async (string id, string sheet, HttpContext ctx, Store store, MapFolders files, ILibraryHost library, CancellationToken ct) =>
+        {
+            if (store.Find(id) is not { } w || !Edits(ctx, w)) return Results.NotFound();
+            try { var gone = await files.RemoveSheetAsync(id, sheet, Uid(ctx), await WhoAsync(library, ctx, ct), ct); return Results.Ok(new { bin = gone.Id }); } catch (AtlasException e) { return Results.BadRequest(new { error = e.Message }); }
+        });
 
         // The picture of its card: a view of the map itself, taken by the page of somebody who may change it.
         api.MapPost("/{id}/thumb", async (string id, HttpContext ctx, Store store, CancellationToken ct) =>
@@ -174,7 +185,7 @@ public class AtlasPlugin : IPlugin
         // Now rather than after the next scan.
         api.MapPost("/look", async (HttpContext ctx, MapFolders files, Gallery arts, CancellationToken ct) => { if (!Admin(ctx)) return Results.Forbid(); arts.Again(); return Results.Ok(new { came = await files.LookAsync(ct) }); });
 
-        routes.ServiceProvider.GetRequiredService<Gallery>().Map(api);
+        routes.ServiceProvider.GetRequiredService<Gallery>().Map(api); routes.ServiceProvider.GetRequiredService<Bin>().Map(api);
         MapFinding(api);
     }
 
@@ -273,9 +284,13 @@ public class AtlasPlugin : IPlugin
         if (bytes.Length < 12 || Pack.Kind(bytes) is not { } ext) throw new AtlasException("Il faut une image JPEG, PNG ou WebP.");
         var name = $"{Store.New()}.{ext}"; await File.WriteAllBytesAsync(Path.Combine(store.Folder(world), name), bytes, ct); return name;
     }
+    private static bool Other(string? name, string was) => !string.IsNullOrWhiteSpace(name) && name.Trim() != was;
+    private static string Short(string s, int most) { s = s.Trim(); return s[..Math.Min(s.Length, most)]; }
     private static World Merge(World w, Input i, HttpContext ctx) => w with
     {
-        Name = string.IsNullOrWhiteSpace(i.Name) ? w.Name : i.Name.Trim()[..Math.Min(i.Name.Trim().Length, 160)], Text = i.Text == null ? w.Text : i.Text.Trim() is { Length: > 0 } t ? t[..Math.Min(t.Length, 6000)] : null,
+        // Another name or other words are said to everybody as they are: what the map said in the other languages was about the old ones.
+        Name = Other(i.Name, w.Name) ? Short(i.Name!, 160) : w.Name, Names = Other(i.Name, w.Name) ? null : w.Names,
+        Text = i.Text == null ? w.Text : i.Text.Trim() is { Length: > 0 } t ? Short(t, 6000) : null, Texts = i.Text == null || i.Text.Trim() == w.Text ? w.Texts : null,
         Personal = i.Personal is { } p && Admin(ctx) ? p : w.Personal, Category = i.Category == null ? w.Category : i.Category is "fantasy" or "scifi" or "comics" or "adventure" or "real" ? i.Category : null, Links = i.Links == null ? w.Links : [.. i.Links.Where(l => l.Type is "series" or "item" && l.Id > 0).DistinctBy(l => (l.Type, l.Id)).Take(400)],
         Left = i.Links == null || w.Source == null && w.About == null ? w.Left : [.. (w.Left ?? []).Concat(w.Links.Where(l => l.Type == "item").Select(l => l.Id)).Distinct().Where(id => i.Links.All(l => l.Type != "item" || l.Id != id)).Take(1000)], Sheets = i.Sheets == null ? w.Sheets : [.. i.Sheets.Take(40).Select(Store.Clean)],
     };
@@ -284,7 +299,7 @@ public class AtlasPlugin : IPlugin
 /// <summary>The files for the browser, inside the DLL: one script and one style, with a name that changes when they do.</summary>
 internal static class Asset
 {
-    private static readonly string[] Scripts = ["icons.js", "earth.js", "base.js", "island.js", "view.js", "map.js", "land.js", "make.js", "solid.js", "stars.js", "sky.js", "cast.js", "galaxy.js", "edit.js", "arts.js", "find.js", "page.js", "band.js", "atlas.js"];
+    private static readonly string[] Scripts = ["icons.js", "earth.js", "base.js", "island.js", "view.js", "map.js", "land.js", "make.js", "solid.js", "stars.js", "sky.js", "cast.js", "galaxy.js", "edit.js", "bin.js", "arts.js", "find.js", "page.js", "band.js", "atlas.js"];
     public static readonly byte[] Script = Encoding.UTF8.GetBytes($"(() => {{\n{string.Join("\n", Scripts.Select(Read))}\n}})()\n");
     /// <summary>three.js, then our two engines, as a module that gives them: nothing of it is left on the page for others to trip on.</summary>
     public static readonly byte[] Engines = Encoding.UTF8.GetBytes($$"""

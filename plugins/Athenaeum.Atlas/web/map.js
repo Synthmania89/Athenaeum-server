@@ -27,7 +27,7 @@ function trace(p, W, H, closed) {
  */
 function mapView(box, x, sheet, story, line, edit) {
   const W = 1000; let H = Math.round(W / sheet.ratio), off = new Set(pref(`off.${sheet.id}`, [])), now = line?.get() ?? story.count, chosen = null, view = null
-  const world = h('div.at-world'), overlay = s('svg', { class: 'at-over', preserveAspectRatio: 'none' }), marks = h('div.at-marks'), ground0 = sheet.back === 'picture' && sheet.picture ? h('img.at-ground', { src: pictureUrl(x.world.id, sheet.picture), alt: sheet.name, draggable: 'false', onload: e => { const r = e.target.naturalWidth / e.target.naturalHeight; if (Math.abs(r - sheet.ratio) > .01) { sheet.ratio = r; H = Math.round(W / r); size(); view.fit(); draw(); edit?.changed?.() } } }) : ground(sheet)
+  const world = h('div.at-world'), overlay = s('svg', { class: 'at-over', preserveAspectRatio: 'none' }), marks = h('div.at-marks'), ground0 = sheet.back === 'picture' && sheet.picture ? h('img.at-ground', { src: pictureUrl(x.world.id, sheet.picture), alt: called(sheet), draggable: 'false', onload: e => { const r = e.target.naturalWidth / e.target.naturalHeight; if (Math.abs(r - sheet.ratio) > .01) { sheet.ratio = r; H = Math.round(W / r); size(); view.fit(); draw(); edit?.changed?.() } } }) : ground(sheet)
   const size = () => { world.style.width = `${W}px`; world.style.height = `${H}px`; overlay.setAttribute('viewBox', `0 0 ${W} ${H}`) }
   size(); world.append(ground0, overlay, marks); box.append(world)
   const fogId = `at${uid()}`, hidden = v => story.at(v) > now + 1e-6
@@ -64,7 +64,7 @@ function mapView(box, x, sheet, story, line, edit) {
   function pick(p) {
     if (edit) { edit.pick(p); return }
     chosen = p.id; draw(); const isLine = !!p.points, k = isLine ? LINES[p.kind] ?? LINES.journey : KINDS[p.kind] ?? KINDS.place, t = story.at(p.when)
-    const told = (p.told ?? []).filter(f => !hidden(f.when)); note(box, { name: called(p), icon: k[1], color: p.color ?? k[2], under: [tr(k[0]), t > 0 ? story.say(t) : null].filter(Boolean).join(', '), text: noted(p), more: told.length > 0 && h('div.at-facts', told.map(f => h('p', f.text, f.when && h('small', story.say(story.at(f.when)))))) }, () => { chosen = null; draw() })
+    const told = (p.told ?? []).filter(f => !hidden(f.when)); note(box, { name: called(p), icon: k[1], color: p.color ?? k[2], under: [tr(k[0]), t > 0 ? story.say(t) : null].filter(Boolean).join(', '), text: noted(p), more: told.length > 0 && h('div.at-facts', told.map(f => h('p', stated(f), f.when && h('small', story.say(story.at(f.when)))))) }, () => { chosen = null; draw() })
   }
   const layers = () => { const used = Object.keys(LAYERS).filter(l => sheet.places.some(p => (KINDS[p.kind]?.[3] ?? 'places') === l) || l === 'areas' && sheet.lines.some(v => v.kind === 'area') || l === 'journeys' && sheet.lines.some(v => v.kind !== 'area')); if (used.length < 2) return null
     const list = h('div.at-layers', { hidden: true }, used.map(l => h('label', h('input', { type: 'checkbox', checked: !off.has(l), onchange: e => { e.target.checked ? off.delete(l) : off.add(l); A.prefs.set(`off.${sheet.id}`, JSON.stringify([...off])); draw() } }), tr(LAYERS[l]))), line && anyMoment() && h('label', h('input', { type: 'checkbox', checked: pref('mist', true), onchange: e => { A.prefs.set('mist', JSON.stringify(e.target.checked)); draw() } }), tr('La brume')))

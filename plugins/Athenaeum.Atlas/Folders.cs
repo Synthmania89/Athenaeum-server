@@ -11,7 +11,7 @@ namespace Athenaeum.Atlas;
 /// The folder "Maps" in that of a series, of a book, of an author or of a collection. The maps that are in it are worlds of the Atlas, for whoever may open the books, and what
 /// an administrator changes in one is written there again: maps travel with the books, and a library that moves to another server brings its own.
 /// </summary>
-public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost library, IShelfHost shelf, IPluginSettings settings, IPluginStorage storage, ILogger<MapFolders> log) : BackgroundService
+public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost library, IShelfHost shelf, IPluginSettings settings, IPluginStorage storage, Bin bin, ILogger<MapFolders> log) : BackgroundService
 {
     public const string Folder = "Maps";
     private static readonly string[] Drawn = [".jpg", ".jpeg", ".png", ".webp", ".gif"], Maps = [".atlas", ".geojson"];
@@ -70,7 +70,7 @@ public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost li
             // A map that somebody took out of its folder goes from here too, unless it was changed here since: then it stays, and it is written again.
             foreach (var w in store.All.Where(w => w.File != null && !seen.Contains(w.File)))
                 if (Path.GetDirectoryName(Path.GetDirectoryName(w.File)) is { } home && Directory.Exists(home)) { if (w.Rev > w.FileRev && w.Outside == null) { if (store.Save(w with { File = null, FileMark = null, FileRev = 0 }, null) is { } kept) Changed(kept); } else store.Delete(w.Id); }
-            return came;
+            bin.Purge(DateTime.UtcNow); return came;
         }
         finally { _one.Release(); }
     }
@@ -78,7 +78,7 @@ public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost li
     private async Task<bool> TakeAsync(string path, HostFolder f, int uid, CancellationToken ct)
     {
         var mark = Mark(path); var had = store.All.FirstOrDefault(w => string.Equals(w.File, path, StringComparison.OrdinalIgnoreCase));
-        if (had != null && had.FileMark == mark || Left().Contains($"{path}|{mark}")) return false;
+        if (had != null && had.FileMark == mark && (had.FileRead >= World.Reading || had.Rev > had.FileRev) || Left().Contains($"{path}|{mark}")) return false;
         if (new FileInfo(path).Length > Pack.FileMax) return false;
         var name = Path.GetFileNameWithoutExtension(path); if (name.EndsWith(".atlas", StringComparison.OrdinalIgnoreCase)) name = Path.GetFileNameWithoutExtension(name);
         var (world, pictures) = Pack.Read(await File.ReadAllBytesAsync(path, ct), name);
@@ -89,7 +89,7 @@ public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost li
         var links = LinksOf(f); if (w.About is { } about && uid > 0) { var known = await Catalogue.LinksAsync(about, shelf, uid, ct); links = [.. known, .. await RestAsync(links, known, uid, ct)]; }
         // The books that somebody chose for it here stay as they are.
         if (had is { Links.Count: > 0 }) links = [.. had.Links, .. links.Where(l => had.Links.All(x => x.Type != l.Type || x.Id != l.Id) && had.Left?.Contains(l.Id) != true)];
-        var made = store.Save(w with { Id = id, Owner = 0, Personal = false, Links = links, Left = had?.Left, File = path, FileMark = mark }, null)!; store.Save(made with { FileRev = made.Rev + 1 }, null);
+        var made = store.Save(w with { Id = id, Owner = 0, Personal = false, Links = links, Left = had?.Left, File = path, FileMark = mark, Ours = had?.Ours == true && had.FileMark == mark }, null)!; store.Note(made.Id, x => x with { FileRev = x.Rev, FileRead = World.Reading });
         return true;
     }
     /// <summary>The series of the folder whose books the world does not count: the map is on their page, and tells nothing of the moments.</summary>
@@ -117,7 +117,7 @@ public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost li
         }
         if (sheets.Count == 0) return false;
         var w = (had ?? new World { Id = IdOf(all), Name = f.Name, Links = LinksOf(f) }) with { Sheets = [.. sheets, .. (had?.Sheets ?? []).Where(s => s.Picture == null || !had!.Outside!.ContainsKey(s.Picture))], File = all, FileMark = mark, Outside = outside };
-        var made = store.Save(w, null)!; store.Save(made with { FileRev = made.Rev + 1 }, null);
+        var made = store.Save(w, null)!; store.Note(made.Id, x => x with { FileRev = x.Rev });
         return true;
     }
     internal static string Titled(string path) => Path.GetFileNameWithoutExtension(path).Replace('_', ' ').Trim();
@@ -142,7 +142,7 @@ public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost li
             if (path == null) return;
         }
         // What was just written is not read again as if it were new.
-        if (store.Find(id) is { } now && store.Save(now with { File = path, FileMark = Mark(path), Ours = now.Ours || now.File == null }, now.Rev) is { } made) { store.Save(made with { FileRev = made.Rev + 1 }, made.Rev); if (now.Rev > w.Rev) Changed(made); }
+        if (store.Note(id, now => now with { File = path, FileMark = Mark(path), Ours = now.Ours || now.File == null, FileRev = w.Rev, FileRead = World.Reading }) is { } made && made.Rev > w.Rev) Changed(made);
         log.LogInformation("{World} is written beside its books", w.Name);
     }
     /// <summary>Each book by its rank in the story, below zero.</summary>
@@ -155,11 +155,70 @@ public sealed class MapFolders(IFolderHost folders, Store store, ILibraryHost li
     // Files that somebody put there, of worlds that were taken away here: they are left alone, as long as they do not change.
     private string Away => Path.Combine(storage.Folder(AtlasPlugin.PluginId), "left.txt");
     private HashSet<string> Left() => File.Exists(Away) ? [.. File.ReadAllLines(Away)] : [];
-    /// <summary>The world is taken away for good. The file that the Atlas wrote for it goes too; one that somebody put there is theirs, and is only not opened any more.</summary>
-    public void Drop(World w)
+    private void Leave(string file, string? mark) => File.AppendAllLines(Away, [$"{file}|{mark}"]);
+    private void Open(string file) { if (File.Exists(Away)) File.WriteAllLines(Away, File.ReadAllLines(Away).Where(l => !l.StartsWith(file + "|", StringComparison.OrdinalIgnoreCase))); }
+
+    // ---------------------------------------------------------------- taken away, and put back
+
+    /// <summary>The world goes to the bin with its file. <paramref name="leave"/>: a file that somebody put in the folder stays there, and is only not opened any more.</summary>
+    public async Task<Gone> RemoveAsync(string world, bool leave, int uid, string who, CancellationToken ct)
     {
-        _due.TryRemove(w.Id, out _); if (w.File is not { } f) return;
-        try { if (w.Ours && File.Exists(f)) File.Delete(f); else File.AppendAllLines(Away, [$"{f}|{w.FileMark}"]); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log.LogInformation("{Path} could not be taken away: {Why}", f, e.Message); }
+        // Nobody looks in the folders while the file goes and the world is still here.
+        await _one.WaitAsync(ct);
+        try
+        {
+            if (store.Find(world) is not { } w) throw new AtlasException("Cette carte n'est plus là."); _due.TryRemove(world, out _);
+            var id = Store.New(); var files = new List<Moved>(); var stays = leave && !w.Ours && w.File != null; long size = 0;
+            if (w.File is { } f && !stays) { var here = (w.Outside?.Values.ToList() ?? [f]).Where(File.Exists).ToList(); size = here.Sum(p => new FileInfo(p).Length); files = Bin.Take(here, Path.GetDirectoryName(f)!, id); }
+            try { store.Give(world, bin.Folder(id)); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Bin.Return(files); log.LogWarning(e, "{World} could not be taken away", w.Name); throw new AtlasException("Cette carte ne peut pas être enlevée maintenant : réessayez dans un instant."); }
+            if (stays) Leave(w.File!, w.FileMark);
+            var gone = new Gone(id, "world", w.Name, Home(w), DateTime.UtcNow, uid, who, size) { Files = files, World = world, Names = Spoken.Head(w).Names, Personal = w.Personal, Pictures = w.Outside != null, Look = w.Thumb ?? w.Sheets.Select(s => s.Picture).FirstOrDefault(p => p != null && w.Outside?.ContainsKey(p) != true), Left = stays ? w.File : null };
+            bin.Put(gone); return gone;
+        }
+        finally { _one.Release(); }
+    }
+    /// <summary>One sheet of a world, with its picture.</summary>
+    public async Task<Gone> RemoveSheetAsync(string world, string sheet, int uid, string who, CancellationToken ct)
+    {
+        await _one.WaitAsync(ct);
+        try
+        {
+            if (store.Find(world) is not { } w || w.Sheets.FindIndex(s => s.Id == sheet) is not (>= 0 and var at)) throw new AtlasException("Cette feuille n'est plus là.");
+            var s = w.Sheets[at]; var id = Store.New(); var files = new List<Moved>(); string? look = null; long size = 0; var outside = w.Outside;
+            if (s.Picture is { } p && w.Sheets.Count(x => x.Picture == p) == 1 && store.Picture(w, p) is { } path && File.Exists(path))
+            {
+                size = new FileInfo(path).Length;
+                if (outside?.ContainsKey(p) == true) { files = Bin.Take([path], Path.GetDirectoryName(w.File!)!, id); outside = outside.Where(x => x.Key != p).ToDictionary(); }
+                else { Directory.CreateDirectory(bin.Folder(id)); File.Copy(path, Path.Combine(bin.Folder(id), p), true); look = p; }
+            }
+            var head = Spoken.Head(w);
+            var gone = new Gone(id, "sheet", s.Name, Home(w), DateTime.UtcNow, uid, who, size) { Files = files, World = world, Names = head.Sheets[at].Names, Of = w.Name, OfNames = head.Names, Personal = w.Personal, Sheet = s, Place = at, Look = look };
+            bin.Put(gone); if (store.Save(w with { Sheets = [.. w.Sheets.Where(x => x.Id != sheet)], Outside = outside }, null) is { } left) Changed(left); return gone;
+        }
+        finally { _one.Release(); }
+    }
+    public async Task ReturnAsync(Gone g, CancellationToken ct)
+    {
+        await _one.WaitAsync(ct);
+        try
+        {
+            if (g.Kind == "sheet")
+            {
+                if (g.Sheet is not { } s || g.World == null || store.Find(g.World) is not { } w) throw new AtlasException("La carte de cette feuille n'est plus là : remettez-la d'abord."); if (w.Sheets.Any(x => x.Id == s.Id)) { bin.Back(g); return; }
+                var outside = w.Outside; var back = Bin.Return(g.Files);
+                if (g.Look is { } p && File.Exists(Path.Combine(bin.Folder(g.Id), p))) { Directory.CreateDirectory(store.Folder(w.Id)); File.Copy(Path.Combine(bin.Folder(g.Id), p), Path.Combine(store.Folder(w.Id), p), true); }
+                else if (back.Count > 0 && s.Picture is { } q) outside = new(outside ?? []) { [q] = back[0].From };
+                var sheets = w.Sheets.ToList(); sheets.Insert(Math.Min(g.Place, sheets.Count), s); if (store.Save(w with { Sheets = sheets, Outside = outside }, null) is { } whole) Changed(whole); bin.Back(g); return;
+            }
+            if (g.World is not { } id || store.Find(id) != null) throw new AtlasException("Cette carte est déjà là."); var files = new List<Moved>(); var lost = false;
+            // Its file went away since, with its series or by hand: the world comes back all the same, and is written beside its books where they are now.
+            if (g.Files.Count > 0 && !g.Pictures && g.Files.All(m => !File.Exists(m.Now))) lost = true; else files = Bin.Return(g.Files);
+            if (!store.Take(id, bin.Folder(g.Id))) { if (files.Count > 0) Bin.Take(files.Select(m => m.From), Path.GetDirectoryName(Path.GetDirectoryName(g.Files[0].Now)!)!, g.Id); throw new AtlasException("Cette carte ne peut pas être remise."); }
+            if (g.Left is { } stays) Open(stays);
+            if (store.Find(id) is { } home && (lost || files.Count > 0 && home.Outside == null && files[0].From != home.File)) { var made = store.Save(home with { File = lost ? null : files[0].From, FileMark = lost ? null : home.FileMark }, null)!; if (lost) Changed(made); else store.Note(made.Id, x => x with { FileRev = x.Rev }); }
+            bin.Back(g);
+        }
+        finally { _one.Release(); }
     }
 }

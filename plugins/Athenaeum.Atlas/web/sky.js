@@ -68,7 +68,7 @@ function skyView(box, x, sheet, story, line, { quiet = false } = {}) {
     for (const [k, g] of G) { const e = coins.get(k), q = v.toScreen(g.p); if (!e) continue; if (!q) { e.style.visibility = 'hidden'; continue } e.style.visibility = 'visible'; e.style.transform = `translate(${Math.round(q[0])}px,${Math.round(q[1] - 14)}px) translate(-50%,-100%)` }
   }
   function meet(i) { const w = place(i), p = D.people[i]; if (!w) return; back = S.view === 'system' ? ['system', { sys: S.sys }] : ['stars', { t: v.eye.t.clone(), dist: v.eye.dist }]; if (w.way) v.go('ship', { kind: p.line.ship ?? ['scout', 'courier', 'raider', 'warship', 'colony'][Math.floor(dice(p.n)() * 5)], who: i, from: w.way.from, dest: w.way.lost ? null : w.way.to, lost: w.way.lost }); else if (w.at != null) { only = only === i ? null : i; S.only = only; v.drawWays(); chosen = w.at; tell(i) } }
-  const facts = p => (p?.told ?? []).filter(f => story.at(f.when) <= now + 1e-6).sort((a, b) => story.at(a.when) - story.at(b.when)), list = p => { const L = facts(p); return L.length > 0 && h('div.at-facts', L.map(f => h('p', f.text, f.when && h('small', story.say(story.at(f.when))))).reverse()) }
+  const facts = p => (p?.told ?? []).filter(f => story.at(f.when) <= now + 1e-6).sort((a, b) => story.at(a.when) - story.at(b.when)), list = p => { const L = facts(p); return L.length > 0 && h('div.at-facts', L.map(f => h('p', stated(f), f.when && h('small', story.say(story.at(f.when))))).reverse()) }
   /** What there is to say about what is looked at. */
   function tell(person) {
     path(); const closeIt = () => { chosen = null; only = null; S.only = null; v.drawWays(); if (S.view === 'system' && S.planet) v.focus(null) }

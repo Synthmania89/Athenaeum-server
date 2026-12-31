@@ -38,10 +38,14 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.t
 const pref = (k, or) => { try { return JSON.parse(A.prefs.get(k)) ?? or } catch { return or } }
 /** The same numbers for the same name: what is drawn by chance is drawn alike on every device. */
 const dice = seed => { let a = 2166136261; for (const c of String(seed)) a = Math.imul(a ^ c.charCodeAt(0), 16777619); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
-/** What a thing is called in the language of the page, when its map says it: "Port-Réal" for "King's Landing". */
-const called = x => x?.names?.[A.lang()] || x?.name || ''
-/** What is said of a thing, in the language of the reader when it was written in it. */
-const noted = x => x?.notes?.[A.lang()] || x?.note || null
+/** The words of a map in the language of the page; failing that in English, which more people read than the language it happened to be made in. French has its own: a map that says nothing of it was made in it. */
+const inWords = (all, text) => all?.[A.lang()] || (A.lang() !== 'fr' && all?.en) || text || ''
+/** What a thing is called: "Port-Réal" for "King's Landing". */
+const called = x => inWords(x?.names, x?.name)
+/** What is said of a thing. */
+const noted = x => inWords(x?.notes, x?.note) || null
+/** A few words that are a text of their own: about a world, or what one learns. */
+const stated = x => inWords(x?.texts, x?.text)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 /** The engines that draw in three dimensions: they come the first time that something needs them. */
 let engine = null; const engines = () => (engine ??= import(new URL(`${API}/engines.js?v=${known?.engines ?? ''}`, document.baseURI).href).catch(e => { engine = null; throw e }))

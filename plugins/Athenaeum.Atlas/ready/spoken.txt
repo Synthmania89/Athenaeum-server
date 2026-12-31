@@ -1,0 +1,924 @@
+en|fr|es|it|pt|de|ru|ja|ar
+Sol|||Sole||Sonne|Солнце|太陽|الشمس
+Aldebaran|Aldébaran|Aldebarán||||Альдебаран|アルデバラン|الدبران
+Betelgeuse|Bételgeuse||||Beteigeuze|Бетельгейзе|ベテルギウス|منكب الجوزاء
+Antares|Antarès|||||Антарес|アンタレス|قلب العقرب
+Memphis||Menfis|Menfi|Mênfis||Мемфис|メンフィス|منف
+Giza|Gizeh|Guiza||Gizé|Gizeh|Гиза|ギザ|الجيزة
+Saqqara|||||Sakkara|Саккара|サッカラ|سقارة
+Heliopolis|Héliopolis|Heliópolis|Eliopoli|Heliópolis||Гелиополь|ヘリオポリス|عين شمس
+Pi-Ramesses|Pi-Ramsès|Pi-Ramsés|Pi-Ramses|Pi-Ramsés|Pi-Ramesse|Пер-Рамсес|ペル・ラムセス|بر رعمسيس
+Tanis||||||Танис|タニス|تانيس
+Sais|Saïs|||||Саис|サイス|صا الحجر
+Alexandria|Alexandrie|Alejandría|Alessandria|||Александрия|アレクサンドリア|الإسكندرية
+Faiyum|Fayoum|El Fayum|Fayyum|Faium|Fayyum|Фаюм|ファイユーム|الفيوم
+Akhetaten|Akhetaton|Ajetatón|Akhetaton|Aquetaton|Achet-Aton|Ахетатон|アケトアテン|أخت آتون
+Hermopolis||Hermópolis|Ermopoli|Hermópolis||Гермополь|ヘルモポリス|الأشمونين
+Abydos||Abidos|Abido|Abidos||Абидос|アビドス|أبيدوس
+Dendera||||||Дендера|デンデラ|دندرة
+Thebes|Thèbes|Tebas|Tebe|Tebas|Theben|Фивы|テーベ|طيبة
+Valley of the Kings|Vallée des Rois|Valle de los Reyes|Valle dei Re|Vale dos Reis|Tal der Könige|Долина Царей|王家の谷|وادي الملوك
+Edfu|Edfou|||||Эдфу|エドフ|إدفو
+Kom Ombo||||||Ком-Омбо|コム・オンボ|كوم أمبو
+Elephantine|Éléphantine|Elefantina|Elefantina|Elefantina||Элефантина|エレファンティネ|جزيرة إلفنتين
+Philae||Filé|File|Filas||Филы|フィラエ|فيلة
+Abu Simbel|Abou Simbel|||||Абу-Симбел|アブ・シンベル|أبو سمبل
+Buhen|Bouhen|||||Бухен|ブーヘン|بوهين
+Siwa|Siouah|||||Сива|シワ|سيوة
+Sinai mines|Mines du Sinaï|Minas del Sinaí|Miniere del Sinai|Minas do Sinai|Minen im Sinai|Рудники Синая|シナイの鉱山|مناجم سيناء
+Lower Egypt|Basse-Égypte|Bajo Egipto|Basso Egitto|Baixo Egito|Unterägypten|Нижний Египет|下エジプト|مصر السفلى
+Upper Egypt|Haute-Égypte|Alto Egipto|Alto Egitto|Alto Egito|Oberägypten|Верхний Египет|上エジプト|مصر العليا
+Nubia|Nubie||||Nubien|Нубия|ヌビア|النوبة
+Libyan desert|Désert libyque|Desierto líbico|Deserto libico|Deserto da Líbia|Libysche Wüste|Ливийская пустыня|リビア砂漠|الصحراء الليبية
+Sinai|Sinaï|Sinaí||||Синай|シナイ|سيناء
+The Nile|Le Nil|El Nilo|Il Nilo|O Nilo|Der Nil|Нил|ナイル川|النيل
+Red Sea|Mer Rouge|Mar Rojo|Mar Rosso|Mar Vermelho|Rotes Meer|Красное море|紅海|البحر الأحمر
+Mediterranean Sea|Mer Méditerranée|Mar Mediterráneo|Mar Mediterraneo|Mar Mediterrâneo|Mittelmeer|Средиземное море|地中海|البحر الأبيض المتوسط
+Lutetia|Lutèce|Lutecia|Lutezia|Lutécia||Лютеция|ルテティア|لوتيشيا
+Gergovia|Gergovie|||Gergóvia||Герговия|ゲルゴウィア|جيرغوفيا
+Alesia|Alésia|||Alésia||Алезия|アレシア|أليسيا
+Bibracte||||||Бибракте|ビブラクテ|بيبراكت
+Avaricum||Avárico|Avarico|||Аварик|アウァリクム|أفاريكوم
+Cenabum|Cénabum|Cénabo|Cenabo|||Ценаб|ケナブム|سينابوم
+Massilia||||Massília||Массилия|マッシリア|ماسيليا
+Narbo||||||Нарбон|ナルボ|ناربو
+Tolosa||||||Толоза|トロサ|تولوزا
+Burdigala||||||Бурдигала|ブルディガラ|بورديغالا
+Nemausus||||||Немаус|ネマウスス|نيماوسوس
+Vienna|Vienne|||||Виенна|ウィエンナ|فيينا الغالية
+Genava||||||Генава|ゲナウァ|جينافا
+Vesontio||||||Везонтион|ウェソンティオ|فيسونتيو
+Durocortorum||||||Дурокортор|ドゥロコルトルム|دوروكورتوروم
+Rotomagus||||||Ротомаг|ロトマグス|روتوماغوس
+Samarobriva||||||Самаробрива|サマロブリウァ|ساماروبريفا
+Portus Itius||||||Портус-Итиус|ポルトゥス・イティウス|بورتوس إيتيوس
+Condate||||||Кондате|コンダテ|كونداتي
+Condevincum||||||Кондевинк|コンデウィンクム|كونديفينكوم
+Atuatuca||||||Атуатука|アトゥアトゥカ|أتواتوكا
+Lemonum||||||Лемон|レモヌム|ليمونوم
+A village|Un village|Una aldea|Un villaggio|Uma aldeia|Ein Dorf|Деревня|ある村|قرية
+Armorica|Armorique|Armórica||Armórica|Armorika|Арморика|アルモリカ|أرموريكا
+Aquitania|Aquitaine|||Aquitânia|Aquitanien|Аквитания|アクイタニア|أكيتانيا
+Belgica|Belgique|Bélgica||Bélgica||Белгика|ベルギカ|بلجيكا الغالية
+Celtica|Celtique|Céltica||Céltica||Кельтика|ケルティカ|بلاد السلت
+The Province|La Province|La Provincia|La Provincia|A Província|Die Provinz|Провинция|属州|المقاطعة الرومانية
+Arverni|Arvernes|Arvernos||Arvernos|Arverner|Арверны|アルウェルニ族|الأرفيرنيون
+Helvetii|Helvètes|Helvecios|Elvezi|Helvécios|Helvetier|Гельветы|ヘルウェティイ族|الهلفيتيون
+Germania|Germanie|||Germânia|Germanien|Германия|ゲルマニア|جرمانيا
+Britannia|Bretagne|Britania||Britânia|Britannien|Британия|ブリタンニア|بريطانيا
+Hispania|Hispanie|||Hispânia|Hispanien|Испания|ヒスパニア|هسبانيا
+Mare Britannicum|Mer de Bretagne|||||Британское море|ブリタンニア海|البحر البريطاني
+Mare Nostrum||||||Наше море|我らが海|بحرنا
+Baghdad|Bagdad|Bagdad||Bagdá|Bagdad|Багдад|バグダッド|بغداد
+Basra|Bassora|Basora|Bassora|Baçorá||Басра|バスラ|البصرة
+Cairo|Le Caire|El Cairo|Il Cairo||Kairo|Каир|カイロ|القاهرة
+Damascus|Damas|Damasco|Damasco|Damasco|Damaskus|Дамаск|ダマスカス|دمشق
+Samarkand|Samarcande|Samarcanda|Samarcanda|Samarcanda||Самарканд|サマルカンド|سمرقند
+Isfahan|Ispahan|Isfahán||||Исфахан|イスファハーン|أصفهان
+Mecca|La Mecque|La Meca|La Mecca|Meca|Mekka|Мекка|メッカ|مكة
+Mosul|Mossoul|||Mossul|Mossul|Мосул|モスル|الموصل
+Serendib||||||Серендиб|セレンディブ|سرنديب
+Land of the Roc|Le pays du Roc|El país del Roc|Il paese del Roc|A terra do Roca|Das Land des Vogels Roch|Страна птицы Рух|ロック鳥の国|بلاد الرخ
+The old man of the sea|Le vieillard de la mer|El viejo del mar|Il vecchio del mare|O velho do mar|Der Alte vom Meer|Морской старец|海の老人|شيخ البحر
+China|Chine||Cina|||Китай|中国|الصين
+Persia|Perse|||Pérsia|Persien|Персия|ペルシア|بلاد فارس
+India|Inde|||Índia|Indien|Индия|インド|الهند
+Arabia|Arabie|||Arábia|Arabien|Аравия|アラビア|جزيرة العرب
+Indian Ocean|Océan Indien|Océano Índico|Oceano Indiano|Oceano Índico|Indischer Ozean|Индийский океан|インド洋|المحيط الهندي
+Sindbad||Simbad||||Синдбад|シンドバッド|السندباد
+New England|Nouvelle-Angleterre|Nueva Inglaterra|Nuova Inghilterra|Nova Inglaterra|Neuengland|Новая Англия|ニューイングランド|نيو إنغلاند
+Arkham||||||Аркхем|アーカム|أركام
+Innsmouth||||||Инсмут|インスマス|إنسموث
+Devil Reef|Récif du Diable|Arrecife del Diablo|Scoglio del Diavolo|Recife do Diabo|Teufelsriff|Риф Дьявола|悪魔の岩礁|شعاب الشيطان
+Kingsport||||||Кингспорт|キングスポート|كينغسبورت
+Dunwich||||||Данвич|ダンウィッチ|دنويتش
+Newburyport||||||Ньюберипорт|ニューベリーポート|نيوبريبورت
+Salem||||||Салем|セイラム|سالم
+Boston||||||Бостон|ボストン|بوسطن
+Providence||||||Провиденс|プロビデンス|بروفيدنس
+Pawtuxet||||||Потаксет|ポートゥクセット|باوتوكسيت
+Townshend||||||Тауншенд|タウンゼンド|تاونسند
+Massachusetts||||||Массачусетс|マサチューセッツ|ماساتشوستس
+Vermont||||||Вермонт|バーモント|فيرمونت
+Atlantic Ocean|Océan Atlantique|Océano Atlántico|Oceano Atlantico|Oceano Atlântico|Atlantischer Ozean|Атлантический океан|大西洋|المحيط الأطلسي
+The rest of the world|Le reste du monde|El resto del mundo|Il resto del mondo|O resto do mundo|Der Rest der Welt|Остальной мир|世界のそのほか|بقية العالم
+R'lyeh||||||Р'льех|ルルイエ|رليه
+Mountains of Madness|Montagnes hallucinées|Montañas de la Locura|Montagne della Follia|Montanhas da Loucura|Berge des Wahnsinns|Хребты Безумия|狂気の山脈|جبال الجنون
+Lake's camp|Camp de Lake|Campamento de Lake|Campo di Lake|Acampamento de Lake|Lakes Lager|Лагерь Лейка|レイクの野営地|مخيم ليك
+Pnakotus||||||Пнакотус|ナコタス|بناكوتوس
+Ponape||||||Понапе|ポナペ|بونابي
+Irem||||||Ирем|イレム|إرم
+Louisiana|Louisiane|Luisiana||||Луизиана|ルイジアナ|لويزيانا
+Pacific Ocean|Océan Pacifique|Océano Pacífico|Oceano Pacifico|Oceano Pacífico|Pazifischer Ozean|Тихий океан|太平洋|المحيط الهادئ
+London|Londres|Londres|Londra|Londres||Лондон|ロンドン|لندن
+Suez||||||Суэц|スエズ|السويس
+Aden||Adén||Áden||Аден|アデン|عدن
+Bombay||||Bombaim||Бомбей|ボンベイ|بومباي
+Kholby||||||Холби|コルビー|خولبي
+Allahabad||||||Аллахабад|アラーハーバード|الله أباد
+Calcutta||Calcuta||Calcutá|Kalkutta|Калькутта|カルカッタ|كلكتا
+Singapore|Singapour|Singapur||Singapura|Singapur|Сингапур|シンガポール|سنغافورة
+Hong Kong|||||Hongkong|Гонконг|香港|هونغ كونغ
+Shanghai||Shanghái||Xangai||Шанхай|上海|شانغهاي
+Yokohama||||||Иокогама|横浜|يوكوهاما
+San Francisco||||||Сан-Франциско|サンフランシスコ|سان فرانسيسكو
+Great Salt Lake|Grand Lac Salé|Gran Lago Salado|Gran Lago Salato|Grande Lago Salgado|Großer Salzsee|Большое Солёное озеро|グレートソルト湖|البحيرة المالحة الكبرى
+Fort Kearney||||||Форт-Кирни|カーニー砦|فورت كيرني
+Omaha||||||Омаха|オマハ|أوماها
+Chicago||||||Чикаго|シカゴ|شيكاغو
+New York||Nueva York||Nova Iorque||Нью-Йорк|ニューヨーク|نيويورك
+Queenstown||||||Куинстаун|クイーンズタウン|كوينزتاون
+Liverpool||||||Ливерпуль|リバプール|ليفربول
+Phileas Fogg||||||Филеас Фогг|フィリアス・フォッグ|فيلياس فوغ
+Camelot||||||Камелот|キャメロット|كاميلوت
+Tintagel||||||Тинтагель|ティンタジェル|تينتاجيل
+Avalon||Avalón||||Авалон|アヴァロン|أفالون
+Caerleon|Carlion|||||Карлеон|カーレオン|كارليون
+Stonehenge||||||Стоунхендж|ストーンヘンジ|ستونهنج
+Camlann||||||Камланн|カムラン|كاملان
+Dozmary Pool|Étang de Dozmary|Laguna de Dozmary|Stagno di Dozmary|Lago Dozmary|Dozmary-See|Озеро Дозмари|ドズマリー池|بركة دوزماري
+Joyous Gard|La Joyeuse Garde|La Guarda Gozosa|Gioiosa Guardia|Guarda Jubilosa||Весёлая Стража|喜びの砦|قلعة البهجة
+Carlisle|Carduel|||||Карлайл|カーライル|كارلايل
+Astolat|Escalot|||||Астолат|アストラット|أستولات
+Dover|Douvres|||||Дувр|ドーバー|دوفر
+Orkney|Orcanie|Orcadas|Orcadi|Órcades||Оркнеи|オークニー|أوركني
+Brocéliande||||||Броселианд|ブロセリアンド|بروسيلياند
+Nantes||||||Нант|ナント|نانت
+Mont Saint-Michel||Monte Saint-Michel||||Мон-Сен-Мишель|モン・サン＝ミシェル|جبل القديس ميخائيل
+Logres||||||Логрия|ログレス|لوغريس
+Cornwall|Cornouailles|Cornualles|Cornovaglia|Cornualha||Корнуолл|コーンウォール|كورنوال
+Gorre||||||Горр|ゴール|غور
+Lothian||||||Лотиан|ロージアン|لوثيان
+Little Britain|Petite Bretagne|Pequeña Bretaña|Piccola Bretagna|Pequena Bretanha|Kleinbritannien|Малая Британия|小ブリテン|بريطانيا الصغرى
+Ireland|Irlande|Irlanda|Irlanda|Irlanda|Irland|Ирландия|アイルランド|أيرلندا
+Irish Sea|Mer d'Irlande|Mar de Irlanda|Mare d'Irlanda|Mar da Irlanda|Irische See|Ирландское море|アイリッシュ海|البحر الأيرلندي
+North Sea|Mer du Nord|Mar del Norte|Mare del Nord|Mar do Norte|Nordsee|Северное море|北海|بحر الشمال
+Lumbini||||||Лумбини|ルンビニ|لومبيني
+Kapilavastu||||||Капилавасту|カピラヴァストゥ|كابيلافاستو
+Bodh Gaya||||||Бодх-Гая|ブッダガヤ|بودغايا
+Sarnath||||||Сарнатх|サールナート|سارناث
+Varanasi|Bénarès|Benarés||||Варанаси|ヴァーラーナシー|فاراناسي
+Rajagriha||||||Раджагриха|ラージャグリハ|راجاغريها
+Vaishali||||||Вайшали|ヴァイシャーリー|فايشالي
+Shravasti||||||Шравасти|シュラーヴァスティー|شرافاستي
+Kaushambi||||||Каушамби|カウシャーンビー|كوشامبي
+Sankassa||||||Санкасья|サンカーシャ|سانكاسا
+Kushinagar||||||Кушинагар|クシナガラ|كوشيناغار
+Magadha||||||Магадха|マガダ|ماغادا
+Kosala||||||Кошала|コーサラ|كوسالا
+Himalaya||||Himalaia||Гималаи|ヒマラヤ|الهيمالايا
+The Ganges|Le Gange|El Ganges|Il Gange|O Ganges|Der Ganges|Ганг|ガンジス川|نهر الغانج
+Tortuga|La Tortue|||||Тортуга|トルトゥーガ|تورتوغا
+Port Royal||||||Порт-Ройал|ポート・ロイヤル|بورت رويال
+Nassau||||||Нассау|ナッソー|ناساو
+Havana|La Havane|La Habana|L'Avana||Havanna|Гавана|ハバナ|هافانا
+Veracruz||||||Веракрус|ベラクルス|فيراكروز
+Cartagena|Carthagène|||||Картахена|カルタヘナ|قرطاجنة
+Portobelo||||||Портобело|ポルトベロ|بورتوبيلو
+Panama||Panamá||Panamá||Панама|パナマ|بنما
+Maracaibo||||||Маракайбо|マラカイボ|ماراكايبو
+Santo Domingo|Saint-Domingue|||São Domingos||Санто-Доминго|サントドミンゴ|سانتو دومينغو
+San Juan||||||Сан-Хуан|サンフアン|سان خوان
+Île-à-Vache||Isla de la Vaca||||Иль-а-Ваш|ヴァッシュ島|جزيرة لا فاش
+Campeche||||||Кампече|カンペチェ|كامبيتشي
+Martinique||Martinica|Martinica|Martinica||Мартиника|マルティニーク|مارتينيك
+Barbados|Barbade|||||Барбадос|バルバドス|باربادوس
+Curaçao||Curazao||||Кюрасао|キュラソー|كوراساو
+Ocracoke||||||Окракок|オクラコーク|أوكراكوك
+Charleston||||||Чарлстон|チャールストン|تشارلستون
+St Augustine||San Agustín||Santo Agostinho||Сент-Огастин|セントオーガスティン|سانت أوغسطين
+Roatán||||||Роатан|ロアタン|رواتان
+Spanish Main|Terre ferme|Tierra Firme|Terraferma|Terra Firme||Испанский Мэн|スパニッシュ・メイン|البر الإسباني
+New Spain|Nouvelle-Espagne|Nueva España|Nuova Spagna|Nova Espanha|Neuspanien|Новая Испания|ヌエバ・エスパーニャ|إسبانيا الجديدة
+Florida|Floride|||Flórida||Флорида|フロリダ|فلوريدا
+Cuba|||||Kuba|Куба|キューバ|كوبا
+Mosquito Coast|Côte des Mosquitos|Costa de los Mosquitos|Costa dei Mosquito|Costa dos Mosquitos|Moskitoküste|Берег Москитов|モスキート海岸|ساحل موسكيتو
+Caribbean Sea|Mer des Caraïbes|Mar Caribe|Mar dei Caraibi|Mar do Caribe|Karibisches Meer|Карибское море|カリブ海|البحر الكاريبي
+Gulf of Mexico|Golfe du Mexique|Golfo de México|Golfo del Messico|Golfo do México|Golf von Mexiko|Мексиканский залив|メキシコ湾|خليج المكسيك
+The silver fleet|La flotte de l'argent|La flota de la plata|La flotta dell'argento|A frota da prata|Die Silberflotte|Серебряный флот|銀船隊|أسطول الفضة
+From Veracruz|Depuis Veracruz|Desde Veracruz|Da Veracruz|De Veracruz|Von Veracruz|Из Веракруса|ベラクルスから|من فيراكروز
+Hamburg|Hambourg|Hamburgo|Amburgo|Hamburgo||Гамбург|ハンブルク|هامبورغ
+Copenhagen|Copenhague|Copenhague||Copenhague|Kopenhagen|Копенгаген|コペンハーゲン|كوبنهاغن
+Reykjavik||Reikiavik|||Reykjavík|Рейкьявик|レイキャビク|ريكيافيك
+Stapi||||||Стапи|スタピ|ستابي
+Snæfell|Sneffels|||||Снайфедль|スナイフェルス|سنايفل
+Stromboli||Estrómboli||||Стромболи|ストロンボリ|سترومبولي
+Axel||||||Аксель|アクセル|أكسل
+Under the ground|Sous la terre|Bajo tierra|Sotto terra|Debaixo da terra|Unter der Erde|Под землёй|地の底|تحت الأرض
+Munich||Múnich|Monaco di Baviera|Munique|München|Мюнхен|ミュンヘン|ميونخ
+Bistritz||||||Бистриц|ビストリッツ|بيستريتز
+Borgo Pass|Col de Borgo|Paso de Borgo|Passo Borgo|Passo Borgo|Borgo-Pass|Перевал Борго|ボルゴ峠|ممر بورغو
+Castle Dracula|Château de Dracula|Castillo de Drácula|Castello di Dracula|Castelo de Drácula|Schloss Dracula|Замок Дракулы|ドラキュラ城|قلعة دراكولا
+Budapest||||Budapeste||Будапешт|ブダペスト|بودابست
+Varna|||||Warna|Варна|ヴァルナ|فارنا
+Whitby||||||Уитби|ウィトビー|ويتبي
+Exeter||||||Эксетер|エクセター|إكستر
+Purfleet||||||Перфлит|パーフリート|بيرفليت
+Hampstead||||||Хэмпстед|ハムステッド|هامبستيد
+Amsterdam||Ámsterdam||Amsterdã||Амстердам|アムステルダム|أمستردام
+Galatz||||||Галац|ガラツ|غالاتس
+Transylvania|Transylvanie|Transilvania|Transilvania|Transilvânia|Transsilvanien|Трансильвания|トランシルヴァニア|ترانسيلفانيا
+Black Sea|Mer Noire|Mar Negro|Mar Nero|Mar Negro|Schwarzes Meer|Чёрное море|黒海|البحر الأسود
+Jonathan Harker||||||Джонатан Харкер|ジョナサン・ハーカー|جوناثان هاركر
+The Demeter|Le Demeter|El Deméter|La Demeter|O Deméter|Die Demeter|«Деметра»|デメテル号|السفينة ديميتر
+The hunt|La poursuite|La persecución|La caccia|A caçada|Die Jagd|Погоня|追跡|المطاردة
+Sacramento||||||Сакраменто|サクラメント|ساكرامنتو
+Sutter's Mill|Moulin de Sutter|Molino de Sutter|Mulino di Sutter|Serraria de Sutter|Sutters Mühle|Мельница Саттера|サッターズミル|طاحونة ساتر
+Virginia City||||||Вирджиния-Сити|バージニアシティ|فرجينيا سيتي
+Promontory Summit||||||Промонтори-Саммит|プロモントリー・サミット|قمة برومونتوري
+Salt Lake City||||||Солт-Лейк-Сити|ソルトレイクシティ|سولت ليك سيتي
+Dodge City||||||Додж-Сити|ダッジシティ|دودج سيتي
+Abilene||||||Абилин|アビリーン|أبيلين
+Tombstone||||||Тумстоун|トゥームストーン|تومبستون
+Deadwood||||||Дедвуд|デッドウッド|ديدوود
+Little Bighorn||||||Литл-Бигхорн|リトルビッグホーン|ليتل بيغ هورن
+Wounded Knee||||||Вундед-Ни|ウンデッド・ニー|ووندد ني
+Fort Laramie||||||Форт-Ларами|ララミー砦|فورت لارامي
+Fort Bridger||||||Форт-Бриджер|ブリッジャー砦|فورت بريدجر
+Independence||||||Индепенденс|インディペンデンス|إندبندنس
+St Joseph||||||Сент-Джозеф|セントジョセフ|سانت جوزيف
+Oregon City||||||Орегон-Сити|オレゴンシティ|أوريغون سيتي
+Santa Fe||||||Санта-Фе|サンタフェ|سانتا في
+El Paso||||||Эль-Пасо|エルパソ|إل باسو
+The Alamo|Alamo|El Álamo|Alamo|O Álamo|Alamo|Аламо|アラモ|ألامو
+Los Angeles||Los Ángeles||||Лос-Анджелес|ロサンゼルス|لوس أنجلوس
+Denver||||||Денвер|デンバー|دنفر
+Yuma||||||Юма|ユマ|يوما
+Sioux||||||Сиу|スー族|السو
+Cheyenne|Cheyennes|Cheyenes||||Шайенны|シャイアン族|الشايان
+Comanche|Comanches|Comanches|||Komantschen|Команчи|コマンチ族|الكومانتشي
+Apache|Apaches|Apaches|||Apachen|Апачи|アパッチ族|الأباتشي
+Navajo|Navajos|Navajos||||Навахо|ナバホ族|النافاهو
+Blackfoot|Pieds-Noirs|Pies Negros|Piedi Neri|Pés Negros|Schwarzfuß|Черноногие|ブラックフット族|القدم السوداء
+Nez Perce|Nez-Percés|Nez Percé|Nasi Forati|||Не-персе|ネズ・パース族|نيز بيرس
+Mexico|Mexique|México|Messico|México|Mexiko|Мексика|メキシコ|المكسيك
+Oregon Trail|Piste de l'Oregon|Ruta de Oregón|Pista dell'Oregon|Trilha do Oregon||Орегонская тропа|オレゴン街道|درب أوريغون
+Santa Fe Trail|Piste de Santa Fe|Ruta de Santa Fe|Pista di Santa Fe|Trilha de Santa Fé||Тропа Санта-Фе|サンタフェ街道|درب سانتا في
+Chisholm Trail|Piste Chisholm|Ruta Chisholm|Pista Chisholm|Trilha Chisholm||Тропа Чизхолма|チザム街道|درب تشيزم
+The railway|Le chemin de fer|El ferrocarril|La ferrovia|A ferrovia|Die Eisenbahn|Железная дорога|鉄道|السكة الحديدية
+Geneva|Genève|Ginebra|Ginevra|Genebra|Genf|Женева|ジュネーヴ|جنيف
+Ingolstadt||||||Ингольштадт|インゴルシュタット|إنغولشتات
+Chamonix||||||Шамони|シャモニー|شاموني
+Oxford||||||Оксфорд|オックスフォード|أكسفورد
+Edinburgh|Édimbourg|Edimburgo|Edimburgo|Edimburgo||Эдинбург|エディンバラ|إدنبرة
+Evian|Évian|||||Эвиан|エヴィアン|إيفيان
+Saint Petersburg|Saint-Pétersbourg|San Petersburgo|San Pietroburgo|São Petersburgo|Sankt Petersburg|Санкт-Петербург|サンクトペテルブルク|سانت بطرسبرغ
+Arkhangelsk||Arcángel|Arcangelo|Arcangel|Archangelsk|Архангельск|アルハンゲリスク|أرخانغيلسك
+The ice|Les glaces|El hielo|I ghiacci|O gelo|Das Eis|Льды|氷海|الجليد
+Arctic Ocean|Océan Arctique|Océano Ártico|Mar Glaciale Artico|Oceano Ártico|Arktischer Ozean|Северный Ледовитый океан|北極海|المحيط المتجمد الشمالي
+Victor Frankenstein||||||Виктор Франкенштейн|ヴィクター・フランケンシュタイン|فيكتور فرانكنشتاين
+Ypres|||||Ypern|Ипр|イーペル|إيبر
+Passchendaele||||||Пашендейл|パッシェンデール|باسشنديل
+Vimy||||||Вими|ヴィミー|فيمي
+The Somme|La Somme|El Somme|La Somme|O Somme|Die Somme|Сомма|ソンム|السوم
+Beaumont-Hamel||||||Бомон-Амель|ボーモン＝アメル|بومون هاميل
+Verdun||Verdún||||Верден|ヴェルダン|فردان
+Chemin des Dames||||||Шмен-де-Дам|シュマン・デ・ダム|شمان دي دام
+The Marne|La Marne|El Marne|La Marna|O Marne|Die Marne|Марна|マルヌ|المارن
+Hartmannswillerkopf||||||Хартмансвиллеркопф|ハルトマンスヴィラーコップ|هارتمانسفيلركوبف
+Compiègne||||||Компьень|コンピエーニュ|كومبيين
+Paris||París|Parigi|||Париж|パリ|باريس
+Reims||||||Реймс|ランス|ريمس
+Amiens||||||Амьен|アミアン|أميان
+Arras||||||Аррас|アラス|أراس
+Lille||Lila|Lilla|||Лилль|リール|ليل
+Nancy||||||Нанси|ナンシー|نانسي
+Metz||||||Мец|メス|ميتز
+Strasbourg||Estrasburgo|Strasburgo|Estrasburgo|Straßburg|Страсбург|ストラスブール|ستراسبورغ
+Brussels|Bruxelles|Bruselas|Bruxelles|Bruxelas|Brüssel|Брюссель|ブリュッセル|بروكسل
+Liège||Lieja|Liegi||Lüttich|Льеж|リエージュ|لييج
+Belgium|Belgique|Bélgica|Belgio|Bélgica|Belgien|Бельгия|ベルギー|بلجيكا
+Champagne||Champaña||||Шампань|シャンパーニュ|شامبانيا
+Lorraine||Lorena|Lorena|Lorena|Lothringen|Лотарингия|ロレーヌ|لورين
+Alsace||Alsacia|Alsazia|Alsácia|Elsass|Эльзас|アルザス|الألزاس
+Artois||||||Артуа|アルトワ|أرتوا
+Picardy|Picardie|Picardía|Piccardia|Picardia|Picardie|Пикардия|ピカルディ|بيكاردي
+The front, end of 1914|Le front, fin 1914|El frente, finales de 1914|Il fronte, fine 1914|A frente, fim de 1914|Die Front, Ende 1914|Фронт, конец 1914 года|戦線、1914年末|الجبهة، نهاية 1914
+The Chimneys|Les Cheminées|Las Chimeneas|I Camini|As Chaminés|Die Kamine|Трубы|煙突岩|المداخن
+Granite House||Casa de Granito|Casa di Granito|Casa de Granito|Granithaus|Гранитный дворец|花崗岩の館|بيت الغرانيت
+Prospect Heights|Plateau de Grande-Vue|Meseta de la Gran Vista|Altopiano di Bellavista|Planalto da Bela Vista|Plateau der Weiten Sicht|Плато Дальнего Вида|眺望の丘|هضبة المنظر الكبير
+Mount Franklin|Mont Franklin|Monte Franklin|Monte Franklin|Monte Franklin||Гора Франклина|フランクリン山|جبل فرانكلين
+Lake Grant|Lac Grant|Lago Grant|Lago Grant|Lago Grant|Grant-See|Озеро Гранта|グラント湖|بحيرة غرانت
+The Mercy|La Mercy|El Mercy|Il Mercy|O Mercy|Der Mercy|Река Благодарности|マーシー川|نهر ميرسي
+The corral|Le corral|El corral|Il recinto|O curral|Der Corral|Кораль|家畜小屋|الحظيرة
+Mandible Capes|Cap Mandibule|Cabos Mandíbula|Capi Mandibola|Cabos Mandíbula|Kiefernkaps|Мыс Челюсть|あごの岬|رأسا الفك
+Shark Gulf|Golfe du Requin|Golfo del Tiburón|Golfo del Pescecane|Golfo do Tubarão|Haifischgolf|Залив Акулы|サメ湾|خليج القرش
+Union Bay|Baie de l'Union|Bahía de la Unión|Baia dell'Unione|Baía da União|Unionsbai|Бухта Союза|ユニオン湾|خليج الاتحاد
+Safety Island|Îlot du Salut|Islote de la Salvación|Isolotto della Salvezza|Ilhéu da Salvação|Insel des Heils|Островок Спасения|救いの小島|جزيرة النجاة
+Claw Cape|Cap Griffe|Cabo de la Garra|Capo Artiglio|Cabo da Garra|Krallenkap|Мыс Коготь|かぎ爪岬|رأس المخلب
+Port Balloon|Port Ballon|Puerto Globo|Porto Pallone|Porto Balão|Ballonhafen|Порт Воздушного Шара|気球港|مرفأ المنطاد
+Flotsam Point|Pointe de l'Épave|Punta del Pecio|Punta del Relitto|Ponta dos Destroços|Strandgutspitze|Мыс Находки|漂着岬|رأس الحطام
+Washington Bay|Baie Washington|Bahía Washington|Baia Washington|Baía Washington|Washington-Bai|Залив Вашингтона|ワシントン湾|خليج واشنطن
+Tadorn Marsh|Marais des Tadornes|Pantano de los Tadornos|Palude delle Volpoche|Pântano dos Tadornos|Brandgansmoor|Болото Казарок|ツクシガモの沼|مستنقع الشهرمان
+Serpentine Peninsula|Presqu'île Serpentine|Península Serpentina|Penisola Serpentina|Península Serpentina|Schlangenhalbinsel|Полуостров Извилистый|蛇の半島|شبه جزيرة الأفعى
+Reptile End|Promontoire du Reptile|Promontorio del Reptil|Promontorio del Rettile|Promontório do Réptil|Reptilienkap|Мыс Рептилии|爬虫岬|رأس الزاحف
+Far West Forest|Forêts du Far-West|Bosques del Far West|Foreste del Far West|Florestas do Far West|Wälder des Fernen Westens|Леса Дальнего Запада|ファーウェストの森|غابة الغرب البعيد
+Jacamar Wood|Bois de Jacamar|Bosque del Jacamar|Bosco dello Jacamar|Bosque do Jacamar|Jacamarwald|Лес Якамары|ジャカマーの森|غابة الجاكمار
+Falls River|Rivière de la Chute|Río de la Cascada|Fiume della Cascata|Rio da Cascata|Wasserfallfluss|Водопадная река|滝の川|نهر الشلال
+Dakkar Grotto|Crypte Dakkar|Cripta Dakkar|Cripta Dakkar|Cripta Dakkar|Dakkar-Grotte|Пещера Даккара|ダカールの洞窟|كهف داكار
+Nantucket||||||Нантакет|ナンタケット|نانتوكيت
+New Bedford||||||Нью-Бедфорд|ニューベッドフォード|نيو بيدفورد
+Azores|Açores||Azzorre|Açores|Azoren|Азорские острова|アゾレス諸島|جزر الأزور
+River Plate|Rio de la Plata|Río de la Plata|Río de la Plata|Rio da Prata|Río de la Plata|Ла-Плата|ラプラタ川|ريو دي لا بلاتا
+Cape of Good Hope|Cap de Bonne-Espérance|Cabo de Buena Esperanza|Capo di Buona Speranza|Cabo da Boa Esperança|Kap der Guten Hoffnung|Мыс Доброй Надежды|喜望峰|رأس الرجاء الصالح
+The Crozets|Les Crozet|Las Crozet|Le Crozet|As Crozet|Die Crozets|Острова Крозе|クローゼー諸島|جزر كروزيه
+Java|||Giava|||Ява|ジャワ|جاوة
+Sunda Strait|Détroit de la Sonde|Estrecho de la Sonda|Stretto della Sonda|Estreito de Sunda|Sundastraße|Зондский пролив|スンダ海峡|مضيق سوندا
+The Bashees|Les Bashi|Las Bashi|Le Bashi|As Bashi|Die Bashees|Острова Баши|バシー諸島|جزر باشي
+The typhoon|Le typhon|El tifón|Il tifone|O tufão|Der Taifun|Тайфун|台風|الإعصار
+The equator|La Ligne|El ecuador|L'equatore|O equador|Der Äquator|Экватор|赤道|خط الاستواء
+The Pequod|Le Pequod|El Pequod|Il Pequod|O Pequod|Die Pequod|«Пекод»|ピークォド号|السفينة بيكود
+Marseille||Marsella|Marsiglia|Marselha||Марсель|マルセイユ|مرسيليا
+Château d'If||Castillo de If|Castello d'If|Castelo de If||Замок Иф|イフ城|قلعة إيف
+Elba|Île d'Elbe|||||Эльба|エルバ島|جزيرة إلبا
+Monte Cristo|Monte-Cristo|Montecristo|Montecristo|||Монте-Кристо|モンテ・クリスト島|مونت كريستو
+Livorno|Livourne|||||Ливорно|リヴォルノ|ليفورنو
+Beaucaire||||||Бокер|ボーケール|بوكير
+Rome||Roma|Roma|Roma|Rom|Рим|ローマ|روما
+Auteuil||||||Отей|オートゥイユ|أوتوي
+Janina||Yánina|Giannina|||Янина|ヤニナ|يانينا
+Le Tréport||||||Ле-Трепор|ル・トレポール|لو تريبور
+Edmond Dantès||||||Эдмон Дантес|エドモン・ダンテス|إدمون دانتيس
+Seas of Japan|Mers du Japon|Mares del Japón|Mari del Giappone|Mares do Japão|Japanische Gewässer|Моря Японии|日本の海|بحار اليابان
+Crespo Island|Île Crespo|Isla Crespo|Isola Crespo|Ilha Crespo|Insel Crespo|Остров Креспо|クレスポ島|جزيرة كريسبو
+Hawaii||Hawái||Havaí||Гавайи|ハワイ|هاواي
+Vanikoro||||||Ваникоро|ヴァニコロ|فانيكورو
+Torres Strait|Détroit de Torrès|Estrecho de Torres|Stretto di Torres|Estreito de Torres|Torres-Straße|Торресов пролив|トレス海峡|مضيق توريس
+The coral realm|Le royaume du corail|El reino del coral|Il regno del corallo|O reino do coral|Das Korallenreich|Коралловое царство|珊瑚の王国|مملكة المرجان
+Ceylon|Ceylan|Ceilán||Ceilão||Цейлон|セイロン|سيلان
+Arabian Tunnel|Arabian-Tunnel|Túnel Arábigo|Tunnel Arabico|Túnel Arábico|Arabischer Tunnel|Аравийский туннель|アラビアン・トンネル|النفق العربي
+Santorini|Santorin|||||Санторин|サントリーニ|سانتوريني
+Vigo Bay|Baie de Vigo|Bahía de Vigo|Baia di Vigo|Baía de Vigo|Bucht von Vigo|Бухта Виго|ビーゴ湾|خليج فيغو
+Atlantis|Atlantide|Atlántida|Atlantide|Atlântida||Атлантида|アトランティス|أطلانطس
+Sargasso Sea|Mer des Sargasses|Mar de los Sargazos|Mar dei Sargassi|Mar dos Sargaços|Sargassosee|Саргассово море|サルガッソ海|بحر سارغاسو
+South Pole|Pôle Sud|Polo Sur|Polo Sud|Polo Sul|Südpol|Южный полюс|南極点|القطب الجنوبي
+The Lucayas|Les Lucayes|Las Lucayas|Le Lucaie|As Lucaias|Die Lukayen|Лукайские острова|ルカヤ諸島|جزر لوكاياس
+47° 24′ N, 17° 28′ W|47° 24′ N, 17° 28′ O|47° 24′ N, 17° 28′ O|47° 24′ N, 17° 28′ O|47° 24′ N, 17° 28′ O||47° 24′ с. ш., 17° 28′ з. д.|北緯47度24分、西経17度28分|47° 24′ شمالا، 17° 28′ غربا
+Maelstrom|Maelström||||Mahlstrom|Мальстрём|メイルストロム|الميلستروم
+Nautilus||||||«Наутилус»|ノーチラス号|نوتيلوس
+Ithaca|Ithaque|Ítaca|Itaca|Ítaca|Ithaka|Итака|イタケ|إيثاكا
+Troy|Troie|Troya|Troia|Troia|Troja|Троя|トロイア|طروادة
+Pylos||Pilos|Pilo|Pilos||Пилос|ピュロス|بيلوس
+Sparta|Sparte|Esparta||Esparta||Спарта|スパルタ|إسبرطة
+Ogygia|Ogygie|Ogigia|Ogigia|Ogígia||Огигия|オギュギア|أوجيجيا
+Scheria|Schérie|Esqueria||Esquéria||Схерия|スケリア|شيريا
+The Cicones|Les Cicones|Los cicones|I Ciconi|Os cícones|Die Kikonen|Киконы|キコネス族|الكيكونيون
+The Lotus-eaters|Les Lotophages|Los lotófagos|I Lotofagi|Os lotófagos|Die Lotophagen|Лотофаги|ロートパゴス族|آكلو اللوتس
+The Cyclops|Les Cyclopes|Los cíclopes|I Ciclopi|Os ciclopes|Die Kyklopen|Циклопы|キュクロプス|السيكلوبات
+Aeolia|Éolie|Eolia|Eolia|Eólia|Aiolia|Эолия|アイオリア|أيوليا
+The Laestrygonians|Les Lestrygons|Los lestrigones|I Lestrigoni|Os lestrigões|Die Laistrygonen|Лестригоны|ライストリュゴネス族|اللايستريجون
+Aeaea|Ééa|Eea|Eea|Eeia|Aiaia|Ээя|アイアイエ|أيايا
+The Sirens|Les Sirènes|Las sirenas|Le Sirene|As sereias|Die Sirenen|Сирены|セイレーン|السيرينات
+Scylla and Charybdis|Charybde et Scylla|Escila y Caribdis|Scilla e Cariddi|Cila e Caríbdis|Skylla und Charybdis|Сцилла и Харибда|スキュラとカリュブディス|سكيلا وخاريبديس
+Thrinacia|Thrinacie|Trinacia|Trinacria|Trinácia|Thrinakia|Тринакия|トリナキア|ثريناكيا
+Mycenae|Mycènes|Micenas|Micene|Micenas|Mykene|Микены|ミケーネ|ميسيناي
+Crete|Crète|Creta|Creta|Creta|Kreta|Крит|クレタ|كريت
+The Underworld|Les Enfers|El inframundo|Gli Inferi|O submundo|Die Unterwelt|Подземное царство|冥界|العالم السفلي
+Aegean Sea|Mer Égée|Mar Egeo|Mar Egeo|Mar Egeu|Ägäisches Meer|Эгейское море|エーゲ海|بحر إيجة
+Ionian Sea|Mer Ionienne|Mar Jónico|Mar Ionio|Mar Jônico|Ionisches Meer|Ионическое море|イオニア海|البحر الأيوني
+Tyrrhenian Sea|Mer Tyrrhénienne|Mar Tirreno|Mar Tirreno|Mar Tirreno|Tyrrhenisches Meer|Тирренское море|ティレニア海|البحر التيراني
+Ulysses|Ulysse|Ulises|Ulisse|Ulisses|Odysseus|Одиссей|オデュッセウス|أوديسيوس
+Telemachus|Télémaque|Telémaco|Telemaco|Telêmaco|Telemachos|Телемах|テレマコス|تيليماخوس
+Gillikin Country|Pays des Gillikins|País de los Gillikins|Paese dei Gillikin|País dos Gillikins|Land der Gillikins|Страна Гилликинов|ギリキンの国|بلاد الجيليكين
+Munchkin Country|Pays des Munchkins|País de los Munchkins|Paese dei Munchkin|País dos Munchkins|Land der Munchkins|Страна Манчкинов|マンチキンの国|بلاد المانشكين
+Quadling Country|Pays des Quadlings|País de los Quadlings|Paese dei Quadling|País dos Quadlings|Land der Quadlings|Страна Квадлингов|カドリングの国|بلاد الكوادلينغ
+Winkie Country|Pays des Winkies|País de los Winkies|Paese dei Winkie|País dos Winkies|Land der Winkies|Страна Винки|ウィンキーの国|بلاد الوينكي
+Emerald City|Cité d'Émeraude|Ciudad Esmeralda|Città di Smeraldo|Cidade das Esmeraldas|Smaragdstadt|Изумрудный город|エメラルドの都|مدينة الزمرد
+Dorothy's house|Maison de Dorothée|Casa de Dorothy|Casa di Dorothy|Casa de Dorothy|Dorothys Haus|Дом Дороти|ドロシーの家|بيت دوروثي
+The Scarecrow|L'Épouvantail|El Espantapájaros|Lo Spaventapasseri|O Espantalho|Die Vogelscheuche|Страшила|かかし|الفزاعة
+The Tin Woodman|Le Bûcheron de fer-blanc|El Leñador de Hojalata|Il Boscaiolo di Latta|O Homem de Lata|Der Blechholzfäller|Железный Дровосек|ブリキのきこり|الحطاب الصفيح
+The Lion's forest|La forêt du Lion|El bosque del León|La foresta del Leone|A floresta do Leão|Der Wald des Löwen|Лес Льва|ライオンの森|غابة الأسد
+Field of poppies|Champ de coquelicots|Campo de amapolas|Campo di papaveri|Campo de papoulas|Mohnfeld|Маковое поле|けし畑|حقل الخشخاش
+The Witch's castle|Château de la Sorcière|El castillo de la Bruja|Il castello della Strega|O castelo da Bruxa|Das Schloss der Hexe|Замок Ведьмы|魔女の城|قلعة الساحرة
+The china country|Le pays de porcelaine|El país de porcelana|Il paese di porcellana|O país de porcelana|Das Porzellanland|Фарфоровая страна|瀬戸物の国|بلاد الخزف
+The Hammer-Heads|Les Têtes-Marteaux|Los Cabezas de Martillo|Le Teste a Martello|Os Cabeças de Martelo|Die Hammerköpfe|Молотоголовые|とんかち頭|رؤوس المطرقة
+Glinda's palace|Palais de Glinda|Palacio de Glinda|Palazzo di Glinda|Palácio de Glinda|Glindas Palast|Дворец Глинды|グリンダの宮殿|قصر غليندا
+The Deadly Desert|Le Désert mortel|El Desierto Mortal|Il Deserto Mortale|O Deserto Mortal|Die Tödliche Wüste|Смертельная пустыня|死の砂漠|الصحراء القاتلة
+The Shifting Sands|Les Sables mouvants|Las Arenas Movedizas|Le Sabbie Mobili|As Areias Movediças|Der Treibsand|Зыбучие пески|流砂|الرمال المتحركة
+Dorothy|Dorothée|||||Дороти|ドロシー|دوروثي
+Edo||||||Эдо|江戸|إيدو
+Kyoto||Kioto||Quioto|Kyōto|Киото|京都|كيوتو
+Osaka||||||Осака|大坂|أوساكا
+Sekigahara||||||Сэкигахара|関ヶ原|سيكيغاهارا
+Himeji||||||Химэдзи|姫路|هيميجي
+Nagoya||||||Нагоя|名古屋|ناغويا
+Kanazawa||||||Канадзава|金沢|كانازاوا
+Odawara||||||Одавара|小田原|أوداوارا
+Matsumoto||||||Мацумото|松本|ماتسوموتو
+Kawanakajima||||||Каванакадзима|川中島|كاواناكاجيما
+Nagashino||||||Нагасино|長篠|ناغاشينو
+Ganryū-jima||||||Ганрюдзима|巌流島|غانريوجيما
+Nagasaki||||||Нагасаки|長崎|ناغازاكي
+Kagoshima||||||Кагосима|鹿児島|كاغوشيما
+Kumamoto||||||Кумамото|熊本|كوماموتو
+Hagi||||||Хаги|萩|هاغي
+Aizu||||||Айдзу|会津|أيزو
+Sendai||||||Сэндай|仙台|سنداي
+Hakodate||||||Хакодатэ|函館|هاكوداته
+Otaru||||||Отару|小樽|أوتارو
+Abashiri||||||Абасири|網走|أباشيري
+Mount Fuji|Mont Fuji|Monte Fuji|Monte Fuji|Monte Fuji|Fuji|Фудзи|富士山|جبل فوجي
+Ise||||||Исэ|伊勢|إيسه
+Nikkō||||||Никко|日光|نيكو
+Ezo||||||Эдзо|蝦夷|إيزو
+Mutsu||||||Муцу|陸奥|موتسو
+Satsuma||||||Сацума|薩摩|ساتسوما
+Chōshū||||||Тёсю|長州|تشوشو
+Tosa||||||Тоса|土佐|توسا
+Kai||||||Каи|甲斐|كاي
+Sea of Japan|Mer du Japon|Mar del Japón|Mar del Giappone|Mar do Japão|Japanisches Meer|Японское море|日本海|بحر اليابان
+Tōkaidō||||||Токайдо|東海道|توكايدو
+Nakasendō||||||Накасэндо|中山道|ناكاسيندو
+Baker Street||||||Бейкер-стрит|ベイカー街|شارع بيكر
+Upper Norwood||||||Аппер-Норвуд|アッパー・ノーウッド|أبر نوروود
+Stoke Moran||||||Сток-Морон|ストーク・モラン|ستوك موران
+Herefordshire||||||Херефордшир|ヘレフォードシャー|هيريفوردشاير
+Winchester||||||Винчестер|ウィンチェスター|وينشستر
+King's Pyland||||||Кингс-Пайленд|キングス・パイランド|كينغز بايلاند
+Reigate||||||Райгит|ライゲート|ريغيت
+Reichenbach Falls|Chutes de Reichenbach|Cataratas de Reichenbach|Cascate di Reichenbach|Cataratas de Reichenbach|Reichenbachfall|Рейхенбахский водопад|ライヘンバッハの滝|شلالات رايشنباخ
+Baskerville Hall|Manoir de Baskerville|Mansión Baskerville||Mansão Baskerville||Баскервиль-холл|バスカヴィル館|قصر باسكرفيل
+Grimpen Mire|Bourbier de Grimpen|Ciénaga de Grimpen|Palude di Grimpen|Pântano de Grimpen|Grimpener Moor|Гримпенская трясина|グリンペンの沼|مستنقع غريمبن
+Norfolk||||||Норфолк|ノーフォーク|نورفولك
+Derbyshire||||||Дербишир|ダービーシャー|ديربيشاير
+Birlstone||||||Бирлстоун|バールストン|بيرلستون
+Poldhu Bay|Baie de Poldhu|Bahía de Poldhu|Baia di Poldhu|Baía de Poldhu|Bucht von Poldhu|Бухта Полду|ポルドゥー湾|خليج بولدو
+Harwich||||||Харидж|ハリッジ|هاريتش
+Sussex Downs||||||Холмы Сассекса|サセックスの丘|تلال ساسكس
+Dartmoor||||||Дартмур|ダートムア|دارتمور
+The Channel|La Manche|Canal de la Mancha|La Manica|Canal da Mancha|Ärmelkanal|Ла-Манш|英仏海峡|بحر المانش
+Switzerland|Suisse|Suiza|Svizzera|Suíça|Schweiz|Швейцария|スイス|سويسرا
+Alpha Centauri||Alfa Centauri|Alfa Centauri|Alfa Centauri||Альфа Центавра|アルファ・ケンタウリ|ألفا قنطورس
+Wolf 359||||||Вольф 359|ウォルフ359|وولف 359
+61 Cygni||||||61 Лебедя|はくちょう座61番星|61 الدجاجة
+Procyon||Proción|Procione|Prócion|Prokyon|Процион|プロキオン|الشعرى الشامية
+40 Eridani A||||||40 Эридана A|エリダヌス座40番星A|40 النهر أ
+Altair|Altaïr|||||Альтаир|アルタイル|النسر الطائر
+Sigma Draconis||||||Сигма Дракона|りゅう座シグマ星|سيغما التنين
+Vega|Véga||||Wega|Вега|ベガ|النسر الواقع
+Pollux||Pólux|Polluce|Pólux||Поллукс|ポルックス|رأس التوأم المؤخر
+Capella||Capela||Capela||Капелла|カペラ|العيوق
+Regulus|Régulus|Régulo|Regolo|Régulo||Регул|レグルス|قلب الأسد
+Gamma Trianguli||||||Гамма Треугольника|さんかく座ガンマ星|غاما المثلث
+Alpha Ceti||Alfa Ceti|Alfa Ceti|Alfa Ceti||Альфа Кита|くじら座アルファ星|ألفا قيطس
+Barnard's Star|Étoile de Barnard|Estrella de Barnard|Stella di Barnard|Estrela de Barnard|Barnards Pfeilstern|Звезда Барнарда|バーナード星|نجم بارنارد
+Sirius||Sirio|Sirio|||Сириус|シリウス|الشعرى اليمانية
+Epsilon Eridani||||||Эпсилон Эридана|エリダヌス座イプシロン星|إبسلون النهر
+Tau Ceti||||||Тау Кита|くじら座タウ星|تاو قيطس
+40 Eridani||||||40 Эридана|エリダヌス座40番星|40 النهر
+36 Ophiuchi||||||36 Змееносца|へびつかい座36番星|36 الحواء
+Delta Pavonis||||||Дельта Павлина|くじゃく座デルタ星|دلتا الطاووس
+Fomalhaut||||||Фомальгаут|フォーマルハウト|فم الحوت
+Arcturus||Arturo|Arturo|Arcturo||Арктур|アークトゥルス|السماك الرامح
+Zeta Reticuli||||||Дзета Сетки|レチクル座ゼータ星|زيتا الشبكة
+Canopus||Canopo|Canopo|Canopo||Канопус|カノープス|سهيل
+Moscow|Moscou|Moscú|Mosca|Moscou|Moskau|Москва|モスクワ|موسكو
+Nizhny Novgorod|Nijni-Novgorod|Nizhni Nóvgorod|Nižnij Novgorod|Níjni Novgorod|Nischni Nowgorod|Нижний Новгород|ニジニ・ノヴゴロド|نيجني نوفغورود
+Kazan||Kazán|Kazan'||Kasan|Казань|カザン|قازان
+Perm|||Perm'|||Пермь|ペルミ|بيرم
+Yekaterinburg|Ekaterinbourg|Ekaterimburgo|Ekaterinburg|Ecaterimburgo|Jekaterinburg|Екатеринбург|エカテリンブルク|يكاترينبورغ
+Ishim|Ichim|||Ichim|Ischim|Ишим|イシム|إيشيم
+Omsk||||||Омск|オムスク|أومسك
+Kolyvan|||||Kolywan|Колывань|コルィヴァニ|كوليفان
+Tomsk||||||Томск|トムスク|تومسك
+Krasnoyarsk|Krasnoïarsk||Krasnojarsk|Krasnoiarsk|Krasnojarsk|Красноярск|クラスノヤルスク|كراسنويارسك
+Nizhneudinsk|Nijni-Oudinsk||Nižneudinsk|Nijneudinsk|Nischneudinsk|Нижнеудинск|ニジネウディンスク|نيجنيودينسك
+Lake Baikal|Lac Baïkal|Lago Baikal|Lago Bajkal|Lago Baical|Baikalsee|Озеро Байкал|バイカル湖|بحيرة بايكال
+Irkutsk|Irkoutsk|||||Иркутск|イルクーツク|إيركوتسك
+Ural|Oural|Urales|Urali|Urais||Урал|ウラル|الأورال
+Baraba steppe|Steppe de la Baraba|Estepa de Baraba|Steppa di Baraba|Estepe de Baraba|Barabasteppe|Барабинская степь|バラバ草原|سهوب بارابا
+Siberia|Sibérie|||Sibéria|Sibirien|Сибирь|シベリア|سيبيريا
+The seven states|Les sept royaumes|Los siete reinos|I sette regni|Os sete reinos|Die sieben Reiche|Семь царств|七国|الممالك السبع
+Xianyang||||||Сяньян|咸陽|شيانيانغ
+Handan||||||Ханьдань|邯鄲|هاندان
+Daliang||||||Далян|大梁|داليانغ
+Xinzheng||||||Синьчжэн|新鄭|شينتشنغ
+Linzi||||||Линьцзы|臨淄|لينزي
+Ji||||||Цзи|薊|جي
+Ying||||||Ин|郢|يينغ
+Shouchun||||||Шоучунь|寿春|شوتشون
+Luoyang||||||Лоян|洛陽|لويانغ
+Hangu Pass|Passe de Hangu|Paso de Hangu|Passo di Hangu|Passo de Hangu|Hangu-Pass|Застава Ханьгу|函谷関|ممر هانغو
+Changping||||||Чанпин|長平|تشانغبينغ
+Bashu||||||Башу|巴蜀|باشو
+Qin||||||Цинь|秦|تشين
+Zhao||||||Чжао|趙|تشاو
+Wei||||||Вэй|魏|وي
+Han||||||Хань|韓|هان
+Qi||||||Ци|斉|تشي
+Yan||||||Янь|燕|يان
+Chu||||||Чу|楚|تشو
+The Yellow River|Le fleuve Jaune|El río Amarillo|Il Fiume Giallo|O rio Amarelo|Der Gelbe Fluss|Хуанхэ|黄河|النهر الأصفر
+The three kingdoms|Les trois royaumes|Los tres reinos|I tre regni|Os três reinos|Die drei Reiche|Три царства|三国|الممالك الثلاث
+Chengdu||||||Чэнду|成都|تشنغدو
+Jianye||||||Цзянье|建業|جيانيه
+Chang'an||||||Чанъань|長安|تشانغآن
+Red Cliffs|Falaise rouge|Acantilados Rojos|Scogliere Rosse|Penhascos Vermelhos|Rote Klippe|Красная скала|赤壁|المنحدرات الحمراء
+Guandu||||||Гуаньду|官渡|غواندو
+Hefei||||||Хэфэй|合肥|خفي
+Xiangyang||||||Сянъян|襄陽|شيانغيانغ
+Jiangling||||||Цзянлин|江陵|جيانغلينغ
+Baidicheng||||||Байдичэн|白帝城|بايديتشنغ
+Hanzhong||||||Ханьчжун|漢中|هانتشونغ
+Wuzhang Plains|Plaines de Wuzhang|Llanuras de Wuzhang|Piane di Wuzhang|Planícies de Wuzhang|Ebene von Wuzhang|Равнина Учжан|五丈原|سهول ووتشانغ
+Hulao Pass|Passe de Hulao|Paso de Hulao|Passo di Hulao|Passo de Hulao|Hulao-Pass|Застава Хулао|虎牢関|ممر هولاو
+Xuchang||||||Сюйчан|許昌|شوتشانغ
+Ye||||||Е|鄴|يه
+Shu||||||Шу|蜀|شو
+Wu||||||У|呉|وو
+The Yangtze|Le Yangzi|El Yangtsé|Lo Yangtze|O Yangtzé|Der Jangtse|Янцзы|長江|نهر اليانغتسي
+Meung||||||Мен|マン|مون
+Gascony|Gascogne|Gascuña|Guascogna|Gasconha|Gascogne|Гасконь|ガスコーニュ|غاسكونيا
+Tarbes||||||Тарб|タルブ|تارب
+Chantilly||||||Шантийи|シャンティイ|شانتيي
+Crèvecœur||||||Кревкёр|クレーヴクール|كريفكور
+Calais||||||Кале|カレー|كاليه
+Portsmouth||||||Портсмут|ポーツマス|بورتسموث
+La Rochelle||La Rochela||||Ла-Рошель|ラ・ロシェル|لا روشيل
+Béthune||||||Бетюн|ベテューヌ|بيتون
+Armentières||||||Армантьер|アルマンティエール|أرمنتيير
+D'Artagnan||||||Д'Артаньян|ダルタニャン|دارتانيان
+The Spy-glass|La Longue-Vue|El Catalejo|Il Cannocchiale|A Luneta|Das Fernrohr|Подзорная Труба|遠眼鏡山|المنظار
+Fore-mast Hill|Mont Misaine|Colina del Trinquete|Colle di Trinchetto|Monte do Traquete|Fockmasthügel|Фок-мачта|前檣山|تل الصاري الأمامي
+Mizzen-mast Hill|Mont Artimon|Colina de Mesana|Colle di Mezzana|Monte da Mezena|Besanmasthügel|Бизань-мачта|後檣山|تل الصاري الخلفي
+Captain Kidd's Anchorage|Mouillage du capitaine Kidd|Fondeadero del Capitán Kidd|Ancoraggio del capitano Kidd|Ancoradouro do Capitão Kidd|Kapitän Kidds Ankerplatz|Стоянка капитана Кидда|キッド船長の停泊地|مرسى الكابتن كيد
+Skeleton Island|Îlot du Squelette|Islote del Esqueleto|Isolotto dello Scheletro|Ilha do Esqueleto|Skelettinsel|Остров Скелета|骸骨島|جزيرة الهيكل العظمي
+North Inlet|Crique du Nord|Ensenada del Norte|Cala del Nord|Enseada do Norte|Nordbucht|Северная стоянка|北の入江|الخليج الشمالي الصغير
+The stockade|Le fortin|La empalizada|La palizzata|A paliçada|Das Blockhaus|Частокол|砦柵|الحصن الخشبي
+Ben Gunn||||||Бен Ганн|ベン・ガン|بن غان
+The white rock|La roche blanche|La roca blanca|La roccia bianca|A rocha branca|Der weiße Felsen|Белая скала|白い岩|الصخرة البيضاء
+The treasure|Le trésor|El tesoro|Il tesoro|O tesouro|Der Schatz|Сокровище|宝|الكنز
+The cave|La grotte|La cueva|La grotta|A gruta|Die Höhle|Пещера|洞窟|الكهف
+Haulbowline Head|Cap Tire-Bouline|Cabo Haulbowline|Capo Haulbowline|Cabo Haulbowline|Kap Haulbowline|Мыс Буксирного Троса|ホールボーライン岬|رأس هولبولاين
+Cape of the Woods|Cap des Bois|Cabo Boscoso|Capo dei Boschi|Cabo dos Bosques|Waldkap|Лесистый мыс|森の岬|رأس الغابات
+Jim Hawkins||||||Джим Хокинс|ジム・ホーキンズ|جيم هوكينز
+Hedeby|||||Haithabu|Хедебю|ヘーゼビュー|هيديبي
+Jelling||||||Еллинг|イェリング|يلنغ
+Birka||||||Бирка|ビルカ|بيركا
+Uppsala||||||Уппсала|ウプサラ|أوبسالا
+Nidaros||||||Нидарос|ニーダロス|نيداروس
+Kaupang||||||Каупанг|カウパング|كاوبانغ
+Jomsborg|||||Jomsburg|Йомсборг|ヨムスボルグ|يومسبورغ
+Lindisfarne||||||Линдисфарн|リンディスファーン|ليندسفارن
+Jorvik||||||Йорвик|ヨールヴィーク|يورفيك
+Dublin||Dublín|Dublino|||Дублин|ダブリン|دبلن
+Clontarf||||||Клонтарф|クロンターフ|كلونتارف
+Faroes|Féroé|Islas Feroe|Fær Øer|Ilhas Faroé|Färöer|Фарерские острова|フェロー諸島|جزر فارو
+Thingvellir||||||Тингведлир|シンクヴェトリル|ثينغفيلير
+Brattahlid||||||Браттахлид|ブラッタフリーズ|براتاهليد
+Vinland||||||Винланд|ヴィンランド|فينلاند الفايكنغ
+Rouen||Ruan||Ruão||Руан|ルーアン|روان
+Novgorod||Nóvgorod|||Nowgorod|Новгород|ノヴゴロド|نوفغورود
+Kyiv|Kiev|Kiev|Kiev|Kiev|Kiew|Киев|キーウ|كييف
+Staraya Ladoga||Stáraya Ládoga|Staraja Ladoga|Stáraia Ládoga|Staraja Ladoga|Старая Ладога|スタラヤ・ラドガ|ستارايا لادوغا
+Norway|Norvège|Noruega|Norvegia|Noruega|Norwegen|Норвегия|ノルウェー|النرويج
+Sweden|Suède|Suecia|Svezia|Suécia|Schweden|Швеция|スウェーデン|السويد
+Iceland|Islande|Islandia|Islanda|Islândia|Island|Исландия|アイスランド|آيسلندا
+Greenland|Groenland|Groenlandia|Groenlandia|Groenlândia|Grönland|Гренландия|グリーンランド|غرينلاند
+Danelaw||||||Данелаг|デーンロウ|الدانلو
+Normandy|Normandie|Normandía|Normandia|Normandia|Normandie|Нормандия|ノルマンディー|نورماندي
+Markland||||||Маркланд|マルクランド|ماركلاند
+Garðaríki||||||Гардарики|ガルザリーキ|غارداريكي
+Baltic Sea|Mer Baltique|Mar Báltico|Mar Baltico|Mar Báltico|Ostsee|Балтийское море|バルト海|بحر البلطيق
+To the west|Vers l'ouest|Hacia el oeste|Verso ovest|Para oeste|Nach Westen|На запад|西へ|نحو الغرب
+To the Greeks|Vers les Grecs|Hacia los griegos|Verso i Greci|Para os gregos|Zu den Griechen|В греки|ギリシア人のもとへ|نحو الإغريق
+Horsell Common|Lande de Horsell|Prado de Horsell|Brughiera di Horsell|Charneca de Horsell|Heide von Horsell|Пустошь Хорселл|ホーセル共有地|مرج هورسيل
+Woking||||||Уокинг|ウォーキング|ووكينغ
+Maybury Hill||||||Мэйбери-Хилл|メイベリー・ヒル|ميبيري هيل
+Byfleet||||||Байфлит|バイフリート|بايفليت
+Weybridge||||||Уэйбридж|ウェイブリッジ|ويبريدج
+Leatherhead||||||Лезерхед|レザーヘッド|ليذرهيد
+St George's Hill||||||Сент-Джорджес-Хилл|セント・ジョージズ・ヒル|تل سانت جورج
+Halliford||||||Халлифорд|ハリフォード|هاليفورد
+Kingston||||||Кингстон|キングストン|كينغستون
+Sheen||||||Шин|シーン|شين
+Putney Hill||||||Патни-Хилл|パトニー・ヒル|بتني هيل
+Primrose Hill||||||Примроуз-Хилл|プリムローズ・ヒル|بريمروز هيل
+Edgware||||||Эджвер|エッジウェア|إدجوير
+High Barnet||||||Хай-Барнет|ハイ・バーネット|هاي بارنت
+Chelmsford||||||Челмсфорд|チェルムスフォード|تشيلمسفورد
+Tillingham||||||Тиллингем|ティリンガム|تيلينغهام
+The Blackwater|La Blackwater|El Blackwater|Il Blackwater|O Blackwater|Der Blackwater|Блэкуотер|ブラックウォーター川|نهر بلاكووتر
+The Thames|La Tamise|El Támesis|Il Tamigi|O Tâmisa|Die Themse|Темза|テムズ川|نهر التايمز
+Surrey||||||Суррей|サリー|ساري
+Essex||||||Эссекс|エセックス|إسكس
+The narrator|Le narrateur|El narrador|Il narratore|O narrador|Der Erzähler|Рассказчик|語り手|الراوي
+His brother|Son frère|Su hermano|Suo fratello|Seu irmão|Sein Bruder|Его брат|その弟|أخوه
+Aldebaran-4, almost all sea.|Aldébaran-4, presque tout en mer.|Aldebarán-4, casi todo mar.|Aldebaran-4, quasi tutto mare.|Aldebaran-4, quase todo mar.|Aldebaran-4, fast nur Meer.|Альдебаран-4, почти сплошное море.|アルデバラン第4惑星、ほとんどが海。|الدبران-4، معظمه بحر.
+Betelgeuse-6, deserts and one great canyon.|Bételgeuse-6, des déserts et un grand canyon.|Betelgeuse-6, desiertos y un gran cañón.|Betelgeuse-6, deserti e un grande canyon.|Betelgeuse-6, desertos e um grande cânion.|Beteigeuze-6, Wüsten und eine große Schlucht.|Бетельгейзе-6, пустыни и один огромный каньон.|ベテルギウス第6惑星、砂漠と一つの大峡谷。|منكب الجوزاء-6، صحارى وواد عظيم واحد.
+Antares-5.|Antarès-5.|||||Антарес-5.|アンタレス第5惑星。|قلب العقرب-5.
+The white walls.|Les murs blancs.|Los muros blancos.|Le mura bianche.|As muralhas brancas.|Die weißen Mauern.|Белые стены.|白い城壁。|الأسوار البيضاء.
+Three pyramids, and one who watches.|Trois pyramides, et celui qui veille.|Tres pirámides, y alguien que vigila.|Tre piramidi, e qualcuno che veglia.|Três pirâmides, e alguém que vigia.|Drei Pyramiden, und eine, die wacht.|Три пирамиды и тот, кто их стережёт.|三つのピラミッドと、見守るもの。|ثلاثة أهرام، وواحد يحرس.
+Djoser's steps.|Les degrés de Djéser.|Los escalones de Zoser.|I gradoni di Djoser.|Os degraus de Djoser.|Die Stufen des Djoser.|Ступени Джосера.|ジョセルの階段。|درجات زوسر.
+Much later: 331 BC.|Bien plus tard : 331 av. J.-C.|Mucho después: 331 a. C.|Molto più tardi: 331 a.C.|Muito depois: 331 a.C.|Viel später: 331 v. Chr.|Гораздо позже: 331 год до н. э.|ずっと後、紀元前331年。|بعد ذلك بكثير: 331 ق.م.
+Akhenaten's city, left to the sand after him.|La ville d'Akhenaton, rendue au sable après lui.|La ciudad de Akenatón, abandonada a la arena tras él.|La città di Akhenaton, lasciata alla sabbia dopo di lui.|A cidade de Aquenáton, deixada à areia depois dele.|Echnatons Stadt, nach ihm dem Sand überlassen.|Город Эхнатона, после него отданный пескам.|アクエンアテンの都。その死後は砂に埋もれた。|مدينة أخناتون، تركت للرمال من بعده.
+The tomb of Osiris.|Le tombeau d'Osiris.|La tumba de Osiris.|La tomba di Osiride.|O túmulo de Osíris.|Das Grab des Osiris.|Гробница Осириса.|オシリスの墓。|قبر أوزيريس.
+Karnak and Luxor.|Karnak et Louxor.|Karnak y Luxor.|Karnak e Luxor.|Karnak e Luxor.|Karnak und Luxor.|Карнак и Луксор.|カルナックとルクソール。|الكرنك والأقصر.
+Turquoise.|La turquoise.|Turquesa.|Turchese.|Turquesa.|Türkis.|Бирюза.|トルコ石。|الفيروز.
+The town of the Parisii, on its river.|La ville des Parisii, sur son fleuve.|La ciudad de los parisios, en su río.|La città dei Parisii, sul suo fiume.|A cidade dos parísios, no seu rio.|Die Stadt der Parisier, an ihrem Fluss.|Город паризиев на реке.|パリシイ族の町、川のほとり。|مدينة الباريسيين، على نهرها.
+52 BC: Vercingetorix holds.|52 av. J.-C. : Vercingétorix tient bon.|52 a. C.: Vercingétorix resiste.|52 a.C.: Vercingetorige resiste.|52 a.C.: Vercingetórix resiste.|52 v. Chr.: Vercingetorix hält stand.|52 год до н. э.: Верцингеторикс держится.|紀元前52年、ウェルキンゲトリクスが持ちこたえる。|52 ق.م: فرسنجتوريكس يصمد.
+52 BC: Vercingetorix lays down his arms.|52 av. J.-C. : Vercingétorix dépose les armes.|52 a. C.: Vercingétorix depone las armas.|52 a.C.: Vercingetorige depone le armi.|52 a.C.: Vercingetórix depõe as armas.|52 v. Chr.: Vercingetorix legt die Waffen nieder.|52 год до н. э.: Верцингеторикс складывает оружие.|紀元前52年、ウェルキンゲトリクスが武器を置く。|52 ق.م: فرسنجتوريكس يلقي سلاحه.
+The hill town of the Aedui.|L'oppidum des Éduens.|La ciudad de los eduos, en lo alto.|La città degli Edui, sul colle.|A cidade dos éduos, no alto da colina.|Die Bergstadt der Haeduer.|Город эдуев на холме.|ハエドゥイ族の丘の町。|مدينة الإيدوي على التل.
+Caesar sails for Britain from here.|César en part pour la Bretagne.|Desde aquí César zarpa hacia Britania.|Da qui Cesare salpa per la Britannia.|Daqui César parte para a Britânia.|Von hier segelt Caesar nach Britannien.|Отсюда Цезарь отплывает в Британию.|カエサルはここからブリタンニアへ渡る。|من هنا يبحر قيصر إلى بريطانيا.
+54 BC: Ambiorix and the Eburones.|54 av. J.-C. : Ambiorix et les Éburons.|54 a. C.: Ambiórix y los eburones.|54 a.C.: Ambiorige e gli Eburoni.|54 a.C.: Ambiórix e os eburões.|54 v. Chr.: Ambiorix und die Eburonen.|54 год до н. э.: Амбиорикс и эбуроны.|紀元前54年、アンビオリクスとエブロネス族。|54 ق.م: أمبيوريكس والإيبورون.
+Somewhere here, on the coast of Armorica.|Quelque part par ici, sur la côte d'Armorique.|En algún lugar de aquí, en la costa de Armórica.|Da qualche parte qui, sulla costa dell'Armorica.|Algures por aqui, na costa da Armórica.|Irgendwo hier, an der Küste Armorikas.|Где-то здесь, на берегу Арморики.|このあたりのどこか、アルモリカの海岸。|في مكان ما هنا، على ساحل أرموريكا.
+The caliph Harun al-Rashid walks the streets at night.|Le calife Haroun al-Rachid parcourt les rues la nuit.|El califa Harún al-Rashid recorre las calles de noche.|Il califfo Harun al-Rashid cammina per le strade di notte.|O califa Harun al-Rashid percorre as ruas à noite.|Der Kalif Harun ar-Raschid geht nachts durch die Straßen.|Халиф Харун ар-Рашид ходит ночью по улицам.|カリフ、ハールーン・アッラシードが夜の街を歩く。|الخليفة هارون الرشيد يمشي في الشوارع ليلا.
+All of Sindbad's voyages begin here.|Tous les voyages de Sindbad commencent ici.|Todos los viajes de Simbad empiezan aquí.|Tutti i viaggi di Sindbad cominciano qui.|Todas as viagens de Simbad começam aqui.|Alle Reisen Sindbads beginnen hier.|Все путешествия Синдбада начинаются здесь.|シンドバッドの航海はすべてここから始まる。|من هنا تبدأ كل رحلات السندباد.
+Shahzaman's kingdom.|Le royaume de Shah Zaman.|El reino de Shahzamán.|Il regno di Shahzaman.|O reino de Shahzaman.|Das Reich Schahzamans.|Царство Шахземана.|シャフザマーンの王国。|مملكة شاه زمان.
+Rubies in the rivers, and a king who sends letters.|Des rubis dans les rivières, et un roi qui écrit des lettres.|Rubíes en los ríos, y un rey que envía cartas.|Rubini nei fiumi, e un re che manda lettere.|Rubis nos rios, e um rei que envia cartas.|Rubine in den Flüssen, und ein König, der Briefe schickt.|Рубины в реках и царь, который шлёт письма.|川にはルビー、そして手紙をよこす王。|ياقوت في الأنهار، وملك يبعث الرسائل.
+An egg as large as a dome. Nobody knows where.|Un œuf grand comme une coupole. Personne ne sait où.|Un huevo grande como una cúpula. Nadie sabe dónde.|Un uovo grande come una cupola. Nessuno sa dove.|Um ovo grande como uma cúpula. Ninguém sabe onde.|Ein Ei, groß wie eine Kuppel. Niemand weiß, wo.|Яйцо величиной с купол. Никто не знает где.|丸屋根ほどもある卵。場所は誰も知らない。|بيضة بحجم قبة. لا أحد يعرف أين.
+Miskatonic University, gambrel roofs, and a locked book.|L'université Miskatonic, des toits en croupe, et un livre sous clef.|La Universidad de Miskatonic, tejados abuhardillados y un libro bajo llave.|La Miskatonic University, tetti a mansarda e un libro sotto chiave.|A Universidade Miskatonic, telhados de mansarda e um livro trancado.|Die Miskatonic-Universität, Mansarddächer und ein verschlossenes Buch.|Мискатоникский университет, мансардные крыши и книга под замком.|ミスカトニック大学、腰折れ屋根、そして鍵のかかった一冊の本。|جامعة مسكاتونيك، وسقوف مكسورة، وكتاب مقفل.
+Nobody goes there. The bus does, twice a day.|Personne n'y va. Le car, si, deux fois par jour.|Nadie va allí. El autobús sí, dos veces al día.|Nessuno ci va. L'autobus sì, due volte al giorno.|Ninguém vai lá. O autocarro vai, duas vezes por dia.|Niemand fährt dorthin. Der Bus schon, zweimal am Tag.|Туда никто не ездит. Только автобус, дважды в день.|誰も行かない。バスだけが日に二度行く。|لا أحد يذهب إلى هناك. الحافلة تذهب، مرتين في اليوم.
+A house on the cliff, whose door gives on the sky.|Une maison sur la falaise, dont la porte donne sur le ciel.|Una casa en el acantilado, cuya puerta da al cielo.|Una casa sulla scogliera, la cui porta dà sul cielo.|Uma casa na falésia, cuja porta dá para o céu.|Ein Haus auf der Klippe, dessen Tür in den Himmel führt.|Дом на утёсе, чья дверь открывается в небо.|崖の上の家。その扉は空に向かって開く。|بيت على الجرف، بابه يفتح على السماء.
+Rounded hills, rings of stones, and whippoorwills.|Des collines rondes, des cercles de pierres, et des engoulevents.|Colinas redondeadas, círculos de piedras y chotacabras.|Colline tondeggianti, cerchi di pietre e succiacapre.|Colinas arredondadas, círculos de pedras e bacuraus.|Runde Hügel, Steinkreise und Ziegenmelker.|Округлые холмы, каменные круги и козодои.|丸い丘、環状列石、夜鷹の声。|تلال مستديرة، ودوائر من الحجارة، وطيور السبد.
+What Pickman painted, he painted from life.|Ce que peignait Pickman, il le peignait d'après nature.|Lo que Pickman pintaba, lo pintaba del natural.|Ciò che Pickman dipingeva, lo dipingeva dal vero.|O que Pickman pintava, pintava ao vivo.|Was Pickman malte, malte er nach der Natur.|То, что рисовал Пикман, он рисовал с натуры.|ピックマンが描いたものは、写生だった。|ما رسمه بيكمان، رسمه عن الطبيعة.
+Charles Dexter Ward, and Lovecraft himself.|Charles Dexter Ward, et Lovecraft lui-même.|Charles Dexter Ward, y el propio Lovecraft.|Charles Dexter Ward, e Lovecraft stesso.|Charles Dexter Ward, e o próprio Lovecraft.|Charles Dexter Ward, und Lovecraft selbst.|Чарльз Декстер Уорд и сам Лавкрафт.|チャールズ・デクスター・ウォード、そしてラヴクラフト本人。|تشارلز دكستر وورد، ولافكرافت نفسه.
+A lonely farm in Vermont, and voices that buzz.|Une ferme isolée du Vermont, et des voix qui bourdonnent.|Una granja solitaria en Vermont, y voces que zumban.|Una fattoria solitaria nel Vermont, e voci che ronzano.|Uma quinta isolada em Vermont, e vozes que zumbem.|Ein einsamer Hof in Vermont, und Stimmen, die summen.|Одинокая ферма в Вермонте и жужжащие голоса.|バーモントの寂しい農家と、うなるような声。|مزرعة منعزلة في فيرمونت، وأصوات تطن.
+47° 9′ S, 126° 43′ W. In his house, dead Cthulhu waits dreaming.|47° 9′ S, 126° 43′ O. Dans sa demeure, Cthulhu mort attend en rêvant.|47° 9′ S, 126° 43′ O. En su casa, el difunto Cthulhu espera soñando.|47° 9′ S, 126° 43′ O. Nella sua casa, il morto Cthulhu attende sognando.|47° 9′ S, 126° 43′ O. Na sua casa, o morto Cthulhu espera sonhando.|47° 9′ S, 126° 43′ W. In seinem Haus wartet der tote Cthulhu träumend.|47° 9′ ю. ш., 126° 43′ з. д. В своём доме мёртвый Ктулху ждёт и видит сны.|南緯47度9分、西経126度43分。その館で、死せるクトゥルーは夢見ながら待つ。|47° 9′ جنوبا، 126° 43′ غربا. في بيته ينتظر كثولو الميت حالما.
+Blocks of stone in the Great Sandy Desert, older than mankind.|Des blocs de pierre dans le Grand Désert de sable, plus vieux que l'homme.|Bloques de piedra en el Gran Desierto de Arena, más antiguos que la humanidad.|Blocchi di pietra nel Gran Deserto Sabbioso, più antichi dell'umanità.|Blocos de pedra no Grande Deserto de Areia, mais antigos do que a humanidade.|Steinblöcke in der Großen Sandwüste, älter als die Menschheit.|Каменные глыбы в Большой Песчаной пустыне, древнее человечества.|グレートサンディ砂漠の石塊。人類よりも古い。|كتل من الحجر في الصحراء الرملية الكبرى، أقدم من البشرية.
+The City of Pillars, near the nameless one.|La Cité des Piliers, près de celle qui n'a pas de nom.|La Ciudad de los Pilares, cerca de la que no tiene nombre.|La Città dei Pilastri, vicino a quella senza nome.|A Cidade dos Pilares, perto da que não tem nome.|Die Stadt der Säulen, nahe der namenlosen.|Город Столпов, рядом с безымянным.|円柱都市、無名都市の近く。|مدينة الأعمدة، قرب التي لا اسم لها.
+The raid in the swamp, 1 November 1907.|La descente dans le marais, le 1er novembre 1907.|La redada en el pantano, 1 de noviembre de 1907.|L'irruzione nella palude, 1º novembre 1907.|A rusga no pântano, 1 de novembro de 1907.|Die Razzia im Sumpf, 1. November 1907.|Облава на болоте, 1 ноября 1907 года.|沼地の手入れ、1907年11月1日。|المداهمة في المستنقع، 1 نوفمبر 1907.
+On the evening of 2 October 1872, a wager of twenty thousand pounds.|Le soir du 2 octobre 1872, un pari de vingt mille livres.|La noche del 2 de octubre de 1872, una apuesta de veinte mil libras.|La sera del 2 ottobre 1872, una scommessa di ventimila sterline.|Na noite de 2 de outubro de 1872, uma aposta de vinte mil libras.|Am Abend des 2. Oktober 1872: eine Wette um zwanzigtausend Pfund.|Вечером 2 октября 1872 года: пари на двадцать тысяч фунтов.|1872年10月2日の夜、2万ポンドの賭け。|مساء 2 أكتوبر 1872، رهان بعشرين ألف جنيه.
+The Mongolia comes in. A detective is waiting on the quay.|Le Mongolia arrive. Un policier attend sur le quai.|Llega el Mongolia. Un detective espera en el muelle.|Arriva il Mongolia. Un detective aspetta sulla banchina.|Chega o Mongolia. Um detetive espera no cais.|Die Mongolia läuft ein. Am Kai wartet ein Detektiv.|Приходит «Монголия». На пристани ждёт сыщик.|モンゴリア号が入港。波止場で刑事が待つ。|تصل السفينة مونغوليا. محقق ينتظر على الرصيف.
+Two days ahead of the calendar, and a pagoda that one should not enter with shoes on.|Deux jours d'avance, et une pagode où l'on n'entre pas avec ses souliers.|Dos días de adelanto, y una pagoda en la que no se debe entrar con zapatos.|Due giorni di anticipo, e una pagoda in cui non si entra con le scarpe.|Dois dias de avanço, e um pagode onde não se deve entrar calçado.|Zwei Tage Vorsprung, und eine Pagode, die man nicht mit Schuhen betritt.|Два дня в запасе и пагода, куда нельзя входить в обуви.|予定より二日早い。そして靴のまま入ってはならない寺院。|يومان قبل الموعد، ومعبد لا يُدخل إليه بالحذاء.
+The railway stops here, whatever the newspapers say. An elephant goes on.|Le chemin de fer s'arrête là, quoi qu'en disent les journaux. Un éléphant continue.|El ferrocarril acaba aquí, digan lo que digan los periódicos. Un elefante sigue.|La ferrovia finisce qui, checché ne dicano i giornali. Un elefante prosegue.|A ferrovia termina aqui, digam o que disserem os jornais. Um elefante continua.|Die Eisenbahn endet hier, was auch immer die Zeitungen sagen. Ein Elefant geht weiter.|Железная дорога кончается здесь, что бы ни писали газеты. Дальше идёт слон.|新聞が何と言おうと鉄道はここまで。先へは象で行く。|تنتهي السكة هنا، مهما قالت الصحف. فيل يكمل الطريق.
+The Carnatic has already sailed.|Le Carnatic est déjà parti.|El Carnatic ya ha zarpado.|Il Carnatic è già partito.|O Carnatic já partiu.|Die Carnatic ist schon ausgelaufen.|«Карнатик» уже ушёл.|カーナティック号はもう出航していた。|السفينة كارناتيك أبحرت من قبل.
+Reached on a sledge with sails.|Atteinte en traîneau à voiles.|Se llega en un trineo de vela.|Ci si arriva su una slitta a vela.|Chega-se num trenó à vela.|Erreicht auf einem Segelschlitten.|Сюда добираются на санях под парусом.|帆のついた橇でたどり着く。|يوصل إليها على مزلجة بأشرعة.
+The China left forty-five minutes ago.|Le China est parti depuis quarante-cinq minutes.|El China zarpó hace cuarenta y cinco minutos.|Il China è partito quarantacinque minuti fa.|O China partiu há quarenta e cinco minutos.|Die China ist vor fünfundvierzig Minuten ausgelaufen.|«Китай» ушёл сорок пять минут назад.|チャイナ号は45分前に出た。|غادرت السفينة تشاينا قبل خمس وأربعين دقيقة.
+Malory says Winchester. Others say Cadbury, or Caerleon.|Malory dit Winchester. D'autres disent Cadbury, ou Caerleon.|Malory dice Winchester. Otros dicen Cadbury, o Caerleon.|Malory dice Winchester. Altri dicono Cadbury, o Caerleon.|Malory diz Winchester. Outros dizem Cadbury, ou Caerleon.|Malory sagt Winchester. Andere sagen Cadbury oder Caerleon.|Мэлори говорит: Винчестер. Другие: Кэдбери или Карлеон.|マロリーはウィンチェスターだと言う。カドベリー、あるいはカーレオンとする説もある。|يقول مالوري إنها وينشستر. ويقول آخرون كادبري، أو كارليون.
+Where Arthur was conceived.|Là où Arthur fut conçu.|Donde Arturo fue concebido.|Dove Artù fu concepito.|Onde Artur foi concebido.|Wo Artus gezeugt wurde.|Здесь был зачат Артур.|アーサーが母の胎に宿った地。|حيث حُمل بآرثر.
+Glastonbury, an island among the marshes.|Glastonbury, une île au milieu des marais.|Glastonbury, una isla entre los pantanos.|Glastonbury, un'isola tra le paludi.|Glastonbury, uma ilha entre os pântanos.|Glastonbury, eine Insel in den Sümpfen.|Гластонбери, остров среди болот.|グラストンベリー、沼地に浮かぶ島。|غلاستونبري، جزيرة بين المستنقعات.
+Here Arthur was crowned and held his court.|Arthur y fut couronné et y tint sa cour.|Aquí Arturo fue coronado y tuvo su corte.|Qui Artù fu incoronato e tenne la sua corte.|Aqui Artur foi coroado e reuniu a sua corte.|Hier wurde Artus gekrönt und hielt Hof.|Здесь Артура короновали, здесь был его двор.|アーサーはここで戴冠し、宮廷を開いた。|هنا تُوّج آرثر وعقد بلاطه.
+Merlin brought the stones from Ireland, they say.|Merlin en apporta les pierres d'Irlande, dit-on.|Dicen que Merlín trajo las piedras de Irlanda.|Dicono che Merlino portò le pietre dall'Irlanda.|Dizem que Merlin trouxe as pedras da Irlanda.|Merlin soll die Steine aus Irland geholt haben.|Говорят, Мерлин принёс эти камни из Ирландии.|石はマーリンがアイルランドから運んだという。|يقال إن مرلين جلب الحجارة من أيرلندا.
+The last battle, near Salisbury and not far from the sea.|La dernière bataille, près de Salisbury et non loin de la mer.|La última batalla, cerca de Salisbury y no lejos del mar.|L'ultima battaglia, vicino a Salisbury e non lontano dal mare.|A última batalha, perto de Salisbury e não longe do mar.|Die letzte Schlacht, bei Salisbury und nicht weit vom Meer.|Последняя битва, близ Солсбери и недалеко от моря.|最後の戦い。ソールズベリーの近く、海からも遠くない。|المعركة الأخيرة، قرب سالزبوري وغير بعيد عن البحر.
+Some say that Excalibur went back to the Lady here.|C'est là, dit-on, qu'Excalibur revint à la Dame.|Hay quien dice que Excalibur volvió aquí a la Dama.|Alcuni dicono che qui Excalibur tornò alla Dama.|Há quem diga que Excalibur voltou aqui à Dama.|Manche sagen, hier kehrte Excalibur zur Herrin zurück.|Говорят, здесь Экскалибур вернулся к Владычице.|エクスカリバーはここで湖の乙女に返されたともいう。|يقول بعضهم إن إكسكاليبور عاد إلى السيدة هنا.
+Lancelot's castle. Alnwick or Bamburgh, says Malory.|Le château de Lancelot. Alnwick ou Bamburgh, dit Malory.|El castillo de Lanzarote. Alnwick o Bamburgh, dice Malory.|Il castello di Lancillotto. Alnwick o Bamburgh, dice Malory.|O castelo de Lancelote. Alnwick ou Bamburgh, diz Malory.|Lancelots Burg. Alnwick oder Bamburgh, sagt Malory.|Замок Ланселота. Алник или Бамборо, говорит Мэлори.|ランスロットの城。マロリーによればアニックかバンバラ。|قلعة لانسلوت. ألنويك أو بامبورغ، كما يقول مالوري.
+Guildford, says Malory: the home of Elaine.|Guildford, dit Malory : la demeure d'Élaine.|Guildford, dice Malory: el hogar de Elaine.|Guildford, dice Malory: la casa di Elaine.|Guildford, diz Malory: a casa de Elaine.|Guildford, sagt Malory: Elaines Zuhause.|Гилдфорд, говорит Мэлори: дом Элейны.|マロリーによればギルフォード。エレインの家。|غيلدفورد، كما يقول مالوري: بيت إيلين.
+A sword, a stone, and a churchyard on New Year's Day.|Une épée, une pierre, et un parvis le jour de l'an.|Una espada, una piedra y un camposanto el día de Año Nuevo.|Una spada, una pietra e un sagrato il giorno di Capodanno.|Uma espada, uma pedra e um adro no dia de Ano-Novo.|Ein Schwert, ein Stein und ein Kirchhof am Neujahrstag.|Меч, камень и церковный двор в день Нового года.|剣と石、そして元日の教会の庭。|سيف، وحجر، وفناء كنيسة يوم رأس السنة.
+King Lot, and his sons: Gawain, Agravain, Gaheris, Gareth.|Le roi Loth et ses fils : Gauvain, Agravain, Gaheris, Gareth.|El rey Lot y sus hijos: Gawain, Agravain, Gaheris, Gareth.|Re Lot e i suoi figli: Galvano, Agravano, Gaheris, Gareth.|O rei Lot e os seus filhos: Gawain, Agravain, Gaheris, Gareth.|König Lot und seine Söhne: Gawain, Agravain, Gaheris, Gareth.|Король Лот и его сыновья: Гавейн, Агравейн, Гахерис, Гарет.|ロット王とその息子たち、ガウェイン、アグラヴェイン、ガヘリス、ガレス。|الملك لوت وأبناؤه: غاوين وأغرافين وغاهيريس وغاريث.
+The fountain, and Merlin asleep.|La fontaine, et Merlin endormi.|La fuente, y Merlín dormido.|La fontana, e Merlino addormentato.|A fonte, e Merlin adormecido.|Die Quelle, und der schlafende Merlin.|Источник и спящий Мерлин.|泉、そして眠るマーリン。|النبع، ومرلين نائما.
+Arthur fights a giant.|Arthur y combat un géant.|Arturo combate a un gigante.|Artù combatte un gigante.|Artur combate um gigante.|Artus kämpft gegen einen Riesen.|Артур сражается с великаном.|アーサーが巨人と戦う。|آرثر يقاتل عملاقا.
+He is born.|Il naît.|Nace.|Nasce.|Nasce.|Er wird geboren.|Он рождается.|誕生。|يولد.
+The city of the Shakyas, and four encounters.|La ville des Shakya, et quatre rencontres.|La ciudad de los Shakyas, y cuatro encuentros.|La città degli Shakya, e quattro incontri.|A cidade dos Shakyas, e quatro encontros.|Die Stadt der Shakya, und vier Begegnungen.|Город шакьев и четыре встречи.|釈迦族の都、そして四つの出会い。|مدينة الشاكيا، وأربعة لقاءات.
+Under the tree.|Sous l'arbre.|Bajo el árbol.|Sotto l'albero.|Debaixo da árvore.|Unter dem Baum.|Под деревом.|木の下で。|تحت الشجرة.
+The first words, to five companions.|Les premières paroles, à cinq compagnons.|Las primeras palabras, a cinco compañeros.|Le prime parole, a cinque compagni.|As primeiras palavras, a cinco companheiros.|Die ersten Worte, an fünf Gefährten.|Первые слова, пятерым спутникам.|最初の教え、五人の仲間へ。|الكلمات الأولى، لخمسة رفاق.
+King Bimbisara, and Vulture Peak.|Le roi Bimbisara, et le pic des Vautours.|El rey Bimbisara, y el Pico del Buitre.|Il re Bimbisara, e il Picco dell'Avvoltoio.|O rei Bimbisara, e o Pico do Abutre.|König Bimbisara, und der Geierberg.|Царь Бимбисара и гора Коршуна.|ビンビサーラ王と霊鷲山。|الملك بيمبيسارا، وقمة النسر.
+The Jetavana garden.|Le jardin de Jetavana.|El jardín de Jetavana.|Il giardino di Jetavana.|O jardim de Jetavana.|Der Garten Jetavana.|Сад Джетавана.|祇園精舎。|حديقة جيتافانا.
+Between two trees, at eighty.|Entre deux arbres, à quatre-vingts ans.|Entre dos árboles, a los ochenta años.|Tra due alberi, a ottant'anni.|Entre duas árvores, aos oitenta anos.|Zwischen zwei Bäumen, mit achtzig.|Между двумя деревьями, в восемьдесят лет.|二本の木の間で、八十歳。|بين شجرتين، في الثمانين.
+The Brethren of the Coast.|Les Frères de la Côte.|Los Hermanos de la Costa.|I Fratelli della Costa.|Os Irmãos da Costa.|Die Brüder der Küste.|Береговое братство.|沿岸の兄弟たち。|إخوة الساحل.
+Half of it slid into the sea on 7 June 1692.|La moitié glissa dans la mer le 7 juin 1692.|La mitad se hundió en el mar el 7 de junio de 1692.|Metà scivolò in mare il 7 giugno 1692.|Metade deslizou para o mar a 7 de junho de 1692.|Die Hälfte rutschte am 7. Juni 1692 ins Meer.|7 июня 1692 года половина города сползла в море.|1692年6月7日、町の半分が海に滑り落ちた。|انزلق نصفها في البحر يوم 7 يونيو 1692.
+The republic of the pirates, 1706 to 1718.|La république des pirates, de 1706 à 1718.|La república de los piratas, de 1706 a 1718.|La repubblica dei pirati, dal 1706 al 1718.|A república dos piratas, de 1706 a 1718.|Die Piratenrepublik, 1706 bis 1718.|Пиратская республика, 1706–1718.|海賊共和国、1706年から1718年まで。|جمهورية القراصنة، من 1706 إلى 1718.
+Where the silver fleet gathers.|Là où se rassemble la flotte de l'argent.|Donde se reúne la flota de la plata.|Dove si raduna la flotta dell'argento.|Onde se reúne a frota da prata.|Wo sich die Silberflotte sammelt.|Здесь собирается серебряный флот.|銀船隊が集まる港。|حيث يتجمع أسطول الفضة.
+Henry Morgan, 1668.||||||Генри Морган, 1668.|ヘンリー・モーガン、1668年。|هنري مورغان، 1668.
+Blackbeard, 22 November 1718.|Barbe-Noire, 22 novembre 1718.|Barbanegra, 22 de noviembre de 1718.|Barbanera, 22 novembre 1718.|Barba Negra, 22 de novembro de 1718.|Blackbeard, 22. November 1718.|Чёрная Борода, 22 ноября 1718 года.|黒髭、1718年11月22日。|اللحية السوداء، 22 نوفمبر 1718.
+Königstrasse 19, and a parchment that falls out of a book.|Königstrasse 19, et un parchemin qui tombe d'un livre.|Königstrasse 19, y un pergamino que cae de un libro.|Königstrasse 19, e una pergamena che cade da un libro.|Königstrasse 19, e um pergaminho que cai de um livro.|Königstraße 19, und ein Pergament, das aus einem Buch fällt.|Кёнигштрассе, 19, и пергамент, выпавший из книги.|ケーニヒ通り19番地、本からこぼれ落ちた羊皮紙。|كونيغ شتراسه 19، ورقّ يسقط من كتاب.
+Lessons in abysses, on a church tower.|Des leçons d'abîme, sur un clocher.|Lecciones de abismo, en la torre de una iglesia.|Lezioni di abisso, su un campanile.|Lições de abismo, numa torre de igreja.|Unterricht in Abgründen, auf einem Kirchturm.|Уроки бездны на церковной башне.|教会の塔の上で、深淵に慣れる稽古。|دروس في الهاوية، على برج كنيسة.
+In the crater, at the end of June, a shadow shows the way.|Dans le cratère, à la fin de juin, une ombre montre le chemin.|En el cráter, a finales de junio, una sombra señala el camino.|Nel cratere, a fine giugno, un'ombra indica la via.|Na cratera, no fim de junho, uma sombra mostra o caminho.|Im Krater, Ende Juni, zeigt ein Schatten den Weg.|В кратере, в конце июня, тень указывает путь.|6月の末、火口で影が道を示す。|في الفوهة، آخر يونيو، ظل يدل على الطريق.
+The Golden Krone. It is the eve of St George's Day.|La Couronne d'or. C'est la veille de la Saint-Georges.|La Corona de Oro. Es la víspera de San Jorge.|La Corona d'Oro. È la vigilia di San Giorgio.|A Coroa de Ouro. É a véspera de São Jorge.|Die Goldene Krone. Es ist der Vorabend des Georgstags.|«Золотая корона». Канун Георгиева дня.|黄金の冠亭。聖ジョージの日の前夜。|فندق التاج الذهبي. إنها ليلة عيد القديس جرجس.
+An abbey, a hundred and ninety-nine steps, and a ship steered by a dead man.|Une abbaye, cent quatre-vingt-dix-neuf marches, et un navire mené par un mort.|Una abadía, ciento noventa y nueve escalones y un barco gobernado por un muerto.|Un'abbazia, centonovantanove gradini e una nave guidata da un morto.|Uma abadia, cento e noventa e nove degraus e um navio governado por um morto.|Eine Abtei, hundertneunundneunzig Stufen und ein Schiff, das ein Toter steuert.|Аббатство, сто девяносто девять ступеней и корабль, которым правит мертвец.|修道院、199段の階段、そして死者が舵をとる船。|دير، ومئة وتسع وتسعون درجة، وسفينة يقودها ميت.
+Doctor Seward's asylum, and Carfax next door.|L'asile du docteur Seward, et Carfax à côté.|El manicomio del doctor Seward, y Carfax al lado.|Il manicomio del dottor Seward, e Carfax accanto.|O asilo do doutor Seward, e Carfax ao lado.|Doktor Sewards Anstalt, und Carfax nebenan.|Лечебница доктора Сьюарда, а по соседству Карфакс.|セワード医師の療養所、その隣にカーファックス。|مصحة الدكتور سيوارد، وكارفاكس بجوارها.
+Van Helsing.||||||Ван Хельсинг.|ヴァン・ヘルシング。|فان هلسنغ.
+24 January 1848: gold.|24 janvier 1848 : de l'or.|24 de enero de 1848: oro.|24 gennaio 1848: oro.|24 de janeiro de 1848: ouro.|24. Januar 1848: Gold.|24 января 1848 года: золото.|1848年1月24日、金。|24 يناير 1848: ذهب.
+The Comstock silver.|L'argent du Comstock.|La plata de Comstock.|L'argento di Comstock.|A prata de Comstock.|Das Silber von Comstock.|Серебро Комстока.|コムストックの銀。|فضة كومستوك.
+10 May 1869: the two railways meet.|10 mai 1869 : les deux voies ferrées se rejoignent.|10 de mayo de 1869: las dos vías se encuentran.|10 maggio 1869: le due ferrovie si incontrano.|10 de maio de 1869: as duas ferrovias encontram-se.|10. Mai 1869: Die beiden Bahnen treffen sich.|10 мая 1869 года: две железные дороги встречаются.|1869年5月10日、二つの鉄道がつながる。|10 مايو 1869: تلتقي السكتان.
+The end of the Chisholm Trail.|Le bout de la piste Chisholm.|El final de la ruta Chisholm.|La fine della pista Chisholm.|O fim da trilha Chisholm.|Das Ende des Chisholm Trail.|Конец тропы Чизхолма.|チザム街道の終点。|نهاية درب تشيزم.
+O.K. Corral, 26 October 1881.|O.K. Corral, 26 octobre 1881.|O.K. Corral, 26 de octubre de 1881.|O.K. Corral, 26 ottobre 1881.|O.K. Corral, 26 de outubro de 1881.|O.K. Corral, 26. Oktober 1881.|О.К. Корраль, 26 октября 1881 года.|OK牧場、1881年10月26日。|أو كي كورال، 26 أكتوبر 1881.
+25 June 1876.|25 juin 1876.|25 de junio de 1876.|25 giugno 1876.|25 de junho de 1876.|25. Juni 1876.|25 июня 1876 года.|1876年6月25日。|25 يونيو 1876.
+29 December 1890.|29 décembre 1890.|29 de diciembre de 1890.|29 dicembre 1890.|29 de dezembro de 1890.|29. Dezember 1890.|29 декабря 1890 года.|1890年12月29日。|29 ديسمبر 1890.
+The wagons leave from here.|Les chariots partent d'ici.|Las carretas salen de aquí.|I carri partono da qui.|As carroças partem daqui.|Von hier brechen die Wagen auf.|Отсюда уходят повозки.|幌馬車はここから旅立つ。|من هنا تنطلق العربات.
+The Pony Express, 1860.|Le Pony Express, 1860.|El Pony Express, 1860.|Il Pony Express, 1860.|O Pony Express, 1860.|Der Pony Express, 1860.|Пони-экспресс, 1860.|ポニー・エクスプレス、1860年。|بريد الخيول السريع، 1860.
+1836.|||||||1836年。|
+The prison.|La prison.|La prisión.|La prigione.|A prisão.|Das Gefängnis.|Тюрьма.|監獄。|السجن.
+A dreary night of November.|Une lugubre nuit de novembre.|Una lúgubre noche de noviembre.|Una tetra notte di novembre.|Uma noite sombria de novembro.|Eine trübe Novembernacht.|Ненастная ноябрьская ночь.|11月のわびしい夜。|ليلة كئيبة من نوفمبر.
+On the sea of ice, he listens.|Sur la mer de Glace, il écoute.|En el mar de hielo, escucha.|Sul mare di ghiaccio, ascolta.|No mar de gelo, ele escuta.|Auf dem Eismeer hört er zu.|На ледяном море он слушает.|氷の海で、彼は耳を傾ける。|على بحر الجليد، يصغي.
+Walton hires his ship.|Walton y arme son navire.|Walton alquila su barco.|Walton noleggia la sua nave.|Walton aluga o seu navio.|Walton heuert sein Schiff an.|Уолтон нанимает корабль.|ウォルトンが船を雇う。|والتون يستأجر سفينته.
+Five battles. Gas, on 22 April 1915.|Cinq batailles. Les gaz, le 22 avril 1915.|Cinco batallas. El gas, el 22 de abril de 1915.|Cinque battaglie. Il gas, il 22 aprile 1915.|Cinco batalhas. O gás, a 22 de abril de 1915.|Fünf Schlachten. Gas, am 22. April 1915.|Пять сражений. Газ, 22 апреля 1915 года.|五度の戦い。1915年4月22日、毒ガス。|خمس معارك. الغاز، في 22 أبريل 1915.
+1917, in the mud.|1917, dans la boue.|1917, en el barro.|1917, nel fango.|1917, na lama.|1917, im Schlamm.|1917 год, в грязи.|1917年、泥の中。|1917، في الوحل.
+9 April 1917: the Canadians take the ridge.|9 avril 1917 : les Canadiens prennent la crête.|9 de abril de 1917: los canadienses toman la cresta.|9 aprile 1917: i canadesi prendono la cresta.|9 de abril de 1917: os canadianos tomam a crista.|9. April 1917: Die Kanadier nehmen den Höhenzug.|9 апреля 1917 года: канадцы берут гребень.|1917年4月9日、カナダ軍が尾根を奪う。|9 أبريل 1917: الكنديون يستولون على التلة.
+From 1 July to 18 November 1916.|Du 1er juillet au 18 novembre 1916.|Del 1 de julio al 18 de noviembre de 1916.|Dal 1º luglio al 18 novembre 1916.|De 1 de julho a 18 de novembro de 1916.|Vom 1. Juli bis 18. November 1916.|С 1 июля по 18 ноября 1916 года.|1916年7月1日から11月18日まで。|من 1 يوليو إلى 18 نوفمبر 1916.
+The Newfoundlanders, 1 July 1916.|Les Terre-Neuviens, 1er juillet 1916.|Los terranovenses, 1 de julio de 1916.|I terranovesi, 1º luglio 1916.|Os terra-novenses, 1 de julho de 1916.|Die Neufundländer, 1. Juli 1916.|Ньюфаундлендцы, 1 июля 1916 года.|ニューファンドランド連隊、1916年7月1日。|جنود نيوفاوندلاند، 1 يوليو 1916.
+Three hundred days of 1916.|Trois cents jours de 1916.|Trescientos días de 1916.|Trecento giorni del 1916.|Trezentos dias de 1916.|Dreihundert Tage des Jahres 1916.|Триста дней 1916 года.|1916年の三百日。|ثلاثمئة يوم من 1916.
+April 1917, and the mutinies after it.|Avril 1917, et les mutineries d'après.|Abril de 1917, y los motines que siguieron.|Aprile 1917, e gli ammutinamenti che seguirono.|Abril de 1917, e os motins que se seguiram.|April 1917, und die Meutereien danach.|Апрель 1917 года и последовавшие мятежи.|1917年4月、そしてその後の反乱。|أبريل 1917، والتمردات التي تلته.
+September 1914; July 1918.|Septembre 1914 ; juillet 1918.|Septiembre de 1914; julio de 1918.|Settembre 1914; luglio 1918.|Setembro de 1914; julho de 1918.|September 1914; Juli 1918.|Сентябрь 1914 года; июль 1918 года.|1914年9月、1918年7月。|سبتمبر 1914؛ يوليو 1918.
+11 November 1918, in a railway carriage.|11 novembre 1918, dans un wagon.|11 de noviembre de 1918, en un vagón de tren.|11 novembre 1918, in un vagone ferroviario.|11 de novembro de 1918, numa carruagem de comboio.|11. November 1918, in einem Eisenbahnwagen.|11 ноября 1918 года, в железнодорожном вагоне.|1918年11月11日、鉄道の客車の中で。|11 نوفمبر 1918، في عربة قطار.
+A home in the cliff, where the lake used to flow.|Une demeure dans la falaise, là où passait l'eau du lac.|Un hogar en el acantilado, por donde antes corría el lago.|Una casa nella scogliera, dove un tempo scorreva il lago.|Um lar na falésia, por onde o lago corria.|Ein Heim in der Klippe, wo einst der See abfloss.|Дом в утёсе, там, где прежде стекало озеро.|かつて湖の水が流れていた崖の中の住まい。|بيت في الجرف، حيث كانت البحيرة تصب.
+A chest that has everything one needs.|Une caisse où il y a tout ce qu'il faut.|Un cofre que tiene todo lo necesario.|Una cassa che contiene tutto il necessario.|Uma arca que tem tudo o que é preciso.|Eine Kiste mit allem, was man braucht.|Сундук, где есть всё, что нужно.|必要なものが何でも入っている箱。|صندوق فيه كل ما يلزم.
+Who it was, all along.|Qui c'était, depuis le début.|Quién era, desde el principio.|Chi era, fin dall'inizio.|Quem era, desde o início.|Wer es die ganze Zeit war.|Кто это был всё это время.|ずっと見守っていたのは誰か。|من كان، منذ البداية.
+The Spouter-Inn, and one bed for two.|L'auberge du Souffleur, et un lit pour deux.|La posada del Surtidor, y una cama para dos.|La Locanda dello Sfiatatoio, e un letto per due.|A Estalagem do Jato, e uma cama para dois.|Das Gasthaus zum Walfänger, und ein Bett für zwei.|Гостиница «Китовый фонтан» и одна кровать на двоих.|潮吹き亭、二人で一つの寝台。|نزل النافورة، وسرير واحد لاثنين.
+The Goney goes by without a word.|Le Goney passe sans un mot.|El Goney pasa sin decir palabra.|Il Goney passa senza una parola.|O Goney passa sem uma palavra.|Die Goney fährt wortlos vorbei.|«Альбатрос» проходит мимо без единого слова.|ゴーニー号が無言で通り過ぎる。|تمر السفينة غوني بلا كلمة.
+The grand armada.|La grande armada.|La gran armada.|La grande armata.|A grande armada.|Die große Armada.|Великая армада.|鯨の大船団。|الأسطول العظيم.
+Three days of chase.|Trois jours de chasse.|Tres días de caza.|Tre giorni di caccia.|Três dias de caça.|Drei Tage Jagd.|Три дня погони.|三日間の追跡。|ثلاثة أيام من المطاردة.
+On 24 February 1815, the Pharaon comes in.|Le 24 février 1815, le Pharaon entre au port.|El 24 de febrero de 1815 llega el Pharaon.|Il 24 febbraio 1815 arriva il Pharaon.|A 24 de fevereiro de 1815 chega o Pharaon.|Am 24. Februar 1815 läuft die Pharaon ein.|24 февраля 1815 года приходит «Фараон».|1815年2月24日、ファラオン号が入港する。|في 24 فبراير 1815، تصل السفينة فرعون.
+The inn of the Pont du Gard.|L'auberge du Pont du Gard.|La posada del Pont du Gard.|La locanda del Pont du Gard.|A estalagem da Pont du Gard.|Das Gasthaus am Pont du Gard.|Трактир «Гарский мост».|ポン・デュ・ガールの宿屋。|نزل جسر غار.
+The carnival, and the catacombs of Saint Sebastian.|Le carnaval, et les catacombes de Saint-Sébastien.|El carnaval, y las catacumbas de San Sebastián.|Il carnevale, e le catacombe di San Sebastiano.|O carnaval, e as catacumbas de São Sebastião.|Der Karneval, und die Katakomben des heiligen Sebastian.|Карнавал и катакомбы Сан-Себастьяно.|謝肉祭と、聖セバスティアヌスのカタコンベ。|الكرنفال، ودياميس القديس سيباستيان.
+The Abraham Lincoln sails to hunt a monster.|L'Abraham Lincoln part chasser un monstre.|El Abraham Lincoln zarpa a cazar un monstruo.|L'Abraham Lincoln salpa a caccia di un mostro.|O Abraham Lincoln parte à caça de um monstro.|Die Abraham Lincoln läuft aus, ein Ungeheuer zu jagen.|«Авраам Линкольн» выходит на охоту за чудовищем.|エイブラハム・リンカーン号が怪物狩りに出航する。|تبحر أبراهام لنكولن لصيد وحش.
+What they hunted is made of steel.|Ce qu'ils chassaient est en acier.|Lo que cazaban es de acero.|Ciò che cacciavano è d'acciaio.|O que caçavam é feito de aço.|Was sie jagten, ist aus Stahl.|То, за чем они охотились, сделано из стали.|追っていたものは鋼でできていた。|ما كانوا يصطادونه مصنوع من الفولاذ.
+A walk in a forest under the sea.|Une promenade dans une forêt sous la mer.|Un paseo por un bosque bajo el mar.|Una passeggiata in una foresta sotto il mare.|Um passeio numa floresta debaixo do mar.|Ein Spaziergang in einem Wald unter dem Meer.|Прогулка по лесу на дне моря.|海の底の森を歩く。|نزهة في غابة تحت البحر.
+What is left of the ships of La Pérouse.|Ce qui reste des navires de La Pérouse.|Lo que queda de los barcos de La Pérouse.|Ciò che resta delle navi di La Pérouse.|O que resta dos navios de La Pérouse.|Was von den Schiffen La Pérouses übrig ist.|Что осталось от кораблей Лаперуза.|ラ・ペルーズの船の名残。|ما بقي من سفن لا بيروز.
+Aground on a reef, and in no hurry.|Échoué sur un récif, sans se presser.|Encallado en un arrecife, y sin prisa.|Incagliato su una scogliera, e senza fretta.|Encalhado num recife, e sem pressa.|Auf einem Riff gestrandet, und ohne Eile.|На мели у рифа, и никакой спешки.|暗礁に乗り上げても、急がない。|جانح على شعاب، ولا داعي للعجلة.
+The pearl beds, a shark, and a man in danger.|Les bancs de perles, un requin, un homme en danger.|Los bancos de perlas, un tiburón y un hombre en peligro.|I banchi di perle, uno squalo e un uomo in pericolo.|Os bancos de pérolas, um tubarão e um homem em perigo.|Die Perlenbänke, ein Hai und ein Mann in Gefahr.|Жемчужные отмели, акула и человек в опасности.|真珠の採れる海、鮫、そして危機に瀕した男。|مغاصات اللؤلؤ، وقرش، ورجل في خطر.
+A passage under the isthmus that Nemo alone knows.|Un passage sous l'isthme que Nemo est seul à connaître.|Un paso bajo el istmo que solo Nemo conoce.|Un passaggio sotto l'istmo che solo Nemo conosce.|Uma passagem sob o istmo que só Nemo conhece.|Ein Durchgang unter der Landenge, den nur Nemo kennt.|Проход под перешейком, известный одному Немо.|ネモだけが知る、地峡の下の抜け道。|ممر تحت البرزخ لا يعرفه إلا نيمو.
+Where the money comes from.|D'où vient l'argent.|De dónde sale el dinero.|Da dove viene il denaro.|De onde vem o dinheiro.|Woher das Geld kommt.|Откуда берутся деньги.|金の出どころ。|من أين يأتي المال.
+A dead city, lit by a volcano.|Une ville morte, éclairée par un volcan.|Una ciudad muerta, iluminada por un volcán.|Una città morta, illuminata da un vulcano.|Uma cidade morta, iluminada por um vulcão.|Eine tote Stadt, von einem Vulkan erhellt.|Мёртвый город, освещённый вулканом.|火山に照らされた死の都。|مدينة ميتة يضيئها بركان.
+On 21 March 1868, a black flag with a golden N.|Le 21 mars 1868, un pavillon noir et un N d'or.|El 21 de marzo de 1868, una bandera negra con una N de oro.|Il 21 marzo 1868, una bandiera nera con una N d'oro.|A 21 de março de 1868, uma bandeira negra com um N dourado.|Am 21. März 1868: eine schwarze Flagge mit goldenem N.|21 марта 1868 года: чёрный флаг с золотой буквой N.|1868年3月21日、金のNを記した黒い旗。|في 21 مارس 1868، راية سوداء عليها حرف N ذهبي.
+The squids.|Les poulpes.|Los calamares.|I calamari giganti.|As lulas gigantes.|Die Riesenkalmare.|Кальмары.|大イカの群れ。|الحبابير العملاقة.
+The wreck of the Vengeur.|L'épave du Vengeur.|Los restos del Vengeur.|Il relitto del Vengeur.|Os destroços do Vengeur.|Das Wrack der Vengeur.|Обломки «Мстителя».|ヴァンジュール号の残骸。|حطام السفينة فانجور.
+Old Nestor remembers.|Le vieux Nestor se souvient.|El viejo Néstor recuerda.|Il vecchio Nestore ricorda.|O velho Nestor recorda.|Der alte Nestor erinnert sich.|Старый Нестор вспоминает.|老ネストルは覚えている。|نسطور العجوز يتذكر.
+Calypso's island. Here, by tradition.|L'île de Calypso. Ici, selon la tradition.|La isla de Calipso. Aquí, según la tradición.|L'isola di Calipso. Qui, secondo la tradizione.|A ilha de Calipso. Aqui, segundo a tradição.|Kalypsos Insel. Hier, der Überlieferung nach.|Остров Калипсо. По преданию, здесь.|カリュプソの島。伝承ではここ。|جزيرة كاليبسو. هنا، بحسب التقليد.
+The land of the Phaeacians, who listen until dawn.|Le pays des Phéaciens, qui écoutent jusqu'à l'aube.|La tierra de los feacios, que escuchan hasta el alba.|La terra dei Feaci, che ascoltano fino all'alba.|A terra dos feácios, que escutam até à aurora.|Das Land der Phaiaken, die bis zum Morgen lauschen.|Земля феаков, которые слушают до рассвета.|夜明けまで聞き入るパイアケス人の国。|أرض الفياقيين، الذين يصغون حتى الفجر.
+Whoever eats of it no longer wants to go home.|Qui en mange ne veut plus rentrer.|Quien lo come ya no quiere volver a casa.|Chi ne mangia non vuole più tornare a casa.|Quem dela come já não quer voltar para casa.|Wer davon isst, will nicht mehr nach Hause.|Кто его отведает, не хочет больше домой.|食べた者は、もう家に帰りたがらない。|من يأكل منه لا يعود يريد الرجوع إلى بيته.
+My name is Nobody.|Mon nom est Personne.|Me llamo Nadie.|Il mio nome è Nessuno.|O meu nome é Ninguém.|Mein Name ist Niemand.|Моё имя Никто.|私の名は「誰でもない」。|اسمي لا أحد.
+A bag that must not be opened.|Une outre qu'il ne faut pas ouvrir.|Un odre que no hay que abrir.|Un otre che non va aperto.|Um odre que não se deve abrir.|Ein Sack, den man nicht öffnen darf.|Мех, который нельзя открывать.|開けてはならない袋。|كيس لا يجوز فتحه.
+Circe.|Circé.||||Kirke.|Цирцея.|キルケ。|سيرسي.
+The cattle of the Sun.|Les vaches du Soleil.|Las vacas del Sol.|Le vacche del Sole.|O gado do Sol.|Die Rinder der Sonne.|Быки Солнца.|太陽神の牛。|قطيع الشمس.
+Everybody wears green spectacles there.|Tout le monde y porte des lunettes vertes.|Allí todos llevan gafas verdes.|Lì tutti portano occhiali verdi.|Lá todos usam óculos verdes.|Dort trägt jeder eine grüne Brille.|Там все носят зелёные очки.|そこでは誰もが緑の眼鏡をかけている。|هناك يلبس الجميع نظارات خضراء.
+It fell on somebody.|Elle est tombée sur quelqu'un.|Le cayó encima a alguien.|È caduta addosso a qualcuno.|Caiu em cima de alguém.|Es ist auf jemanden gefallen.|Он упал на кого-то.|誰かの上に落ちた。|سقط على أحدهم.
+So many together that whoever breathes them falls asleep.|Si nombreux que qui les respire s'endort.|Tantas juntas que quien las respira se duerme.|Così tanti insieme che chi li respira si addormenta.|Tantas juntas que quem as respira adormece.|So viele beisammen, dass einschläft, wer sie einatmet.|Их так много, что вдохнувший их засыпает.|あまりに多く咲くので、その香りを吸うと眠ってしまう。|كثيرة جدا معا حتى إن من يستنشقها ينام.
+The shogun's city. Tokyo since 1868.|La ville du shogun. Tokyo depuis 1868.|La ciudad del sogún. Tokio desde 1868.|La città dello shogun. Tokyo dal 1868.|A cidade do xogum. Tóquio desde 1868.|Die Stadt des Shōguns. Seit 1868 Tokio.|Город сёгуна. С 1868 года Токио.|将軍の都。1868年から東京。|مدينة الشوغون. طوكيو منذ 1868.
+The emperor's city.|La ville de l'empereur.|La ciudad del emperador.|La città dell'imperatore.|A cidade do imperador.|Die Stadt des Kaisers.|Город императора.|天皇の都。|مدينة الإمبراطور.
+The sieges of 1614 and 1615.|Les sièges de 1614 et 1615.|Los asedios de 1614 y 1615.|Gli assedi del 1614 e del 1615.|Os cercos de 1614 e 1615.|Die Belagerungen von 1614 und 1615.|Осады 1614 и 1615 годов.|1614年と1615年の大坂の陣。|حصارا 1614 و1615.
+21 October 1600.|21 octobre 1600.|21 de octubre de 1600.|21 ottobre 1600.|21 de outubro de 1600.|21. Oktober 1600.|21 октября 1600 года.|1600年10月21日。|21 أكتوبر 1600.
+Takeda Shingen against Uesugi Kenshin.|Takeda Shingen contre Uesugi Kenshin.|Takeda Shingen contra Uesugi Kenshin.|Takeda Shingen contro Uesugi Kenshin.|Takeda Shingen contra Uesugi Kenshin.|Takeda Shingen gegen Uesugi Kenshin.|Такэда Сингэн против Уэсуги Кэнсина.|武田信玄対上杉謙信。|تاكيدا شينغن ضد أويسوغي كينشين.
+1575: three thousand arquebuses.|1575 : trois mille arquebuses.|1575: tres mil arcabuces.|1575: tremila archibugi.|1575: três mil arcabuzes.|1575: dreitausend Arkebusen.|1575 год: три тысячи аркебуз.|1575年、三千挺の火縄銃。|1575: ثلاثة آلاف قربينة.
+Musashi and Kojirō, 1612.|Musashi et Kojirō, 1612.|Musashi y Kojirō, 1612.|Musashi e Kojirō, 1612.|Musashi e Kojirō, 1612.|Musashi und Kojirō, 1612.|Мусаси и Кодзиро, 1612.|武蔵と小次郎、1612年。|موساشي وكوجيرو، 1612.
+Dejima, the only door left open.|Dejima, la seule porte restée ouverte.|Dejima, la única puerta que quedó abierta.|Dejima, l'unica porta rimasta aperta.|Dejima, a única porta que ficou aberta.|Dejima, die einzige offene Tür.|Дэдзима, единственная открытая дверь.|出島、ただ一つ開かれていた扉。|ديجيما، الباب الوحيد الذي بقي مفتوحا.
+1868: the last ones.|1868 : les derniers.|1868: los últimos.|1868: gli ultimi.|1868: os últimos.|1868: die Letzten.|1868 год: последние.|1868年、最後の武士たち。|1868: الأخيرون.
+Goryōkaku, a star of stone, 1869.|Goryōkaku, une étoile de pierre, 1869.|Goryōkaku, una estrella de piedra, 1869.|Goryōkaku, una stella di pietra, 1869.|Goryōkaku, uma estrela de pedra, 1869.|Goryōkaku, ein Stern aus Stein, 1869.|Горёкаку, каменная звезда, 1869.|五稜郭、石の星、1869年。|غوريوكاكو، نجمة من حجر، 1869.
+The prison at the end of the world.|La prison du bout du monde.|La prisión del fin del mundo.|La prigione in capo al mondo.|A prisão no fim do mundo.|Das Gefängnis am Ende der Welt.|Тюрьма на краю света.|地の果ての監獄。|السجن في آخر الدنيا.
+221B.||||||221Б.|221B。|221 ب.
+Pondicherry Lodge.||||||Пондишери-Лодж.|ポンディシェリ荘。|بونديشيري لودج.
+The speckled band.|Le ruban moucheté.|La banda de lunares.|La banda maculata.|A banda malhada.|Das gefleckte Band.|Пёстрая лента.|まだらの紐。|العصابة الرقطاء.
+The Boscombe Valley mystery.|Le mystère du val Boscombe.|El misterio del valle de Boscombe.|Il mistero di Boscombe Valley.|O mistério do vale Boscombe.|Das Rätsel von Boscombe Valley.|Тайна Боскомской долины.|ボスコム渓谷の惨劇。|لغز وادي بوسكومب.
+The Copper Beeches.|Les Hêtres-Rouges.|El misterio de Copper Beeches.|I faggi rossi.|As faias de cobre.|Die Blutbuchen.|Медные буки.|ぶな屋敷。|الزان النحاسي.
+What the dog did in the night-time.|Ce que fit le chien pendant la nuit.|Lo que hizo el perro por la noche.|Ciò che il cane fece di notte.|O que o cão fez durante a noite.|Was der Hund in der Nacht tat.|Что делала собака ночью.|夜のあいだに犬がしたこと。|ما فعله الكلب ليلا.
+One false step.|Un seul faux pas.|Un paso en falso.|Un passo falso.|Um passo em falso.|Ein falscher Schritt.|Один неверный шаг.|一歩の踏み外し。|خطوة خاطئة واحدة.
+The dancing men.|Les hommes dansants.|Los bailarines.|Gli omini danzanti.|Os dançarinos.|Die tanzenden Männchen.|Пляшущие человечки.|踊る人形。|الرجال الراقصون.
+The Priory School.|L'école du prieuré.|El colegio Priory.|La scuola del Priorato.|A escola do Priorado.|Die Internatsschule.|Случай в интернате.|プライオリ学校。|مدرسة الدير.
+A manor with a moat, and a man without a face.|Un manoir entouré d'eau, et un homme sans visage.|Una mansión con foso, y un hombre sin rostro.|Un maniero col fossato, e un uomo senza volto.|Um solar com fosso, e um homem sem rosto.|Ein Herrenhaus mit Graben, und ein Mann ohne Gesicht.|Усадьба со рвом и человек без лица.|濠のある屋敷と、顔のない男。|قصر حوله خندق، ورجل بلا وجه.
+The Devil's foot.|Le pied du diable.|El pie del diablo.|Il piede del diavolo.|O pé do diabo.|Der Teufelsfuß.|Дьяволова нога.|悪魔の足。|قدم الشيطان.
+There's an east wind coming.|Un vent d'est se lève.|Se levanta viento del este.|Sta arrivando un vento dell'est.|Vem aí um vento leste.|Es kommt ein Ostwind auf.|Скоро подует восточный ветер.|東の風が吹いてくる。|ريح شرقية قادمة.
+Bees, and one last case.|Des abeilles, et une dernière affaire.|Abejas, y un último caso.|Api, e un ultimo caso.|Abelhas, e um último caso.|Bienen, und ein letzter Fall.|Пчёлы и последнее дело.|蜜蜂と、最後の事件。|نحل، وقضية أخيرة.
+Earth, and Starfleet in San Francisco.|La Terre, et Starfleet à San Francisco.|La Tierra, y la Flota Estelar en San Francisco.|La Terra, e la Flotta Stellare a San Francisco.|A Terra, e a Frota Estelar em São Francisco.|Die Erde, und die Sternenflotte in San Francisco.|Земля и Звёздный флот в Сан-Франциско.|地球、そしてサンフランシスコの宇宙艦隊。|الأرض، وأسطول النجوم في سان فرانسيسكو.
+Where Zefram Cochrane settled.|Là où s'établit Zefram Cochrane.|Donde se instaló Zefram Cochrane.|Dove si stabilì Zefram Cochrane.|Onde Zefram Cochrane se instalou.|Wo sich Zefram Cochrane niederließ.|Здесь поселился Зефрам Кокрейн.|ゼフラム・コクレーンが移り住んだ地。|حيث استقر زيفرام كوكرين.
+Thirty-nine ships lost against one cube.|Trente-neuf vaisseaux perdus contre un cube.|Treinta y nueve naves perdidas contra un cubo.|Trentanove navi perse contro un cubo.|Trinta e nove naves perdidas contra um cubo.|Neununddreißig Schiffe gegen einen Würfel verloren.|Тридцать девять кораблей потеряны в бою с одним кубом.|一つのキューブを相手に39隻を失った。|تسع وثلاثون سفينة ضاعت أمام مكعب واحد.
+Tellar, by the star charts.|Tellar, selon les cartes stellaires.|Tellar, según las cartas estelares.|Tellar, secondo le carte stellari.|Tellar, segundo as cartas estelares.|Tellar, laut den Sternkarten.|Теллар, по звёздным картам.|星図によればテラー。|تيلار، بحسب خرائط النجوم.
+Andoria, by the star charts: an icy moon.|Andoria, selon les cartes stellaires : une lune glacée.|Andoria, según las cartas estelares: una luna helada.|Andoria, secondo le carte stellari: una luna ghiacciata.|Andoria, segundo as cartas estelares: uma lua gelada.|Andoria, laut den Sternkarten: ein eisiger Mond.|Андория, по звёздным картам: ледяная луна.|星図によればアンドリア。氷の月。|أندوريا، بحسب خرائط النجوم: قمر جليدي.
+Vulcan.|Vulcain.|Vulcano.|Vulcano.|Vulcano.|Vulkan.|Вулкан.|バルカン。|فولكان.
+Altair VI, where the Enterprise should have gone in Amok Time.|Altaïr VI, où l'Enterprise aurait dû aller dans Le Mal du pays.|Altair VI, adonde debía ir el Enterprise en Amok Time.|Altair VI, dove l'Enterprise sarebbe dovuta andare in Amok Time.|Altair VI, para onde a Enterprise deveria ter ido em Amok Time.|Altair VI, wohin die Enterprise in Amok Time hätte fliegen sollen.|Альтаир VI, куда «Энтерпрайз» должен был лететь в серии Amok Time.|アルタイル第6惑星。Amok Timeでエンタープライズが向かうはずだった星。|ألتير 6، حيث كان على إنتربرايز أن تذهب في Amok Time.
+Spock's brain was taken there.|On y emporta le cerveau de Spock.|Allí llevaron el cerebro de Spock.|Lì fu portato il cervello di Spock.|Para lá foi levado o cérebro de Spock.|Dorthin wurde Spocks Gehirn gebracht.|Туда унесли мозг Спока.|スポックの脳が持ち去られた先。|إلى هناك أُخذ دماغ سبوك.
+An old Earth colony, in the first pilot.|Une vieille colonie terrienne, dans le premier pilote.|Una antigua colonia terrestre, en el primer piloto.|Una vecchia colonia terrestre, nel primo pilota.|Uma antiga colónia terrestre, no primeiro piloto.|Eine alte Erdkolonie, im ersten Pilotfilm.|Старая земная колония, в первом пилоте.|最初のパイロット版に出る、地球の古い植民地。|مستعمرة أرضية قديمة، في الحلقة التجريبية الأولى.
+Pollux IV, where Apollo was waiting.|Pollux IV, où attendait Apollon.|Pollux IV, donde esperaba Apolo.|Pollux IV, dove attendeva Apollo.|Pollux IV, onde Apolo esperava.|Pollux IV, wo Apollo wartete.|Поллукс IV, где ждал Аполлон.|ポルックス第4惑星。アポロが待っていた。|بولوكس 4، حيث كان أبولو ينتظر.
+Capella IV, a warrior people, in Friday's Child.|Capella IV, un peuple de guerriers, dans Friday's Child.|Capella IV, un pueblo guerrero, en Friday's Child.|Capella IV, un popolo guerriero, in Friday's Child.|Capella IV, um povo guerreiro, em Friday's Child.|Capella IV, ein Kriegervolk, in Friday's Child.|Капелла IV, народ воинов, в серии Friday's Child.|カペラ第4惑星、戦士の民。Friday's Childより。|كابيلا 4، شعب محارب، في Friday's Child.
+The eel-birds of Regulus V.|Les oiseaux-anguilles de Régulus V.|Las aves anguila de Regulus V.|Gli uccelli-anguilla di Regulus V.|As aves-enguia de Regulus V.|Die Aalvögel von Regulus V.|Птицы-угри Регула V.|レグルス第5惑星のウナギ鳥。|الطيور الأنقليسية في ريغولوس 5.
+A paradise with a god of its own, in The Apple.|Un paradis qui a son dieu, dans The Apple.|Un paraíso con su propio dios, en The Apple.|Un paradiso con un dio tutto suo, in The Apple.|Um paraíso com o seu próprio deus, em The Apple.|Ein Paradies mit eigenem Gott, in The Apple.|Рай со своим собственным богом, в серии The Apple.|自らの神をもつ楽園。The Appleより。|فردوس له إلهه الخاص، في The Apple.
+Ceti Alpha V, by the star charts: where Khan was left.|Ceti Alpha V, selon les cartes stellaires : là où fut laissé Khan.|Ceti Alfa V, según las cartas estelares: donde dejaron a Khan.|Ceti Alpha V, secondo le carte stellari: dove fu lasciato Khan.|Ceti Alpha V, segundo as cartas estelares: onde Khan foi deixado.|Ceti Alpha V, laut den Sternkarten: wo Khan zurückgelassen wurde.|Сети Альфа V, по звёздным картам: здесь оставили Хана.|星図によればケティ・アルファ第5惑星。カーンが置き去りにされた地。|سيتي ألفا 5، بحسب خرائط النجوم: حيث تُرك خان.
+Trisolaris, in Liu Cixin's The Three-Body Problem. Pandora and its giant, in Avatar. Ecaz, in Dune.|Trisolaris, dans Le Problème à trois corps de Liu Cixin. Pandora et sa géante, dans Avatar. Ecaz, dans Dune.|Trisolaris, en El problema de los tres cuerpos de Liu Cixin. Pandora y su gigante, en Avatar. Ecaz, en Dune.|Trisolaris, nel Problema dei tre corpi di Liu Cixin. Pandora e il suo gigante, in Avatar. Ecaz, in Dune.|Trissolaris, em O Problema dos Três Corpos, de Liu Cixin. Pandora e o seu gigante, em Avatar. Ecaz, em Duna.|Trisolaris, in Liu Cixins Die drei Sonnen. Pandora und ihr Riese, in Avatar. Ecaz, in Dune.|Трисолярис в «Задаче трёх тел» Лю Цысиня. Пандора и её гигант в «Аватаре». Эказ в «Дюне».|劉慈欣『三体』の三体世界。『アバター』のパンドラとその巨大惑星。『デューン』のエカズ。|تريسولاريس في «مسألة الأجسام الثلاثة» لليو تسي شين. باندورا وعملاقها في «أفاتار». إيكاز في «كثيب».
+Rocheworld, in Robert L. Forward's novel: two worlds that share one sky.|Rocheworld, dans le roman de Robert L. Forward : deux mondes sous un seul ciel.|Rocheworld, en la novela de Robert L. Forward: dos mundos que comparten un cielo.|Rocheworld, nel romanzo di Robert L. Forward: due mondi che condividono un cielo.|Rocheworld, no romance de Robert L. Forward: dois mundos que partilham um céu.|Rocheworld, in Robert L. Forwards Roman: zwei Welten, die sich einen Himmel teilen.|Рошворлд в романе Роберта Л. Форварда: два мира под одним небом.|ロバート・L・フォワードの小説のロシュワールド。一つの空を分け合う二つの世界。|روش وورلد، في رواية روبرت ل. فوروارد: عالمان يتقاسمان سماء واحدة.
+Micromégas comes from there. Voltaire made him twenty-four miles tall, in 1752.|Micromégas en vient. Voltaire l'a fait haut de huit lieues, en 1752.|De allí viene Micromegas. Voltaire lo hizo de treinta y dos kilómetros de alto, en 1752.|Da lì viene Micromega. Voltaire lo fece alto trentadue chilometri, nel 1752.|É de lá que vem Micrômegas. Voltaire deu-lhe trinta e dois quilómetros de altura, em 1752.|Von dort kommt Mikromegas. Voltaire machte ihn 1752 zweiunddreißig Kilometer groß.|Оттуда родом Микромегас. В 1752 году Вольтер сделал его ростом в тридцать два километра.|ミクロメガスの故郷。1752年、ヴォルテールは彼の背丈を32キロメートルとした。|من هناك يأتي ميكروميغاس. جعله فولتير بطول اثنين وثلاثين كيلومترا، سنة 1752.
+Reach, in Halo. The station Babylon 5. Yellowstone, in Alastair Reynolds's Revelation Space.|Reach, dans Halo. La station Babylon 5. Yellowstone, dans L'Espace de la révélation d'Alastair Reynolds.|Reach, en Halo. La estación Babylon 5. Yellowstone, en Espacio revelación de Alastair Reynolds.|Reach, in Halo. La stazione Babylon 5. Yellowstone, in Revelation Space di Alastair Reynolds.|Reach, em Halo. A estação Babylon 5. Yellowstone, em Revelation Space, de Alastair Reynolds.|Reach, in Halo. Die Station Babylon 5. Yellowstone, in Alastair Reynolds' Unendlichkeit.|Предел в Halo. Станция «Вавилон-5». Йеллоустон в «Пространстве откровения» Аластера Рейнольдса.|『Halo』のリーチ。宇宙ステーション、バビロン5。アレステア・レナルズ『啓示空間』のイエローストーン。|ريتش في Halo. محطة بابل 5. يلوستون في Revelation Space لأليستر رينولدز.
+Mesklin, in Hal Clement's Mission of Gravity: it spins so fast that it is almost flat.|Mesklin, dans Question de poids de Hal Clement : il tourne si vite qu'il en est presque plat.|Mesklin, en Misión de gravedad de Hal Clement: gira tan rápido que es casi plano.|Mesklin, in Stella doppia 61 Cygni di Hal Clement: gira così veloce da essere quasi piatto.|Mesklin, em Mission of Gravity, de Hal Clement: gira tão depressa que é quase plano.|Mesklin, in Hal Clements Unternehmen Schwerkraft: Es dreht sich so schnell, dass es fast flach ist.|Месклин в «Экспедиции „Тяготение“» Хола Клемента: вращается так быстро, что почти плоский.|ハル・クレメント『重力の使命』のメスクリン。あまりに速く自転するので、ほとんど平たい。|مسكلين، في Mission of Gravity لهال كليمنت: يدور بسرعة حتى إنه يكاد يكون مسطحا.
+Urras and Anarres, in Ursula K. Le Guin's The Dispossessed. Aurora, in Kim Stanley Robinson's novel. The end of the road in Andy Weir's Project Hail Mary.|Urras et Anarres, dans Les Dépossédés d'Ursula K. Le Guin. Aurora, dans le roman de Kim Stanley Robinson. Le bout du voyage, dans Projet Dernière Chance d'Andy Weir.|Urras y Anarres, en Los desposeídos de Ursula K. Le Guin. Aurora, en la novela de Kim Stanley Robinson. El final del camino en Proyecto Hail Mary de Andy Weir.|Urras e Anarres, ne I reietti dell'altro pianeta di Ursula K. Le Guin. Aurora, nel romanzo di Kim Stanley Robinson. La fine del viaggio in Project Hail Mary di Andy Weir.|Urras e Anarres, em Os Despossuídos, de Ursula K. Le Guin. Aurora, no romance de Kim Stanley Robinson. O fim da viagem em Projeto Hail Mary, de Andy Weir.|Urras und Anarres, in Ursula K. Le Guins Die Enteigneten. Aurora, in Kim Stanley Robinsons Roman. Das Ziel der Reise in Andy Weirs Der Astronaut.|Уррас и Анаррес в «Обделённых» Урсулы Ле Гуин. Аврора в романе Кима Стэнли Робинсона. Конец пути в «Проекте „Аве Мария“» Энди Вейера.|アーシュラ・K・ル＝グウィン『所有せざる人々』のウラスとアナレス。キム・スタンリー・ロビンスンの小説のオーロラ。アンディ・ウィアー『プロジェクト・ヘイル・メアリー』の旅の終着点。|أوراس وأناريس في «المحرومون» لأورسولا لو غوين. أورورا في رواية كيم ستانلي روبنسون. ونهاية الطريق في «مشروع هيل ماري» لأندي وير.
+Vulcan, in Star Trek. Erid, in Andy Weir's Project Hail Mary.|Vulcain, dans Star Trek. Erid, dans Projet Dernière Chance d'Andy Weir.|Vulcano, en Star Trek. Erid, en Proyecto Hail Mary de Andy Weir.|Vulcano, in Star Trek. Erid, in Project Hail Mary di Andy Weir.|Vulcano, em Star Trek. Erid, em Projeto Hail Mary, de Andy Weir.|Vulkan, in Star Trek. Erid, in Andy Weirs Der Astronaut.|Вулкан в «Звёздном пути». Эрид в «Проекте „Аве Мария“» Энди Вейера.|『スター・トレック』のバルカン。アンディ・ウィアー『プロジェクト・ヘイル・メアリー』のエリド。|فولكان في «ستار تريك». إريد في «مشروع هيل ماري» لأندي وير.
+Altair IV and the machines of the Krell, in Forbidden Planet.|Altaïr IV et les machines des Krells, dans Planète interdite.|Altair IV y las máquinas de los Krell, en Planeta prohibido.|Altair IV e le macchine dei Krell, ne Il pianeta proibito.|Altair IV e as máquinas dos Krell, em Planeta Proibido.|Altair IV und die Maschinen der Krell, in Alarm im Weltall.|Альтаир IV и машины креллов в «Запретной планете».|『禁断の惑星』のアルタイル第4惑星とクレール人の機械。|ألتير 4 وآلات الكريل، في فيلم «الكوكب المحرم».
+Giedi Prime, world of the Harkonnens, in Dune.|Giedi Prime, monde des Harkonnen, dans Dune.|Giedi Prime, el mundo de los Harkonnen, en Dune.|Giedi Prime, il mondo degli Harkonnen, in Dune.|Giedi Prime, o mundo dos Harkonnen, em Duna.|Giedi Primus, die Welt der Harkonnen, in Dune.|Гьеди Прайм, мир Харконненов, в «Дюне».|『デューン』のハルコンネン家の星、ジェディ・プライム。|جيدي برايم، عالم آل هاركونن، في «كثيب».
+Caladan, in Dune. Resurgam, in Revelation Space.|Caladan, dans Dune. Resurgam, dans L'Espace de la révélation.|Caladan, en Dune. Resurgam, en Espacio revelación.||Caladan, em Duna. Resurgam, em Revelation Space.|Caladan, in Dune. Resurgam, in Unendlichkeit.|Каладан в «Дюне». Ресургем в «Пространстве откровения».|『デューン』のカラダン。『啓示空間』のリサーガム。|كالادان في «كثيب». ريسورغام في Revelation Space.
+Rocannon's World, by Ursula K. Le Guin.|Le Monde de Rocannon, d'Ursula K. Le Guin.|El mundo de Rocannon, de Ursula K. Le Guin.|Il mondo di Rocannon, di Ursula K. Le Guin.|O Mundo de Rocannon, de Ursula K. Le Guin.|Rocannons Welt, von Ursula K. Le Guin.|«Планета Роканнона» Урсулы Ле Гуин.|アーシュラ・K・ル＝グウィン『ロカノンの世界』。|«عالم روكانون» لأورسولا لو غوين.
+Where the message comes from, in Carl Sagan's Contact.|D'où vient le message, dans Contact de Carl Sagan.|De donde viene el mensaje, en Contacto de Carl Sagan.|Da dove arriva il messaggio, in Contact di Carl Sagan.|De onde vem a mensagem, em Contacto, de Carl Sagan.|Woher die Botschaft kommt, in Carl Sagans Contact.|Откуда приходит послание в «Контакте» Карла Сагана.|カール・セーガン『コンタクト』で、メッセージが届いた星。|من حيث تأتي الرسالة، في «اتصال» لكارل ساغان.
+Tormance, in David Lindsay's A Voyage to Arcturus, 1920.|Tormance, dans Un voyage en Arcturus de David Lindsay, 1920.|Tormance, en Viaje a Arcturus de David Lindsay, 1920.|Tormance, in Un viaggio ad Arturo di David Lindsay, 1920.|Tormance, em Uma Viagem a Arcturus, de David Lindsay, 1920.|Tormance, in David Lindsays Die Reise zum Arcturus, 1920.|Торманс в «Путешествии к Арктуру» Дэвида Линдсея, 1920.|デイヴィッド・リンゼイ『アルクトゥールスへの旅』（1920年）のトーマンス。|تورمانس، في «رحلة إلى السماك الرامح» لديفيد ليندسي، 1920.
+LV-426, a moon where one should not land, in Alien.|LV-426, une lune où il ne faut pas se poser, dans Alien.|LV-426, una luna donde no hay que aterrizar, en Alien.|LV-426, una luna su cui non bisogna atterrare, in Alien.|LV-426, uma lua onde não se deve aterrar, em Alien.|LV-426, ein Mond, auf dem man nicht landen sollte, in Alien.|LV-426, луна, на которую не стоит садиться, в «Чужом».|『エイリアン』のLV-426。降りてはならない衛星。|LV-426، قمر لا ينبغي الهبوط عليه، في فيلم «إيليان».
+The first colony, in Leo's comics.|La première colonie, dans les BD de Leo.|La primera colonia, en los cómics de Leo.|La prima colonia, nei fumetti di Leo.|A primeira colónia, na banda desenhada de Leo.|Die erste Kolonie, in den Comics von Leo.|Первая колония в комиксах Лео.|レオのバンド・デシネに出る最初の植民地。|المستعمرة الأولى، في قصص ليو المصورة.
+Arrakis, also called Dune.|Arrakis, que l'on appelle aussi Dune.|Arrakis, también llamado Dune.|Arrakis, detto anche Dune.|Arrakis, também chamado Duna.|Arrakis, auch Dune genannt.|Арракис, он же Дюна.|アラキス、またの名をデューン。|أراكيس، ويسمى أيضا كثيب.
+A ball at the New Palace. The telegraph beyond Tomsk is cut.|Un bal au Palais-Neuf. Au-delà de Tomsk, le télégraphe est coupé.|Un baile en el Palacio Nuevo. El telégrafo más allá de Tomsk está cortado.|Un ballo al Palazzo Nuovo. Il telegrafo oltre Tomsk è interrotto.|Um baile no Palácio Novo. O telégrafo para lá de Tomsk está cortado.|Ein Ball im Neuen Palast. Der Telegraf hinter Tomsk ist unterbrochen.|Бал в Новом дворце. Телеграф за Томском перерезан.|新宮殿の舞踏会。トムスクより先の電信が途絶える。|حفل راقص في القصر الجديد. انقطع التلغراف ما بعد تومسك.
+The great fair, and an order: nobody leaves.|La grande foire, et un ordre : défense de sortir.|La gran feria, y una orden: nadie sale.|La grande fiera, e un ordine: nessuno parta.|A grande feira, e uma ordem: ninguém sai.|Die große Messe, und ein Befehl: Niemand verlässt die Stadt.|Большая ярмарка и приказ: никому не уезжать.|大市、そして「誰も出るな」という命令。|السوق الكبير، وأمر: لا أحد يغادر.
+Across the Ural in a storm.|Par-dessus l'Oural, dans l'orage.|A través de los Urales en plena tormenta.|Attraverso gli Urali nella tempesta.|Através dos Urais debaixo de tempestade.|Im Gewitter über den Ural.|Через Урал в грозу.|嵐の中、ウラルを越える。|عبر الأورال في عاصفة.
+He must not be known here. Somebody knows him.|Nul ne doit l'y reconnaître. Quelqu'un le reconnaît.|Aquí nadie debe reconocerlo. Alguien lo conoce.|Qui nessuno deve riconoscerlo. Qualcuno lo conosce.|Aqui ninguém o deve reconhecer. Alguém o conhece.|Hier darf ihn niemand erkennen. Jemand kennt ihn.|Здесь его не должны узнать. Но кто-то его знает.|ここでは正体を知られてはならない。だが彼を知る者がいる。|يجب ألا يعرفه أحد هنا. هناك من يعرفه.
+Capital of Qin.|Capitale de Qin.|Capital de Qin.|Capitale di Qin.|Capital de Qin.|Hauptstadt von Qin.|Столица Цинь.|秦の都。|عاصمة تشين.
+Capital of Zhao.|Capitale de Zhao.|Capital de Zhao.|Capitale di Zhao.|Capital de Zhao.|Hauptstadt von Zhao.|Столица Чжао.|趙の都。|عاصمة تشاو.
+Capital of Wei.|Capitale de Wei.|Capital de Wei.|Capitale di Wei.|Capital de Wei.|Hauptstadt von Wei.|Столица Вэй.|魏の都。|عاصمة وي.
+Capital of Han.|Capitale de Han.|Capital de Han.|Capitale di Han.|Capital de Han.|Hauptstadt von Han.|Столица Хань.|韓の都。|عاصمة هان.
+Capital of Qi.|Capitale de Qi.|Capital de Qi.|Capitale di Qi.|Capital de Qi.|Hauptstadt von Qi.|Столица Ци.|斉の都。|عاصمة تشي.
+Capital of Yan.|Capitale de Yan.|Capital de Yan.|Capitale di Yan.|Capital de Yan.|Hauptstadt von Yan.|Столица Янь.|燕の都。|عاصمة يان.
+Capital of Chu until 278 BC.|Capitale de Chu jusqu'en 278 av. J.-C.|Capital de Chu hasta el 278 a. C.|Capitale di Chu fino al 278 a.C.|Capital de Chu até 278 a.C.|Hauptstadt von Chu bis 278 v. Chr.|Столица Чу до 278 года до н. э.|紀元前278年までの楚の都。|عاصمة تشو حتى 278 ق.م.
+Last capital of Chu.|Dernière capitale de Chu.|Última capital de Chu.|Ultima capitale di Chu.|Última capital de Chu.|Letzte Hauptstadt von Chu.|Последняя столица Чу.|楚の最後の都。|آخر عواصم تشو.
+260 BC.|260 av. J.-C.|260 a. C.|260 a.C.|260 a.C.|260 v. Chr.|260 год до н. э.|紀元前260年。|260 ق.م.
+Capital of Shu.|Capitale de Shu.|Capital de Shu.|Capitale di Shu.|Capital de Shu.|Hauptstadt von Shu.|Столица Шу.|蜀の都。|عاصمة شو.
+Capital of Wu.|Capitale de Wu.|Capital de Wu.|Capitale di Wu.|Capital de Wu.|Hauptstadt von Wu.|Столица У.|呉の都。|عاصمة وو.
+Winter of 208: the fire ships.|Hiver 208 : les brûlots.|Invierno de 208: los brulotes.|Inverno del 208: i brulotti.|Inverno de 208: os brulotes.|Winter 208: die Brandschiffe.|Зима 208 года: горящие корабли.|208年の冬、火攻めの船。|شتاء 208: سفن النار.
+200: Cao Cao against Yuan Shao.|200 : Cao Cao contre Yuan Shao.|200: Cao Cao contra Yuan Shao.|200: Cao Cao contro Yuan Shao.|200: Cao Cao contra Yuan Shao.|200: Cao Cao gegen Yuan Shao.|200 год: Цао Цао против Юань Шао.|200年、曹操対袁紹。|200: تساو تساو ضد يوان شاو.
+Liu Bei entrusts his son.|Liu Bei confie son fils.|Liu Bei confía a su hijo.|Liu Bei affida suo figlio.|Liu Bei confia o seu filho.|Liu Bei vertraut seinen Sohn an.|Лю Бэй вверяет своего сына.|劉備、我が子を託す。|ليو بي يعهد بابنه.
+234: a star falls.|234 : une étoile tombe.|234: cae una estrella.|234: cade una stella.|234: cai uma estrela.|234: Ein Stern fällt.|234 год: падает звезда.|234年、星落つ。|234: نجم يسقط.
+Lü Bu.||||||Люй Бу.|呂布。|لو بو.
+A yellow horse, and a man with a scar.|Un cheval jaune, et un homme à la cicatrice.|Un caballo amarillo, y un hombre con una cicatriz.|Un cavallo giallo, e un uomo con una cicatrice.|Um cavalo amarelo, e um homem com uma cicatriz.|Ein gelbes Pferd, und ein Mann mit einer Narbe.|Жёлтая лошадь и человек со шрамом.|黄色い馬と、傷のある男。|حصان أصفر، ورجل بندبة.
+Breakfast on the Saint-Gervais bastion.|Un déjeuner au bastion Saint-Gervais.|Desayuno en el bastión de Saint-Gervais.|Colazione al bastione di Saint-Gervais.|Pequeno-almoço no bastião de Saint-Gervais.|Frühstück auf der Bastion Saint-Gervais.|Завтрак на бастионе Сен-Жерве.|サン＝ジェルヴェ稜堡での朝食。|فطور في حصن سان جرفيه.
+The tallest hill, and the tall tree on its shoulder.|La plus haute colline, et le grand arbre sur son épaule.|La colina más alta, y el árbol alto en su ladera.|Il colle più alto, e l'albero alto sul suo fianco.|A colina mais alta, e a árvore alta na sua encosta.|Der höchste Hügel, und der hohe Baum an seiner Flanke.|Самый высокий холм и высокое дерево на его склоне.|いちばん高い丘と、その肩に立つ高い木。|أعلى تل، والشجرة العالية على كتفه.
+The Hispaniola lies there, safe and beached.|L'Hispaniola y repose, échouée et sauve.|Allí está la Hispaniola, varada y a salvo.|Lì giace la Hispaniola, arenata e al sicuro.|Lá está a Hispaniola, encalhada e a salvo.|Dort liegt die Hispaniola, sicher auf Strand gesetzt.|Там лежит «Испаньола», на песке и в безопасности.|ヒスパニオラ号が浜に乗り上げ、無事に横たわる。|هناك ترقد السفينة هيسبانيولا، سالمة على الشاطئ.
+And under it, a boat.|Et dessous, un canot.|Y debajo, una barca.|E sotto, una barca.|E por baixo, um barco.|Und darunter ein Boot.|А под ней лодка.|その下に、一艘の小舟。|وتحتها، قارب.
+The stones of Gorm and Harald Bluetooth.|Les pierres de Gorm et d'Harald à la Dent bleue.|Las piedras de Gorm y de Harald Diente Azul.|Le pietre di Gorm e di Aroldo Dente Azzurro.|As pedras de Gorm e de Haroldo Dente-Azul.|Die Steine von Gorm und Harald Blauzahn.|Камни Горма и Харальда Синезубого.|ゴームとハーラル青歯王の石碑。|حجارة غورم وهارالد ذي السن الأزرق.
+The Jomsvikings, if the sagas tell the truth.|Les Jomsvikings, si les sagas disent vrai.|Los jomsvikingos, si las sagas dicen la verdad.|I Jomsvichinghi, se le saghe dicono il vero.|Os jomsvikings, se as sagas dizem a verdade.|Die Jomswikinger, wenn die Sagas die Wahrheit sagen.|Йомсвикинги, если саги не лгут.|サガが真実を語るなら、ヨムスヴァイキングの地。|فايكنغ يوم، إن صدقت الملاحم.
+8 June 793.|8 juin 793.|8 de junio de 793.|8 giugno 793.|8 de junho de 793.|8. Juni 793.|8 июня 793 года.|793年6月8日。|8 يونيو 793.
+23 April 1014.|23 avril 1014.|23 de abril de 1014.|23 aprile 1014.|23 de abril de 1014.|23. April 1014.|23 апреля 1014 года.|1014年4月23日。|23 أبريل 1014.
+The Althing, every summer since 930.|L'Althing, chaque été depuis 930.|El Althing, cada verano desde el 930.|L'Althing, ogni estate dal 930.|O Althing, todos os verões desde 930.|Das Althing, jeden Sommer seit 930.|Альтинг, каждое лето с 930 года.|930年から毎年夏に開かれるアルシング。|الألثينغ، كل صيف منذ 930.
+The farm of Erik the Red.|La ferme d'Érik le Rouge.|La granja de Erik el Rojo.|La fattoria di Erik il Rosso.|A quinta de Érico, o Vermelho.|Der Hof von Erik dem Roten.|Усадьба Эрика Рыжего.|赤毛のエイリークの農場。|مزرعة إريك الأحمر.
+Houses of turf at L'Anse aux Meadows, about 1021.|Des maisons de tourbe à L'Anse aux Meadows, vers 1021.|Casas de turba en L'Anse aux Meadows, hacia 1021.|Case di torba a L'Anse aux Meadows, verso il 1021.|Casas de turfa em L'Anse aux Meadows, por volta de 1021.|Häuser aus Torf in L'Anse aux Meadows, um 1021.|Дома из дёрна в Л'Анс-о-Медоуз, около 1021 года.|ランス・オ・メドーの芝土の家、1021年ごろ。|بيوت من العشب في لانس أو ميدوز، نحو 1021.
+The siege of 885.|Le siège de 885.|El asedio de 885.|L'assedio dell'885.|O cerco de 885.|Die Belagerung von 885.|Осада 885 года.|885年の包囲。|حصار 885.
+The first cylinder, between Horsell, Ottershaw and Woking.|Le premier cylindre, entre Horsell, Ottershaw et Woking.|El primer cilindro, entre Horsell, Ottershaw y Woking.|Il primo cilindro, tra Horsell, Ottershaw e Woking.|O primeiro cilindro, entre Horsell, Ottershaw e Woking.|Der erste Zylinder, zwischen Horsell, Ottershaw und Woking.|Первый цилиндр, между Хорселлом, Оттершоу и Уокингом.|最初の円筒、ホーセルとオタショーとウォーキングの間。|الأسطوانة الأولى، بين هورسيل وأوترشو وووكينغ.
+The narrator's house.|La maison du narrateur.|La casa del narrador.|La casa del narratore.|A casa do narrador.|Das Haus des Erzählers.|Дом рассказчика.|語り手の家。|بيت الراوي.
+Where the Wey meets the Thames, one of them falls.|Là où la Wey rejoint la Tamise, l'un d'eux tombe.|Donde el Wey se une al Támesis, cae uno de ellos.|Dove il Wey incontra il Tamigi, uno di loro cade.|Onde o Wey encontra o Tâmisa, cai um deles.|Wo die Wey in die Themse mündet, fällt einer von ihnen.|Там, где Уэй впадает в Темзу, падает один из них.|ウェイ川がテムズ川に注ぐところで、そのうちの一体が倒れる。|حيث يلتقي نهر واي بالتايمز، يسقط واحد منهم.
+The ruined house, and the pit beside it.|La maison en ruine, et la fosse à côté.|La casa en ruinas, y el foso a su lado.|La casa in rovina, e la fossa accanto.|A casa em ruínas, e a cova ao lado.|Das zerstörte Haus, und die Grube daneben.|Разрушенный дом и яма рядом с ним.|崩れた家と、その脇の穴。|البيت المهدم، والحفرة بجانبه.
+The Thunder Child.|Le Thunder Child.|El Thunder Child.|La Thunder Child.|O Thunder Child.|Die Thunder Child.|«Громовой».|サンダーチャイルド号。|السفينة ثندر تشايلد.
+The Seven Kingdoms|Les Sept Couronnes|Los Siete Reinos|I Sette Regni|Os Sete Reinos|Die Sieben Königslande|Семь Королевств|七王国|الممالك السبع
+King's Landing|Port-Réal|Desembarco del Rey|Approdo del Re|Porto Real|Königsmund|Королевская Гавань|キングズ・ランディング|كينغز لاندينغ
+The Eyrie|Les Eyrié|Nido de Águilas|Nido dell'Aquila|Ninho da Águia|Hohenehr|Орлиное Гнездо|高巣城|عش النسر
+Castle Black|Châteaunoir|Castillo Negro|Castello Nero|Castelo Negro|Die Schwarze Festung|Чёрный Замок|黒の城|القلعة السوداء
+White Harbor|Blancport|Puerto Blanco|Porto Bianco|Porto Branco|Weißwasserhafen|Белая Гавань|ホワイト・ハーバー|المرفأ الأبيض
+Casterly Rock|Castral Roc|Roca Casterly|Castel Granito|Rochedo Casterly|Casterlystein|Утёс Кастерли|キャスタリーロック|صخرة كاسترلي
+Highgarden|Hautjardin|Altojardín|Alto Giardino|Jardim de Cima|Rosengarten|Хайгарден|ハイガーデン|هاي غاردن
+Storm's End|Accalmie|Bastión de Tormentas|Capo Tempesta|Ponta Tempestade|Sturmkap|Штормовой Предел|ストームズ・エンド|ستورمز إند
+Dragonstone|Peyredragon|Rocadragón|Roccia del Drago|Pedra do Dragão|Drachenstein|Драконий Камень|ドラゴンストーン|دراغونستون
+Oldtown|Villevieille|Antigua|Vecchia Città|Vilavelha|Altsass|Старомест|オールドタウン|المدينة القديمة
+Lannisport|Port-Lannis|||Lannisporto|Lennishort|Ланниспорт|ラニスポート|لانيسبورت
+Riverrun|Vivesaigues|Aguasdulces|Delta delle Acque|Correrrio|Schnellwasser|Риверран|リヴァーラン|ريفر ران
+The Twins|Les Jumeaux|Los Gemelos|Le Torri Gemelle|As Gêmeas|Die Zwillinge|Близнецы|双子城|التوأمان
+Sunspear|Lancehélion|Lanza del Sol|Lancia del Sole|Lançassolar|Sonnspeer|Солнечное Копьё|サンスピア|رمح الشمس
+Gulltown|Goëville|Puerto Gaviota|Città del Gabbiano|Vila Gaivota|Möwenstadt|Чаячий город|ガルタウン|غول تاون
+The Dreadfort|Fort-Terreur|Fuerte Terror|Forte Terrore|Forte do Pavor|Grauenstein|Дредфорт|ドレッドフォート|حصن الرعب
+Pyke|Pyk||||Peik|Пайк|パイク|بايك
+The Wall|Le Mur|El Muro|La Barriera|A Muralha|Die Mauer|Стена|壁|الجدار
+Crossroads Inn|Auberge du carrefour|Posada de la Encrucijada|Locanda dell'Incrocio|Estalagem da Encruzilhada|Gasthaus am Kreuzweg|Гостиница на перекрёстке|十字路の旅籠|نزل مفترق الطرق
+The Bloody Gate|La Porte sanglante|La Puerta de la Sangre|La Porta Insanguinata|O Portão Sangrento|Das Bluttor|Кровавые ворота|血みどろの門|البوابة الدامية
+Mole's Town|La Mole|Villa Topo|Città della Talpa|Vila Toupeira|Mulwarft|Кротовый городок|モールズ・タウン|بلدة الخلد
+Shadow Tower|Tour Ombreuse|Torre Sombría|Torre delle Ombre|Torre Sombria|Schattenturm|Сумеречная Башня|影の塔|برج الظل
+Eastwatch-by-the-Sea|Fort-Levant|Guardiaoriente del Mar|Forte Orientale|Atalaialeste do Mar|Ostwacht an der See|Восточный Дозор|海を望む東の物見城|حارسة الشرق على البحر
+Greywater Watch|Griseaux|Atalaya de Aguasgrises|Torre delle Acque Grigie|Atalaia da Água Cinzenta|Grauwasser Wacht|Сероводье|灰色沼の物見城|حارسة الماء الرمادي
+Deepwood Motte|Motte-la-Forêt|Bosquespeso|Motte Profonda|Bosque Profundo|Tiefwald Motte|Темнолесье|ディープウッド・モット|ديبوود موت
+Last Hearth|Âtre-lès-Confins|Último Hogar|Ultimo Focolare|Última Lareira|Letzter Herd|Последний Очаг|ラスト・ハース|الموقد الأخير
+Torrhen's Square|Quart-Torrhen|Ciudadela de Torrhen|Piazza di Torrhen|Praça de Torrhen|Torrhenschanze|Торрхенов Удел|トーレンの方形城|ساحة تورين
+Barrowton|Tertre-bourg|Fuerte Túmulo|Città delle Tombe|Vila Acidentada|Hüglingen|Барроутон|バロートン|بارو تاون
+Flint's Finger|Pouce-Flint|Dedo de Pedernal|Dito di Flint|Dedo de Flint|Flints Finger|Палец Флинта|フリントの指|إصبع فلينت
+Ten Towers|Dix-Tours|Diez Torres|Dieci Torri|Dez Torres|Zehntürmen|Десять Башен|十の塔|الأبراج العشرة
+Golden Tooth|La Dent d'Or|Colmillo Dorado|Zanna Dorata|Dente Dourado|Goldzahn|Золотой Зуб|ゴールデン・トゥース|السن الذهبي
+Summerhall|Lestival|Refugio Estival|Sala dell'Estate|Solar de Verão|Sommerhall|Летний Замок|サマーホール|قاعة الصيف
+Starfall|Les Météores|Campoestrella|Stelle al Tramonto|Tombastela|Sternfall|Звездопад|スターフォール|ستارفول
+High Heart|Noblecœur|Alto Corazón|Cuore Alto|Coração Alto|Hochherz|Высокое Сердце|ハイ・ハート|القلب العالي
+Oldstones|Vieilles-Pierres|Piedrasviejas|Vecchie Pietre|Pedravelhas|Altsteinen|Старые Камни|オールドストーンズ|الحجارة القديمة
+Maidenpool|Viergétang|Poza de la Doncella||Lagoa da Donzela|Jungfernteich|Девичий Пруд|乙女の池|بركة العذراء
+Duskendale|Sombreval|Valle Oscuro||Valdocaso|Dämmertal|Сумеречный Дол|ダスケンデール|داسكنديل
+Tumbleton|Chutebourg|||||Тамблтон|タンブルトン|تامبلتون
+Bitterbridge|Pont-l'Amer|Puenteamargo|Ponte Amaro|Ponteamarga|Bitterbrück|Горький Мост|ビターブリッジ|الجسر المر
+Ashford|Cendregué|Vado Ceniza||Vaufreixo|Aschfurt|Эшфорд|アッシュフォード|آشفورد
+Horn Hill|Corcolline|Colina Cuerno|Collina del Corno|Monte Chifre|Hornberg|Рогов Холм|ホーン・ヒル|تل القرن
+Seagard|Salvemer|Varamar||Guardamar|Seegart|Сигард|シーガード|سيغارد
+Quiet Isle|Île de Repose|Isla Tranquila|Isola Silenziosa|Ilha Quieta|Die Stille Insel|Тихий Остров|静かの島|الجزيرة الهادئة
+The North|Le Nord|El Norte|Il Nord|O Norte|Der Norden|Север|北部|الشمال
+Riverlands|Le Conflans|Tierras de los Ríos|Terre dei Fiumi|Terras Fluviais|Flusslande|Речные земли|リヴァーランド|أراضي الأنهار
+The Vale|Le Val|El Valle|La Valle|O Vale|Das Grüne Tal|Долина|谷間|الوادي
+The Vale of Arryn|Le Val d'Arryn|El Valle de Arryn|La Valle di Arryn|O Vale de Arryn|Das Tal von Arryn|Долина Аррен|アリンの谷間|وادي آرين
+The Iron Islands|Les îles de Fer|Las Islas del Hierro|Le Isole di Ferro|As Ilhas de Ferro|Die Eiseninseln|Железные острова|鉄諸島|جزر الحديد
+The Westerlands|Les terres de l'Ouest|Las Tierras del Oeste|Le Terre dell'Ovest|As Terras Ocidentais|Die Westlande|Западные земли|西部|الأراضي الغربية
+Crownsland|Les terres de la Couronne|Tierras de la Corona|Terre della Corona|Terras da Coroa|Kronlande|Королевские земли|王室領|أراضي التاج
+The Reach|Le Bief|El Dominio|L'Altopiano|A Campina|Die Weite|Простор|河間平野|الريتش
+Stormlands|Les terres de l'Orage|Tierras de la Tormenta|Terre della Tempesta|Terras da Tempestade|Sturmlande|Штормовые земли|嵐の地|أراضي العواصف
+New Gift|Le Nouveau Don|Nuevo Agasajo|Nuovo Dono|Nova Dádiva|Neue Schenkung|Новый Дар|新しい贈り物|الهبة الجديدة
+Bran's Gift|Le Don de Brandon|Agasajo de Brandon|Dono di Brandon|Dádiva de Brandon|Brandons Schenkung|Дар Брандона|ブランの贈り物|هبة بران
+The Sunset Sea|Mer du Crépuscule|El Mar del Ocaso|Il Mare del Tramonto|O Mar do Poente|Das Meer der Abenddämmerung|Закатное море|日没海|بحر الغروب
+The Narrow Sea|Le détroit|El Mar Angosto|Il Mare Stretto|O Mar Estreito|Die Meerenge|Узкое море|狭い海|البحر الضيق
+Bay of Ice|Baie des Glaces|Bahía de Hielo|Baia dei Ghiacci|Baía do Gelo|Eisige Bucht|Ледовый залив|氷の湾|خليج الجليد
+Ironman's Bay|Baie du Fer-né|Bahía del Hombre de Hierro|Baia dell'Uomo di Ferro|Baía dos Homens de Ferro|Bucht der Eisenmänner|Залив Железных Людей|鉄人の湾|خليج الرجل الحديدي
+Blackwater Bay|Baie de la Néra|Bahía Aguasnegras|Baia delle Acque Nere|Baía da Água Negra|Schwarzwasserbucht|Черноводный залив|ブラックウォーター湾|خليج الماء الأسود
+Shipbreaker Bay|Baie des Naufrageurs|Bahía de los Naufragios|Baia dei Naufragi|Baía dos Naufrágios|Sturmbucht|Залив Разбитых Кораблей|難破船湾|خليج محطم السفن
+Sea of Dorne|Mer de Dorne|Mar de Dorne|Mare di Dorne|Mar de Dorne|Dornisches Meer|Дорнийское море|ドーン海|بحر دورن
+Bay of Seals|Baie des Phoques|Bahía de las Focas|Baia delle Foche|Baía das Focas|Seehundsbucht|Тюлений залив|海豹湾|خليج الفقمات
+The Neck|Le Neck|El Cuello|L'Incollatura|O Gargalo|Die Eng|Перешеек|地峡|العنق
+The Haunted Forest|La forêt hantée|El Bosque Encantado|La Foresta Stregata|A Floresta Assombrada|Der Verfluchte Wald|Зачарованный лес|幽霊の森|الغابة المسكونة
+Wolfswood|Bois-aux-Loups|Bosque de los Lobos|Foresta del Lupo|Mata de Lobos|Wolfswald|Волчий лес|狼の森|غابة الذئاب
+Kingswood|Bois-du-Roi|Bosque Real|Bosco del Re|Mata do Rei|Königswald|Королевский лес|王の森|غابة الملك
+Rainwood|Bois-la-Pluie|La Selva|Bosco della Pioggia|Mata de Chuva|Regenwald|Дождливый лес|雨の森|غابة المطر
+Barrowlands|Les Tertres|Los Túmulos|Terre delle Tombe|Terras Acidentadas|Hügelgräberland|Курганы|墳墓地帯|أرض المدافن
+The Land of Always Winter|Terres de l'éternel hiver|Las Tierras del Eterno Invierno|Le Terre dell'Eterno Inverno|As Terras de Sempre Inverno|Die Länder des Ewigen Winters|Земли Вечной Зимы|常冬の地|أرض الشتاء الدائم
+Bay of Crabs|Baie des Crabes|Bahía de los Cangrejos|Baia dei Granchi|Baía dos Caranguejos|Krabbenbucht|Крабий залив|蟹の湾|خليج السرطانات
+The Bite|La Morsure|El Mordisco|Il Morso|A Dentada|Der Biss|Пасть|バイト湾|العضة
+The Fingers|Les Doigts|Los Dedos|Le Dita|Os Dedos|Die Vier Finger|Персты|フィンガーズ|الأصابع
+Three Sisters|Les Trois Sœurs|Tres Hermanas|Tre Sorelle|Três Irmãs|Drei Schwestern|Три Сестры|三姉妹諸島|الأخوات الثلاث
+Middle-earth|Terre du Milieu|Tierra Media|Terra di Mezzo|Terra-média|Mittelerde|Средиземье|中つ国|الأرض الوسطى
+Beleriand||||||Белерианд|ベレリアンド|بيليرياند
+The Six Duchies|Les Six-Duchés|Los Seis Ducados|I Sei Ducati|Os Seis Ducados|Die Sechs Provinzen|Шесть Герцогств|六公国|الدوقيات الست
+The Narnian world|Le monde de Narnia|El mundo de Narnia|Il mondo di Narnia|O mundo de Nárnia|Die Welt von Narnia|Мир Нарнии|ナルニアの世界|عالم نارنيا
+The stars|Les étoiles|Las estrellas|Le stelle|As estrelas|Die Sterne|Звёзды|星々|النجوم
+The Bobs|Les Bob|Los Bob|I Bob|Os Bobs|Die Bobs|Бобы|ボブたち|البوبات
+replicated|répliqué|replicado|replicato|replicado|repliziert|реплицирован|複製|منسوخ
+The Imperium|L'Imperium|El Imperio|L'Imperium|O Império|Das Imperium|Империя|帝国|الإمبراطورية
+Guild route|Route de la Guilde|Ruta de la Cofradía|Rotta della Gilda|Rota da Guilda|Gildenroute|Маршрут Гильдии|ギルド航路|طريق النقابة
+Old Earth|Vieille Terre|Vieja Tierra|Vecchia Terra|Velha Terra|Alte Erde|Старая Земля|旧地球|الأرض القديمة
+Arrakis||||||Арракис|アラキス|أراكيس
+Dune: the only source of the spice.|Dune : la seule source de l'épice.|Dune: la única fuente de la especia.|Dune: l'unica fonte della spezia.|Duna: a única fonte da especiaria.|Dune: die einzige Quelle des Spice.|Дюна: единственный источник пряности.|デューン、香料の唯一の産地。|كثيب: المصدر الوحيد للتوابل.
+The ocean world of House Atreides.|Le monde océan de la maison Atréides.|El mundo oceánico de la Casa Atreides.|Il mondo oceanico della Casa Atreides.|O mundo oceânico da Casa Atreides.|Die Meereswelt des Hauses Atreides.|Океанский мир дома Атрейдесов.|アトレイデス家の海の星。|عالم المحيطات لآل أتريدس.
+The world of House Harkonnen.|Le monde de la maison Harkonnen.|El mundo de la Casa Harkonnen.|Il mondo della Casa Harkonnen.|O mundo da Casa Harkonnen.|Die Welt des Hauses Harkonnen.|Мир дома Харконненов.|ハルコンネン家の星。|عالم آل هاركونن.
+The seat of the Padishah Emperor.|Le siège de l'empereur Padishah.|La sede del Emperador Padishah.|La sede dell'Imperatore Padishah.|A sede do Imperador Padixá.|Der Sitz des Padischah-Imperators.|Престол падишах-императора.|皇帝の座する星。|مقر الإمبراطور الباديشاه.
+The prison planet of the Imperium.|La planète-prison de l'Imperium.|El planeta prisión del Imperio.|Il pianeta prigione dell'Imperium.|O planeta-prisão do Império.|Der Gefängnisplanet des Imperiums.|Планета-тюрьма Империи.|帝国の監獄惑星。|كوكب السجن في الإمبراطورية.
+The machines that nobody else dares to make.|Les machines que personne d'autre n'ose faire.|Las máquinas que nadie más se atreve a hacer.|Le macchine che nessun altro osa costruire.|As máquinas que mais ninguém ousa fazer.|Die Maschinen, die sonst niemand zu bauen wagt.|Машины, которые больше никто не смеет делать.|ほかの誰も造ろうとしない機械。|الآلات التي لا يجرؤ غيرهم على صنعها.
+The school of the Bene Gesserit.|L'école du Bene Gesserit.|La escuela de la Bene Gesserit.|La scuola delle Bene Gesserit.|A escola das Bene Gesserit.|Die Schule der Bene Gesserit.|Школа Бене Гессерит.|ベネ・ゲセリットの学院。|مدرسة البيني جيسيريت.
+The Bene Tleilax, and their tanks.|Le Bene Tleilax, et ses cuves.|Los Bene Tleilax, y sus tanques.|I Bene Tleilax, e le loro vasche.|Os Bene Tleilax, e os seus tanques.|Die Bene Tleilax, und ihre Tanks.|Бене Тлейлакс и их чаны.|ベネ・トライラックスと、その水槽。|البيني تليلاكس، وأحواضهم.
+A sanctuary for defeated houses. Nobody says where it is.|Un refuge pour les maisons vaincues. Personne ne dit où il est.|Un refugio para las casas vencidas. Nadie dice dónde está.|Un rifugio per le case sconfitte. Nessuno dice dov'è.|Um refúgio para as casas vencidas. Ninguém diz onde fica.|Eine Zuflucht für besiegte Häuser. Niemand sagt, wo sie liegt.|Убежище для побеждённых домов. Никто не говорит, где оно.|敗れた公家の避難所。場所は誰も明かさない。|ملاذ للبيوت المهزومة. لا أحد يقول أين هو.
+Junction|Jonction|Empalme|Snodo|Junção|Kreuzung|Джанкшен|ジャンクション|الملتقى
+The Belt and the planets|La Ceinture et les planètes|El Cinturón y los planetas|La Fascia e i pianeti|O Cinturão e os planetas|Der Gürtel und die Planeten|Пояс и планеты|ベルトと惑星|الحزام والكواكب
+Who is who|Qui est qui|Quién es quién|Chi è chi|Quem é quem|Wer ist wer|Кто есть кто|登場人物|من هو من

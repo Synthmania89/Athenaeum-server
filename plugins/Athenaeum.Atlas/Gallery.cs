@@ -14,7 +14,7 @@ namespace Athenaeum.Atlas;
 /// The folder "Arts" in that of a series, of a book or of an author: pictures about it, which stand on its page. The folders inside it are their categories, and their name
 /// says what they are and whose: "The bridge - Ada Brook.jpg". They stay in the library; what is kept here is only a small copy of each, to show many of them at once.
 /// </summary>
-public sealed partial class Gallery(IFolderHost folders, IPluginStorage storage, ILogger<Gallery> log)
+public sealed partial class Gallery(IFolderHost folders, IPluginStorage storage, Bin bin, ILogger<Gallery> log)
 {
     public const string Folder = "Arts";
     private static readonly string[] Drawn = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
@@ -67,8 +67,22 @@ public sealed partial class Gallery(IFolderHost folders, IPluginStorage storage,
     /// <summary>Who may open one of the books of the folder may see what is in it.</summary>
     private static async Task<bool> SeesAsync(Art a, IShelfHost host, int uid, CancellationToken ct) => (a.At.Items.Count > 0 ? (await host.ItemsAsync([.. a.At.Items.Take(200)], uid, ct)).Count : (await host.SeriesAsync([.. a.At.Series.Take(400)], uid, 0, ct)).Count) > 0;
 
+    public record Which(List<string>? Ids);
     internal void Map(RouteGroupBuilder api)
     {
+        // Pictures leave the folder, for the bin: each can come back alone.
+        api.MapPost("/arts/remove", async (Which which, HttpContext ctx, IShelfHost host, ILibraryHost library, CancellationToken ct) =>
+        {
+            var uid = AtlasPlugin.Uid(ctx); if (!AtlasPlugin.Admin(ctx) && !library.May(uid, "edit")) return Results.Forbid();
+            var all = await AllAsync(ct); var who = await AtlasPlugin.WhoAsync(library, ctx, ct); var gone = new List<string>(); string? error = null;
+            foreach (var id in (which.Ids ?? []).Distinct().Take(2000))
+            {
+                if (!all.TryGetValue(id, out var a) || !await SeesAsync(a, host, uid, ct) || !File.Exists(a.Path)) continue;
+                try { var n = Store.New(); var files = Bin.Take([a.Path], a.At.Path, n); bin.Put(new(n, "art", a.Name, a.Shelf == null ? a.At.Name : $"{a.At.Name}, {a.Shelf}", DateTime.UtcNow, uid, who, a.Size) { Files = files }); gone.Add(n); }
+                catch (AtlasException e) { error = e.Message; break; }
+            }
+            Again(); return gone.Count == 0 ? error != null ? Results.BadRequest(new { error }) : Results.NotFound() : Results.Ok(new { bin = gone, error });
+        });
         // The pictures of a series, those of its books and of the folders above it; or those of one book first.
         api.MapGet("/arts", async (int? series, int? item, string? of, HttpContext ctx, IShelfHost host, ILibraryHost library, CancellationToken ct) =>
         {
@@ -105,7 +119,7 @@ public sealed partial class Gallery(IFolderHost folders, IPluginStorage storage,
             byte[] head = new byte[12]; await using (var f = File.OpenRead(kept)) await f.ReadAtLeastAsync(head, 12, false, ct);
             return Results.File(kept, Pack.Kind(head) is { } k ? Pack.Mime(k) : "image/jpeg");
         });
-        // One more, in the folder of the series or in that of the book. Nothing that is there is ever replaced nor taken away from here.
+        // One more, in the folder of the series or in that of the book. Nothing that is there is ever replaced.
         api.MapPost("/arts", async (int? series, int? item, string? shelf, string? name, HttpContext ctx, IShelfHost host, ILibraryHost library, CancellationToken ct) =>
         {
             var uid = AtlasPlugin.Uid(ctx); if (!AtlasPlugin.Admin(ctx) && !library.May(uid, "edit")) return Results.Forbid();

@@ -61,7 +61,8 @@ public record Line
     public Names? Names { get; init; }
     public Names? Notes { get; init; }
 }
-public record Fact(string Text, Moment? When = null);
+/// <param name="Texts">The text in other languages.</param>
+public record Fact(string Text, Moment? When = null, Names? Texts = null);
 public record Person
 {
     public string Id { get; init; } = "";
@@ -74,7 +75,7 @@ public record Person
     public List<Fact> Facts { get; init; } = [];
     public Moment? When { get; init; }
 }
-public record Tie(string A, string B, string Name, Moment? When = null);
+public record Tie(string A, string B, string Name, Moment? When = null, Names? Names = null);
 
 /// <summary>
 /// A piece of a map that is drawn from its outlines: "land", "lake", "river", "road", "wall", "forest", "mountain", "swamp", "desert", "snow", "realm" (a country, with its colour).
@@ -124,6 +125,8 @@ public record World
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
     public string? Text { get; init; }
+    /// <summary>The text in other languages.</summary>
+    public Names? Texts { get; init; }
     public int Owner { get; init; }
     /// <summary>Only its owner sees it. Those that are not are looked after by the administrators.</summary>
     public bool Personal { get; init; }
@@ -148,12 +151,15 @@ public record World
     public string? File { get; init; }
     public string? FileMark { get; init; }
     public int FileRev { get; init; }
+    /// <summary>What was known of the files when it was read: one that was read by an older Atlas may say more than was understood.</summary>
+    public int FileRead { get; init; }
+    public const int Reading = 1;
     /// <summary>The Atlas wrote that file itself: it goes with the world. One that somebody put there stays.</summary>
     public bool Ours { get; init; }
     /// <summary>Pictures that stay where they are, in the folder "Maps": their name here, and their path.</summary>
     public Dictionary<string, string>? Outside { get; init; }
     /// <summary>Without what is not for others to know.</summary>
-    public World Shown() => this with { File = null, FileMark = null, FileRev = 0, Ours = false, Outside = null, About = null, Left = null };
+    public World Shown() => this with { File = null, FileMark = null, FileRev = 0, FileRead = 0, Ours = false, Outside = null, About = null, Left = null };
     /// <summary>One more at each change: two people, or two tabs, do not write over each other without knowing.</summary>
     public int Rev { get; init; }
     public DateTime At { get; init; } = DateTime.UtcNow;
@@ -215,17 +221,35 @@ public class Store(IPluginStorage storage)
             return Load()[w.Id] = w;
         }
     }
-    /// <summary>The same world with another picture on its card: nothing that anybody works on has changed.</summary>
+    /// <summary>What the server notes about a world: where its file is, which picture is on its card. Its number stays, as nothing that anybody works on has changed.</summary>
+    public World? Note(string id, Func<World, World> change)
+    {
+        lock (_lock)
+        {
+            if (Load().GetValueOrDefault(id) is not { } w) return null; w = change(w) with { Rev = w.Rev }; var path = Path.Combine(Folder(id), "world.json");
+            File.WriteAllText(path + ".new", JsonSerializer.Serialize(w, Json)); File.Move(path + ".new", path, true); return Load()[id] = w;
+        }
+    }
     public World? Picturing(string id, string name)
     {
         lock (_lock)
         {
-            if (Load().GetValueOrDefault(id) is not { } w) return null; var old = w.Thumb; w = w with { Thumb = name }; var path = Path.Combine(Folder(id), "world.json");
-            File.WriteAllText(path + ".new", JsonSerializer.Serialize(w, Json)); File.Move(path + ".new", path, true); if (old != null && w.Sheets.All(s => s.Picture != old) && File.Exists(Path.Combine(Folder(id), old))) File.Delete(Path.Combine(Folder(id), old));
-            return Load()[id] = w;
+            var old = Load().GetValueOrDefault(id)?.Thumb; var w = Note(id, x => x with { Thumb = name }); if (w == null) return null; if (old != null && w.Sheets.All(s => s.Picture != old) && File.Exists(Path.Combine(Folder(id), old))) File.Delete(Path.Combine(Folder(id), old));
+            return w;
         }
     }
     public void Delete(string id) { lock (_lock) { if (Load().Remove(id)) Directory.Delete(Folder(id), true); } }
+    /// <summary>The world leaves with its folder, as it is.</summary>
+    public void Give(string id, string to) { lock (_lock) { if (!Load().ContainsKey(id)) return; Directory.Move(Folder(id), to); Load().Remove(id); } }
+    /// <summary>It is back, with its pictures. False: there is one of that number already.</summary>
+    public bool Take(string id, string from)
+    {
+        lock (_lock)
+        {
+            if (Load().ContainsKey(id) || !File.Exists(Path.Combine(from, "world.json")) || JsonSerializer.Deserialize<World>(File.ReadAllText(Path.Combine(from, "world.json")), Json) is not { } w || w.Id != id) return false;
+            if (Directory.Exists(Folder(id))) Directory.Delete(Folder(id), true); Directory.Move(from, Folder(id)); Load()[id] = w; return true;
+        }
+    }
 
     // ---------------------------------------------------------------- what comes in is cut to a size, and nothing is taken at its word
 
@@ -279,10 +303,10 @@ public class Store(IPluginStorage storage)
         Places = [.. (s.Places ?? []).Take(3000).Select(x => x with { Id = Key(x.Id), Name = Cut(x.Name, 160), Kind = Cut(x.Kind, 20), Note = Cut(x.Note, 6000) is { Length: > 0 } n ? n : null, Color = Colour(x.Color), X = N(x.X), Y = N(x.Y), Z = N(x.Z), When = When(x.When), Rank = x.Rank is >= 1 and <= 3 ? x.Rank : null, Look = Tag(x.Look), Names = Other(x.Names), Notes = Other(x.Notes, 6000), Told = Facts(x.Told) is { Count: > 0 } t ? t : null })],
         Lines = [.. (s.Lines ?? []).Take(1000).Select(x => x with { Id = Key(x.Id), Name = Cut(x.Name, 160), Kind = Cut(x.Kind, 20), Note = Cut(x.Note, 6000) is { Length: > 0 } n ? n : null, Color = Colour(x.Color), Points = [.. (x.Points ?? []).Take(4000).Select(v => Math.Round(N(v), 5))], Stops = [.. (x.Stops ?? []).Take(400).Where(v => v is { Length: < 24 })], When = When(x.When), Until = When(x.Until), Names = Other(x.Names), Notes = Other(x.Notes, 6000), Years = x.Years is { Length: 2 } y && y.All(double.IsFinite) ? y : null, Stages = x.Stages is { Count: > 0 } g ? [.. g.Take(400).Where(v => v?.When != null && v.Point >= 0 && v.Point <= 4000 && When(v.When) != null).Select(v => new Stage(v.Point, When(v.When)!))] : null })],
         People = [.. (s.People ?? []).Take(1000).Select(x => x with { Id = Key(x.Id), Name = Cut(x.Name, 160), Names = Other(x.Names), Color = Colour(x.Color), X = x.X is { } a ? N(a) : null, Y = x.Y is { } b ? N(b) : null, When = When(x.When), Facts = Facts(x.Facts) })],
-        Ties = [.. (s.Ties ?? []).Take(4000).Where(x => x.A is { Length: < 24 } && x.B is { Length: < 24 }).Select(x => x with { Name = Cut(x.Name, 120), When = When(x.When) })],
+        Ties = [.. (s.Ties ?? []).Take(4000).Where(x => x.A is { Length: < 24 } && x.B is { Length: < 24 }).Select(x => x with { Name = Cut(x.Name, 120), When = When(x.When), Names = Other(x.Names) })],
         Shapes = s.Shapes is { Count: > 0 } drawn ? [.. drawn.Take(6000).Where(x => x.Points is { Length: >= 4 }).Select(x => new Shape(Cut(x.Kind, 12), [.. x.Points.Take(12000).Select(v => Math.Round(N(v, 50), 5))], Cut(x.Name, 120) is { Length: > 0 } n ? n : null, x.Size is >= 1 and <= 5 ? x.Size : null, Colour(x.Color), Other(x.Names)))] : null,
         Cold = s.Cold is { Length: 2 } cold && cold.All(double.IsFinite) ? [Math.Clamp(cold[0], -2, 3), Math.Clamp(cold[1], -2, 3)] : null, Tone = Tag(s.Tone), Wide = s.Wide is { } wide && double.IsFinite(wide) ? Math.Clamp(Math.Round(wide, 1), 18, 90) : null, Sky = s.Type == "stars" ? Plain(s.Sky) : null, Names = Other(s.Names),
         Credit = s.Credit is { } c && Cut(c.By, 160) is { Length: > 0 } by ? new(by, Cut(c.Licence, 60), Https(c.Terms), Https(c.Home)) : null,
     };
-    private static List<Fact> Facts(List<Fact>? all) => [.. (all ?? []).Take(300).Select(f => new Fact(Cut(f.Text, 3000), When(f.When))).Where(f => f.Text.Length > 0)];
+    private static List<Fact> Facts(List<Fact>? all) => [.. (all ?? []).Take(300).Select(f => new Fact(Cut(f.Text, 3000), When(f.When), Other(f.Texts, 3000))).Where(f => f.Text.Length > 0)];
 }

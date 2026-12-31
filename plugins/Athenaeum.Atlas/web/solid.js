@@ -51,7 +51,7 @@ function solidView(box, x, sheet, story, line, { quiet = false, quality } = {}) 
   const over = id => { const q = spans.get(id), t = Math.min(now, last); return long && q && (t > q.to + 1 || [...spans.values()].some(o => o !== q && called(o.l) === called(q.l) && o.from > q.from && o.from <= now + 1e-6)) }
   function pick(p) {
     chosen = p; fade(); const isLine = !!p.points, k = isLine ? LINES[p.kind] ?? LINES.journey : KINDS[p.kind] ?? KINDS.place, t = story.at(p.when), known2 = (p.told ?? []).filter(seen)
-    note(box, { name: called(p), icon: k[1], color: p.color ?? k[2], under: [tr(k[0]), t > 0 ? story.say(t) : null].filter(Boolean).join(', '), text: noted(p), more: known2.length > 0 && h('div.at-facts', known2.map(f => h('p', f.text, f.when && h('small', story.say(story.at(f.when)))))) }, () => { chosen = null; if (v) fade(); v?.wake() })
+    note(box, { name: called(p), icon: k[1], color: p.color ?? k[2], under: [tr(k[0]), t > 0 ? story.say(t) : null].filter(Boolean).join(', '), text: noted(p), more: known2.length > 0 && h('div.at-facts', known2.map(f => h('p', stated(f), f.when && h('small', story.say(story.at(f.when)))))) }, () => { chosen = null; if (v) fade(); v?.wake() })
     if (!isLine) fly(p.x * W, p.y * H, Math.min(v.eye.far, v.limit * .1)); else { const q = v.whereIs(p.id, now); if (q) fly(q[0], q[1], Math.min(v.eye.far, v.limit * .16)) } v.wake()
   }
   const fly = (X, Y, far) => { v.eye.x = clamp(X, 0, W); v.eye.y = clamp(Y, 0, H); v.eye.far = clamp(far, 1.7, v.limit); v.wake() }

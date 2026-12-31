@@ -7,5 +7,39 @@
   "category": "Reading",
   "targetAbi": "4.2.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "2.1.0. A volume that holds several novels moves the story through all of them, and a novel that a translation cut in two or three counts for its part: nothing is told too early. The books of a world have their titles in your language. In a long story, roads walked more than a book ago fade away, and who is no longer in it leaves the map; choose somebody to see the whole of their road. The French titles of The Six Duchies are in their place. 2.0: maps in relief and skies in three dimensions, the world of a series on its page and on that of each book, 38 universes, folders Maps and Arts beside the books, and tools to draw your own."
+  "changelog": "2.2.0. A map, one of its sheets or some pictures can be taken away from the page of a series: you see what leaves before it does, one click brings it back, and a bin keeps it for 30 days. A map can also be hidden from a page, for you alone. The ready maps, their places and their notes are in the nine languages, for each person in their own. Since 2.0.0: a volume that holds several novels moves the story through all of them, a novel that was cut in two or three counts for its part, and in a long story the roads of long ago fade away.",
+  "texts": {
+    "fr": {
+      "overview": "Le monde d'une série sur sa propre page : cartes en relief, ciels avec leurs planètes, qui est qui et une galerie d'images, jusqu'où vous avez lu.",
+      "changelog": "2.2.0. Une carte, une de ses feuilles ou des images s'enlèvent depuis la page d'une série : on voit ce qui part avant que ça parte, un clic le ramène, et une corbeille le garde 30 jours. Une carte peut aussi être cachée d'une page, pour vous seul. Les cartes prêtes, leurs lieux et leurs notes sont dans les neuf langues, pour chacun dans la sienne. Depuis la 2.0.0 : un volume qui réunit plusieurs romans fait avancer l'histoire à travers tous, un roman coupé en deux ou trois compte pour sa part, et dans une longue histoire les anciens chemins s'effacent."
+    },
+    "es": {
+      "overview": "El mundo de una serie en su propia página: mapas en relieve, cielos con sus planetas, quién es quién y una galería de imágenes, hasta donde ha leído.",
+      "changelog": "2.2.0. Un mapa, una de sus hojas o unas imágenes se quitan desde la página de una serie: se ve lo que sale antes de que salga, un clic lo devuelve y una papelera lo guarda 30 días. También se puede ocultar un mapa de una página, solo para usted. Los mapas listos, sus lugares y sus notas están en los nueve idiomas, para cada persona en el suyo. Desde la 2.0.0: un volumen que reúne varias novelas hace avanzar la historia por todas ellas, una novela partida en dos o tres cuenta por su parte, y en una historia larga los caminos antiguos se desvanecen."
+    },
+    "it": {
+      "overview": "Il mondo di una serie sulla sua pagina: mappe in rilievo, cieli con i loro pianeti, chi è chi e una galleria di immagini, fin dove hai letto.",
+      "changelog": "2.2.0. Una mappa, uno dei suoi fogli o alcune immagini si tolgono dalla pagina di una serie: si vede che cosa va via prima che vada, un clic lo riporta e un cestino lo conserva per 30 giorni. Una mappa si può anche nascondere da una pagina, solo per te. Le mappe pronte, i loro luoghi e le loro note sono nelle nove lingue, per ognuno nella sua. Dalla 2.0.0: un volume che riunisce più romanzi porta la storia attraverso tutti, un romanzo diviso in due o tre conta per la sua parte, e in una storia lunga le strade di un tempo svaniscono."
+    },
+    "pt": {
+      "overview": "O mundo de uma série na sua própria página: mapas em relevo, céus com os seus planetas, quem é quem e uma galeria de imagens, até onde leu.",
+      "changelog": "2.2.0. Um mapa, uma das suas folhas ou imagens podem ser removidos na página de uma série: vê-se o que sai antes de sair, um clique traz tudo de volta e uma reciclagem guarda-o 30 dias. Um mapa também pode ser ocultado de uma página, só para si. Os mapas prontos, os seus lugares e as suas notas estão nas nove línguas, para cada pessoa na sua. Desde a 2.0.0: um volume que reúne vários romances faz avançar a história por todos eles, um romance cortado em dois ou três conta pela sua parte, e numa história longa os caminhos antigos desvanecem-se."
+    },
+    "de": {
+      "overview": "Die Welt einer Reihe auf ihrer eigenen Seite: Reliefkarten, Himmel mit ihren Planeten, wer ist wer und eine Bildergalerie, so weit Sie gelesen haben.",
+      "changelog": "2.2.0. Eine Karte, eines ihrer Blätter oder Bilder lassen sich auf der Seite einer Reihe entfernen: Man sieht vorher, was verschwindet, ein Klick holt es zurück, und ein Papierkorb bewahrt es 30 Tage auf. Eine Karte lässt sich auch auf einer Seite ausblenden, nur für Sie. Die fertigen Karten, ihre Orte und Notizen gibt es in neun Sprachen, für jeden in der eigenen. Seit 2.0.0: Ein Band mit mehreren Romanen führt die Geschichte durch alle, ein in zwei oder drei Teile geteilter Roman zählt für seinen Teil, und in einer langen Geschichte verblassen die alten Wege."
+    },
+    "ru": {
+      "overview": "Мир серии на её собственной странице: рельефные карты, небеса с планетами, кто есть кто и галерея изображений, до того места, где вы читаете.",
+      "changelog": "2.2.0. Карту, один из её листов или изображения можно убрать со страницы серии: заранее видно, что исчезнет, одно нажатие всё возвращает, а корзина хранит убранное 30 дней. Карту можно и просто скрыть со страницы, только для себя. Готовые карты, их места и заметки есть на девяти языках, каждому на своём. Со времён 2.0.0: том из нескольких романов ведёт историю через все, роман, разделённый на две или три части, считается за свою часть, а в длинной истории старые пути постепенно исчезают."
+    },
+    "ja": {
+      "overview": "シリーズの世界をそのページに。立体の地図、惑星のめぐる星空、登場人物、画像のギャラリーを、読んだところまで。",
+      "changelog": "2.2.0。シリーズのページから地図、そのシート、画像を外せます。外す前に何が消えるかを確認でき、ワンクリックで元に戻り、ごみ箱に30日間残ります。自分だけページから地図を隠すこともできます。用意された地図とその場所、説明は九つの言語に対応し、それぞれの人の言語で表示されます。2.0.0以降の変更：複数の長編を収めた巻は物語をそのすべてに沿って進め、二、三冊に分けられた長編はその分だけ数え、長い物語では昔の道のりが薄れていきます。"
+    },
+    "ar": {
+      "overview": "عالم السلسلة في صفحتها: خرائط بالتضاريس، وسماوات بكواكبها، ومن هو من، ومعرض صور، بقدر ما قرأت.",
+      "changelog": "2.2.0. يمكن إزالة خريطة أو إحدى أوراقها أو صور من صفحة السلسلة: ترى ما سيغادر قبل أن يغادر، ونقرة واحدة تعيده، وتحتفظ به سلة 30 يوما. ويمكن أيضا إخفاء خريطة من صفحة، لك وحدك. الخرائط الجاهزة وأماكنها وملاحظاتها باللغات التسع، لكل شخص بلغته. منذ 2.0.0: المجلد الذي يضم عدة روايات يمضي بالقصة عبرها كلها، والرواية المقسمة إلى جزأين أو ثلاثة تُحسب بقدر جزئها، وفي القصة الطويلة تتلاشى الطرق القديمة."
+    }
+  }
 }

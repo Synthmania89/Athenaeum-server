@@ -54,6 +54,17 @@ Put a file there yourself, and it is on the page after the next scan. [How to ar
 
 A world is made by an administrator or by somebody who may edit, for everybody or for themselves alone, and is seen by those who may open one of its books.
 
+## Take away, and bring back
+
+- **From the page itself**: *⋮* on a map removes the whole of it, or only the sheet on screen; *⋮* on the pictures lets you choose some, or all. You are told what leaves, from how many pages, and which file.
+- **Undo** is there for a while. After that, **Atlas › Bin** keeps everything for 30 days, and puts each thing back in its folder.
+- **Just not for you?** *Hide from this page* takes nothing away: everybody else still sees it, and *Show* brings it back.
+
+## In your language
+
+The ready maps, their places and their notes are in the nine languages of the interface, whoever added them: a map taken by somebody who reads French is in German for who reads German. A map of your own can say each name and each
+note in several languages (`names`, `notes` and `texts` in its file); where it does not, English is shown, or the language it was made in.
+
 And your whole library is a galaxy: a constellation for each series, a star for each book, that shines when you have read it.
 
 It needs Athenaeum Server 4.2 or later, and comes from the catalogue: **Administration › Plugins**. Coasts and mountains of the Earth: [Natural Earth](https://www.naturalearthdata.com). Drawing in three dimensions:

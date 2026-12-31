@@ -81,6 +81,8 @@ public class Catalogue(IOutsideHost outside, ILogger<Catalogue> log)
     private static readonly CatalogueFile Inside = Read(Resource("catalogue.json"));
     /// <summary>The maps that come with the plugin: worlds that belong to everybody, drawn for it, and the real one.</summary>
     public static byte[] Ready(string name) => Bytes($"ready.{name}.atlas") ?? throw new AtlasException("Cette carte n'est plus là où elle était.");
+    /// <summary>The worlds that came with the plugin.</summary>
+    public static IReadOnlyList<Entry> Built => Inside.Worlds;
     public static byte[]? Thumb(string entry) => Bytes($"ready.{entry}.webp");
     private static readonly HashSet<string> Held = [.. Assembly.GetExecutingAssembly().GetManifestResourceNames()];
     public static bool HasThumb(string entry) => Held.Contains($"ready.{entry}.webp");
@@ -178,7 +180,7 @@ public class Catalogue(IOutsideHost outside, ILogger<Catalogue> log)
     public static string Say(JsonNode? text, string lang) => text switch
     {
         JsonValue v when v.TryGetValue<string>(out var s) => s,
-        JsonObject o => o.Text(lang) ?? o.Text("en") ?? o.Select(x => x.Value is JsonValue v && v.TryGetValue<string>(out var s) ? s : null).FirstOrDefault(s => s != null) ?? "",
+        JsonObject o => o.Text(lang) ?? (o.Text("en") is { } en ? Spoken.In(en, lang) : null) ?? o.Select(x => x.Value is JsonValue v && v.TryGetValue<string>(out var s) ? s : null).FirstOrDefault(s => s != null) ?? "",
         _ => "",
     };
     private static IEnumerable<string> Every(JsonNode? text) => text is JsonObject o ? o.Select(x => Say(x.Value, "")) : [Say(text, "")];
