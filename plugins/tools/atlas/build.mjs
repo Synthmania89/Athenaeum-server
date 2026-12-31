@@ -73,8 +73,8 @@ const said = o => Object.fromEntries(LANGS.filter(l => o[l]).map(l => [l, o[l]])
 for (const w of ours) {
   make.fresh(); const sheets = w.sheets.map((s, i) => (s.stars || s.solar ? skyOf : mapOf)(w, s, i)), bytes = zip([['map.json', Buffer.from(JSON.stringify({ athenaeum: 'atlas', version: 2, world: { id: w.id, name: w.name.en, names: said(w.name), category: w.category, sheets } }))]]); fs.writeFileSync(path.join(ready, `${w.id}.atlas`), bytes); all += bytes.length
 }
-const books = w => (w.books ?? []).map((b, i) => ({ title: said(b), ...(w.also?.[i]?.length ? { names: w.also[i] } : {}) }))
-const entry = (w, sheets) => ({ id: w.id, category: w.category, name: said(w.name), text: said(w.text), authors: w.authors, sagas: w.sagas, books: books(w), ...(w.language ? { language: w.language } : {}), ...(w.covers ? { covers: w.covers } : {}), sheets })
+const books = w => (w.books ?? []).map((b, i) => ({ title: said(b), ...(n => (n.length ? { names: n } : {}))([...(w.also?.[i] ?? []), /* for an Atlas from before the volumes */ ...(w.volumes ?? []).filter(v => v.from === i + 1 && v.names[0] !== b.fr).flatMap(v => v.names)]) }))
+const entry = (w, sheets) => ({ id: w.id, category: w.category, name: said(w.name), text: said(w.text), authors: w.authors, sagas: w.sagas, books: books(w), ...(w.language ? { language: w.language } : {}), ...(w.covers ? { covers: w.covers } : {}), ...(w.volumes ? { volumes: w.volumes } : {}), sheets })
 const worlds = [...fetched.map(w => entry(w, w.sheets)), ...ours.map(w => entry(w, [{ reader: 'ready', from: w.id, type: w.sheets.every(s => s.stars || s.solar) ? 'stars' : 'map', ...(w.sheets.length === 1 && w.sheets[0].name ? { name: w.sheets[0].name } : {}) }]))]
 const file = path.join(atlas, 'catalogue.json'), text = `{\n"atlas": 1,\n"at": "${process.argv[2] ?? new Date().toISOString().slice(0, 10)}",\n"worlds": [\n${worlds.map(w => JSON.stringify(w)).join(',\n')}\n]\n}\n`; fs.writeFileSync(file, text)
 console.log(`${ours.length} maps, ${(all / 1024).toFixed(0)} KB; ${worlds.length} universes in the catalogue, ${(text.length / 1024).toFixed(0)} KB`)
