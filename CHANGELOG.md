@@ -27,7 +27,7 @@ stay as they are, and the database is copied before it is brought to this versio
 - **It belongs to you alone.** No administrator can read it. A button stops it and another erases it, in your profile.
 
 **Finding and arranging**
-- **Airy, normal or compact**, in shelves, a grid, a list or a table, with what you want under the covers, and the alphabet along the edge.
+- **Airy or compact**, in shelves, a grid, a list or a table, with what you want under the covers, and the alphabet along the edge.
 - **Filters on everything**, that mix. Every genre and every name opens what goes with it.
 - **One search for everything**, with `Ctrl K`: books, people, pages, settings and actions.
 - **A series at a glance**: one small square for each volume, read, begun, new or missing.
@@ -50,7 +50,7 @@ stay as they are, and the database is copied before it is brought to this versio
 - A profile made again, in sections that fold. Accent, corners and background on every theme. Sign-in pages with a scene.
 
 **Apps**
-- **The site is an app** when the server is on https: installed from the browser, it keeps books for a day without a connection, on an iPhone too.
+- **The site is an app** when the server is on https: installed from the browser, it keeps books for a day without a connection.
 - **Android 1.2**: audiobooks and podcasts in **Android Auto**, two **widgets**, a **bar code** to know whether a book is here, and **a photo of a page of paper** that opens the book at the same place.
 - **A plugin for KOReader**: your shelves, your place, your passages, your time and your stars, in both directions.
 
