@@ -138,6 +138,11 @@ public class Series
     public bool Alone { get; set; }
     /// <summary>The studios that made it. Only what somebody said, or a folder: never the publisher.</summary>
     public string? Studios { get; set; }
+    /// <summary>
+    /// The same series in another language, or read and listened to, shares this number (<see cref="Scanning.Families"/>): one card stands for all of them, and
+    /// their pages lead to one another. Null: there is only this one. "family" among the locked fields: somebody decided, and it stays so.
+    /// </summary>
+    public int? FamilyId { get; set; }
     public List<Item> Items { get; set; } = [];
 }
 

@@ -45,9 +45,13 @@ public static partial class NameParser
     // "en" is a word in "Tintin en Amérique" and a language in "Thu'Ul_en" or "Tintin EN".
     [GeneratedRegex(@"\b(digital-\d+|webrip|c2c|cbz|cbr|v\d|(?-i:FR|VF|VO|EN|ENG|HD|HQ))\b|(?<=\S)[\s_](digital|scan|hd|hq|fr|vf|vo|en|eng|pdf|epub)(?=(?:[\s_](?:digital|scan|hd|hq|fr|vf|vo|en|eng|pdf|epub))*\s*$)", RegexOptions.IgnoreCase)] private static partial Regex NoiseWords();
     [GeneratedRegex(@"\s(?<l>FR|EN|ENG|VF|VO|ES|DE|IT|JP)\s*$")] private static partial Regex TrailingLanguage();
+    // "(FR)", "[EN]", "(French)", "(vf)", alone between its brackets. "(It)" is a book by Stephen King: two letters are written in capitals.
+    [GeneratedRegex(@"[\(\[]\s*(?:(?<l>(?-i:FR|EN|ES|IT|PT|DE|RU|JA|JP|AR|NL|PL|KO|ZH))|(?<l>vf|vff|vfq|vostfr|eng|fran[çc]ais|french|english|anglais|espa[ñn]ol|spanish|italiano|italian|portugu[êe]s|portuguese|deutsch|german|japanese|русский|russian|日本語|العربية|arabic))\s*[\)\]]", RegexOptions.IgnoreCase)] private static partial Regex LanguageMark();
+    // "HS02 - 25 ans d'illustrations", "Hors-série 3": a special with its own number, whatever other number its title has.
+    [GeneratedRegex(@"^\s*(?:sp|specials?|sp[ée]cial|hors[- ]?s[ée]rie|hs|artbook|omake|extra|bonus)\s*(?:n\s*[°º]|no\.?|\#)?\s*[.\-–]?\s*(?<n>\d{1,3})(?!\d|[.,]\d)(?=\s*(?:[-–:.]|$|\s))", RegexOptions.IgnoreCase)] private static partial Regex SpecialNumber();
     [GeneratedRegex(@"\s{2,}")] private static partial Regex MultiSpace();
     [GeneratedRegex(@"\s(?<n>\d{1,4}(?:[.,]\d+)?)$")] private static partial Regex TrailingNumber();
-    [GeneratedRegex(@"\(\s*(\d{1,6}|digital[^)]*|scan[^)]*|webrip|c2c|hd|hq|fr|vf|vo|en|eng|french|english)\s*\)", RegexOptions.IgnoreCase)] private static partial Regex NoiseParens();
+    [GeneratedRegex(@"\(\s*(\d{1,6}|digital[^)]*|scan[^)]*|webrip|c2c|hd|hq|fr|vf|vff|vfq|vostfr|vo|en|eng|es|it|pt|de|ru|ja|jp|ar|french|english|fran[çc]ais|anglais|spanish|italian|german|portuguese|russian|japanese|arabic)\s*\)", RegexOptions.IgnoreCase)] private static partial Regex NoiseParens();
     [GeneratedRegex(@"^[\s\-–_.,:;]+|[\s\-–_.,:;]+$")] private static partial Regex EdgePunct();
     [GeneratedRegex(@"[^\p{L}\p{N}]+")] private static partial Regex NonAlnum();
     [GeneratedRegex(@"^(the|a|an|le|la|les|l'|un|une|des|der|die|das)\s+", RegexOptions.IgnoreCase)] private static partial Regex LeadingArticle();
@@ -70,10 +74,11 @@ public static partial class NameParser
     /// <param name="kind">Library kind, used to pick a default meaning for bare numbers.</param>
     public static ParsedName ParseItem(string name, string? seriesName, LibraryKind kind)
     {
-        var s = Prepare(name);
+        // The language is written for the reader, and is no part of the title, nor the name of a narrator.
+        var language = LanguageOf(name);
+        var s = MultiSpace().Replace(LanguageMark().Replace(Prepare(name), " "), " ").Trim();
         int? year = null;
         string? narrator = null;
-        string? language = null;
 
         // Audiobook folders such as "1990 - Nightfall (Weideman) 64k 11.56.39 {331mb}"
         if (kind is LibraryKind.Audiobook or LibraryKind.Podcast)
@@ -92,7 +97,7 @@ public static partial class NameParser
                     if (last.Length > 1 && !IsYear(last)) narrator = last;
                 }
                 var audioTitle = Clean(Parens().Replace(rest, " "));
-                return new ParsedName { Title = NullIfEmpty(audioTitle), Year = year, Narrator = narrator, NumberKind = NumberKind.None };
+                return new ParsedName { Title = NullIfEmpty(audioTitle), Year = year, Narrator = narrator, NumberKind = NumberKind.None, Language = language };
             }
         }
 
@@ -107,7 +112,7 @@ public static partial class NameParser
         s = MultiSpace().Replace(Parens().Replace(s, " "), " ").Trim();
 
         var tl = TrailingLanguage().Match(s);
-        if (tl.Success) { language = tl.Groups["l"].Value.ToUpperInvariant(); s = s[..tl.Index].Trim(); }
+        if (tl.Success) { language ??= Spoken(tl.Groups["l"].Value); s = s[..tl.Index].Trim(); }
 
         // Remove the series name prefix so "Mob Psycho 100 v06" does not read as number 100.
         var work = StripPrefix(s, seriesName);
@@ -117,7 +122,14 @@ public static partial class NameParser
         string titleSource = work;
 
         var lo = LeadingOrder().Match(work);
-        if (lo.Success && !IsYear(lo.Groups["n"].Value))
+        var sn = isSpecial ? SpecialNumber().Match(work) : Match.Empty;
+        if (sn.Success)
+        {
+            number = ToNumber(sn.Groups["n"].Value);
+            nk = DefaultKind(kind);
+            titleSource = work[sn.Length..];
+        }
+        else if (lo.Success && !IsYear(lo.Groups["n"].Value))
         {
             number = ToNumber(lo.Groups["n"].Value);
             nk = DefaultKind(kind);
@@ -202,7 +214,8 @@ public static partial class NameParser
         s = MultiSpace().Replace(Parens().Replace(s, " "), " ").Trim();
         string? lang = null;
         var tl = TrailingLanguage().Match(s);
-        if (tl.Success) { lang = tl.Groups["l"].Value.ToUpperInvariant(); s = s[..tl.Index].Trim(); }
+        if (tl.Success) { lang = Spoken(tl.Groups["l"].Value); s = s[..tl.Index].Trim(); }
+        lang = LanguageOf(name) ?? lang;
 
         var vm = VolumeMarker().Match(s);
         var cm = ChapterMarker().Match(s);
@@ -232,6 +245,24 @@ public static partial class NameParser
         };
     }
 
+    /// <summary>The language that somebody wrote in a name, between brackets: "The Expanse (FR)", "One Piece [EN] 12". Null: nothing is written.</summary>
+    public static string? LanguageOf(string name) => LanguageMark().Matches(name.Replace('_', ' ')).LastOrDefault() is { } m ? Spoken(m.Groups["l"].Value) : null;
+
+    /// <summary>The same for a book in its folders, up to that of the library: its own name first, then the nearest folder.</summary>
+    public static string? LanguageOf(string path, IEnumerable<string> roots)
+    {
+        var top = roots.Where(r => path.StartsWith(r, StringComparison.OrdinalIgnoreCase)).Select(r => r.TrimEnd('/', '\\').Length).DefaultIfEmpty(0).Max();
+        for (string? p = path; p != null && p.TrimEnd('/', '\\').Length > top; p = Path.GetDirectoryName(p))
+            if (LanguageOf(Path.GetFileName(p)) is { } found) return found;
+        return null;
+    }
+    /// <summary>"VO" says that it is the original, not which language that is.</summary>
+    private static string? Spoken(string mark) => mark.ToLowerInvariant() switch
+    {
+        "vo" => null, "vf" or "vff" or "vfq" or "vostfr" or "francais" => "fr", "anglais" => "en", "jp" => "ja", "español" or "espanol" => "es", "italiano" => "it", "português" or "portugues" => "pt", "deutsch" => "de", "русский" => "ru", "日本語" => "ja", "العربية" => "ar",
+        var l => Metadata.Languages.Two(l),
+    };
+
     /// <summary>Cleans a folder name into a display series name.</summary>
     public static string CleanSeriesName(string folderName)
     {
@@ -251,8 +282,9 @@ public static partial class NameParser
         var ns = Normalize(CleanSeriesName(fileStem));
         if (nf.Length == 0) return false;
         if (nf == ns) return true;
-        // Same leading number and the file name starts with the folder name ("09 - Reckoning" / "09 - Reckoning (v2)").
-        return LeadingOrder().IsMatch(Prepare(folderName)) && ns.StartsWith(nf);
+        if (!LeadingOrder().IsMatch(Prepare(folderName))) return false;
+        // Same leading number and the file name starts with the folder name ("09 - Reckoning" / "09 - Reckoning (v2)"), or the number is on the folder only ("09 - Reckoning" / "Reckoning").
+        return ns.StartsWith(nf) || Normalize(CleanSeriesName(LeadingOrder().Replace(Prepare(folderName), ""))) is { Length: > 2 } bare && bare == ns;
     }
 
     /// <summary>Without the halves of characters: a tag that was cut in the middle of a picture (🚨) leaves one, and nothing can be done with it.</summary>

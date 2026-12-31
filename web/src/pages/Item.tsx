@@ -28,6 +28,7 @@ import { useInLibrary } from '../here'
 import { BookParts } from '../components/BookParts'
 import { OwnFields } from '../components/OwnFields'
 import { Similar } from '../components/Similar'
+import { ItemWays } from '../components/Ways'
 import { Path } from '../components/Path'
 import { useLibraries } from '../components/Layout'
 import { binding } from '../components/Cards'
@@ -96,6 +97,7 @@ export function ItemPage() {
               <Left id={i.id} audio={audio} share={i.progress?.finished ? 0 : 1 - pct} seconds={audio ? Math.max(0, i.duration - (i.progress?.position ?? 0)) : null} />
               {d.custom && <span title={t('Modifiée à la main : les scans et les recherches automatiques n\'y touchent pas.')} className="flex items-center gap-1.5 text-accent"><PencilLine size={14} />{t('Personnalisée')}</span>}
             </div>
+            <ItemWays d={d} />
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {/* With a linked book, play and resume open it too; "audio only" stays one click away. */}
               {audio && d.companions.length > 0 && <button className="btn btn-primary" onClick={() => void together(i.id, d.companions[0].card.id)}><BookOpen size={18} />{pct > 0 && pct < 1 ? t('Reprendre avec le livre') : t('Écouter avec le livre')}</button>}
@@ -121,6 +123,7 @@ export function ItemPage() {
         {out && <PersonOut name={out.name} roles={out.roles} scopes={scopesOf(whole && d.standalone ? { type: 'series', data: whole } : { type: 'item', data: d })} onClose={() => setOut(null)} onDone={() => { for (const k of ['series', 'item', 'person', 'people', 'home', 'shelves', 'group']) void qc.invalidateQueries({ queryKey: [k] }) }} />}
         {people && <PeopleDialog target={{ type: 'item', data: d }} onClose={() => setPeople(false)} onSaved={() => { for (const k of [['item', i.id], ['series', i.seriesId], ['person'], ['people'], ['home']]) void qc.invalidateQueries({ queryKey: k }) }} />}
 
+        {all && <ExtSections detail={all} place="page" />}
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <BookParts key={i.id} parts={[
             { id: 'about', name: 'À propos', body: <><div>
@@ -130,7 +133,7 @@ export function ItemPage() {
             </div></> },
             { id: 'chapters', name: 'Chapitres', body: <div>{audio && d.chapters.length > 1 && <ItemChapters d={d} />}</div> },
             { id: 'mine', name: 'Ma lecture', body: <div><MyReadings id={i.id} /><BookPassages id={i.id} /></div> },
-            { id: 'story', name: 'Éditions et saga', body: <div>{d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}<SagaSection about={about} itemId={i.id} /><SameSection about={about} linked={d.companions.map(c => c.card.id)} /><EditionsSection itemId={i.id} workId={about?.workId} /></div> },
+            { id: 'story', name: 'Éditions et saga', body: <div>{d.kind !== 'podcast' && <CompanionSection item={d} companions={d.companions} />}<SagaSection about={about} itemId={i.id} /><SameSection about={about} linked={[...d.companions.map(c => c.card.id), ...(d.ways?.list ?? []).map(w => w.id)]} /><EditionsSection itemId={i.id} workId={about?.workId} /></div> },
             { id: 'more', name: 'Avis et notes', body: <div>{all && <ExtSections detail={all} />}</div> },
             { id: 'like', name: 'Semblables', body: <div>{d.kind !== 'podcast' && <Similar of="item" id={i.id} />}</div> },
           ]} />

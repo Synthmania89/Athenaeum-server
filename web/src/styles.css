@@ -1145,6 +1145,18 @@ a.cell:hover, a.cell:focus-visible { outline: 2px solid var(--accent); outline-o
 [data-corners=soft] :is(.surface, .pop, .bar, .deck, .drawer, .read-panel, .poster-wide, .resume, .fold) { border-radius: .7rem; } [data-corners=soft] :is(.btn, .chip, .input, .segments, .segments button, .pick, .pick button, .side a, .side button, .entry, .find .input, .tab) { border-radius: .5rem; } [data-corners=soft] :is(.card-img, .cell) { border-radius: .3rem; }
 [data-corners=square] :is(.surface, .pop, .bar, .deck, .drawer, .read-panel, .poster-wide, .resume, .fold, .btn, .chip, .input, .segments, .segments button, .pick, .pick button, .side a, .side button, .entry, .find .input, .tab, .card-img, .cell, .meter, .ath-badge) { border-radius: 2px; }
 
+/* ------------------------------------------------------------------ one book, several languages, to read or to listen to */
+.ways { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.15rem; justify-content: center; } @media (min-width: 768px) { .ways { justify-content: flex-start; } }
+.ways-group { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; max-width: 100%; padding: .26rem; border-radius: 1rem; background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--hair); }
+.ways-what { display: flex; align-items: center; gap: .4rem; padding-inline: .6rem .45rem; font-size: .84rem; font-weight: 600; color: var(--dim); }
+.ways-group button { position: relative; display: flex; align-items: center; gap: .4rem; height: 2.15rem; padding-inline: .95rem; border-radius: .76rem; font-size: .92rem; font-weight: 600; color: var(--dim); overflow: hidden; transition: background .15s, color .15s; }
+.ways-group button:hover { color: var(--text); } .ways-group button small { font-weight: 500; opacity: .75; }
+.ways-group button[aria-pressed=true] { color: var(--text); background: color-mix(in srgb, var(--text) 13%, transparent); box-shadow: 0 4px 10px -6px var(--shade); }
+.ways-group button i { position: absolute; inset-inline-start: 0; bottom: 0; height: 2.5px; border-radius: 99px; background: var(--accent); }
+.ways-place { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-top: .7rem; font-size: .9rem; color: var(--dim); justify-content: center; } @media (min-width: 768px) { .ways-place { justify-content: flex-start; } }
+.ways-place svg { color: var(--accent-text); flex: none; } .ways-place button { font-weight: 650; color: var(--accent-text); } .ways-place button:hover { text-decoration: underline; }
+.card-tongues { gap: .32rem; padding: .22rem .5rem; font-size: .68rem; font-weight: 700; text-transform: uppercase; line-height: 1.2; } .card-tongues span + span { padding-inline-start: .32rem; border-inline-start: 1px solid rgb(255 255 255 / .35); } .card-over { bottom: 2.5rem; }
+
 /* ------------------------------------------------------------------ the menu, beside the page or over it */
 .side-menu { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .side-menu[data-way=open], .side-menu[data-way=slim] { position: fixed; z-index: 29; top: calc(var(--bar-gap) * 2 + var(--bar-h)); bottom: calc(var(--deck-gap) + var(--player-h)); height: auto; inset-inline-start: max(var(--bar-gap), env(safe-area-inset-left)); width: calc(var(--side-w) - var(--bar-gap)); border-radius: 1.25rem; border: 1px solid var(--hair); background: color-mix(in srgb, var(--header) 46%, transparent); overflow: hidden; transition: width .2s ease; }

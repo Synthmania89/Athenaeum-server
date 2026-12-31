@@ -88,10 +88,10 @@ export function useExtDetails(detail: DetailInfo) {
   return { rows: ext.info(detail), links: ext.links(detail) }
 }
 
-/** Sections drawn by plugins (reviews, bookmarks...) under the summary. */
-export function ExtSections({ detail }: { detail: DetailInfo }) {
+/** Sections drawn by plugins (reviews, bookmarks...) under the summary; or those that take the width of the page, right under its books. */
+export function ExtSections({ detail, place = 'about' }: { detail: DetailInfo; place?: 'about' | 'page' }) {
   useExt()
-  return <>{ext.sections().map(([id, render]) => <Section key={id} render={render} detail={detail} />)}</>
+  return <>{ext.sections(place).map(([id, render]) => <Section key={id} render={render} detail={detail} />)}</>
 }
 
 function Section({ render, detail }: { render: SectionRenderer; detail: DetailInfo }) {

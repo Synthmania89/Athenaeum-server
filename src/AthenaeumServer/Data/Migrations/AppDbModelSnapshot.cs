@@ -1525,6 +1525,9 @@ namespace AthenaeumServer.Data.Migrations
                     b.Property<bool>("Custom")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("FamilyId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("FolderPath")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1639,6 +1642,8 @@ namespace AthenaeumServer.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FamilyId");
 
                     b.HasIndex("GroupId");
 

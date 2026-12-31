@@ -112,6 +112,7 @@ try
     s.AddSingleton<MetadataService>();
     s.AddHostedService(sp => sp.GetRequiredService<MetadataService>());
     s.AddHostedService<OriginService>();
+    s.AddHostedService<AthenaeumServer.Scanning.FamilyKeeper>();
     s.AddSingleton<ResponseCache>();
     s.AddSingleton<CatalogService>();
     s.AddSingleton<Corrections>();
@@ -138,6 +139,7 @@ try
     s.AddSingleton<Athenaeum.Plugins.IPluginStorage>(new PluginStorage(Path.Combine(options.DataDir, "plugin-data")));
     s.AddSingleton<Athenaeum.Plugins.ILibraryHost, LibraryHost>();
     s.AddSingleton<Athenaeum.Plugins.IShelfHost, ShelfHost>();
+    s.AddSingleton<Athenaeum.Plugins.IFolderHost, FolderHost>();
     s.AddSingleton<GroupHost>();
     s.AddSingleton<Athenaeum.Plugins.IGroupHost>(x => x.GetRequiredService<GroupHost>());
     s.AddSingleton<ReadingHost>();
@@ -229,6 +231,7 @@ try
     app.MapBrowse(); app.MapFind(); app.MapLists(); app.MapShelves(); app.MapPeek();
     app.MapMedia(); app.MapBookText(); app.MapChapters(); app.MapCast(); AthenaeumServer.Journals.JournalEndpoints.MapJournal(app); AthenaeumServer.Journals.MarkEndpoints.MapMarks(app); Fonts.MapFonts(app, options.DataDir);
     app.MapLinks();
+    app.MapWays();
     app.MapAdmin(); app.MapObservatory(); app.MapTasks(); HouseEndpoints.Map(app); PaperEndpoints.Map(app); AthenaeumServer.Care.CareEndpoints.MapCare(app); AthenaeumServer.Care.QuayEndpoints.MapQuay(app); AthenaeumServer.Care.FileToolEndpoints.MapFileTools(app); app.MapSagas(); app.MapArrange();
     app.MapMetadata();
     app.MapCatalog();

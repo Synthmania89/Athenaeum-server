@@ -436,6 +436,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         var parsed = c.RootParse != null
             ? NameParser.ParseItem(stem, c.RootParse.Series, lib.Kind) with { Number = c.RootParse.Number, NumberKind = c.RootParse.NumberKind }
             : NameParser.ParseItem(stem, c.SeriesName, lib.Kind);
+        // "03 - Reckoning/Reckoning.epub": the number is on the folder of the book.
+        if (parsed is { Number: null, IsSpecial: false } && c.RootParse == null && lib.Kind != LibraryKind.Podcast && Path.GetFileName(Path.GetDirectoryName(c.Path)) is { Length: > 0 } around && NameParser.IsBookFolder(around, stem) && NameParser.ParseItem(around, c.SeriesName, lib.Kind) is { Number: not null } outside)
+            parsed = parsed with { Number = outside.Number, NumberKind = outside.NumberKind };
         it.Number = parsed.Number;
         it.NumberLabel = parsed.NumberLabel;
         it.NumberKind = parsed.NumberKind;
@@ -443,7 +446,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         it.Title = c.RootParse != null && (c.RootParse.Author != null || c.RootParse.Title == null) ? c.RootParse.Title : parsed.Title;
         it.Year = parsed.Year ?? c.RootParse?.Year;
         it.IsSpecial = parsed.IsSpecial;
-        it.Language = parsed.Language ?? c.RootParse?.Language;
+        it.Language = NameParser.LanguageOf(c.Path, lib.PathList) ?? parsed.Language ?? c.RootParse?.Language;
         if (c.RootParse?.Author != null) it.Authors = c.RootParse.Author;
         if (parsed.Narrator != null) it.Narrators = parsed.Narrator;
         if (lib.Category == Issues.Category)
@@ -771,6 +774,9 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
         foreach (var s in all)
         {
             OneName(s, s.Items, lib.Kind);
+            // The language written on a folder or a file is what somebody said: it comes before what the file says of itself.
+            foreach (var i in s.Items)
+                if (!i.Custom && !ByHand.Locks(i.LockedFields).Contains("language") && NameParser.LanguageOf(i.Path, lib.PathList) is { } said && Metadata.Languages.Two(i.Language) != said) i.Language = said;
             var ordered = Shelving.Order(s.Items, lib.Kind);
             for (var k = 0; k < ordered.Count; k++) ordered[k].SortKey = k;
 
@@ -794,6 +800,7 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
             if (Free("ageRating", s.AgeRating) && ordered.Select(i => i.AgeRating).Where(a => !string.IsNullOrWhiteSpace(a)).ToList() is { Count: > 0 } ages)
                 s.AgeRating = ages.FirstOrDefault(a => AdultContent.Is(a, null, null)) ?? ages.GroupBy(a => a).OrderByDescending(g => g.Count()).First().Key;
             if (Free("language", s.Language)) s.Language = ordered.Select(i => i.Language).FirstOrDefault(p => p != null);
+            else if (!locked.Contains("language") && !s.Custom && ordered.Select(i => NameParser.LanguageOf(i.Path, lib.PathList)).Distinct().ToList() is [{ } marked]) s.Language = marked;
             // The summary of the only volume, or the one that every volume repeats, is that of the series.
             if (!locked.Contains("summary") && !online && (ordered.Count == 1 || ordered.Select(i => i.Summary).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Count() == 1))
                 s.Summary = lead.Summary ?? ordered.FirstOrDefault(i => !string.IsNullOrWhiteSpace(i.Summary))?.Summary;
@@ -915,7 +922,8 @@ public partial class LibraryScanner(IDbContextFactory<AppDb> dbf, ArchiveService
     private static bool IsUnderIgnoredFolder(string root, string dir)
     {
         var rel = Rel(root, dir);
-        return rel.Split('/').Any(seg => IgnoredImageFolder().IsMatch(seg));
+        // "Maps" and "Arts" in the folder of a series hold the maps of its world and pictures about it, and are not books of pictures. At the top of the library, it is a series like any other.
+        return rel.Split('/') is var parts && (parts.Any(seg => IgnoredImageFolder().IsMatch(seg)) || parts.Skip(1).Any(seg => seg.ToLowerInvariant() is "maps" or "arts"));
     }
 
     private static bool LooksLikeFileName(string s) => Regex.IsMatch(s, @"\.(epub|pdf|cbz|cbr)$|^[\w-]+_\d+$", RegexOptions.IgnoreCase);

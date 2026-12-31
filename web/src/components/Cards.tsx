@@ -7,6 +7,7 @@ import { Title } from './Title'
 import { posterWidth, useCardSize } from '../cardSize'
 import { blurUrl, Img } from './Img'
 import { t, tn } from '../i18n'
+import { languageName } from './About'
 import { ext, useExt, type Badge, type BadgePos, type CardContext, type CardInfo } from '../ext'
 
 const CORNERS: BadgePos[] = ['tl', 'tr', 'bl', 'br']
@@ -94,6 +95,7 @@ export function SeriesPoster({ s, square, kind, context = 'library', hand, note 
         <CardBadges info={info} />
         <CardActions info={info} />
         {(s.also?.length ?? 0) > 1 && <span className="card-also" title={t('Ici en plusieurs formes')}>{s.also!.includes('audiobook') && <Headphones size={14} />}{s.also!.some(k => k !== 'audiobook') && <BookOpen size={14} />}</span>}
+        {(s.tongues?.length ?? 0) > 1 && <span className={`card-also card-tongues ${(s.also?.length ?? 0) > 1 ? 'card-over' : ''}`} title={s.tongues!.map(l => languageName(l)).join(', ')}>{s.tongues!.slice(0, 3).map(l => <span key={l}>{l}</span>)}{s.tongues!.length > 3 && <span>+{s.tongues!.length - 3}</span>}</span>}
         {builtIn && s.itemCount > 1 && (
           <span className="ath-badge !absolute end-2 top-2 z-[2]">{s.itemCount}</span>
         )}

@@ -48,6 +48,8 @@ public static class ShelvesEndpoints
     /// <summary>A series, with only what is needed to put it on a shelf.</summary>
     internal sealed record Light(int Id, string Name, string SortName, string? Authors, string? Artists, string? Studios, int? GroupId, int ItemCount, bool Alone, string? Form, DateTime AddedAt, DateTime? Newest, int? Year, string? Cover, string? Blurhash, string? Backdrop, string SearchText);
 
+    /// <summary>With one card for a series that is here in several languages.</summary>
+    internal static Task<IQueryable<Series>> OneEach(AppDb db, UserService users, int uid, IQueryable<Series> some, CancellationToken ct) => Families.OneEachAsync(db, users, uid, some, ct);
     internal static IQueryable<Series> Visible(AppDb db, UserService users, int uid, int library) => db.Series.AsNoTracking().Where(s => s.LibraryId == library).For(users.SeesAdult(uid));
 
     internal static Task<List<Light>> LightAsync(IQueryable<Series> some, CancellationToken ct) => some.Select(s => new Light(s.Id, s.Name, s.SortName, s.Authors, s.Artists, s.Studios, s.GroupId, s.ItemCount, s.Alone, s.Form, s.AddedAt, s.Items.Max(i => (DateTime?)i.AddedAt), s.Year, s.CoverKey, s.CoverBlurhash,
@@ -81,7 +83,7 @@ public static class ShelvesEndpoints
                 if (here.Count == 0) continue;
                 var ids = here.Select(c => c.SeriesId).Distinct().ToList();
                 var groups = await db.Groups.AsNoTracking().Where(g => g.LibraryId == lib.Id).ToDictionaryAsync(g => g.Id, ct);
-                var some = await LightAsync(Visible(db, users, uid, lib.Id).Where(s => ids.Contains(s.Id)), ct);
+                var some = await LightAsync(await OneEach(db, users, uid, Visible(db, users, uid, lib.Id).Where(s => ids.Contains(s.Id)), ct), ct);
                 if (some.Count == 0) continue;
                 // What they mostly are here: a mangaka writes and draws, and has one set of shelves.
                 var by = here.GroupBy(c => c.Role).OrderByDescending(g => g.Select(c => c.SeriesId).Distinct().Count()).ThenBy(g => g.Key).First().Key.ToString().ToLowerInvariant();
@@ -98,7 +100,7 @@ public static class ShelvesEndpoints
             if (await db.Groups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == id, ct) is not { } g || !users.AllowedLibraryIds(uid).Contains(g.LibraryId) || users.Libraries().FirstOrDefault(l => l.Id == g.LibraryId) is not { } lib) return Results.NotFound();
             var groups = await db.Groups.AsNoTracking().Where(x => x.LibraryId == g.LibraryId).ToDictionaryAsync(x => x.Id, ct);
             var mine = groups.Values.Where(x => Chain(x.Id, groups).Any(y => y.Id == id)).Select(x => x.Id).ToList();
-            var some = await LightAsync(Visible(db, users, uid, g.LibraryId).Where(s => s.GroupId != null && mine.Contains(s.GroupId.Value)), ct);
+            var some = await LightAsync(await OneEach(db, users, uid, Visible(db, users, uid, g.LibraryId).Where(s => s.GroupId != null && mine.Contains(s.GroupId.Value)), ct), ct);
             if (some.Count == 0) return Results.NotFound();
             var view = LibraryView.Of(lib); var (parts, rows) = view.For(g.PersonKey ?? $"g{id}");
             // One block for each series, in the order of the shelves; then what stands alone.
@@ -140,7 +142,7 @@ public static class ShelvesEndpoints
     private static async Task<object> PageAsync(AppDb db, UserService users, int uid, Library lib, LibraryView view, Asked x, CancellationToken ct)
     {
         var by = x.By != null && LibraryView.Ways.Contains(x.By) ? x.By : view.By;
-        var all = await LightAsync(Visible(db, users, uid, lib.Id), ct);
+        var all = await LightAsync(await OneEach(db, users, uid, Visible(db, users, uid, lib.Id), ct), ct);
         var groups = await db.Groups.AsNoTracking().Where(g => g.LibraryId == lib.Id).ToDictionaryAsync(g => g.Id, ct);
         var reversed = lib.Kind is LibraryKind.Book or LibraryKind.Audiobook;
         var words = NameParser.Normalize(x.Q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -296,7 +298,7 @@ public static class ShelvesEndpoints
     /// <summary>What is at the top of a library: what was begun, what came in, what came out.</summary>
     private static async Task<List<ShelfPart>> TopAsync(AppDb db, UserService users, int uid, Library lib, LibraryView view, CancellationToken ct)
     {
-        var parts = new List<ShelfPart>(); var shelf = Visible(db, users, uid, lib.Id);
+        var parts = new List<ShelfPart>(); var shelf = await OneEach(db, users, uid, Visible(db, users, uid, lib.Id), ct);
         foreach (var p in view.Top.Where(p => p.On))
         {
             if (p.Key == "continue")

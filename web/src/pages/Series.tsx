@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { api, ApiError, formatHours, img, isSquare, type ItemCard, type Role, type SeriesDetail } from '../api'
 import { useMay, useMe } from '../auth'
 import { Similar } from '../components/Similar'
+import { SeriesWays } from '../components/Ways'
 import { useInLibrary } from '../here'
 import { Cells, gapOf, ranges } from '../components/Cells'
 import { CardGrid } from '../components/CardGrid'
@@ -45,7 +46,9 @@ export function SeriesPage() {
   const navigate = useNavigate()
   const player = useNow()
   const together = useReadAndListen()
-  const { data: s, isLoading, error } = useQuery({ queryKey: ['series', Number(id)], queryFn: () => api.get<SeriesDetail>(`api/series/${id}`) })
+  // A series that has its books in two languages in one folder shows those of one of them.
+  const [tongue, setTongue] = useState<{ id: string; l: string } | null>(null), inTongue = tongue?.id === id ? tongue.l : null
+  const { data: s, isLoading, error } = useQuery({ queryKey: ['series', Number(id), ...(inTongue ? [inTongue] : [])], queryFn: () => api.get<SeriesDetail>(`api/series/${id}?tongue=${inTongue ?? 'auto'}`) })
   // Its books are on the page of their saga now, or back in their folder.
   const went = error instanceof ApiError ? error.went : undefined
   useEffect(() => { if (went) void navigate({ to: '/series/$id', params: { id: String(went) }, replace: true }) }, [went, navigate])
@@ -100,7 +103,7 @@ export function SeriesPage() {
             {s.items.length === 1 && (s.kind === 'book' || s.kind === 'audiobook') && <CompanionSection item={{ card: s.items[0], seriesName: s.name }} companions={s.companions[s.items[0].id] ?? []} />}
             {s.items.length === 1 && s.kind !== 'podcast' && <>
               <SagaSection about={about} itemId={s.items[0].id} />
-              <SameSection about={about} linked={(s.companions[s.items[0].id] ?? []).map(c => c.card.id)} />
+              <SameSection about={about} linked={(s.companions[s.items[0].id] ?? []).map(c => c.card.id)} pages={(s.ways?.list ?? []).map(w => w.seriesId)} />
               <EditionsSection itemId={s.items[0].id} workId={about?.workId} />
             </>}
             {s.kind !== 'podcast' && <Similar of="series" id={s.id} />}
@@ -136,6 +139,7 @@ export function SeriesPage() {
               {s.custom && <span title={t('Modifiée à la main : les scans et les recherches automatiques n\'y touchent pas.')} className="flex items-center gap-1.5 text-accent"><PencilLine size={14} />{t('Personnalisée')}</span>}
             </div>
             {lead && s.summary && <Lead key={s.id} text={s.summary} />}
+            <SeriesWays s={s} tongue={inTongue} onTongue={l => setTongue({ id, l })} />
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
               {cont && audio && paired.length > 0 && (
                 <button className="btn btn-primary" onClick={() => void together(cont.id, paired[0].card.id)}>
@@ -176,6 +180,8 @@ export function SeriesPage() {
 
         {s.kind !== 'podcast' && <Volumes key={s.id} title={`${unit[0].toUpperCase()}${unit.slice(1)}`} main={main} specials={specials} s={s} at={started && !finishedAll ? cont?.id : undefined} onOpen={open} />}
 
+        {/* What plugins put on the page itself: the maps of its world, pictures about it. */}
+        <ExtSections detail={detail} place="page" />
         {s.kind === 'podcast' ? <div className="mt-10"><ShowBody s={s} onPlay={open} about={<>{pageAbout(true)}<FeedSection seriesId={s.id} name={s.name} /></>} aside={(s.summary || (about?.people.length ?? 0) > 0) && <>
           {s.summary && <div><h2 className="sect-title mb-3">{t('À propos')}</h2><Summary key={s.id} text={s.summary} short /></div>}
           <PeopleRow people={about?.people} names={makers} />

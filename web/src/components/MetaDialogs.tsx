@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { AudioLines, Library, BookImage, Combine, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles, BellOff, ListPlus, Rss, Settings2 } from 'lucide-react'
+import { AudioLines, Languages, Library, BookImage, Combine, Music4, Users, ExternalLink as LinkIcon, Globe, Image as ImageIcon, Lock, LockOpen, RefreshCw, Search, Tag, Upload, Wand2, Pencil, RotateCcw, Trash2, MoreVertical, Sparkles, BellOff, ListPlus, Rss, Settings2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMay, useMe } from '../auth'
 import { api, ApiError, isSquare, type About, type Candidate, type ItemDetail, type LibraryKind, type RemoteImage, type SeriesDetail } from '../api'
@@ -10,6 +10,7 @@ import { Compare, ForgetDialog, PersonOut } from './Corrections'
 import { base, scopesOf, type Target } from './target'
 import { DeleteDialog } from './DeleteDialog'
 import { MergeDialog } from './MergeDialog'
+import { FamilyDialog } from './Ways'
 import { ExtMenuLines, useExtMenu } from './ExtSlots'
 import { Modal, Spinner, Toast } from './Modal'
 import { OnlinePictures } from './OnlinePictures'
@@ -54,7 +55,7 @@ export function useRefresh(t: Target) {
 /** The "⋮" menu of a detail page: edit, identify, images, ids, refresh. */
 export function AdminMenu({ target }: { target: Target }) {
   const [open, setOpen] = useState(false)
-  const [dialog, setDialog] = useState<null | 'delete' | 'merge' | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
+  const [dialog, setDialog] = useState<null | 'delete' | 'merge' | 'family' | 'sagas' | 'reset' | 'edit' | 'people' | 'identify' | 'images' | 'ids' | 'theme'>(null)
   const [toast, setToast] = useState<{ text: string; tone?: 'ok' | 'error' } | null>(null)
   const refreshQueries = useRefresh(target)
   const extra = useExtMenu({ ...target.data, type: target.type })
@@ -118,6 +119,7 @@ export function AdminMenu({ target }: { target: Target }) {
             {entry(<Pencil size={17} />, t('Modifier les métadonnées'), () => { setOpen(false); setDialog('edit') })}
             {admin && (target.data.kind === 'book' || target.data.kind === 'audiobook' || (target.type === 'series' && target.data.kind !== 'podcast' && target.data.items.length > 1)) && entry(<Library size={17} />, t('Saga ou trilogie'), () => { setOpen(false); setDialog('sagas') })}
             {admin && target.type === 'series' && (target.data.kind === 'book' || target.data.kind === 'audiobook') && target.data.items.length > 1 && entry(<Combine size={17} />, t('Réunir avec une autre page'), () => { setOpen(false); setDialog('merge') })}
+            {admin && target.type === 'series' && target.data.kind !== 'podcast' && entry(<Languages size={17} />, t('Autres langues'), () => { setOpen(false); setDialog('family') })}
             {entry(<Wand2 size={17} />, t('Identifier et comparer'), () => { setOpen(false); setDialog('identify') })}
             {entry(<Users size={17} />, target.data.kind === 'podcast' ? t('Animateurs et invités') : target.data.kind === 'audiobook' ? t('Auteurs et narrateurs') : t('Auteurs et artistes'), () => { setOpen(false); setDialog('people') })}
             {entry(<ImageIcon size={17} />, t('Images'), () => { setOpen(false); setDialog('images') })}
@@ -149,6 +151,7 @@ export function AdminMenu({ target }: { target: Target }) {
       {dialog === 'sagas' && <SagaSorter id={target.type === 'series' ? target.data.id : target.data.card.seriesId} onClose={() => setDialog(null)} onSaved={(went, pages) => { if (follow(went) || pages > 0) setDialog(null); flash(pages > 0 ? t('La saga a sa page.') : t('Enregistré.')) }} />}
       {dialog === 'reset' && <ForgetDialog target={target} onClose={() => setDialog(null)} onDone={again => { refreshQueries(); flash(again ? t('Les fichiers sont relus et les sources interrogées de nouveau.') : t('Enregistré.')) }} />}
       {dialog === 'merge' && target.type === 'series' && <MergeDialog s={target.data} onClose={() => setDialog(null)} onDone={into => { follow(into); flash(t('Pages réunies.')) }} />}
+      {dialog === 'family' && target.type === 'series' && <FamilyDialog s={target.data} onClose={() => setDialog(null)} onDone={said => { refreshQueries(); flash(said) }} />}
       {dialog === 'identify' && <IdentifyDialog target={target} onClose={() => setDialog(null)} onApplied={() => { refreshQueries(); flash(t('Identifié.')) }} />}
       {dialog === 'people' && <PeopleDialog target={target} onClose={() => setDialog(null)} onSaved={() => { refreshQueries(); flash(t('Enregistré.')) }} />}
       {dialog === 'theme' && <ThemeDialog target={target} onClose={() => setDialog(null)} onSaved={text => { refreshQueries(); flash(text) }} />}

@@ -91,7 +91,7 @@ public static class BrowseEndpoints
         {
             var allowed = users.AllowedLibraryIds(ctx.User.UserId());
             var hidden = users.Preferences(ctx.User.UserId()).HiddenLibraries.ToHashSet();
-            var counts = await db.Series.Where(s => allowed.Contains(s.LibraryId)).For(users.SeesAdult(ctx.User.UserId())).GroupBy(s => s.LibraryId)
+            var counts = await (await Families.OneEachAsync(db, users, ctx.User.UserId(), db.Series.Where(s => allowed.Contains(s.LibraryId)).For(users.SeesAdult(ctx.User.UserId())), ct)).GroupBy(s => s.LibraryId)
                 .Select(g => new { g.Key, Series = g.Count(), Items = g.Sum(s => s.ItemCount), Cover = g.OrderByDescending(s => s.UpdatedAt).Select(s => new { s.CoverKey, s.CoverBlurhash }).FirstOrDefault() })
                 .ToDictionaryAsync(x => x.Key, ct);
             return users.Libraries().Where(l => allowed.Contains(l.Id)).Select(l =>
@@ -113,6 +113,8 @@ public static class BrowseEndpoints
             var uid = ctx.User.UserId();
             if (!users.AllowedLibraryIds(uid).Contains(id)) return Results.NotFound();
             var query = Finder.Apply(db.Series.AsNoTracking().Where(s => s.LibraryId == id).For(users.SeesAdult(uid)), f, db, uid);
+            // One card for a series that is here in several languages.
+            query = await Families.OneEachAsync(db, users, uid, query, ct);
             var total = await query.CountAsync(ct);
             query = Finder.Order(query, db, uid, sort, dir.Equals("desc", StringComparison.OrdinalIgnoreCase), then, "desc".Equals(thenDir, StringComparison.OrdinalIgnoreCase));
             if (offset > 0) query = query.Skip(offset);
@@ -121,7 +123,7 @@ public static class BrowseEndpoints
             return Results.Ok(new PagedDto<SeriesCardDto>(total, await Cards(db, uid, page, ct)));
         });
 
-        api.MapGet("/series/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, SettingsService settings, CancellationToken ct) =>
+        api.MapGet("/series/{id:int}", async (int id, HttpContext ctx, UserService users, AppDb db, MetadataService meta, SettingsService settings, CancellationToken ct, string? tongue = null) =>
         {
             var s = await db.Series.AsNoTracking().Include(x => x.Library).Include(x => x.Items).FirstOrDefaultAsync(x => x.Id == id, ct);
             // Its books went to the page of their saga, or came back from there.
@@ -129,18 +131,21 @@ public static class BrowseEndpoints
             if (s == null || !users.CanOpen(ctx.User.UserId(), s.LibraryId, s.Adult == true && !s.Library!.Adult)) return Results.NotFound();
             var uid = ctx.User.UserId();
             var progress = await db.Progress.AsNoTracking().Where(p => p.UserId == uid && p.SeriesId == id).ToDictionaryAsync(p => p.ItemId, ct);
-            var items = s.Items.OrderBy(i => i.SortKey).ToList();
+            var ways = s.Library!.Kind == LibraryKind.Podcast ? null : await WaysEndpoints.OfSeriesAsync(db, users, uid, s, ct);
+            // Its books are here in several languages, side by side in its folder: those of one of them, when the page asks for that ("auto": the one that suits this person).
+            var shown = tongue == null ? null : WaysEndpoints.TongueFor(s, WaysEndpoints.TonguesIn(s.Items), tongue, users.Preferences(uid), users.TongueOf(uid), progress);
+            var items = (shown == null ? s.Items : Families.Beside(s.Items, shown, i => i.Language)).OrderBy(i => i.SortKey).ToList();
             // Continue: the most recently touched unfinished item, else the first unfinished one.
             var cont = progress.Values.Where(p => !p.Finished).OrderByDescending(p => p.UpdatedAt).Select(p => (int?)p.ItemId).FirstOrDefault()
                 ?? items.FirstOrDefault(i => !progress.TryGetValue(i.Id, out var p) || !p.Finished)?.Id;
             return Results.Ok(new SeriesDetailDto(s.Id, s.LibraryId, s.Library!.Name, s.Library.Kind, s.Name, s.OriginalName, s.Summary, s.Authors,
-                s.Narrators, s.Genres, s.Tags, s.Publisher, s.Language, s.Year, s.Status, s.AgeRating, s.CoverKey, s.CoverBlurhash, s.CoverAspect,
-                s.ItemCount, s.TotalPages, s.TotalDuration, s.AddedAt, s.UpdatedAt, s.LockedFields, s.ProviderIds, s.CoverLocked,
+                s.Narrators, s.Genres, s.Tags, s.Publisher, shown ?? s.Language, s.Year, s.Status, s.AgeRating, s.CoverKey, s.CoverBlurhash, s.CoverAspect,
+                shown == null ? s.ItemCount : items.Count, shown == null ? s.TotalPages : items.Sum(i => (long)i.PageCount), shown == null ? s.TotalDuration : items.Sum(i => i.Duration), s.AddedAt, s.UpdatedAt, s.LockedFields, s.ProviderIds, s.CoverLocked,
                 s.BackdropKey, s.BackdropBlurhash, s.Rating, meta.LinksFor(s.ProviderIds, saga: items.Count > 1 && s.Library!.Kind is LibraryKind.Book or LibraryKind.Audiobook), s.MetadataFetchedAt, items.Select(i => Map.Card(i, progress.GetValueOrDefault(i.Id))).ToList(), cont,
                 await LinkEndpoints.CompanionsAsync(db, uid, users, items.Select(i => i.Id).ToList(), ct), (await Cards(db, uid, [s], ct))[0].Formats)
             {
                 Custom = ctx.User.IsAdmin() && s.Custom, Origin = Media.Reading.Type(s.Origin), ReadingMode = s.ReadingMode, Artists = s.Artists, Theme = ThemeEndpoints.Url(s), Banner = s.BannerKey, Poster = PosterOf(s, settings),
-                Alone = s.Alone, Form = Forms.Of(s), FormSaid = Forms.Clean(s.Form), Studios = s.Studios, Within = await WithinAsync(db, s.GroupId, ct),
+                Ways = ways, Alone = s.Alone, Form = Forms.Of(s), FormSaid = Forms.Clean(s.Form), Studios = s.Studios, Within = await WithinAsync(db, s.GroupId, ct),
                 Reading = Media.Reading.Drawn(s.Library.Kind) ? Media.Reading.ModeOf(s.Library.Kind, s.Origin, s.LongStrip, s.ReadingMode, s.Library.ReadingMode) : null,
             });
         });
@@ -187,6 +192,8 @@ public static class BrowseEndpoints
             var uid = ctx.User.UserId();
             if (i == null || !users.CanOpen(uid, i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult)) return Results.NotFound();
             var others = db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId && x.Id != id);
+            // In the language of this one: a series may have its volumes in two.
+            if (Languages.Two(i.Language) != null && await OtherTonguesAsync(db, i, ct) is { Count: > 0 } foreign) others = others.Where(x => !foreign.Contains(x.Id));
             var place = await others.CountAsync(x => x.SortKey < i.SortKey, ct);
             // The place of an episode is counted from the newest; the volumes of a book, from the first.
             var up = i.Series.Library!.Kind == LibraryKind.Podcast && way != "older";
@@ -203,7 +210,7 @@ public static class BrowseEndpoints
             if (i == null || !users.CanOpen(ctx.User.UserId(), i.LibraryId, i.Series!.Adult == true && !i.Series.Library!.Adult)) return Results.NotFound();
             var uid = ctx.User.UserId();
             var p = await db.Progress.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == uid && x.ItemId == id, ct);
-            var siblings = await db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId).OrderBy(x => x.SortKey).Select(x => x.Id).ToListAsync(ct);
+            var siblings = Families.Beside(await db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId).OrderBy(x => x.SortKey).Select(x => new { x.Id, x.Language }).ToListAsync(ct), i.Language, x => x.Language).Select(x => x.Id).ToList();
             var pos = siblings.IndexOf(i.Id);
             var beside = siblings.Count > 1 ? (Prev: pos > 0 ? siblings[pos - 1] : null, Next: pos >= 0 && pos < siblings.Count - 1 ? siblings[pos + 1] : (int?)null) : await InSagaAsync(db, i, users.AllowedLibraryIds(uid), users.SeesAdult(uid), ct);
             // A book that belongs to no series has this page only: what was written on that of its folder is said here.
@@ -219,7 +226,7 @@ public static class BrowseEndpoints
                 (await LinkEndpoints.CompanionsAsync(db, uid, users, [i.Id], ct)).GetValueOrDefault(i.Id) ?? [], i.Series.BackdropKey, Or("tags", i.Tags, s => s.Tags), Or("ageRating", i.AgeRating, s => s.AgeRating), i.Rating ?? (i.Series.Alone && !closed.Contains("rating") ? i.Series.Rating : null))
             {
                 Own = Care.OwnFields.Of(i.Extra), Custom = ctx.User.IsAdmin() && i.Custom, Alone = siblings.Count == 1, Origin = Media.Reading.Type(i.Series.Origin), Saga = i.Saga, SagaNumber = i.SagaNumber, Artists = Or("artists", i.Artists, s => s.Artists), Guests = i.Guests, Theme = ThemeEndpoints.Url(i) ?? ThemeEndpoints.Url(i.Series), SeriesSummary = i.Summary == null && ByHand.Summary(i, i.Series) != null, SeriesBanner = i.Series.BannerKey, SeriesPoster = PosterOf(i.Series, settings),
-                Standalone = i.Series.Alone, Studios = i.Series.Studios, Within = await WithinAsync(db, i.Series.GroupId, ct),
+                Ways = await WaysEndpoints.OfItemAsync(db, users, uid, i, ct), Standalone = i.Series.Alone, Studios = i.Series.Studios, Within = await WithinAsync(db, i.Series.GroupId, ct),
                 Reading = Media.Reading.Drawn(i.Series.Library.Kind) ? Media.Reading.ModeOf(i.Series.Library.Kind, i.Series.Origin, i.Series.LongStrip, i.Series.ReadingMode, i.Series.Library.ReadingMode) : null,
             });
         });
@@ -251,7 +258,8 @@ public static class BrowseEndpoints
                     if (upNextIds.Count >= size) break;
                     continue;
                 }
-                var next = await db.Items.AsNoTracking().Where(i => i.SeriesId == f.SeriesId && i.SortKey > cur.SortKey)
+                var foreign = Languages.Two(cur.Language) != null ? await OtherTonguesAsync(db, cur, ct) : [];
+                var next = await db.Items.AsNoTracking().Where(i => i.SeriesId == f.SeriesId && i.SortKey > cur.SortKey && !foreign.Contains(i.Id))
                     .Where(i => !db.Progress.Any(p => p.UserId == uid && p.ItemId == i.Id && p.Finished))
                     .OrderBy(i => i.SortKey).Select(i => i.Id).FirstOrDefaultAsync(ct);
                 if (next != 0) upNextIds.Add(next);
@@ -269,7 +277,7 @@ public static class BrowseEndpoints
             var rows = new List<object>();
             foreach (var lib in users.Libraries().Where(l => libs.Contains(l.Id)))
             {
-                var shelf = db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).For(adult);
+                var shelf = await Families.OneEachAsync(db, users, uid, db.Series.AsNoTracking().Where(s => s.LibraryId == lib.Id).For(adult), ct);
                 var added = await shelf.OrderByDescending(s => s.AddedAt.Date).ThenByDescending(s => s.Year).ThenByDescending(s => s.AddedAt).Take(size).ToListAsync(ct);
                 if (added.Count == 0) continue;
                 rows.Add(new
@@ -331,7 +339,8 @@ public static class BrowseEndpoints
             var sq = db.Series.AsNoTracking().Where(s => libs.Contains(s.LibraryId)).For(adult);
             var iq = db.Items.AsNoTracking().Where(i => libs.Contains(i.LibraryId)).For(adult);
             foreach (var t in tokens) { sq = sq.Where(s => s.SearchText.Contains(t)); iq = iq.Where(i => i.SearchText.Contains(t)); }
-            var series = await sq.OrderBy(s => s.SortName.StartsWith(nq) ? 0 : 1).ThenBy(s => s.SortName).Take(limit).Include(s => s.Library).ToListAsync(ct);
+            var faces = await Families.FacesAsync(db, users, ctx.User.UserId(), sq, ct, apart: true);
+            var series = await faces.Of(sq).OrderBy(s => s.SortName.StartsWith(nq) ? 0 : 1).ThenBy(s => s.SortName).Take(limit).Include(s => s.Library).ToListAsync(ct);
             var items = await iq.OrderBy(i => i.SortKey).Take(limit).Include(i => i.Series).ThenInclude(s => s!.Library).ToListAsync(ct);
             var open = db.Series.Where(s => libs.Contains(s.LibraryId)).For(adult); var pq = db.People.AsNoTracking().Where(p => db.Credits.Any(c => c.PersonId == p.Id && open.Any(s => s.Id == c.SeriesId)));
             foreach (var t in tokens) pq = pq.Where(p => p.SortName.Contains(t));
@@ -339,7 +348,7 @@ public static class BrowseEndpoints
             var found = series.Select(s => s.Id).ToList(); var raw = q.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(8).Select(w => $"%{w.Replace("\\", "").Replace("%", "").Replace("_", "\\_")}%").ToList();
             var tq = db.Series.AsNoTracking().Where(s => libs.Contains(s.LibraryId) && !found.Contains(s.Id) && (s.Genres != null || s.Tags != null)).For(adult);
             foreach (var w in raw) tq = tq.Where(s => EF.Functions.Like(s.Genres!, w, "\\") || EF.Functions.Like(s.Tags!, w, "\\"));
-            var themed = await tq.OrderByDescending(s => s.Rating).ThenBy(s => s.SortName).Take(limit).Include(s => s.Library).ToListAsync(ct);
+            var themed = await (await Families.OneEachAsync(db, users, ctx.User.UserId(), tq, ct)).OrderByDescending(s => s.Rating).ThenBy(s => s.SortName).Take(limit).Include(s => s.Library).ToListAsync(ct);
             var gq = db.Groups.AsNoTracking().Where(g => libs.Contains(g.LibraryId) && (g.Role == FolderRole.Collection || g.Role == FolderRole.Studio));
             foreach (var t in tokens) gq = gq.Where(g => g.SortName.Contains(t));
             var seen = db.Series.AsNoTracking().Where(s => libs.Contains(s.LibraryId)).For(adult);
@@ -372,12 +381,22 @@ public static class BrowseEndpoints
 
     /// <summary>Wider than this, a cover is not a poster: those of audiobooks are square.</summary>
     /// <summary>The volumes before and after a book in its trilogy: a text after a text, a recording after a recording, by the same author.</summary>
+    /// <summary>The volumes of the same series that are in another language than this one.</summary>
+    private static async Task<List<int>> OtherTonguesAsync(AppDb db, Item i, CancellationToken ct)
+    {
+        var all = await db.Items.AsNoTracking().Where(x => x.SeriesId == i.SeriesId).Select(x => new { x.Id, x.Language }).ToListAsync(ct);
+        var mine = Families.Beside(all, i.Language, x => x.Language).Select(x => x.Id).ToHashSet();
+        return [.. all.Where(x => !mine.Contains(x.Id)).Select(x => x.Id)];
+    }
+
     private static async Task<(int? Prev, int? Next)> InSagaAsync(AppDb db, Item i, IReadOnlyCollection<int> libs, Sight adult, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(i.Saga) || i.SagaNumber is not { } place) return default;
         var audio = i.Format == ItemFormat.Audio;
         var others = (await db.Items.AsNoTracking().Include(x => x.Series).Where(x => x.Saga == i.Saga && x.SagaNumber != null && x.Id != i.Id && (x.Format == ItemFormat.Audio) == audio && libs.Contains(x.LibraryId)).For(adult).ToListAsync(ct))
             .Where(x => Metadata.MetadataService.SamePerson(x.Authors ?? x.Series!.Authors, i.Authors ?? i.Series?.Authors) != false).ToList();
+        // The next one is in the same language. A book that does not say its own goes with all of them.
+        others = Families.Beside(others, i.Language ?? i.Series?.Language, x => x.Language ?? x.Series!.Language);
         // Two copies of the same volume: the one of the same library.
         int? Nearest(IEnumerable<Item> side) => side.OrderBy(x => Math.Abs(x.SagaNumber!.Value - place)).ThenBy(x => x.LibraryId == i.LibraryId ? 0 : 1).ThenBy(x => x.Id).FirstOrDefault()?.Id;
         return (Nearest(others.Where(x => x.SagaNumber < place)), Nearest(others.Where(x => x.SagaNumber > place)));
@@ -503,11 +522,20 @@ public static class BrowseEndpoints
         // Nothing stands between the shelf and a book that belongs to no series.
         var alone = list.Where(s => s.Alone).Select(s => s.Id).ToList();
         var books = alone.Count == 0 ? [] : (await db.Items.AsNoTracking().Where(i => alone.Contains(i.SeriesId)).Select(i => new { i.SeriesId, i.Id }).ToListAsync(ct)).GroupBy(x => x.SeriesId).ToDictionary(g => g.Key, g => (int?)g.First().Id);
+        // The languages it is here in: those of the pages it shares its card with, on the same shelf, and those of its own books.
+        var kin = list.Where(s => s.FamilyId != null).Select(s => s.FamilyId!.Value).Distinct().ToList(); var several = list.Where(s => s.ItemCount > 1 && kinds.GetValueOrDefault(s.LibraryId) != LibraryKind.Podcast).Select(s => s.Id).ToList();
+        var sisters = kin.Count == 0 ? [] : (await db.Series.AsNoTracking().Where(s => s.FamilyId != null && kin.Contains(s.FamilyId.Value) && s.Language != null).Select(s => new { F = s.FamilyId!.Value, s.LibraryId, s.Language }).ToListAsync(ct)).GroupBy(x => (x.F, x.LibraryId)).ToDictionary(g => g.Key, g => g.Select(x => Languages.Two(x.Language)).OfType<string>().Distinct().ToList());
+        var inside = several.Count == 0 ? [] : (await db.Items.AsNoTracking().Where(i => several.Contains(i.SeriesId) && i.Language != null).Select(i => new { i.SeriesId, i.Language }).Distinct().ToListAsync(ct)).GroupBy(x => x.SeriesId).ToDictionary(g => g.Key, g => g.Select(x => Languages.Two(x.Language)).OfType<string>().Distinct().ToList());
+        List<string>? TonguesOf(Series s)
+        {
+            var own = Languages.Two(s.Language); var there = (s.FamilyId is { } f ? sisters.GetValueOrDefault((f, s.LibraryId)) ?? [] : []).Concat(inside.GetValueOrDefault(s.Id) ?? []).Distinct().OrderByDescending(l => l == own).ThenBy(l => l, StringComparer.Ordinal).ToList();
+            return there.Count > 1 ? there : null;
+        }
         return list.Select(s =>
         {
             var done = finished.GetValueOrDefault(s.Id);
             var pct = s.ItemCount > 0 ? Math.Round(done / (double)s.ItemCount, 3) : 0;
-            return Map.Card(s, pct, done, kinds.TryGetValue(s.LibraryId, out var k) ? k : null, formats.GetValueOrDefault(s.Id), genres.GetValueOrDefault(s.Id)) with { Only = only.GetValueOrDefault(s.Id), ItemId = books.GetValueOrDefault(s.Id) };
+            return Map.Card(s, pct, done, kinds.TryGetValue(s.LibraryId, out var k) ? k : null, formats.GetValueOrDefault(s.Id), genres.GetValueOrDefault(s.Id)) with { Only = only.GetValueOrDefault(s.Id), ItemId = books.GetValueOrDefault(s.Id), Tongues = TonguesOf(s) };
         }).ToList();
     }
 }

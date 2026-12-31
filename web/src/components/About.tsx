@@ -50,8 +50,9 @@ export function SagaSection({ about, itemId }: { about: About | undefined; itemI
 }
 
 /** The same book as a text, a recording or a translation, elsewhere in the libraries. */
-export function SameSection({ about, linked }: { about: About | undefined; linked: number[] }) {
-  const list = (about?.same ?? []).filter(s => !linked.includes(s.item.id))
+/** `linked`, `pages`: books and series that the page names already. */
+export function SameSection({ about, linked, pages }: { about: About | undefined; linked: number[]; pages?: number[] }) {
+  const list = (about?.same ?? []).filter(s => !linked.includes(s.item.id) && !pages?.includes(s.item.seriesId))
   if (list.length === 0) return null
   return (
     <section className="mt-10">

@@ -14,7 +14,14 @@ export type Category = 'manga' | 'manhwa' | 'hentai' | 'magazine'
 /** Where a drawn series comes from: Japan, Korea or China. */
 export type DrawnType = 'manga' | 'manhwa' | 'manhua'
 export type ReadingWay = 'rtl' | 'ltr' | 'vertical'
+/** Comics and manga: the drawings keep the colours they were given. */
+export const isDrawn = (kind: LibraryKind) => kind === 'comic' || kind === 'manga'
+/** One way to have a series or a book: to read or to listen to, in one language (server 4.2). `id`: of the series, or of the book. */
+export interface WayToHave { id: number; seriesId: number; libraryId: number; kind: LibraryKind; language: string | null; name: string; cover: string | null; blurhash: string | null; count: number; percent: number; finished: boolean; narrators?: string | null; openedAt?: string | null }
+export interface WaysInfo { family: number | null; list: WayToHave[] }
 export interface SeriesCard {
+  /** The languages it is here in, that of this card first; absent when there is one (server 4.2). */
+  tongues?: string[] | null;
   /** One card for a book in all its forms: which ones are here (server 4.1). */
   also?: LibraryKind[] | null;
   id: number; libraryId: number; name: string; cover: string | null; blurhash: string | null; aspect: number; itemCount: number; year: number | null; authors: string | null; addedAt: string; updatedAt: string; readPercent: number
@@ -50,6 +57,7 @@ export interface GroupPage {
   folder: string | null; lockedFields: string | null
 }
 export interface ItemCard {
+  language?: string | null;
   /** Magazines: "2024-06" or "2024-06-15" (server 4.1). */
   issued?: string | null; id: number; seriesId: number; format: ItemFormat; saga?: string | null; sagaNumber?: number | null; number: number | null; numberKind: NumberKind; numberLabel: string | null; title: string | null; fileName: string; isSpecial: boolean; cover: string | null; blurhash: string | null; aspect: number; pageCount: number; duration: number; year: number | null; addedAt: string; progress: Progress | null; genres?: string | null }
 /** An episode in the list of its show. */
@@ -59,6 +67,7 @@ export interface ContinueEntry { item: ItemCard; seriesName: string; libraryId: 
   summary?: string | null; rating?: number | null; ageRating?: string | null; year?: number | null }
 export interface ExternalLink { provider: string; name: string; id: string; url: string }
 export interface SeriesDetail {
+  ways?: WaysInfo | null;
   id: number; libraryId: number; libraryName: string; kind: LibraryKind; name: string; originalName: string | null; summary: string | null
   authors: string | null; narrators: string | null; genres: string | null; tags: string | null; publisher: string | null; language: string | null
   year: number | null; status: string | null; ageRating: string | null; cover: string | null; blurhash: string | null; aspect: number
@@ -87,6 +96,7 @@ export interface SeriesDetail {
 export interface Track { index: number; title: string | null; duration: number; offset: number; mime: string; size: number }
 export interface Chapter { index: number; title: string; start: number; end: number }
 export interface ItemDetail {
+  ways?: WaysInfo | null;
   /** The fields of the house (server 4.1). */
   own?: Record<string, string>;
   card: ItemCard; libraryId: number; kind: LibraryKind; seriesName: string; seriesCover: string | null; seriesBackdrop: string | null; tags: string | null; ageRating: string | null; rating: number | null; summary: string | null

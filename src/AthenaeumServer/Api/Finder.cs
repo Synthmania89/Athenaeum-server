@@ -243,11 +243,14 @@ public static class Finder
             var query = Apply(Within(db, users, uid, f.Lib), f, db, uid);
             (HashSet<int> Drop, Dictionary<int, List<LibraryKind>> Also)? forms = f.One == true ? await FormsAsync(db, query, ct) : null;
             if (forms is { Drop.Count: > 0 }) { var drop = forms.Value.Drop; query = query.Where(s => !drop.Contains(s.Id)); }
+            // The same series in two languages is one answer; and, where a card stands for all its forms, its text and its recording too.
+            var faces = await Families.FacesAsync(db, users, uid, query, ct, apart: f.One != true); query = faces.Of(query);
             var total = await query.CountAsync(ct);
             var sorted = Order(query, db, uid, sort, dir.Equals("desc", StringComparison.OrdinalIgnoreCase), then, "desc".Equals(thenDir, StringComparison.OrdinalIgnoreCase));
             if (offset > 0) sorted = sorted.Skip(offset);
             if (limit > 0) sorted = sorted.Take(Math.Min(limit, 1000));
-            return Results.Ok(new PagedDto<SeriesCardDto>(total, forms == null ? await BrowseEndpoints.Cards(db, uid, await sorted.ToListAsync(ct), ct) : [.. (await BrowseEndpoints.Cards(db, uid, await sorted.ToListAsync(ct), ct)).Select(c => forms.Value.Also.TryGetValue(c.Id, out var also) ? c with { Also = also } : c)]));
+            var cards = await BrowseEndpoints.Cards(db, uid, await sorted.ToListAsync(ct), ct);
+            return Results.Ok(new PagedDto<SeriesCardDto>(total, [.. cards.Select(c => c with { Also = forms?.Also.GetValueOrDefault(c.Id) ?? faces.Also.GetValueOrDefault(c.Id) ?? c.Also, Tongues = faces.Tongues.GetValueOrDefault(c.Id) ?? c.Tongues })]));
         });
 
         // The genres that are here, with a few covers of each; a cover stands for one genre only, as long as there are others.

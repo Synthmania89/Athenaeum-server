@@ -15,6 +15,12 @@ public class UserService(IDbContextFactory<AppDb> dbf)
     private readonly ConcurrentDictionary<int, HashSet<int>> _access = new();
     private volatile List<Library>? _libraries;
 
+    private readonly ConcurrentDictionary<int, string> _speaks = new();
+    /// <summary>What the browser of somebody asks for first, as long as they have not chosen the language of the interface themselves.</summary>
+    public void Hears(int userId, string? accepted) { if (accepted is { Length: >= 2 } && Metadata.Languages.Two(accepted[..2]) is { Length: 2 } two && two.All(char.IsAsciiLetter)) _speaks[userId] = two; }
+    /// <summary>The language this person reads in: the one they chose, else that of their browser.</summary>
+    public string? TongueOf(int userId, UserPreferences? known = null) => Metadata.Languages.Two((known ?? Preferences(userId)).Language) ?? _speaks.GetValueOrDefault(userId);
+
     public async Task TouchAsync(TokenPayload p)
     {
         if (_touched.TryGetValue(p.Uid, out var last) && DateTime.UtcNow - last < TimeSpan.FromMinutes(5)) return;

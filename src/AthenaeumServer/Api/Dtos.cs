@@ -32,7 +32,20 @@ public record SeriesCardDto(int Id, int LibraryId, string Name, string? Cover, s
     public string? Form { get; init; }
     /// <summary>When one card stands for a book in all its forms: which ones are here.</summary>
     public List<LibraryKind>? Also { get; init; }
+    /// <summary>When it is here in several languages: which ones ("fr", "en"), that of this card first.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public List<string>? Tongues { get; init; }
 }
+/// <summary>
+/// One way to have a series or a book: to read or to listen to, in one language. <see cref="Id"/> is that of the series, or of the book. A series that has its books
+/// in two languages in one folder is there twice, with the same number.
+/// </summary>
+public record WayDto(int Id, int SeriesId, int LibraryId, LibraryKind Kind, string? Language, string Name, string? Cover, string? Blurhash, int Count, double Percent, bool Finished)
+{
+    public string? Narrators { get; init; }
+    public DateTime? OpenedAt { get; init; }
+}
+/// <summary>All the ways there are to have it. "Family": the number to keep the choice of the person under, in their preferences ("tongue:12").</summary>
+public record WaysDto(int? Family, List<WayDto> List);
 public record TitleDto(string? Title, string FileName, double? Number, NumberKind NumberKind, string? NumberLabel, bool IsSpecial, string? Saga, double? SagaNumber);
 
 public record ItemCardDto(int Id, int SeriesId, ItemFormat Format, double? Number, NumberKind NumberKind, string? NumberLabel,
@@ -44,6 +57,8 @@ public record ItemCardDto(int Id, int SeriesId, ItemFormat Format, double? Numbe
     public double? SagaNumber { get; init; }
     /// <summary>Magazines: "2024-06" or "2024-06-15".</summary>
     public string? Issued { get; init; }
+    /// <summary>"fr", "en"…</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Language { get; init; }
 }
 
 /// <summary>An episode in the list of its show. Rating: its own, which few have. A person without an id has no page yet.</summary>
@@ -94,6 +109,8 @@ public record SeriesDetailDto(int Id, int LibraryId, string LibraryName, Library
     public string? Studios { get; init; }
     /// <summary>The collection, the author or the studio whose folder it is in, from the nearest.</summary>
     public List<GroupLink> Within { get; init; } = [];
+    /// <summary>The same series in its other languages, to read or to listen to. Null: there is only this one.</summary>
+    public WaysDto? Ways { get; init; }
 }
 
 public record TrackDto(int Index, string? Title, double Duration, double Offset, string Mime, long Size);
@@ -128,6 +145,8 @@ public record ItemDetailDto(ItemCardDto Card, int LibraryId, LibraryKind Kind, s
     public bool Standalone { get; init; }
     public string? Studios { get; init; }
     public List<GroupLink> Within { get; init; } = [];
+    /// <summary>This very book in its other languages, to read or to listen to. Null: there is only this one.</summary>
+    public WaysDto? Ways { get; init; }
 }
 
 /// <summary>The other form of the same book: the text of an audiobook, or the audiobook of a text.</summary>
@@ -156,7 +175,7 @@ public static class Map
     public static ProgressDto? Progress(Progress? p) => p == null ? null : new ProgressDto(p.Page, p.Locator, p.Position, p.Percent, p.Finished, p.UpdatedAt, p.Locator == null ? p.Pointer : null);
 
     public static ItemCardDto Card(Item i, Progress? p) => new(i.Id, i.SeriesId, i.Format, i.Number, i.NumberKind, i.NumberLabel, i.Title,
-        i.FileName, i.IsSpecial, i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.PageCount, i.Duration, i.Year, i.AddedAt, Progress(p), string.IsNullOrEmpty(i.Genres) ? i.Series?.Genres : i.Genres) { Issued = i.Format == ItemFormat.Audio ? null : Scanning.Issues.Said(i.PublishedAt), Saga = i.Saga, SagaNumber = i.SagaNumber };
+        i.FileName, i.IsSpecial, i.CoverKey, i.CoverBlurhash, i.CoverAspect, i.PageCount, i.Duration, i.Year, i.AddedAt, Progress(p), string.IsNullOrEmpty(i.Genres) ? i.Series?.Genres : i.Genres) { Language = Metadata.Languages.Two(i.Language), Issued = i.Format == ItemFormat.Audio ? null : Scanning.Issues.Said(i.PublishedAt), Saga = i.Saga, SagaNumber = i.SagaNumber };
 
     public static SeriesCardDto Card(Series s, double readPercent = 0, int finished = 0, LibraryKind? kind = null, List<string>? formats = null, string? genres = null) =>
         new(s.Id, s.LibraryId, s.Name, s.CoverKey, s.CoverBlurhash, s.CoverAspect, s.ItemCount, s.Year, s.Authors ?? s.Artists, s.AddedAt, s.UpdatedAt, readPercent,

@@ -228,7 +228,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             // No foreign key on WorkId: adding one would copy the whole table at the first start, and works are only removed when nothing points to them.
         });
         // No foreign key on GroupId either: a group goes when its last series does, and the scanner sees to it.
-        b.Entity<Series>(e => { e.HasIndex(x => x.Indexed); e.HasIndex(x => x.GroupId); });
+        b.Entity<Series>(e => { e.HasIndex(x => x.Indexed); e.HasIndex(x => x.GroupId); e.HasIndex(x => x.FamilyId); });
         b.Entity<Group>(e =>
         {
             e.HasIndex(x => new { x.LibraryId, x.Key }).IsUnique();

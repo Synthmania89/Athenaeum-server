@@ -77,6 +77,7 @@ public partial class LibraryScanner
         await ShelveSagasAsync(db, lib, null, ct);
         await GroupsAsync(db, lib, plan, ct);
         await RefreshSeriesAsync(db, lib, ct);
+        await Families.RefreshAsync(db, ct);
         Settled?.Invoke();
         return moved;
     }

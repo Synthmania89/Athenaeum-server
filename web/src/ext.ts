@@ -48,6 +48,8 @@ export interface PluginPage extends Configures { title: string; icon?: string; m
 export type SearchSection = (el: HTMLElement, search: { q: string; found: number }) => void | (() => void)
 export interface Marker { time: number; label?: string }
 /** A section of a detail page drawn by the plugin itself into `el`; may return a cleanup function. */
+/** Under the summary, beside the facts; or as wide as the page, right under the books of a series (server 4.2). */
+export type SectionPlace = 'about' | 'page'
 export type SectionRenderer = (el: HTMLElement, detail: DetailInfo) => void | (() => void)
 
 /** A row of the home page (server 2.8). The administrator orders it with the others, or turns it off. `place`: where it stands until then; `next` is right after what was begun (server 4.1). */
@@ -119,7 +121,7 @@ const registry = {
   links: new Map<string, Fn<DetailInfo, ExtLink[] | null | undefined>>(),
   info: new Map<string, Fn<DetailInfo, InfoRow[] | null | undefined>>(),
   actions: new Map<string, Fn<DetailInfo, ExtAction[] | null | undefined>>(),
-  sections: new Map<string, SectionRenderer>(),
+  sections: new Map<string, { render: SectionRenderer; place: SectionPlace }>(),
   shortcuts: new Map<string, Shortcut[]>(),
   menu: new Map<string, MenuEntry>(),
   header: new Map<string, MenuEntry>(),
@@ -162,7 +164,7 @@ export const ext = {
   links: (d: DetailInfo) => collect(registry.links, d, 'links'),
   info: (d: DetailInfo) => collect(registry.info, d, 'info'),
   actions: (d: DetailInfo) => collect(registry.actions, d, 'actions'),
-  sections: () => [...registry.sections.entries()],
+  sections: (place: SectionPlace) => [...registry.sections.entries()].filter(([, s]) => s.place === place).map(([id, s]): [string, SectionRenderer] => [id, s.render]),
   menu: () => [...registry.menu.values()],
   header: () => [...registry.header.values()],
   pages: () => [...registry.pages.entries()].map(([id, p]) => ({ path: `/p/${id.replace(':', '/')}`, ...p })),
@@ -299,7 +301,7 @@ function makePublic(ns: string) {
   return {
     badges: { register: reg(registry.badges), hideBuiltIn: (on = true) => { hideBuiltInBadges = on; refresh() } },
     cards: { registerFilter: reg(registry.filters), registerActions: reg(registry.cardActions) },
-    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: reg(registry.sections), registerMenu: reg(registry.menus), /** What can be done about missing volumes: a small button beside them (server 4.1). */ registerMissing: reg(registry.missing) },
+    details: { registerLinks: reg(registry.links), registerInfo: reg(registry.info), registerActions: reg(registry.actions), registerSection: (id: string, render: SectionRenderer, o?: { place?: SectionPlace }) => reg(registry.sections)(id, { render, place: o?.place === 'page' ? 'page' : 'about' }), registerMenu: reg(registry.menus), /** What can be done about missing volumes: a small button beside them (server 4.1). */ registerMissing: reg(registry.missing) },
     home: { register: reg(registry.home) },
     library: { registerActions: reg(registry.library) },
     /** The charts of the interface (server 4.1): columns, lines, squares, a list with bars, a line without axes, a ring. They follow the theme and can be read as a table. */

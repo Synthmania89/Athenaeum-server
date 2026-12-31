@@ -865,3 +865,37 @@ public interface IOutsideHost
     /// <summary>Goes everywhere: for what an administrator typed.</summary>
     HttpClient Open { get; }
 }
+
+// ---------------------------------------------------------------- what stands beside the books (server 4.2)
+
+/// <summary>
+/// A folder that a plugin keeps something of its own in, beside the books: "Maps" in the folder of a series, of one of its books, of an author or of a collection.
+/// <see cref="Series"/>: the numbers of all the series that are under the folder it stands in.
+/// </summary>
+/// <param name="Path">Where it is on the disk.</param>
+/// <param name="Name">The name of the folder it stands in.</param>
+public record HostFolder(string Path, int LibraryId, string Name, IReadOnlyList<int> Series)
+{
+    /// <summary>Of a collection or of an author, and not of one series.</summary>
+    public bool Shared { get; init; }
+    /// <summary>The books that are in the folder it stands in, when that is the own folder of one or some of them, inside that of the series. Else empty: it is about all of the series.</summary>
+    public IReadOnlyList<int> Items { get; init; } = [];
+}
+
+/// <summary>
+/// The folders beside the books, for a plugin that keeps files with them so that they travel with the library (server 4.2). A plugin only reads and writes in
+/// folders that have its own name: the books, and what the server writes beside them, are not its business. Who may see what is in there is what
+/// <see cref="IShelfHost"/> says of the series.
+/// </summary>
+public interface IFolderHost
+{
+    /// <summary>All the folders of that name, in the libraries that can be reached now.</summary>
+    Task<IReadOnlyList<HostFolder>> FindAsync(string name, CancellationToken ct);
+    /// <summary>
+    /// Writes a file in that folder of a series, and makes the folder. Null: this series has no folder of its own, its disk is not there, or its library does
+    /// not keep anything in its folders (an option that administrators turn on or off). A file that was there is replaced only once the new one is whole.
+    /// </summary>
+    Task<string?> KeepAsync(int seriesId, string folder, string file, ReadOnlyMemory<byte> content, CancellationToken ct);
+    /// <summary>A scan has just ended: files may have come or gone.</summary>
+    event Action? Changed;
+}

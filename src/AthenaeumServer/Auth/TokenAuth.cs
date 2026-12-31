@@ -99,7 +99,7 @@ public class TokenAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> o, IL
         if (state.Disabled) return AuthenticateResult.Fail("disabled");
         // The tokens of this server live thirty days: that tells when an old one was given.
         if (state.SessionsFrom is { } from && (p.Iat ?? p.Exp - (long)TokenService.Life.TotalSeconds) < from) return AuthenticateResult.Fail("password changed");
-        await users.TouchAsync(p);
+        await users.TouchAsync(p); users.Hears(p.Uid, Request.Headers.AcceptLanguage);
         if (!await devices.SeenAsync(p.Uid, raw, Context)) return AuthenticateResult.Fail("signed out");
         return Success(p.Uid, p.Name, state.LocalRole ?? p.Role);
     }
