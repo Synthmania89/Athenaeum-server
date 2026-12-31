@@ -268,7 +268,7 @@ public static class SystemAdmin
                         result.Add(new
                         {
                             repository = repo.Url, repositoryName = repo.Name, guid, name = Str(p, "name"), description = Str(p, "description"), overview = Str(p, "overview"),
-                            owner = Str(p, "owner"), category = Str(p, "category"), imageUrl = Str(p, "imageUrl"), versions,
+                            owner = Str(p, "owner"), category = Str(p, "category"), texts = Texts(p), imageUrl = Str(p, "imageUrl"), versions,
                             installedVersion = mine?.Version,
                         });
                     }
@@ -300,12 +300,14 @@ public static class SystemAdmin
                 // A plugin is updated from the repository it comes from: another one cannot slip in a plugin with the same id.
                 var home = repos.Any(r => r.Url == mine.Repository) ? mine.Repository : null;
                 var newer = _found.All.Where(x => (home == null || x.Repository == home) && string.Equals(Str(x.Plugin, "guid"), mine.Id, StringComparison.OrdinalIgnoreCase) && x.Plugin["versions"] is JsonArray)
-                    .SelectMany(x => ((JsonArray)x.Plugin["versions"]!).OfType<JsonObject>().Select(v => (x.Repository, V: v, Version: Str(v, "version") ?? "", Need: Str(v, "targetAbi"))))
+                    .SelectMany(x => ((JsonArray)x.Plugin["versions"]!).OfType<JsonObject>().Select((v, i) => (x.Repository, V: v, Version: Str(v, "version") ?? "", Need: Str(v, "targetAbi"),
+                        // The other languages of a manifest tell of its newest version, the first of the list.
+                        Changelogs: i > 0 ? null : Texts(x.Plugin)?.Where(l => l.Value.ContainsKey("changelog")).ToDictionary(l => l.Key, l => l.Value["changelog"]))))
                     .Where(x => PluginManager.Compare(x.Version, have) > 0)
                     .OrderBy(x => PluginManager.Compare(x.Need, PluginManager.ServerVersion) > 0).ThenByDescending(x => x.Version, Comparer<string>.Create(PluginManager.Compare)).ToList();
                 if (newer.Count == 0) continue;
                 var n = newer[0];
-                updates.Add(new PluginUpdate(mine.Id, mine.Name, have, n.Version, n.Repository, Str(n.V, "changelog"), PluginManager.Compare(n.Need, PluginManager.ServerVersion) > 0 ? n.Need : null));
+                updates.Add(new PluginUpdate(mine.Id, mine.Name, have, n.Version, n.Repository, Str(n.V, "changelog"), PluginManager.Compare(n.Need, PluginManager.ServerVersion) > 0 ? n.Need : null, n.Changelogs));
             }
             return Results.Ok(new { checkedAt = _found.At, updates, errors = _found.Errors });
         });
@@ -343,6 +345,11 @@ public static class SystemAdmin
 
     private static string Safe(string s) => new(s.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_').ToArray());
     private static string? Str(JsonObject o, string key) => o[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : o[key]?.ToString();
+
+    /// <summary>What a manifest says of a plugin in other languages: "texts": { "fr": { "overview": "…", "description": "…", "changelog": "…" } }.</summary>
+    private static Dictionary<string, Dictionary<string, string>>? Texts(JsonObject p) => p["texts"] is not JsonObject all ? null
+        : all.Where(l => l.Key.Length is >= 2 and <= 7 && l.Value is JsonObject).Take(40).ToDictionary(l => l.Key, l => new[] { "overview", "description", "changelog" }
+            .Select(k => (k, v: ((JsonObject)l.Value!)[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null)).Where(x => x.v is { Length: > 0 }).ToDictionary(x => x.k, x => x.v!));
 
     private static List<PluginRepository> Repositories(SettingsService settings)
     {

@@ -26,7 +26,7 @@ public record PluginManifest(string Guid, string Name, string Version, string? T
 public record PluginInstallResult(string? Error, string? Id = null, string? Name = null, string? Version = null, string? Previous = null, string? Need = null);
 
 /// <summary>A newer version of an installed plugin, found in a repository.</summary>
-public record PluginUpdate(string Id, string Name, string Installed, string Version, string Repository, string? Changelog, string? Need);
+public record PluginUpdate(string Id, string Name, string Installed, string Version, string Repository, string? Changelog, string? Need, Dictionary<string, string>? Changelogs = null);
 
 /// <summary>One row of the admin "Plugins" page.</summary>
 public record InstalledPlugin(string Id, string Name, string Version, string? Description, string Source, string? Folder,

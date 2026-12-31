@@ -7,5 +7,31 @@
   "category": "Reading",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "First version: calendar, streak, goals, monthly challenge, statistics, badges, notebook, day by day, the story of the year, pictures to share, home cards, and what to read next."
+  "changelog": "First version: calendar, streak, goals, monthly challenge, statistics, badges, notebook, day by day, the story of the year, pictures to share, home cards, and what to read next.",
+  "texts": {
+    "fr": {
+      "overview": "Ce que chacun lit, raconté à lui seul : jours, statistiques, objectifs, insignes, un carnet par livre, et l'histoire de son année."
+    },
+    "es": {
+      "overview": "Lo que lee cada uno, contado solo para él: días, estadísticas, metas, insignias, un cuaderno por libro y la historia de su año."
+    },
+    "it": {
+      "overview": "Quello che ognuno legge, raccontato solo a lui: giorni, statistiche, obiettivi, distintivi, un taccuino per libro e la storia del suo anno."
+    },
+    "pt": {
+      "overview": "O que cada um lê, contado só a si: dias, estatísticas, metas, insígnias, um caderno por livro e a história do seu ano."
+    },
+    "de": {
+      "overview": "Was jeder liest, nur für ihn erzählt: Tage, Statistiken, Ziele, Abzeichen, ein Notizbuch je Buch und die Geschichte seines Jahres."
+    },
+    "ru": {
+      "overview": "Что читает каждый, рассказанное только ему: дни, статистика, цели, значки, тетрадь для каждой книги и история его года."
+    },
+    "ja": {
+      "overview": "それぞれの読書を本人だけに。日々の記録、統計、目標、バッジ、本ごとのノート、そして一年の物語。"
+    },
+    "ar": {
+      "overview": "ما يقرأه كل شخص، يُروى له وحده: الأيام والإحصاءات والأهداف والشارات، ودفتر لكل كتاب، وقصة سنته."
+    }
+  }
 }

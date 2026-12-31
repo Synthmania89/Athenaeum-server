@@ -7,5 +7,31 @@
   "category": "Devices",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "First version."
+  "changelog": "First version.",
+  "texts": {
+    "fr": {
+      "overview": "Une liseuse Kobo prend ses livres dans Athenaeum comme dans sa boutique, et rapporte la page, le temps de lecture et les passages."
+    },
+    "es": {
+      "overview": "Un lector Kobo toma sus libros de Athenaeum como de su propia tienda, y devuelve la página, el tiempo de lectura y los pasajes."
+    },
+    "it": {
+      "overview": "Un lettore Kobo prende i libri da Athenaeum come dal suo negozio, e riporta la pagina, il tempo di lettura e i passaggi."
+    },
+    "pt": {
+      "overview": "Um leitor Kobo vai buscar os livros ao Athenaeum como à sua própria loja, e traz de volta a página, o tempo de leitura e as passagens."
+    },
+    "de": {
+      "overview": "Ein Kobo-Reader holt seine Bücher aus Athenaeum wie aus dem eigenen Shop und bringt Seite, Lesezeit und Textstellen zurück."
+    },
+    "ru": {
+      "overview": "Ридер Kobo берёт книги из Athenaeum, как из своего магазина, и возвращает страницу, время чтения и выделенные места."
+    },
+    "ja": {
+      "overview": "Koboの電子書籍リーダーが、専用ストアのようにAthenaeumから本を受け取り、ページ、読書時間、ハイライトを持ち帰ります。"
+    },
+    "ar": {
+      "overview": "يأخذ قارئ Kobo كتبه من Athenaeum كما من متجره، ويعيد الصفحة ووقت القراءة والمقاطع."
+    }
+  }
 }

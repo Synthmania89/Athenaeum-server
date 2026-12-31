@@ -7,6 +7,7 @@ import { ADMIN_GROUPS } from './links'
 import { useMe } from '../auth'
 import { api, type Category, type LibraryKind, type SourceTerms } from '../api'
 import { Modal, Spinner, Toast } from '../components/Modal'
+import { said } from '../ext'
 import { t } from '../i18n'
 
 // Shared pieces of the admin pages.
@@ -118,21 +119,21 @@ export function PluginCard({ plugin, onSaved }: { plugin: PluginInfo; onSaved: (
   const [busy, setBusy] = useState(false)
   const save = async () => { setBusy(true); try { await api.put(`api/admin/plugins/${plugin.id}/settings`, values); onSaved() } finally { setBusy(false) } }
   return (
-    <Card title={`${t(plugin.name)} · ${plugin.version}`} actions={<button className="btn btn-primary h-9" disabled={busy} onClick={() => void save()}><Save size={15} />{t('Enregistrer')}</button>}>
-      <p className="-mt-2 mb-4 text-sm text-dim">{t(plugin.description)}</p>
+    <Card title={`${said(plugin.name)} · ${plugin.version}`} actions={<button className="btn btn-primary h-9" disabled={busy} onClick={() => void save()}><Save size={15} />{t('Enregistrer')}</button>}>
+      <p className="-mt-2 mb-4 text-sm text-dim">{said(plugin.description)}</p>
       {plugin.error && <p className="mb-3 text-sm text-red-400">{plugin.error}</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {plugin.settings.map(s => (
           <div key={s.key}>
-            {s.type === 'bool' ? <Toggle checked={values[s.key] === 'true'} onChange={x => setValues(v => ({ ...v, [s.key]: String(x) }))} label={t(s.label)} help={s.help ? t(s.help) : undefined} /> : (
+            {s.type === 'bool' ? <Toggle checked={values[s.key] === 'true'} onChange={x => setValues(v => ({ ...v, [s.key]: String(x) }))} label={said(s.label)} help={s.help ? said(s.help) : undefined} /> : (
               <>
-                <label className="label flex items-center gap-1.5">{s.type === 'password' && <KeyRound size={12} />}{t(s.label)}</label>
+                <label className="label flex items-center gap-1.5">{s.type === 'password' && <KeyRound size={12} />}{said(s.label)}</label>
                 {s.type === 'select'
-                  ? <select className="input" value={values[s.key]} onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))}>{s.options?.map(o => <option key={o} value={o}>{t(o)}</option>)}</select>
+                  ? <select className="input" value={values[s.key]} onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))}>{s.options?.map(o => <option key={o} value={o}>{said(o)}</option>)}</select>
                   : s.type === 'textArea'
                     ? <textarea className="input" rows={4} value={values[s.key]} onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))} />
                     : <input className="input" type={s.type === 'password' ? 'password' : s.type === 'number' ? 'number' : 'text'} autoComplete="off" value={values[s.key]} onChange={e => setValues(v => ({ ...v, [s.key]: e.target.value }))} />}
-                {s.help && <p className="mt-1 text-xs text-dim">{t(s.help)}</p>}
+                {s.help && <p className="mt-1 text-xs text-dim">{said(s.help)}</p>}
               </>
             )}
           </div>

@@ -3,7 +3,7 @@ import { worker } from './shelf'
 import { useSyncExternalStore } from 'react'
 import { api, type ContinueEntry, type Episode, type ItemCard, type LibraryKind, type Me, type SeriesCard, type ShelfPart } from './api'
 import * as charts from './charts'
-import { alsoLoad, getLang, locale, type Lang } from './i18n'
+import { alsoLoad, getLang, locale, t, type Lang } from './i18n'
 import { savePref } from './userPrefs'
 
 /**
@@ -365,6 +365,12 @@ function makePublic(ns: string) {
  * the key in ours, so French is nearly empty. A plugin holds the object of `A.words('Its.Assembly')`: { ru: { 'Texte': 'Текст' } }, filled as languages come.
  */
 const WORDS: Record<string, Record<string, Record<string, string>>> = {}
+/** What a plugin says of itself, its name, its settings: by our words, or by those it brought with it. A plugin does not wait for the next server to speak. */
+export function said(text: string) {
+  const ours = t(text); if (ours !== text) return ours
+  for (const words of Object.values(WORDS)) { const its = words[getLang()]?.[text]; if (its) return its }
+  return text
+}
 export async function loadWords(url: string) {
   const load = async (lang: Lang) => {
     const all = await api.get<Record<string, Record<string, string>>>(url.replace('{lang}', lang))

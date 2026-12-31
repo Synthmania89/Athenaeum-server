@@ -319,6 +319,9 @@ const tr = text => WORDS[A.lang()]?.[text] ?? text
 The server gathers the words of all the plugins in one small file, and each browser receives its own language, before your script runs. When the person changes
 language, the new words are there when your page is drawn again. The language in which your page is written needs no file.
 
+Since server 4.2.1, *Administration › Plugins* reads the same words for what your plugin says of itself: its `Description`, the names of its settings and the help under them. The line of the catalogue, which is read before the
+plugin is there, has its languages in `texts`, in `plugin.json`: [see the manifest](#by-hand).
+
 ### Covers and windows
 
 `A.ui` lends you what the interface draws with, so that your covers have their badges, their progress and their links like all the others:
@@ -503,6 +506,7 @@ A `manifest.json` looks like this. It is a list, so it starts with `[`, even for
 | `sha256` | the SHA-256 of **that** zip. Capitals or small letters, it does not matter |
 | `checksum` | the MD5, for servers and lists from before `sha256`. You can leave it out |
 | `imageUrl`, `overview`, `description`, `category`, `owner`, `changelog`, `timestamp` | what people see. You can leave them out |
+| `texts` | since 4.2.1: the same in other languages, `"texts": { "fr": { "overview": "…", "description": "…", "changelog": "…" } }`. The `changelog` there is that of the newest version. Older servers leave it aside |
 
 The SHA-256 of a file:
 

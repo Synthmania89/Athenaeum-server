@@ -201,7 +201,7 @@ Three colours, as at a crossroads.
 | A sentence of a plugin | `web/words/<language>.json`, in its folder. `node deploy/tools/i18n/plugins.mjs` says what is missing |
 | The pictures of the guides | `docs/images`: same name, same shape |
 | The logo of a plugin | `logo.webp`, in its folder, 320 by 320 |
-| The name, text and changelog of a plugin | `plugin.json`, in its folder |
+| The name, text and changelog of a plugin | `plugin.json`, in its folder. `texts` holds the other languages |
 | The notes of the next version | `CHANGELOG.md` |
 
 ### Orange: try it before you send it
@@ -286,7 +286,7 @@ Did you add the `.apk` by hand? It is not in the list of checksums: [make the li
 
 A plugin has its own number. It can come out as often as you like, in the release of the server that is there already.
 
-**First**, in the folder of the plugin: raise `<Version>` in its `.csproj`, and write what is new in `changelog`, in `plugin.json`. Commit, push, green tick.
+**First**, in the folder of the plugin: raise `<Version>` in its `.csproj`, and write what is new in `changelog`, in `plugin.json`, and in the languages of `texts` (one without its `changelog` shows the English one). Commit, push, green tick.
 
 ### The short way: one command, four files
 

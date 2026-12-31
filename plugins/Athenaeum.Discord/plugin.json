@@ -7,5 +7,31 @@
   "category": "Social",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "Only in your profile now, under Linked accounts: no longer in two menus. Each browser receives the words of its own language only. Needs server 4.1."
+  "changelog": "Only in your profile now, under Linked accounts: no longer in two menus. Each browser receives the words of its own language only. Needs server 4.1.",
+  "texts": {
+    "fr": {
+      "overview": "Ce que vous lisez et écoutez, sur votre profil Discord."
+    },
+    "es": {
+      "overview": "Lo que lee y escucha, en su perfil de Discord."
+    },
+    "it": {
+      "overview": "Quello che leggi e ascolti, sul tuo profilo Discord."
+    },
+    "pt": {
+      "overview": "O que lê e ouve, no seu perfil do Discord."
+    },
+    "de": {
+      "overview": "Was Sie lesen und hören, auf Ihrem Discord-Profil."
+    },
+    "ru": {
+      "overview": "Что вы читаете и слушаете, в вашем профиле Discord."
+    },
+    "ja": {
+      "overview": "読んでいる本、聴いている本をDiscordのプロフィールに。"
+    },
+    "ar": {
+      "overview": "ما تقرأه وتستمع إليه، على ملفك في Discord."
+    }
+  }
 }

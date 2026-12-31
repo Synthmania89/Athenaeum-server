@@ -2880,5 +2880,12 @@ const de: Record<string, string> = {
   'Les pages réunies n\'en font qu\'une dans les bibliothèques. On y choisit de lire ou d\'écouter, et dans quelle langue. Chacune garde ses fichiers, sa fiche et la place de chaque personne.': 'Vereinte Seiten sind in den Bibliotheken eine einzige. Dort wählt man, ob man liest oder hört, und in welcher Sprache. Jede behält ihre Dateien, ihre Angaben und die Stelle jeder Person.',
   'Rien qui ressemble à cette série. Cherchez son titre dans l\'autre langue.': 'Nichts sieht aus wie diese Reihe. Suchen Sie ihren Titel in der anderen Sprache.',
   'Un podcast n\'a pas d\'autre langue.': 'Ein Podcast hat keine andere Sprache.',
+  'Les mondes des livres : cartes en relief, étoiles et planètes, personnages et œuvres d\'art, sur la page de la série et à côté du texte ou du son. Ce que vous n\'avez pas encore lu reste dans la brume.': 'Die Welten der Bücher: Reliefkarten, Sterne und Planeten, Figuren und Bilder, auf der Seite der Reihe und neben Text oder Stimme. Was Sie noch nicht gelesen haben, bleibt im Nebel.',
+  'Appareils': 'Geräte',
+  'Services': 'Dienste',
+  'Interface': 'Oberfläche',
+  'Social': 'Soziales',
+  'Exemple': 'Beispiel',
+  'Lecture|books': 'Lesen',
 }
 export default de

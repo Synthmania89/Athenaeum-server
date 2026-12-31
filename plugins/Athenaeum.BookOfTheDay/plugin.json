@@ -7,5 +7,31 @@
   "category": "Example",
   "targetAbi": "2.0.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "In nine languages. The new badge of server 2.0, in coloured glass."
+  "changelog": "In nine languages. The new badge of server 2.0, in coloured glass.",
+  "texts": {
+    "fr": {
+      "overview": "Un livre de vos étagères, choisi chaque matin."
+    },
+    "es": {
+      "overview": "Un libro de sus estanterías, elegido cada mañana."
+    },
+    "it": {
+      "overview": "Un libro dai tuoi scaffali, scelto ogni mattina."
+    },
+    "pt": {
+      "overview": "Um livro das suas estantes, escolhido todas as manhãs."
+    },
+    "de": {
+      "overview": "Ein Buch aus Ihren Regalen, jeden Morgen ausgewählt."
+    },
+    "ru": {
+      "overview": "Книга с ваших полок, новая каждое утро."
+    },
+    "ja": {
+      "overview": "本棚から毎朝一冊。"
+    },
+    "ar": {
+      "overview": "كتاب من رفوفك، يُختار كل صباح."
+    }
+  }
 }

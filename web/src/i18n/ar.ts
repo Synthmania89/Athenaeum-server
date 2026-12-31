@@ -2880,5 +2880,12 @@ const ar: Record<string, string> = {
   'Les pages réunies n\'en font qu\'une dans les bibliothèques. On y choisit de lire ou d\'écouter, et dans quelle langue. Chacune garde ses fichiers, sa fiche et la place de chaque personne.': 'الصفحات المجموعة صفحة واحدة في المكتبات. هناك تختار القراءة أو الاستماع، وبأي لغة. وتحتفظ كل منها بملفاتها ومعلوماتها وموضع كل شخص.',
   'Rien qui ressemble à cette série. Cherchez son titre dans l\'autre langue.': 'لا شيء يشبه هذه السلسلة. ابحث عن عنوانها باللغة الأخرى.',
   'Un podcast n\'a pas d\'autre langue.': 'ليس للبودكاست لغة أخرى.',
+  'Les mondes des livres : cartes en relief, étoiles et planètes, personnages et œuvres d\'art, sur la page de la série et à côté du texte ou du son. Ce que vous n\'avez pas encore lu reste dans la brume.': 'عوالم الكتب: خرائط بالتضاريس، ونجوم وكواكب، وشخصيات ولوحات، في صفحة السلسلة وبجانب النص أو الصوت. ما لم تقرأه بعد يبقى في الضباب.',
+  'Appareils': 'الأجهزة',
+  'Services': 'الخدمات',
+  'Interface': 'الواجهة',
+  'Social': 'اجتماعي',
+  'Exemple': 'مثال',
+  'Lecture|books': 'القراءة',
 }
 export default ar

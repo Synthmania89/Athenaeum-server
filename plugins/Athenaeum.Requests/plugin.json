@@ -7,5 +7,31 @@
   "category": "Requests",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "Discover what is not here: by an author, a series or a genre that you like. What is on its way shows on the home page. A missing volume is asked for from the page of its series. Who may ask is one of the rights of each account."
+  "changelog": "Discover what is not here: by an author, a series or a genre that you like. What is on its way shows on the home page. A missing volume is asked for from the page of its series. Who may ask is one of the rights of each account.",
+  "texts": {
+    "fr": {
+      "overview": "Demandez ce qui manque, et suivez catalogues et BD en ligne comme des podcasts."
+    },
+    "es": {
+      "overview": "Pida lo que falta, y siga catálogos y cómics web como si fueran pódcast."
+    },
+    "it": {
+      "overview": "Chiedi quello che manca, e segui cataloghi e fumetti online come podcast."
+    },
+    "pt": {
+      "overview": "Peça o que falta, e siga catálogos e webcomics como podcasts."
+    },
+    "de": {
+      "overview": "Fehlendes anfragen, und Kataloge und Webcomics wie Podcasts verfolgen."
+    },
+    "ru": {
+      "overview": "Просите то, чего не хватает, и следите за каталогами и веб-комиксами, как за подкастами."
+    },
+    "ja": {
+      "overview": "足りない本をリクエストし、カタログやウェブコミックをポッドキャストのように追いかけましょう。"
+    },
+    "ar": {
+      "overview": "اطلب ما ينقص، وتابع الفهارس والقصص المصورة على الويب كما تتابع البودكاست."
+    }
+  }
 }

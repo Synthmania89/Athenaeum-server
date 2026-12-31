@@ -7,5 +7,31 @@
   "category": "Reading",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "First version."
+  "changelog": "First version.",
+  "texts": {
+    "fr": {
+      "overview": "Où en étions-nous ? L'histoire jusqu'à votre page, qui est qui, quelques lignes par chapitre, et des réponses qui gardent la fin pour vous."
+    },
+    "es": {
+      "overview": "¿Por dónde íbamos? La historia hasta su página, quién es quién, unas líneas por capítulo y respuestas que no desvelan el final."
+    },
+    "it": {
+      "overview": "Dove eravamo rimasti? La storia fino alla tua pagina, chi è chi, qualche riga per capitolo e risposte che non svelano il finale."
+    },
+    "pt": {
+      "overview": "Onde íamos? A história até à sua página, quem é quem, umas linhas por capítulo e respostas que não revelam o fim."
+    },
+    "de": {
+      "overview": "Wo waren wir? Die Geschichte bis zu Ihrer Seite, wer ist wer, ein paar Zeilen je Kapitel und Antworten, die das Ende nicht verraten."
+    },
+    "ru": {
+      "overview": "На чём мы остановились? История до вашей страницы, кто есть кто, несколько строк о каждой главе и ответы, которые не выдают конец."
+    },
+    "ja": {
+      "overview": "どこまで読んだ？ 今のページまでのあらすじ、登場人物、各章の短いまとめ、そして結末を明かさない答え。"
+    },
+    "ar": {
+      "overview": "أين كنا؟ القصة حتى صفحتك، ومن هو من، وبضعة أسطر لكل فصل، وأجوبة لا تكشف النهاية."
+    }
+  }
 }

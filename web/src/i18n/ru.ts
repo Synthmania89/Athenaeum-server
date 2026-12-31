@@ -2880,5 +2880,12 @@ const ru: Record<string, string> = {
   'Les pages réunies n\'en font qu\'une dans les bibliothèques. On y choisit de lire ou d\'écouter, et dans quelle langue. Chacune garde ses fichiers, sa fiche et la place de chaque personne.': 'Объединённые страницы в библиотеках становятся одной. На ней выбирают, читать или слушать, и на каком языке. У каждой остаются свои файлы, описание и место каждого читателя.',
   'Rien qui ressemble à cette série. Cherchez son titre dans l\'autre langue.': 'Ничего похожего на эту серию. Поищите её название на другом языке.',
   'Un podcast n\'a pas d\'autre langue.': 'У подкаста нет другого языка.',
+  'Les mondes des livres : cartes en relief, étoiles et planètes, personnages et œuvres d\'art, sur la page de la série et à côté du texte ou du son. Ce que vous n\'avez pas encore lu reste dans la brume.': 'Миры книг: рельефные карты, звёзды и планеты, персонажи и рисунки, на странице серии и рядом с текстом или звуком. То, что вы ещё не прочитали, остаётся в тумане.',
+  'Appareils': 'Устройства',
+  'Services': 'Сервисы',
+  'Interface': 'Интерфейс',
+  'Social': 'Общение',
+  'Exemple': 'Пример',
+  'Lecture|books': 'Чтение',
 }
 export default ru

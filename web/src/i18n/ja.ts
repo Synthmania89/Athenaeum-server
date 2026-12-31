@@ -2880,5 +2880,12 @@ const ja: Record<string, string> = {
   'Les pages réunies n\'en font qu\'une dans les bibliothèques. On y choisit de lire ou d\'écouter, et dans quelle langue. Chacune garde ses fichiers, sa fiche et la place de chaque personne.': 'まとめたページは、ライブラリではひとつになります。読むか聴くか、どの言語にするかはそこで選べます。ファイル、情報、それぞれの人の続きの位置は、別々に残ります。',
   'Rien qui ressemble à cette série. Cherchez son titre dans l\'autre langue.': 'このシリーズに似たものはありません。別の言語のタイトルで探してください。',
   'Un podcast n\'a pas d\'autre langue.': 'ポッドキャストに別の言語はありません。',
+  'Les mondes des livres : cartes en relief, étoiles et planètes, personnages et œuvres d\'art, sur la page de la série et à côté du texte ou du son. Ce que vous n\'avez pas encore lu reste dans la brume.': '本の世界を。立体の地図、星と惑星、登場人物とアートを、シリーズのページにも、文章や音声の横にも。まだ読んでいないところは霧の中です。',
+  'Appareils': 'デバイス',
+  'Services': 'サービス',
+  'Interface': 'インターフェース',
+  'Social': 'ソーシャル',
+  'Exemple': '例',
+  'Lecture|books': '読書',
 }
 export default ja

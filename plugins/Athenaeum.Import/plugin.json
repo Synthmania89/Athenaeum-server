@@ -7,5 +7,31 @@
   "category": "Reading",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "First version."
+  "changelog": "First version.",
+  "texts": {
+    "fr": {
+      "overview": "Emménager sans perdre sa page : vos lectures, étoiles, dates et signets, depuis d'autres serveurs et les listes des sites de lecture."
+    },
+    "es": {
+      "overview": "Múdese sin perder su página: sus lecturas, estrellas, fechas y marcadores, desde otros servidores y las listas de los sitios de lectura."
+    },
+    "it": {
+      "overview": "Traslocare senza perdere la pagina: letture, stelle, date e segnalibri, da altri server e dalle liste dei siti di lettura."
+    },
+    "pt": {
+      "overview": "Mude-se sem perder a página: as suas leituras, estrelas, datas e marcadores, de outros servidores e das listas dos sites de leitura."
+    },
+    "de": {
+      "overview": "Umziehen, ohne die Seite zu verlieren: Gelesenes, Sterne, Daten und Lesezeichen, aus anderen Servern und den Listen der Leseseiten."
+    },
+    "ru": {
+      "overview": "Переезд без потери страницы: прочитанное, оценки, даты и закладки с других серверов и из списков читательских сайтов."
+    },
+    "ja": {
+      "overview": "ページを失わずに引っ越し。読んだ本、星、日付、しおりを、ほかのサーバーや読書サイトのリストから。"
+    },
+    "ar": {
+      "overview": "انتقل من دون أن تفقد صفحتك: ما قرأته ونجومك وتواريخك وعلاماتك، من خوادم أخرى ومن قوائم مواقع القراءة."
+    }
+  }
 }

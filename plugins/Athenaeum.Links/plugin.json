@@ -7,5 +7,31 @@
   "category": "Services",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "First version."
+  "changelog": "First version.",
+  "texts": {
+    "fr": {
+      "overview": "Des livres envoyés à un Kindle ou à une adresse, les nouvelles sur le téléphone, vos lectures sur Hardcover, vos passages dans Readwise et Obsidian."
+    },
+    "es": {
+      "overview": "Libros enviados a un Kindle o a una dirección, avisos en el teléfono, sus lecturas en Hardcover, sus pasajes en Readwise y Obsidian."
+    },
+    "it": {
+      "overview": "Libri inviati a un Kindle o a un indirizzo, notizie sul telefono, le tue letture su Hardcover, i tuoi passaggi in Readwise e Obsidian."
+    },
+    "pt": {
+      "overview": "Livros enviados para um Kindle ou um endereço, novidades no telefone, as suas leituras no Hardcover, as suas passagens no Readwise e no Obsidian."
+    },
+    "de": {
+      "overview": "Bücher an einen Kindle oder eine Adresse, Neuigkeiten aufs Telefon, Ihre Lektüre bei Hardcover, Ihre Textstellen in Readwise und Obsidian."
+    },
+    "ru": {
+      "overview": "Книги на Kindle или на адрес, новости на телефоне, прочитанное в Hardcover, выделенные места в Readwise и Obsidian."
+    },
+    "ja": {
+      "overview": "Kindleやメールアドレスへ本を送り、お知らせはスマホへ、読書記録はHardcoverへ、ハイライトはReadwiseとObsidianへ。"
+    },
+    "ar": {
+      "overview": "كتب تُرسل إلى Kindle أو إلى عنوان، والأخبار على الهاتف، وقراءاتك على Hardcover، ومقاطعك في Readwise وObsidian."
+    }
+  }
 }

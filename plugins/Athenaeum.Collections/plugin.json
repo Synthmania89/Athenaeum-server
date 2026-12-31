@@ -7,5 +7,31 @@
   "category": "Library",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "With Athenaeum Server 4.2 and Atlas 2, the page of a collection shows the maps of its world and the pictures in its folder Arts."
+  "changelog": "With Athenaeum Server 4.2 and Atlas 2, the page of a collection shows the maps of its world and the pictures in its folder Arts.",
+  "texts": {
+    "fr": {
+      "overview": "Livres, livres audio, BD et mangas de toutes les bibliothèques sur une page, chaque saga dans sa section. Les podcasts ont leurs propres collections."
+    },
+    "es": {
+      "overview": "Libros, audiolibros, cómics y manga de todas las bibliotecas en una página, cada saga en su sección. Los pódcast tienen sus propias colecciones."
+    },
+    "it": {
+      "overview": "Libri, audiolibri, fumetti e manga di tutte le biblioteche su una pagina, ogni saga nella sua sezione. I podcast hanno raccolte tutte loro."
+    },
+    "pt": {
+      "overview": "Livros, audiolivros, banda desenhada e manga de todas as bibliotecas numa página, cada saga na sua secção. Os podcasts têm as suas próprias coleções."
+    },
+    "de": {
+      "overview": "Bücher, Hörbücher, Comics und Manga aus allen Bibliotheken auf einer Seite, jede Saga in ihrem Abschnitt. Podcasts haben eigene Sammlungen."
+    },
+    "ru": {
+      "overview": "Книги, аудиокниги, комиксы и манга из всех библиотек на одной странице, каждая сага в своём разделе. У подкастов свои коллекции."
+    },
+    "ja": {
+      "overview": "すべてのライブラリの本、オーディオブック、コミック、漫画を一つのページに、シリーズごとに分けて。ポッドキャストには専用のコレクション。"
+    },
+    "ar": {
+      "overview": "الكتب والكتب الصوتية والقصص المصورة والمانغا من كل المكتبات في صفحة واحدة، وكل ملحمة في قسمها. وللبودكاست مجموعاته الخاصة."
+    }
+  }
 }

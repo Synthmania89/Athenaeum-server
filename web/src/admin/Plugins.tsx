@@ -5,16 +5,18 @@ import { useRef, useState } from 'react'
 import type React from 'react'
 import { api, ApiError } from '../api'
 import { Modal, Spinner } from '../components/Modal'
-import { ext, useExt } from '../ext'
-import { t, tm } from '../i18n'
+import { ext, said, useExt } from '../ext'
+import { getLang, t, tm } from '../i18n'
 import { RestartBanner } from './System'
 import { Page, PluginCard, useFlash, type PluginInfo } from './ui'
 
 interface Installed { id: string; name: string; version: string; description: string | null; source: string; folder: string | null; builtIn: boolean; enabled: boolean; loaded: boolean; pendingRemoval: boolean; error: string | null; repository: string | null; hasSettings: boolean; pendingVersion: string | null; logo: string | null }
-interface Update { id: string; name: string; installed: string; version: string; repository: string; changelog: string | null; need: string | null }
+interface Update { id: string; name: string; installed: string; version: string; repository: string; changelog: string | null; changelogs: Record<string, string> | null; need: string | null }
 interface Done { name: string; version: string; previous: string | null }
-interface CatalogEntry { repository: string; repositoryName: string; guid: string; name: string; description: string | null; overview: string | null; owner: string | null; category: string | null; imageUrl: string | null; versions: { version: string; changelog: string | null; targetAbi: string | null; timestamp: string | null }[]; installedVersion: string | null }
+interface CatalogEntry { repository: string; repositoryName: string; guid: string; name: string; description: string | null; overview: string | null; owner: string | null; category: string | null; texts: Record<string, { overview?: string; description?: string }> | null; imageUrl: string | null; versions: { version: string; changelog: string | null; targetAbi: string | null; timestamp: string | null }[]; installedVersion: string | null }
 interface Repo { name: string; url: string }
+/** A manifest is in English; these are the kinds that ours and the example use. */
+const KINDS: Record<string, string> = { Reading: 'Lecture|books', Library: 'Bibliothèque', Interface: 'Interface', Devices: 'Appareils', Services: 'Services', Requests: 'Demandes', Example: 'Exemple', Social: 'Social' }
 
 /** The square picture of a plugin: logo.webp in its zip, imageUrl in a repository. */
 function Logo({ src, size = 92 }: { src: string | null; size?: number }) {
@@ -112,7 +114,7 @@ export function AdminPlugins() {
                     <Logo src={p.logo} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start gap-2">
-                        <h3 className="min-w-0 flex-1 font-bold leading-tight" title={p.id}>{t(p.name)}</h3>
+                        <h3 className="min-w-0 flex-1 font-bold leading-tight" title={p.id}>{said(p.name)}</h3>
                         {p.builtIn ? <span className="chip">{t('Intégré')}</span>
                           : p.pendingRemoval ? <span className="chip text-amber-300">{t('Suppression au redémarrage')}</span>
                           : !p.enabled ? <span className="chip">{t('Désactivé')}</span>
@@ -120,7 +122,7 @@ export function AdminPlugins() {
                           : <span className="chip text-amber-300">{t('Au prochain démarrage')}</span>}
                       </div>
                       <div className="mt-0.5 text-xs font-semibold text-dim">{t('Version {v}', { v: p.version })}{p.pendingVersion && <span className="text-accent"> → {t('{v} au prochain démarrage', { v: p.pendingVersion })}</span>}</div>
-                      {p.description && <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-dim" title={t(p.description)}>{t(p.description)}</p>}
+                      {p.description && <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-dim" title={said(p.description)}>{said(p.description)}</p>}
                     </div>
                   </div>
                   {p.error && <p className="mt-2 text-xs text-red-400">{p.error}</p>}
@@ -132,7 +134,7 @@ export function AdminPlugins() {
                         {u.need ? <span className="text-dim">{t('Elle demande Athenaeum Server {v}.', { v: u.need })}</span>
                           : <button className="btn btn-primary h-8 text-xs" disabled={!!updating} onClick={() => void update([u])}><ArrowUpCircle size={14} />{updating === u.id ? '…' : t('Mettre à jour')}</button>}
                       </div>
-                      {u.changelog && <p className="mt-1.5 leading-relaxed text-dim">{u.changelog}</p>}
+                      {u.changelog && <p className="mt-1.5 leading-relaxed text-dim">{u.changelogs?.[getLang()] ?? u.changelog}</p>}
                     </div>
                   )}
                   <div className="mt-auto flex flex-wrap gap-2 pt-4">
@@ -152,7 +154,7 @@ export function AdminPlugins() {
       {tab === 'catalog' && <Catalog flash={flash} onInstalled={reload} />}
       {tab === 'repos' && <Repositories flash={flash} />}
       {settingsFor && (
-        <Modal title={t(settingsFor.name)} onClose={() => setSettingsFor(null)}>
+        <Modal title={said(settingsFor.name)} onClose={() => setSettingsFor(null)}>
           <PluginCard plugin={settingsFor} onSaved={() => { reload(); flash(t('Plugin enregistré.')); setSettingsFor(null) }} />
         </Modal>
       )}
@@ -196,9 +198,9 @@ function Catalog({ flash, onInstalled }: { flash: (s: string, tone?: 'ok' | 'err
             <div key={p.repository + p.guid} className="surface flex flex-col p-5">
               <div className="mb-3 flex items-center gap-3">
                 <Logo src={p.imageUrl} size={72} />
-                <div className="min-w-0"><div className="truncate font-semibold">{p.name}</div><div className="truncate text-xs text-dim">{[p.category, p.owner].filter(Boolean).join(', ')}</div></div>
+                <div className="min-w-0"><div className="truncate font-semibold">{p.name}</div><div className="truncate text-xs text-dim">{[p.category && t(KINDS[p.category] ?? p.category), p.owner].filter(Boolean).join(', ')}</div></div>
               </div>
-              <p className="mb-3 line-clamp-4 text-xs leading-relaxed text-dim">{p.overview ?? p.description}</p>
+              <p className="mb-3 line-clamp-4 text-xs leading-relaxed text-dim">{p.texts?.[getLang()]?.overview ?? p.texts?.[getLang()]?.description ?? p.overview ?? p.description}</p>
               <div className="mt-auto flex items-center gap-2">
                 <span className="text-xs text-dim">{p.installedVersion ? t('Installé : {v}', { v: p.installedVersion }) : latest}</span>
                 <span className="flex-1" />

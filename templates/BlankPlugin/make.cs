@@ -149,6 +149,7 @@ void Pack(string? address)
     if (before != null && before != sha) Console.WriteLine($"Careful: {version} was already packed, and it is different now. If that one is published, raise <Version> in {name}.csproj and pack again.");
     var entry = new JsonObject { ["guid"] = id };
     foreach (var k in new[] { "name", "overview", "description", "owner", "category" }) if (Text(info, k) != "") entry[k] = Text(info, k);
+    if (info["texts"] is JsonObject texts) entry["texts"] = texts.DeepClone();
     if (logo != null)
     {
         var picture = name + Path.GetExtension(logo);

@@ -7,5 +7,31 @@
   "category": "Interface",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "A dictionary and a translation in the books, your own dictionaries, and words to keep and to learn. Reviews in detail: the story, the people, the writing. Quieter badges, in four kinds of glass. Bookmarks, the sleep timer and the time that is left belong to the server since 4.1: yours went there by themselves."
+  "changelog": "A dictionary and a translation in the books, your own dictionaries, and words to keep and to learn. Reviews in detail: the story, the people, the writing. Quieter badges, in four kinds of glass. Bookmarks, the sleep timer and the time that is left belong to the server since 4.1: yours went there by themselves.",
+  "texts": {
+    "fr": {
+      "overview": "Qui est là, une cloche pour les nouveautés, 95 thèmes de plus, mascottes et logos, pastilles, raccourcis, un dictionnaire dans les livres, des avis et plus encore."
+    },
+    "es": {
+      "overview": "Quién está, una campana para las novedades, 95 temas más, mascotas y logotipos, distintivos, atajos, un diccionario en los libros, reseñas y más."
+    },
+    "it": {
+      "overview": "Chi c'è, una campanella per le novità, 95 temi in più, mascotte e loghi, distintivi, scorciatoie, un dizionario nei libri, recensioni e altro."
+    },
+    "pt": {
+      "overview": "Quem está, um sino para as novidades, mais 95 temas, mascotes e logótipos, distintivos, atalhos, um dicionário nos livros, críticas e mais."
+    },
+    "de": {
+      "overview": "Wer da ist, eine Glocke für Neues, 95 weitere Themes, Maskottchen und Logos, Abzeichen, Tastenkürzel, ein Wörterbuch in den Büchern, Rezensionen und mehr."
+    },
+    "ru": {
+      "overview": "Кто здесь, колокольчик для новинок, ещё 95 тем, талисманы и логотипы, значки, горячие клавиши, словарь в книгах, отзывы и другое."
+    },
+    "ja": {
+      "overview": "誰がいるか、新着のベル、95の追加テーマ、マスコットとロゴ、バッジ、ショートカット、本の中の辞書、レビューなど。"
+    },
+    "ar": {
+      "overview": "من هنا، وجرس للجديد، و95 سمة إضافية، وتمائم وشعارات، وشارات، واختصارات، وقاموس داخل الكتب، ومراجعات وغير ذلك."
+    }
+  }
 }

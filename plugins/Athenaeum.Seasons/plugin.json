@@ -7,5 +7,31 @@
   "category": "Interface",
   "targetAbi": "4.1.0",
   "repository": "https://github.com/Synthmania89/athenaeum-server/releases/latest/download/manifest.json",
-  "changelog": "Each browser receives the words of its own language only: the plugin weighs less. Needs server 4.1."
+  "changelog": "Each browser receives the words of its own language only: the plugin weighs less. Needs server 4.1.",
+  "texts": {
+    "fr": {
+      "overview": "De la neige sur les couvertures, une guirlande, un hibou dans le coin : les fêtes de l'année."
+    },
+    "es": {
+      "overview": "Nieve en las portadas, una guirnalda, un búho en la esquina: las fiestas del año."
+    },
+    "it": {
+      "overview": "Neve sulle copertine, una ghirlanda, un gufo nell'angolo: le feste dell'anno."
+    },
+    "pt": {
+      "overview": "Neve nas capas, uma grinalda, uma coruja no canto: as festas do ano."
+    },
+    "de": {
+      "overview": "Schnee auf den Covern, eine Girlande, eine Eule in der Ecke: die Feste des Jahres."
+    },
+    "ru": {
+      "overview": "Снег на обложках, гирлянда, сова в углу: праздники года."
+    },
+    "ja": {
+      "overview": "表紙に積もる雪、飾りのリース、隅にはふくろう。一年の行事を楽しく。"
+    },
+    "ar": {
+      "overview": "ثلج على الأغلفة، وإكليل، وبومة في الزاوية: أعياد السنة."
+    }
+  }
 }

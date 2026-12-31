@@ -2871,5 +2871,12 @@ const en: Record<string, string> = {
   'Les pages réunies n\'en font qu\'une dans les bibliothèques. On y choisit de lire ou d\'écouter, et dans quelle langue. Chacune garde ses fichiers, sa fiche et la place de chaque personne.': 'Pages that are joined are one in the libraries. You choose there whether to read or to listen, and in which language. Each keeps its own files, details and everybody\'s place.',
   'Rien qui ressemble à cette série. Cherchez son titre dans l\'autre langue.': 'Nothing looks like this series. Search for its title in the other language.',
   'Un podcast n\'a pas d\'autre langue.': 'A podcast has no other language.',
+  'Les mondes des livres : cartes en relief, étoiles et planètes, personnages et œuvres d\'art, sur la page de la série et à côté du texte ou du son. Ce que vous n\'avez pas encore lu reste dans la brume.': 'The worlds of the books: maps in relief, stars and planets, characters and art, on the page of the series and beside the text or the voice. What you have not read yet stays in the mist.',
+  'Appareils': 'Devices',
+  'Services': 'Services',
+  'Interface': 'Interface',
+  'Social': 'Social',
+  'Exemple': 'Example',
+  'Lecture|books': 'Reading',
 }
 export default en
