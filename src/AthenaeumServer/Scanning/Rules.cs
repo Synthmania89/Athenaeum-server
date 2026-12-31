@@ -67,8 +67,9 @@ public sealed record Rules
     {
         int files = 0, left = 0; var some = new List<string>(); var watch = System.Diagnostics.Stopwatch.StartNew();
         var known = kind is LibraryKind.Audiobook or LibraryKind.Podcast ? AudioProbe.AudioExtensions : LibraryScanner.BookExtensions;
-        foreach (var root in roots.Where(Directory.Exists))
+        foreach (var root in roots)
         {
+            if (!SafePath.FolderExists(root)) continue;
             var takes = Takes(root);
             foreach (var f in Directory.EnumerateFiles(root, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
             {

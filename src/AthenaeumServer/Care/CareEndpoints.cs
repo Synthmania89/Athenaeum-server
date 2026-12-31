@@ -19,7 +19,7 @@ public static partial class CareEndpoints
 {
     public static void MapCare(this IEndpointRouteBuilder app)
     {
-        var admin = app.MapGroup("/api/admin/care").RequireAuthorization("admin");
+        var admin = app.MapGroup("/api/admin/care").RequireAuthorization("admin"); var o = app.ServiceProvider.GetRequiredService<AppOptions>();
 
         // ---------------- how it is
         admin.MapGet("/stats", async (AppDb db, CancellationToken ct, int? library = null) =>
@@ -81,8 +81,8 @@ public static partial class CareEndpoints
         });
 
         // ---------------- files that are gone, that cannot be read, and what is left behind
-        admin.MapPost("/check", async (AppDb db, AppOptions o, ImageService images, CancellationToken ct) => Results.Ok(await CheckAsync(db, o, ct)));
-        admin.MapPost("/check/clean", async (AppDb db, AppOptions o, CancellationToken ct) =>
+        admin.MapPost("/check", async (AppDb db, CancellationToken ct) => Results.Ok(await CheckAsync(db, o, ct)));
+        admin.MapPost("/check/clean", async (AppDb db, CancellationToken ct) =>
         {
             var left = await LeftAsync(db, o, ct); long bytes = 0; var n = 0;
             foreach (var f in left) try { var size = f.Length; f.Delete(); bytes += size; n++; } catch (IOException) { } catch (UnauthorizedAccessException) { }

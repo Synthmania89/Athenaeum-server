@@ -128,8 +128,9 @@ public class AtlasPlugin : IPlugin
         api.MapGet("/{id}/picture/{name}", async (string id, string name, HttpContext ctx, Store store, IShelfHost host, CancellationToken ct) =>
         {
             if (store.Find(id) is not { } w || w.Personal && w.Owner != Uid(ctx) || !Sees(ctx, w, await StepsAsync(w, host, Uid(ctx), ct))) return Results.NotFound();
-            var path = Path.Combine(store.Folder(id), Path.GetFileName(name)); var type = Path.GetExtension(name) switch { ".jpg" => "image/jpeg", ".png" => "image/png", ".webp" => "image/webp", _ => null };
-            if (type == null || !File.Exists(path)) return Results.NotFound();
+            // One of the files of this world, or nothing.
+            var path = Directory.Exists(store.Folder(w.Id)) ? Directory.EnumerateFiles(store.Folder(w.Id)).FirstOrDefault(f => Path.GetFileName(f) == name) : null; var type = Path.GetExtension(path) switch { ".jpg" => "image/jpeg", ".png" => "image/png", ".webp" => "image/webp", _ => null };
+            if (type == null || path == null) return Results.NotFound();
             ctx.Response.Headers.CacheControl = "private, max-age=31536000, immutable"; ctx.Response.Headers.XContentTypeOptions = "nosniff";
             return Results.File(path, type);
         });

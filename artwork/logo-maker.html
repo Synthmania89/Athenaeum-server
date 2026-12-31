@@ -140,12 +140,14 @@ $('#cut').onclick = () => { state.seed = 1 + Math.floor(Math.random() * 9999); d
 $('#scale').oninput = e => { state.scale = e.target.value / 100; draw() }
 $('#up').oninput = e => { state.up = +e.target.value; draw() }
 $('#own').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { state.own = rd.result; press($('#owls'), null); draw() }; rd.readAsDataURL(f) }
-// Only the shapes of a pasted icon are kept.
+// Only the shapes of a pasted icon are kept. It is read as text, and never becomes a part of the page: nothing in it can act.
+const SHAPE = /<(path|circle|rect|line|polyline|polygon|ellipse)\b([^>]*)>/g, SAYS = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+const says = text => [...text.matchAll(SAYS)].map(m => [m[1], (m[2] ?? m[3]).replace(/[<>"&]/g, '')])
 $('#svg').oninput = e => {
-  const d = new DOMParser().parseFromString(e.target.value.trim(), 'image/svg+xml'), n = d.documentElement
-  if (n.nodeName !== 'svg') { state.svg = null; draw(); return }
-  const box = (n.getAttribute('viewBox') ?? '0 0 24 24').split(/[\s,]+/).map(Number), solid = n.getAttribute('fill') && n.getAttribute('fill') !== 'none'
-  const shapes = [...n.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse')].map(x => `<${x.nodeName} ${[...x.attributes].filter(a => /^(d|cx|cy|r|rx|ry|x|y|x1|y1|x2|y2|width|height|points|transform)$/.test(a.name)).map(a => `${a.name}="${a.value.replace(/[<>"&]/g, '')}"`).join(' ')}/>`).join('')
+  const text = e.target.value, root = /<svg\b([^>]*)>/.exec(text)
+  if (!root) { state.svg = null; draw(); return }
+  const own = Object.fromEntries(says(root[1])), box = (own.viewBox ?? '0 0 24 24').split(/[\s,]+/).map(Number), solid = own.fill && own.fill !== 'none'
+  const shapes = [...text.matchAll(SHAPE)].map(([, name, rest]) => `<${name} ${says(rest).filter(([k]) => /^(d|cx|cy|r|rx|ry|x|y|x1|y1|x2|y2|width|height|points|transform)$/.test(k)).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')
   if (shapes) { state.svg = `<g transform="scale(${24 / (box[2] || 24)}) translate(${-box[0] || 0} ${-box[1] || 0})"${solid ? ' fill="#fff" stroke="none"' : ''}>${shapes}</g>`; press($('#icons'), null); draw() }
 }
 async function save(n, type, name) {

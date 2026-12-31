@@ -23,7 +23,7 @@ public static class PaperEndpoints
 
     public static void Map(WebApplication app)
     {
-        var api = app.MapGroup("/api").RequireAuthorization();
+        var api = app.MapGroup("/api").RequireAuthorization(); var options = app.Services.GetRequiredService<AppOptions>();
 
         // Is it here already? By its number first, then by another edition of the same book, then by what the sources say it is.
         api.MapGet("/isbn/{isbn}", async (string isbn, HttpContext ctx, AppDb db, UserService users, MetadataService meta, Athenaeum.Plugins.ILibraryHost library, IMemoryCache cache, CancellationToken ct) =>
@@ -43,9 +43,11 @@ public static class PaperEndpoints
         api.MapPost("/items/{id:int}/paper", async (int id, PaperInput input, HttpContext ctx, TextHost texts, CancellationToken ct) =>
             string.IsNullOrWhiteSpace(input.Text) || input.Text.Length > 20_000 ? Results.BadRequest() : await texts.PaperAsync(id, ctx.User.UserId(), input.Text, ct) is { } p ? Results.Ok(p) : Results.Ok(new { }));
 
-        api.MapGet("/letters/{lang}.traineddata", async (string lang, HttpContext ctx, AppOptions options, Athenaeum.Plugins.IOutsideHost outside, ILogger<TextHost> log, CancellationToken ct) =>
+        api.MapGet("/letters/{lang}.traineddata", async (string lang, HttpContext ctx, Athenaeum.Plugins.IOutsideHost outside, ILogger<TextHost> log, CancellationToken ct) =>
         {
-            if (!Letters.TryGetValue(lang, out var must)) return Results.NotFound(); var file = Path.Combine(Directory.CreateDirectory(Path.Combine(options.DataDir, "letters")).FullName, lang + ".traineddata");
+            // From here on the name is the one of our list, not what was asked.
+            if (Letters.FirstOrDefault(l => l.Key == lang) is not { Key: { } known, Value: { } must }) return Results.NotFound();
+            var file = Path.Combine(Directory.CreateDirectory(Path.Combine(options.DataDir, "letters")).FullName, known + ".traineddata");
             if (!File.Exists(file))
             {
                 await One.WaitAsync(ct);
@@ -54,11 +56,11 @@ public static class PaperEndpoints
                     if (!File.Exists(file))
                     {
                         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct); limit.CancelAfter(TimeSpan.FromMinutes(2)); var from = (Environment.GetEnvironmentVariable("ATHENAEUM_LETTERS") ?? "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0").TrimEnd('/');
-                        var bytes = await outside.Guarded.GetByteArrayAsync($"{from}/{lang}.traineddata", limit.Token); if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)) != must) throw new HttpRequestException("not the file that was expected");
+                        var bytes = await outside.Guarded.GetByteArrayAsync($"{from}/{known}.traineddata", limit.Token); if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)) != must) throw new HttpRequestException("not the file that was expected");
                         await File.WriteAllBytesAsync(file + ".part", bytes, ct); File.Move(file + ".part", file, true);
                     }
                 }
-                catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException && !ct.IsCancellationRequested) { log.LogWarning("The letters of {Lang} did not come: {Why}", lang, ex.Message); return Results.StatusCode(503); }
+                catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException && !ct.IsCancellationRequested) { log.LogWarning("The letters of {Lang} did not come: {Why}", known, ex.Message); return Results.StatusCode(503); }
                 finally { One.Release(); }
             }
             ctx.Response.Headers.CacheControl = "private, max-age=31536000, immutable"; return Results.File(file, "application/octet-stream");

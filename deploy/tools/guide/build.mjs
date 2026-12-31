@@ -17,7 +17,7 @@ const need = createRequire(import.meta.url).resolve
 const TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 const uri = f => `data:${TYPES[extname(f)]};base64,${readFileSync(f).toString('base64')}`
 const module = f => join(here, 'node_modules', f)
-const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 // ---------------------------------------------------------------- the text
 const text = readFileSync(from, 'utf8').replace(/\r\n/g, '\n')
@@ -30,7 +30,7 @@ const [intro, ...parts] = spaces(text).replace(/^<!--[\s\S]*?-->\n+# .*\n/, '').
 const version = /<Version>(.*?)</.exec(readFileSync(join(root, 'src/AthenaeumServer/AthenaeumServer.csproj'), 'utf8'))[1]
 
 // The same names for the titles as on GitHub, so that the links of the text work in both.
-const slug = s => s.toLowerCase().replace(/<[^>]*>/g, '').replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-')
+const slug = s => s.toLowerCase().split(/<[^>]*>/).join('').replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-')
 const alerts = Object.fromEntries(['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'].map((k, i) => [k, head.alerts.split(', ')[i]]))
 const SIGNS = {
   NOTE: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', TIP: '<path d="M9 18h6M10 21h4M8.500 14.500A6 6 0 1 1 15.500 14.500c-.8.7-1 1.300-1 2.500h-5c0-1.200-.2-1.800-1-2.500z"/>',
@@ -83,7 +83,7 @@ function rose(W, H) {
 // ---------------------------------------------------------------- the pages
 const chapters = parts.map((p, i) => {
   const [, owl, hue] = /<!-- owl: (\w+), hue: (\d+) -->/.exec(p), [, title] = /\n## (.+)/.exec(p)
-  return { n: i + 1, owl, hue: +hue, title, id: slug(title), body: p.replace(/<!--.*?-->\n/, '').replace(/^\s*## .+\n/, '') }
+  return { n: i + 1, owl, hue: +hue, title, id: slug(title), body: p.slice(p.indexOf('-->\n') + 4).replace(/^\s*## .+\n/, '') }
 })
 const letter = head.paper === 'letter', size = letter ? '216mm 279mm' : '210mm 297mm'
 // A portrait (web/public/avatars), or the whole owl with its wings (web/public/logo/owl-…).
@@ -101,7 +101,7 @@ ${font('Uncial', '@fontsource/uncial-antiqua/files/uncial-antiqua-latin-400-norm
 ${css}
 @page { size:${size}${letter ? '; margin-top:16mm; margin-bottom:17mm' : ''} }
 @page cover { margin:0 }
-${chapters.map(c => `@page c${c.n} { @bottom-left { content:"${c.title.replace(/"/g, '\\"')}" } }\n.c-${c.n} { page:c${c.n}; --h:${c.hue} }`).join('\n')}
+${chapters.map(c => `@page c${c.n} { @bottom-left { content:"${c.title.replace(/[\\"]/g, '\\$&')}" } }\n.c-${c.n} { page:c${c.n}; --h:${c.hue} }`).join('\n')}
 </style></head><body>
 <section class="cover">${rose(letter ? 816 : 794, letter ? 1054 : 1122)}<div class="shade"></div>
   <img class="mark" src="${logo('rainbow-a-mark')}" alt=""><img class="word" src="${logo('rainbow-a-word')}" alt="Athenaeum">

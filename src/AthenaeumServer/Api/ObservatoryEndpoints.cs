@@ -23,7 +23,7 @@ public static class ObservatoryEndpoints
 
     public static void MapObservatory(this IEndpointRouteBuilder app)
     {
-        var admin = app.MapGroup("/api/admin/observatory").RequireAuthorization("admin");
+        var admin = app.MapGroup("/api/admin/observatory").RequireAuthorization("admin"); var o = app.ServiceProvider.GetRequiredService<AppOptions>();
 
         // What moves: asked every few seconds by the page that is open.
         admin.MapGet("/now", (Traffic traffic, Vitals vitals) =>
@@ -66,7 +66,7 @@ public static class ObservatoryEndpoints
         });
 
         // What changes slowly: the disks, the weight of things, the sources, the accounts, the libraries.
-        admin.MapGet("/state", async (AppDb db, AppOptions o, AccountCheck accounts, Scanning.ScanStatus scan, CancellationToken ct, bool measure = false) =>
+        admin.MapGet("/state", async (AppDb db, AccountCheck accounts, Scanning.ScanStatus scan, CancellationToken ct, bool measure = false) =>
         {
             var month = DateTime.UtcNow.AddDays(-30);
             var people = await db.Users.AsNoTracking().Select(u => new { u.Id, u.Username, u.LastSeenAt, u.FirstSeenAt, u.Disabled, u.PasswordHash, u.Role, u.AvatarUrl }).ToListAsync(ct);

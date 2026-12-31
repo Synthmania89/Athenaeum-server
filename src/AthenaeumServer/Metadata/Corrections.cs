@@ -111,7 +111,7 @@ public class Corrections(IDbContextFactory<AppDb> dbf, LibraryScanner scanner, M
             await db.SaveChangesAsync(ct); db.ChangeTracker.Clear();
         }
         await once.CommitAsync(ct);
-        log.LogInformation("{What} \"{Name}\"{By} ({Fields}): {Series} series, {Books} books", what, (name ?? "").OneLine(), by == null ? "" : $" by \"{by.OneLine()}\"", string.Join(',', fields).OneLine(), pages, books);
+        log.LogInformation("{What} \"{Name}\"{By} ({Fields}): {Series} series, {Books} books", what switch { "add" => "add", "replace" => "replace", _ => "remove" }, (name ?? "").OneLine(), by == null ? "" : $" by \"{by.OneLine()}\"", string.Join(',', fields).OneLine(), pages, books);
         await AfterAsync(touchedSeries, touchedItems, CancellationToken.None);
         return new(pages, books, 0, called);
     }

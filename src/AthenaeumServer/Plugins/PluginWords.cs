@@ -18,7 +18,7 @@ public sealed partial class PluginWords(PluginManager plugins, ILogger<PluginWor
     [GeneratedRegex(@"^words\.([a-z]{2})\.json$")] private static partial Regex Named();
     private readonly ConcurrentDictionary<string, byte[]> _made = new();
     private static readonly JsonSerializerOptions Plain = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-    private string? _version;
+    private string? _version; private List<string>? _spoken;
 
     /// <summary>What the page is told: where the words are. Null without any.</summary>
     public ClientAsset? Asset => Version is { Length: > 0 } v ? new("words", $"api/plugins/words/{{lang}}?v={v}") : null;
@@ -46,7 +46,10 @@ public sealed partial class PluginWords(PluginManager plugins, ILogger<PluginWor
     }
 
     /// <summary>{ "The.Assembly": { "Texte": "Text" } }. A language that no plugin knows is an empty object.</summary>
-    public byte[] Of(string lang) => Named().IsMatch($"words.{lang}.json") ? _made.Count > 40 && !_made.ContainsKey(lang) ? "{}"u8.ToArray() : _made.GetOrAdd(lang, Make) : "{}"u8.ToArray();
+    public byte[] Of(string lang) => Spoken.FirstOrDefault(l => l == lang) is { } known ? _made.GetOrAdd(known, Make) : "{}"u8.ToArray();
+
+    /// <summary>The languages that at least one plugin brings.</summary>
+    private List<string> Spoken => _spoken ??= [.. Sources.SelectMany(s => s.From.GetManifestResourceNames()).Select(n => Named().Match(n)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct()];
 
     private byte[] Make(string lang)
     {
